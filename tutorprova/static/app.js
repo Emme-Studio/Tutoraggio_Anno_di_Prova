@@ -1,0 +1,882 @@
+"use strict";
+/* Interfaccia di Tutor & Prova. Nessuna libreria esterna, nessun CDN (il programma lavora offline).
+   Le regole (chi può cambiare cosa) le decide il server: qui si mostrano solo i flag che manda
+   (puo_cambiare_stato/motivo_stato, puo_modificare/motivo_modifica ...). */
+
+const S = {
+  stato: null, pid: null, vista: "scadenzario", compiti: [],
+  filtri: { miei: false, dafare: false, fase: "" },
+  sync: null, forzaWizard: false, wizard: { passo: 1, modalita: null },
+};
+let timerSync = null;
+
+// ------------------------------------------------------------------ utilità
+
+// "1 pagina su 1", "3 pagine su 43"
+function pagineSu(n, tot) { return `${n} ${n === 1 ? "pagina" : "pagine"} su ${tot}`; }
+
+function h(tag, attrs, ...figli) {
+  const e = document.createElement(tag);
+  let valore;
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === "class") e.className = v;
+    else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "value") valore = v;
+    else if (v === true) e.setAttribute(k, "");
+    else e.setAttribute(k, v);
+  }
+  for (const f of figli.flat(Infinity)) {
+    if (f === null || f === undefined || f === false) continue;
+    e.append(f.nodeType ? f : document.createTextNode(String(f)));
+  }
+  if (valore !== undefined) e.value = valore;
+  return e;
+}
+
+class ErroreApi extends Error {}
+
+async function api(metodo, url, corpo) {
+  const opz = { method: metodo, headers: { "X-TutorProva": "1" } };
+  if (corpo instanceof FormData) opz.body = corpo;
+  else if (corpo !== undefined) { opz.headers["Content-Type"] = "application/json"; opz.body = JSON.stringify(corpo); }
+  let r;
+  try { r = await fetch(url, opz); }
+  catch (e) { throw new ErroreApi("Il programma non risponde. Se l'hai chiuso, riaprilo e ricarica questa pagina."); }
+  let dati = null;
+  try { dati = await r.json(); } catch (e) { /* risposta non JSON */ }
+  if (!r.ok) throw new ErroreApi((dati && dati.errore) || `Errore ${r.status} dal programma.`);
+  return dati;
+}
+
+function avvisa(testo, tipo) {
+  const box = document.getElementById("messaggi");
+  const m = h("div", { class: "msg " + (tipo || "ok"), role: tipo === "errore" ? "alert" : null }, testo);
+  box.append(m);
+  setTimeout(() => m.remove(), tipo === "errore" ? 12000 : 5000);
+}
+
+function fmt(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+function fmtData(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
+function fmtOra(iso) { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("it-IT"); }
+function ruolo() { return S.stato.profilo.ruolo; }
+function percorso() { return S.stato.percorsi.find(p => p.id === S.pid) || null; }
+const NOME_RUOLO = { tutor: "Tutor", neoassunto: "Neoassunto", entrambi: "Entrambi", scuola: "Scuola" };
+const NOME_STATO = { da_fare: "Da fare", in_corso: "In corso", fatto: "Fatto", non_applicabile: "Non applicabile" };
+const NOME_CATEGORIA = { incontri: "Incontri informativi", laboratori: "Laboratori formativi", peer_to_peer: "Peer to peer", online: "Formazione online" };
+const NATURA = {
+  documento: ["letta in un documento", "Questa data è scritta in un documento che hai caricato (vedi Fonte)."],
+  norma: ["dalla norma", "Questa data deriva direttamente dal DM 226/2022."],
+  stimata: ["stimata", "Data calcolata dal programma con una regola prudente (vedi Fonte): non è scritta in nessun documento. Se la scuola ne indica una, quella prevale."],
+  utente: ["inserita a mano", "Data inserita da una persona, non verificata su un documento."],
+  nessuna: ["non indicata", "Nessuna data indicata nei documenti: il programma non ne inventa."],
+};
+
+async function carica(fn) {
+  try { return await fn(); } catch (e) { avvisa(e.message, "errore"); return undefined; }
+}
+
+function campo(etichetta, input, nota) {
+  return h("label", {}, etichetta, input, nota ? h("span", { class: "piccolo" }, nota) : null);
+}
+
+function selezione(opzioni, valore, attrs) {
+  const s = h("select", attrs || {}, opzioni.map(([v, t]) => h("option", { value: v }, t)));
+  s.value = valore ?? opzioni[0][0];
+  return s;
+}
+
+function annoCorrente() {
+  const d = new Date();
+  const a = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
+  return `${a}/${String((a + 1) % 100).padStart(2, "0")}`;
+}
+
+// ------------------------------------------------------------------ avvio
+
+async function ricarica() {
+  S.stato = await api("GET", "/api/stato");
+  if (!S.pid || !percorso()) S.pid = S.stato.percorsi.length ? S.stato.percorsi[0].id : null;
+}
+
+async function inizio() {
+  const radice = document.getElementById("app");
+  try { await ricarica(); }
+  catch (e) { radice.replaceChildren(h("p", { class: "errore", role: "alert" }, e.message)); return; }
+  disegna();
+  avviaSync();
+}
+
+function inWizard() {
+  if (!S.stato.profilo) return true;
+  if (S.forzaWizard) return true;
+  if (!S.stato.percorsi.length) return true;
+  const p = percorso();
+  return !!p && !p.avvio_completato;
+}
+
+function disegna() {
+  const radice = document.getElementById("app");
+  document.title = S.stato.app;
+  if (inWizard()) {
+    // il passo del wizard dipende da cosa esiste già (così un riavvio riprende da dove si era)
+    if (!S.stato.profilo) S.wizard.passo = 1;
+    else if (!S.forzaWizard && !S.stato.percorsi.length && S.wizard.passo < 2) S.wizard.passo = 2;
+    else if (!S.forzaWizard && S.stato.percorsi.length && percorso() && !percorso().avvio_completato && S.wizard.passo < 3) S.wizard.passo = 5;
+    radice.replaceChildren(vistaWizard());
+    return;
+  }
+  radice.replaceChildren(testata(), menu(), h("main", { id: "contenuto", tabindex: "-1" }));
+  mostraVista();
+}
+
+function mostraVista() {
+  const main = document.getElementById("contenuto");
+  if (!main) return;
+  document.querySelectorAll("nav.menu button").forEach(b => {
+    if (b.dataset.vista === S.vista) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
+  const viste = { scadenzario: vistaScadenzario, ore: vistaOre, giorni: vistaGiorni, documenti: vistaDocumenti,
+    punti: vistaPunti, condivisione: vistaCondivisione, assistente: vistaAssistente, impostazioni: vistaImpostazioni };
+  main.replaceChildren(h("p", {}, "Caricamento…"));
+  carica(async () => { main.replaceChildren(await viste[S.vista]()); });
+}
+
+function testata() {
+  const p = S.stato.profilo;
+  const sel = S.stato.percorsi.length > 1
+    ? campo("Percorso", selezione(S.stato.percorsi.map(x => [x.id, `${x.anno_scolastico} — ${x.nome_neoassunto || "neoassunto"}`]), S.pid,
+      { onchange: ev => { S.pid = ev.target.value; disegna(); avviaSync(); } }))
+    : null;
+  const nuovo = (p.ruolo === "tutor" && S.stato.percorsi.length < 3)
+    ? h("button", { class: "secondario", onclick: () => { S.forzaWizard = true; S.wizard = { passo: 2, modalita: null }; disegna(); } }, "Nuovo percorso")
+    : null;
+  return h("header", { class: "testata" },
+    h("h1", {}, S.stato.app),
+    h("div", { class: "barra" },
+      h("span", {}, `${NOME_RUOLO[p.ruolo]}: ${p.nome}`), sel, nuovo,
+      h("span", { id: "indicatore-sync", class: "piccolo" }, testoSync())));
+}
+
+function menu() {
+  const voci = [["scadenzario", "Scadenzario"], ["ore", "Ore"], ["giorni", "Giorni di servizio"], ["documenti", "Documenti"],
+    ["punti", "Punti aperti"], ["condivisione", "Condivisione"], ["assistente", "Assistente AI"], ["impostazioni", "Impostazioni"]];
+  return h("nav", { class: "menu", "aria-label": "Sezioni" }, voci.map(([id, t]) =>
+    h("button", { "data-vista": id, onclick: () => { S.vista = id; mostraVista(); } }, t)));
+}
+
+// ------------------------------------------------------------------ sincronizzazione
+
+function testoSync() {
+  const p = percorso();
+  if (!p || !p.cartella_scambio) return "Condivisione spenta (nessuna cartella di scambio).";
+  if (!S.sync) return "Condivisione: non ancora sincronizzata.";
+  if (!S.sync.ok) return `Condivisione: NON riuscita alle ${fmtOra(S.sync.ora)} — ${S.sync.messaggio}`;
+  return `Condivisione: sincronizzata alle ${fmtOra(S.sync.ora)}.`;
+}
+
+function aggiornaIndicatore() {
+  const el = document.getElementById("indicatore-sync");
+  if (el) el.textContent = testoSync();
+}
+
+async function sincronizza(manuale) {
+  const p = percorso();
+  if (!p || !p.cartella_scambio || !S.stato.profilo) return null;
+  try {
+    const r = await api("POST", `/api/percorsi/${p.id}/sincronizza`);
+    S.sync = r.ultima;
+    aggiornaIndicatore();
+    if ((r.inseriti || r.aggiornati) && !manuale && ["scadenzario", "ore", "giorni", "punti"].includes(S.vista) && !inWizard()) mostraVista();
+    return r;
+  } catch (e) {
+    S.sync = { ok: false, ora: new Date().toISOString(), messaggio: e.message };
+    aggiornaIndicatore();
+    if (manuale) throw e;
+    return null;
+  }
+}
+
+function avviaSync() {
+  clearInterval(timerSync);
+  sincronizza(false);
+  timerSync = setInterval(() => sincronizza(false), 5 * 60 * 1000);
+}
+
+// ------------------------------------------------------------------ primo avvio guidato
+
+const TITOLI_PASSI = ["Ruolo e nome", "Nuovo percorso o ricevuto", "Dati del percorso", "Cartella di scambio", "Documenti della scuola"];
+
+function vistaWizard() {
+  const w = S.wizard;
+  const passi = h("ol", { class: "passi", "aria-label": "Passi del primo avvio" },
+    TITOLI_PASSI.map((t, i) => h("li", { "aria-current": i + 1 === w.passo ? "step" : null }, `${i + 1}. ${t}`)));
+  const corpo = [vistaPasso1, vistaPasso2, vistaPasso3, vistaPasso4, vistaPasso5][w.passo - 1]();
+  const annulla = (S.forzaWizard && S.stato.percorsi.some(p => p.avvio_completato) && w.passo < 5)
+    ? h("p", {}, h("button", { class: "secondario", onclick: () => { S.forzaWizard = false; disegna(); } }, "Annulla e torna allo scadenzario")) : null;
+  return h("main", { id: "contenuto" }, h("h1", {}, `${S.stato.app} — primo avvio`), passi, corpo, annulla);
+}
+
+function vaiAlPasso(n) { S.wizard.passo = n; disegna(); }
+
+function vistaPasso1() {
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const nome = h("input", { type: "text", id: "nome", autocomplete: "name" });
+  const r1 = h("input", { type: "radio", name: "ruolo", value: "tutor" });
+  const r2 = h("input", { type: "radio", name: "ruolo", value: "neoassunto" });
+  const form = h("form", { class: "scheda", onsubmit: async ev => {
+    ev.preventDefault();
+    const scelto = [r1, r2].find(r => r.checked);
+    errore.hidden = true;
+    if (!scelto) { errore.textContent = "Scegli il tuo ruolo: tutor oppure neoassunto."; errore.hidden = false; return; }
+    if (!nome.value.trim()) { errore.textContent = "Scrivi il tuo nome."; errore.hidden = false; return; }
+    try { await api("POST", "/api/profilo", { ruolo: scelto.value, nome: nome.value }); await ricarica(); vaiAlPasso(2); }
+    catch (e) { errore.textContent = e.message; errore.hidden = false; }
+  } },
+    h("h2", {}, "1. Chi sei?"),
+    h("p", {}, "Questo programma appartiene a una persona sola, con un ruolo. Il ruolo non si può cambiare dopo: per l'altro ruolo serve un'altra installazione."),
+    h("fieldset", {}, h("legend", {}, "Il tuo ruolo"),
+      h("label", { class: "in-linea" }, r1, "Tutor"), h("label", { class: "in-linea" }, r2, "Neoassunto")),
+    campo("Il tuo nome", nome), errore, h("button", { type: "submit" }, "Avanti"));
+  return form;
+}
+
+function vistaPasso2() {
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const cart = h("input", { type: "text", id: "cartella-import", autocomplete: "off" });
+  const file = h("input", { type: "text", id: "file-import", autocomplete: "off" });
+  const esito = h("p", { "aria-live": "polite" });
+  const zonaImporta = h("div", { class: "scheda", hidden: S.wizard.modalita !== "ricevuto" },
+    h("h3", {}, "Importa il percorso dal collega"),
+    h("p", {}, "Il collega ha già avviato il suo programma e ha scelto una cartella condivisa (Drive, OneDrive…). Indica la stessa cartella qui."),
+    istruzioniCartella(),
+    campo("Cartella di scambio", cart),
+    h("details", {}, h("summary", {}, "Più percorsi nella cartella?"), campo("Nome del file da importare (facoltativo)", file)),
+    h("div", { class: "barra" },
+      h("button", { type: "button", class: "secondario", onclick: async () => verificaCartella(cart.value, esito) }, "Verifica"),
+      h("button", { type: "button", onclick: async () => {
+        errore.hidden = true;
+        try {
+          const r = await api("POST", "/api/scambio/importa", { cartella: cart.value, file: file.value || undefined });
+          await ricarica(); S.pid = r.percorso_id; S.forzaWizard = false; S.wizard.passo = 5;
+          avvisa("Percorso importato dal collega.");
+          disegna();
+        } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      } }, "Importa il percorso")),
+    esito, errore);
+  return h("div", { class: "scheda" },
+    h("h2", {}, "2. Da dove si parte?"),
+    h("div", { class: "barra" },
+      h("button", { onclick: () => { S.wizard.modalita = "nuovo"; vaiAlPasso(3); } }, "Nuovo percorso"),
+      h("button", { class: "secondario", onclick: () => { S.wizard.modalita = "ricevuto"; zonaImporta.hidden = false; cart.focus(); } }, "Ho ricevuto un percorso dal collega")),
+    zonaImporta);
+}
+
+function istruzioniCartella() {
+  return h("details", {}, h("summary", {}, "Come copiare il percorso della cartella"),
+    h("p", {}, h("strong", {}, "Windows: "), "apri la cartella condivisa (Drive o OneDrive) in Esplora file, fai clic nella barra degli indirizzi in alto e copia il percorso (Ctrl+C); in alternativa tieni premuto Maiusc, clic destro sulla cartella e scegli «Copia come percorso»."),
+    h("p", {}, h("strong", {}, "Mac: "), "in Finder fai clic destro sulla cartella, tieni premuto il tasto Opzione e scegli «Copia … come nome percorso»; poi incolla qui (Cmd+V)."));
+}
+
+async function verificaCartella(valore, esito) {
+  esito.className = "";
+  try {
+    const r = await api("POST", "/api/verifica-cartella", { cartella: valore });
+    esito.textContent = r.messaggio;
+    esito.className = r.ok ? "ok-testo" : "errore";
+    return r.ok;
+  } catch (e) { esito.textContent = e.message; esito.className = "errore"; return false; }
+}
+
+function vistaPasso3() {
+  const p = S.stato.profilo;
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const f = {
+    anno: h("input", { type: "text", value: annoCorrente(), placeholder: "2026/27" }),
+    scuola: h("input", { type: "text" }),
+    tutor: h("input", { type: "text", value: p.ruolo === "tutor" ? p.nome : "" }),
+    neo: h("input", { type: "text", value: p.ruolo === "neoassunto" ? p.nome : "" }),
+    posto: selezione([["comune", "Posto comune"], ["sostegno", "Sostegno"]], "comune"),
+    classe: h("input", { type: "text" }),
+    presa: h("input", { type: "date" }),
+    perc: h("input", { type: "number", value: "100" }),
+  };
+  return h("form", { class: "scheda", onsubmit: async ev => {
+    ev.preventDefault(); errore.hidden = true;
+    try {
+      const nuovo = await api("POST", "/api/percorsi", {
+        anno_scolastico: f.anno.value, scuola: f.scuola.value, nome_tutor: f.tutor.value, nome_neoassunto: f.neo.value,
+        tipo_posto: f.posto.value, classe_concorso: f.classe.value, data_presa_servizio: f.presa.value || null,
+        percentuale_orario: Number(f.perc.value) || 100 });
+      await ricarica(); S.pid = nuovo.id; vaiAlPasso(4);
+    } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+  } },
+    h("h2", {}, "3. Dati del percorso"),
+    campo("Anno scolastico (AAAA/AA)", f.anno), campo("Scuola", f.scuola),
+    campo("Nome del tutor", f.tutor), campo("Nome del neoassunto", f.neo),
+    campo("Tipo di posto", f.posto), campo("Classe di concorso (facoltativa)", f.classe),
+    campo("Data di presa di servizio (facoltativa)", f.presa, "Se la indichi, il programma stima la scadenza del bilancio iniziale e lo dichiara come «stimata»."),
+    campo("Percentuale di orario", f.perc, "100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione."),
+    errore, h("div", { class: "barra" }, h("button", { type: "submit" }, "Avanti"),
+      h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(2) }, "Indietro")));
+}
+
+function vistaPasso4() {
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const cart = h("input", { type: "text", id: "cartella", autocomplete: "off" });
+  const esito = h("p", { "aria-live": "polite" });
+  const avanti = h("button", { type: "button", disabled: true, onclick: async () => {
+    try { await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: cart.value.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); }
+    catch (e) { errore.textContent = e.message; errore.hidden = false; }
+  } }, "Avanti");
+  cart.addEventListener("input", () => { avanti.disabled = true; esito.textContent = ""; });
+  return h("div", { class: "scheda" },
+    h("h2", {}, "4. Cartella di scambio con il collega"),
+    h("p", {}, "Il programma condivide i dati con il collega scrivendo un piccolo file in una cartella che entrambi vedete (Google Drive, OneDrive…). Nessun dato passa da internet per opera del programma."),
+    istruzioniCartella(),
+    campo("Cartella di scambio", cart),
+    h("div", { class: "barra" },
+      h("button", { type: "button", class: "secondario", onclick: async () => { avanti.disabled = !(await verificaCartella(cart.value, esito)); } }, "Verifica"),
+      avanti,
+      h("button", { type: "button", class: "secondario", onclick: () => { avvisa("La condivisione resta spenta: potrai attivarla più tardi dalla sezione Condivisione."); vaiAlPasso(5); } }, "Salta: la condivisione resta spenta")),
+    h("p", { class: "piccolo" }, "«Avanti» si attiva dopo una verifica riuscita: serve una cartella esistente in cui si possa scrivere."),
+    esito, errore,
+    h("p", {}, h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(3) }, "Indietro")));
+}
+
+function vistaPasso5() {
+  const zona = h("div", {});
+  const concludi = h("button", { type: "button", disabled: true, id: "concludi" }, "Concludi");
+  const mancano = h("div", { id: "mancano", "aria-live": "polite" });
+  concludi.addEventListener("click", async () => {
+    try { await api("POST", `/api/percorsi/${S.pid}/avvio-completato`); await ricarica(); S.forzaWizard = false; S.vista = "scadenzario"; disegna(); avviaSync(); }
+    catch (e) { avvisa(e.message, "errore"); }
+  });
+  const p = percorso();
+  carica(async () => {
+    await disegnaChecklist(zona, S.pid, d => {
+      concludi.disabled = !d.completo;
+      mancano.replaceChildren(d.completo ? h("p", { class: "ok-testo" }, "Tutto risolto: puoi concludere.")
+        : h("div", { class: "avviso" }, h("strong", {}, "Per concludere mancano ancora:"), h("ul", {}, d.mancanti.map(m => h("li", {}, m)))));
+    });
+  });
+  return h("div", {},
+    h("div", { class: "scheda" }, h("h2", {}, "5. Documenti della scuola"),
+      h("p", {}, `Percorso ${p ? p.anno_scolastico : ""}. Per ogni documento: carica il file, oppure indica a chi va richiesto, oppure segna che non è pertinente. I file restano sul tuo computer e non vengono modificati: il programma ne tiene una copia.`)),
+    zona, h("div", { class: "scheda" }, mancano, concludi),
+    S.wizard.modalita !== "ricevuto" ? h("p", {}, h("button", { class: "secondario", onclick: () => vaiAlPasso(4) }, "Indietro")) : null);
+}
+
+// ------------------------------------------------------------------ checklist (primo avvio e sezione Documenti)
+
+async function disegnaChecklist(zona, pid, alCambio) {
+  const dati = await api("GET", `/api/percorsi/${pid}/checklist`);
+  if (alCambio) alCambio(dati);
+  const docs = await api("GET", `/api/percorsi/${pid}/documenti`);
+  const aggiorna = () => disegnaChecklist(zona, pid, alCambio);
+  zona.replaceChildren(...dati.voci.map(v => rigaChecklist(pid, v, docs.filter(d => d.tipo === v.tipo), aggiorna)));
+}
+
+function rigaChecklist(pid, v, docs, aggiorna) {
+  const msg = h("p", { class: "errore", role: "alert", hidden: true });
+  const errore = t => { msg.textContent = t; msg.hidden = false; };
+  const file = h("input", { type: "file", id: `file-${v.tipo}` });
+  const chi = h("input", { type: "text", id: `chi-${v.tipo}`, value: v.esito === "non_disponibile" ? v.nota : "" });
+  let stato;
+  if (v.esito === "caricato") stato = h("p", { class: "ok-testo" }, "Caricato: ", docs.map(d => `${d.nome_originale} (${d.copertura_testo})`).join("; "));
+  else if (v.esito === "non_disponibile") stato = h("p", { class: "avviso" }, `Non disponibile — da richiedere a ${v.nota}`);
+  else if (v.esito === "non_pertinente") stato = h("p", { class: "piccolo" }, "Segnato come non pertinente.");
+  else stato = h("p", { class: v.obbligatorio ? "errore" : "piccolo" }, v.obbligatorio ? "Da risolvere." : "Facoltativo: puoi lasciarlo vuoto.");
+  const avvisiDoc = docs.flatMap(d => d.avvisi).map(a => h("p", { class: "avviso" }, a));
+  return h("fieldset", { class: "voce", "data-tipo": v.tipo },
+    h("legend", {}, `${v.nome} — ${v.obbligatorio ? "obbligatorio" : "facoltativo"}`),
+    h("p", { class: "piccolo" }, v.perche), stato, avvisiDoc,
+    h("div", { class: "azioni-voce" },
+      campo(`File per «${v.nome}»`, file),
+      h("button", { type: "button", onclick: async () => {
+        msg.hidden = true;
+        if (!file.files.length) return errore("Scegli prima un file con il pulsante «Scegli file».");
+        const fd = new FormData(); fd.append("tipo", v.tipo); fd.append("file", file.files[0]);
+        try { const d = await api("POST", `/api/percorsi/${pid}/documenti`, fd); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); await aggiorna(); }
+        catch (e) { errore(e.message); }
+      } }, "Carica il file")),
+    h("div", { class: "azioni-voce" },
+      campo("Non disponibile — da richiedere a", chi),
+      h("button", { type: "button", class: "secondario", onclick: async () => {
+        msg.hidden = true;
+        if (!chi.value.trim()) return errore("Scrivi a chi va richiesto questo documento (per esempio «segreteria» o «dirigente»).");
+        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_disponibile", nota: chi.value }); await aggiorna(); }
+        catch (e) { errore(e.message); }
+      } }, "Segna non disponibile"),
+      h("button", { type: "button", class: "secondario", onclick: async () => {
+        msg.hidden = true;
+        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_pertinente" }); await aggiorna(); }
+        catch (e) { errore(e.message); }
+      } }, "Non pertinente")),
+    msg);
+}
+
+// ------------------------------------------------------------------ scadenzario
+
+async function vistaScadenzario() {
+  S.compiti = await api("GET", `/api/percorsi/${S.pid}/compiti`);
+  const corpo = h("tbody", {});
+  const info = h("p", { class: "piccolo", "aria-live": "polite" });
+  const aggiornaTabella = () => {
+    const fil = S.compiti.filter(c => {
+      if (S.filtri.miei && !c.puo_cambiare_stato) return false;
+      if (S.filtri.dafare && !["da_fare", "in_corso"].includes(c.stato_complessivo)) return false;
+      if (S.filtri.fase && c.fase !== S.filtri.fase) return false;
+      return true;
+    });
+    corpo.replaceChildren(...fil.map((c, i) => rigaCompito(c, S.compiti.indexOf(c) + 1, aggiornaTabella)));
+    info.textContent = `${fil.length} compiti mostrati su ${S.compiti.length}.`;
+  };
+  const filtri = h("div", { class: "barra", role: "group", "aria-label": "Filtri" },
+    h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.miei, onchange: e => { S.filtri.miei = e.target.checked; aggiornaTabella(); } }), "Solo i miei"),
+    h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.dafare, onchange: e => { S.filtri.dafare = e.target.checked; aggiornaTabella(); } }), "Da fare"),
+    h("label", { class: "in-linea" }, "Fase ", selezione([["", "Tutte le fasi"], ...Object.entries(S.stato.fasi)], S.filtri.fase, { onchange: e => { S.filtri.fase = e.target.value; aggiornaTabella(); } })),
+    h("button", { onclick: () => dialogoCompito(null, () => mostraVista()) }, "Nuovo compito"));
+  const legenda = h("div", { class: "legenda", "aria-label": "Legenda dei colori" }, h("strong", {}, "Chi: "),
+    ["tutor", "neoassunto", "entrambi", "scuola"].map(k => h("span", { class: "chi-" + k }, NOME_RUOLO[k])),
+    h("span", { class: "scaduta", style: "background:#fde8e8" }, "scadenza passata"), h("span", { style: "background:#fff4cc" }, "entro 7 giorni"));
+  const colonne = ["N.", "Fase", "Attività", "Chi", "Scadenza", "Natura", "Giorni mancanti", "Stato", "Modulo", "Consegna a", "Fonte", "Note", "Azioni"];
+  aggiornaTabella();
+  return h("div", {}, h("h2", {}, `Scadenzario ${percorso().anno_scolastico}`), filtri, legenda,
+    h("div", { class: "tabella-scroll" }, h("table", {}, h("caption", { class: "piccolo" }, "Un compito per riga. Le scadenze non indicate nei documenti restano vuote: il programma non le inventa."),
+      h("thead", {}, h("tr", {}, colonne.map(c => h("th", { scope: "col" }, c)))), corpo)), info);
+}
+
+function rigaCompito(c, n, aggiornaTabella) {
+  const chiuso = ["fatto", "non_applicabile"].includes(c.stato_complessivo);
+  let classe = chiuso ? "chiuso" : "";
+  let etichetta = null;
+  if (c.giorni_mancanti !== null && !chiuso) {
+    if (c.giorni_mancanti < 0) { classe = "scaduta"; etichetta = `scaduta da ${-c.giorni_mancanti} giorni`; }
+    else if (c.giorni_mancanti <= 7) { classe = "imminente"; etichetta = c.giorni_mancanti === 0 ? "scade oggi" : "entro 7 giorni"; }
+  }
+  const [testoNatura, spiegaNatura] = NATURA[c.natura_scadenza];
+  const naturaEl = c.natura_scadenza === "stimata"
+    ? h("em", { class: "stimata", title: spiegaNatura, tabindex: "0" }, testoNatura)
+    : h("span", { title: spiegaNatura }, testoNatura);
+  const proprio = c.puo_cambiare_stato;
+  const valore = proprio ? c[`stato_${ruolo()}`] : c.stato_complessivo;
+  const sel = selezione(Object.entries(NOME_STATO), valore, {
+    "aria-label": `Stato di «${c.titolo}»`, disabled: !proprio,
+    onchange: async ev => {
+      const nuovo = ev.target.value;
+      try {
+        const r = await api("POST", `/api/compiti/${c.id}/stato`, { stato: nuovo });
+        Object.assign(c, r);
+        const rifatti = await api("GET", `/api/percorsi/${S.pid}/compiti`);
+        S.compiti.splice(0, S.compiti.length, ...rifatti);
+        aggiornaTabella();
+      } catch (e) { avvisa(e.message, "errore"); aggiornaTabella(); }
+    },
+  });
+  const modulo = c.documento_tipo ? S.stato.tipi_documento[c.documento_tipo].nome : "";
+  return h("tr", { class: classe, "data-id": c.id },
+    h("td", {}, n), h("td", {}, S.stato.fasi[c.fase] || c.fase),
+    h("td", {}, h("strong", {}, c.titolo), c.descrizione ? h("div", { class: "piccolo" }, c.descrizione) : null),
+    h("td", { class: "chi chi-" + c.proprietario }, NOME_RUOLO[c.proprietario]),
+    h("td", {}, c.scadenza ? fmtData(c.scadenza) : "—"), h("td", {}, naturaEl),
+    h("td", {}, c.giorni_mancanti === null ? "" : String(c.giorni_mancanti), etichetta ? h("span", { class: "etichetta-giorni" }, etichetta) : null),
+    h("td", {}, sel,
+      h("span", { class: "piccolo stato-complessivo" }, `Complessivo: ${NOME_STATO[c.stato_complessivo]}`),
+      proprio ? null : h("span", { class: "motivo" }, c.motivo_stato)),
+    h("td", {}, modulo), h("td", {}, c.consegna_a), h("td", { class: "piccolo" }, c.fonte), h("td", { class: "piccolo" }, c.note),
+    h("td", {}, h("button", { class: "secondario", disabled: !c.puo_modificare, onclick: () => dialogoCompito(c, () => mostraVista()) }, "Modifica"),
+      c.puo_modificare ? null : h("span", { class: "motivo" }, c.motivo_modifica)));
+}
+
+function dialogoCompito(c, fatto) {
+  const nuovo = c === null;
+  const f = {
+    titolo: h("input", { type: "text", value: nuovo ? "" : c.titolo }),
+    fase: selezione(Object.entries(S.stato.fasi), nuovo ? "avvio" : c.fase),
+    prop: selezione(S.stato.proprietari.map(k => [k, NOME_RUOLO[k]]), nuovo ? ruolo() : c.proprietario),
+    descr: h("textarea", {}, nuovo ? "" : c.descrizione),
+    scad: h("input", { type: "date", value: nuovo ? "" : (c.scadenza || "") }),
+    modulo: selezione([["", "Nessuno"], ...Object.entries(S.stato.tipi_documento).map(([k, v]) => [k, v.nome])], nuovo ? "" : (c.documento_tipo || "")),
+    ore: h("input", { type: "number", step: "any", value: nuovo || c.ore === null ? "" : String(c.ore) }),
+    consegna: h("input", { type: "text", value: nuovo ? "" : c.consegna_a }),
+    note: h("textarea", {}, nuovo ? "" : c.note),
+    fonte: h("input", { type: "text", value: nuovo ? "" : c.fonte }),
+  };
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const dlg = h("dialog", { "aria-labelledby": "titolo-dialogo" },
+    h("form", { method: "dialog", onsubmit: async ev => {
+      ev.preventDefault(); errore.hidden = true;
+      const dati = { titolo: f.titolo.value, fase: f.fase.value, proprietario: f.prop.value, descrizione: f.descr.value,
+        documento_tipo: f.modulo.value || null, ore: f.ore.value === "" ? null : Number(f.ore.value), consegna_a: f.consegna.value, note: f.note.value };
+      if (nuovo || (c.scadenza || "") !== f.scad.value) dati.scadenza = f.scad.value || null;   // se non la tocco resta della natura che ha
+      if (!nuovo || f.fonte.value.trim()) dati.fonte = f.fonte.value;
+      try {
+        if (nuovo) await api("POST", `/api/percorsi/${S.pid}/compiti`, dati); else await api("PATCH", `/api/compiti/${c.id}`, dati);
+        dlg.close(); dlg.remove(); avvisa(nuovo ? "Compito aggiunto." : "Compito aggiornato."); fatto();
+      } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    } },
+      h("h2", { id: "titolo-dialogo" }, nuovo ? "Nuovo compito" : "Modifica compito"),
+      campo("Titolo", f.titolo), campo("Fase", f.fase), campo("Chi lo deve fare", f.prop), campo("Descrizione", f.descr),
+      campo("Scadenza (lascia vuoto se non è indicata)", f.scad, "Se inserisci una data, il programma la segna «inserita a mano»."),
+      campo("Modulo da usare", f.modulo), campo("Ore formative associate", f.ore), campo("Consegna a", f.consegna), campo("Note", f.note),
+      campo(nuovo ? "Fonte (facoltativa: altrimenti «inserito a mano»)" : "Fonte", f.fonte),
+      errore,
+      h("div", { class: "barra" }, h("button", { type: "submit" }, "Salva"),
+        h("button", { type: "button", class: "secondario", onclick: () => { dlg.close(); dlg.remove(); } }, "Annulla"))));
+  document.body.append(dlg);
+  dlg.addEventListener("cancel", () => dlg.remove());
+  dlg.showModal();
+}
+
+// ------------------------------------------------------------------ ore
+
+async function vistaOre() {
+  const d = await api("GET", `/api/percorsi/${S.pid}/ore`);
+  const mie = d.categorie_del_ruolo;
+  const barre = d.contatore.categorie.map(c => {
+    const pc = Math.min(100, Math.round(100 * c.ore / c.soglia));
+    return h("div", { class: "scheda", "data-categoria": c.categoria },
+      h("strong", {}, NOME_CATEGORIA[c.categoria]), ` — ${fmt(c.ore)} ore su ${fmt(c.soglia)}`,
+      h("div", { class: "piccolo" }, `Regola: ${c.regola} (${c.fonte})`),
+      h("div", { class: "barra-ore" + (c.sotto_soglia ? " sotto" : ""), role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(c.soglia), "aria-valuenow": String(c.ore), "aria-label": NOME_CATEGORIA[c.categoria] }, h("div", { style: `width:${pc}%` })),
+      c.sotto_soglia ? h("div", { class: "piccolo" }, `Mancano ${fmt(c.soglia - c.ore)} ore alla soglia.`) : h("div", { class: "ok-testo piccolo" }, "Soglia raggiunta."));
+  });
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const f = {
+    cat: h("select", {}, Object.keys(NOME_CATEGORIA).map(k => h("option", { value: k, disabled: !mie.includes(k) }, NOME_CATEGORIA[k] + (mie.includes(k) ? "" : " (non è tua)")))),
+    data: h("input", { type: "date" }), ore: h("input", { type: "number", step: "any" }), descr: h("input", { type: "text" }),
+  };
+  f.cat.value = mie[0];
+  const spiega = ruolo() === "tutor"
+    ? "Il tutor registra le ore di peer to peer. Incontri, laboratori e formazione online li registra il neoassunto: le vedi qui sotto ma non puoi aggiungerle."
+    : "Il neoassunto registra incontri, laboratori e formazione online. Le ore di peer to peer le registra il tutor: le vedi qui sotto ma non puoi aggiungerle.";
+  return h("div", {}, h("h2", {}, "Ore di formazione"),
+    h("p", {}, h("strong", {}, `Totale: ${fmt(d.contatore.totale)} ore su ${fmt(d.contatore.soglia_totale)}`), d.contatore.sotto_soglia ? " — sotto la soglia di 50 ore." : " — soglia raggiunta."),
+    barre,
+    h("form", { class: "scheda", onsubmit: async ev => {
+      ev.preventDefault(); errore.hidden = true;
+      try { await api("POST", `/api/percorsi/${S.pid}/ore`, { categoria: f.cat.value, data: f.data.value, ore: f.ore.value, descrizione: f.descr.value }); avvisa("Attività registrata."); mostraVista(); }
+      catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    } }, h("h3", {}, "Registra un'attività"), h("p", { class: "piccolo" }, spiega),
+      campo("Categoria", f.cat), campo("Data", f.data), campo("Ore (massimo 12)", f.ore), campo("Descrizione", f.descr), errore, h("button", { type: "submit" }, "Registra")),
+    h("h3", {}, "Attività registrate"),
+    d.attivita.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Data", "Categoria", "Ore", "Descrizione", "Registrata da", ""].map(t => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, d.attivita.map(a => h("tr", {}, h("td", {}, fmtData(a.data)), h("td", {}, NOME_CATEGORIA[a.categoria]), h("td", {}, fmt(a.ore)), h("td", {}, a.descrizione), h("td", {}, NOME_RUOLO[a.registrata_da]),
+        h("td", {}, a.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("DELETE", `/api/ore/${a.id}`); mostraVista(); }) }, "Elimina")
+          : h("span", { class: "motivo" }, `Registrata dal ${a.registrata_da}: solo lui può eliminarla.`))))))) : h("p", {}, "Nessuna attività registrata."));
+}
+
+// ------------------------------------------------------------------ giorni
+
+async function vistaGiorni() {
+  const g = await api("GET", `/api/percorsi/${S.pid}/giorni`);
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const f = { mese: h("input", { type: "month" }), s: h("input", { type: "number" }), d: h("input", { type: "number" }) };
+  const form = g.puo_modificare
+    ? h("form", { class: "scheda", onsubmit: async ev => {
+      ev.preventDefault(); errore.hidden = true;
+      try { await api("PUT", `/api/percorsi/${S.pid}/giorni/${f.mese.value}`, { giorni_servizio: f.s.value, giorni_didattici: f.d.value }); avvisa("Mese registrato."); mostraVista(); }
+      catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    } }, h("h3", {}, "Registra o correggi un mese"), campo("Mese", f.mese), campo("Giorni di servizio", f.s), campo("Di cui giorni di attività didattica", f.d), errore, h("button", { type: "submit" }, "Salva il mese"))
+    : h("p", { class: "avviso" }, g.motivo_modifica + " Qui puoi solo consultarli.");
+  return h("div", {}, h("h2", {}, "Giorni di servizio"),
+    h("div", { class: "scheda" },
+      h("p", {}, `Servizio: ${g.servizio} giorni su ${g.soglia_servizio} — attività didattica: ${g.didattici} su ${g.soglia_didattici}.`),
+      h("p", { class: g.raggiunte ? "ok-testo" : "piccolo" }, g.raggiunte ? "Soglie raggiunte." : "Soglie non ancora raggiunte."),
+      h("p", { class: "piccolo" }, `Soglie ridotte in proporzione alla percentuale di orario (${percorso().percentuale_orario}%). ${g.fonte}.`)),
+    form,
+    g.mesi.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Mese", "Giorni di servizio", "Giorni di attività didattica"].map(t => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, g.mesi.map(m => h("tr", {}, h("td", {}, m.mese), h("td", {}, m.giorni_servizio), h("td", {}, m.giorni_didattici)))))) : h("p", {}, "Nessun mese registrato."));
+}
+
+// ------------------------------------------------------------------ documenti
+
+async function vistaDocumenti() {
+  const docs = await api("GET", `/api/percorsi/${S.pid}/documenti`);
+  const zona = h("div", {});
+  const lista = docs.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Documento", "Tipo", "Testo estratto", "Avvisi", "Caricato", ""].map(t => h("th", { scope: "col" }, t)))),
+    h("tbody", {}, docs.map(d => h("tr", {}, h("td", {}, h("a", { href: `/api/documenti/${d.id}/file` }, d.nome_originale)),
+      h("td", {}, S.stato.tipi_documento[d.tipo].nome), h("td", {}, d.copertura_testo),
+      h("td", {}, d.avvisi.length ? d.avvisi.map(a => h("div", { class: "avviso" }, a)) : "—"),
+      h("td", {}, `${fmtOra(d.caricato_il)} (${NOME_RUOLO[d.caricato_da]})`),
+      h("td", {}, d.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("DELETE", `/api/documenti/${d.id}`); avvisa("Documento tolto (la copia resta in quarantena nella cartella dei dati)."); mostraVista(); }) }, "Elimina")
+        : h("span", { class: "motivo" }, "Caricato dall'altro ruolo: solo lui può eliminarlo."))))))) : h("p", {}, "Nessun documento caricato.");
+  await disegnaChecklist(zona, S.pid, null);
+  return h("div", {}, h("h2", {}, "Documenti"),
+    h("p", { class: "piccolo" }, "I file originali non vengono mai modificati: il programma ne conserva una copia. I documenti restano su questo computer e non passano dalla condivisione con il collega."),
+    lista, h("h3", {}, "Checklist dei documenti della scuola"), zona);
+}
+
+// ------------------------------------------------------------------ punti aperti
+
+async function vistaPunti() {
+  const punti = await api("GET", `/api/percorsi/${S.pid}/punti`);
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  const f = { d: h("input", { type: "text" }), c: h("textarea", {}), a: h("input", { type: "text" }) };
+  return h("div", {}, h("h2", {}, "Punti aperti"),
+    h("p", { class: "piccolo" }, "Cose che non sono chiare dai documenti e vanno chieste a qualcuno. Ogni punto lo chiude chi lo ha aperto."),
+    h("form", { class: "scheda", onsubmit: async ev => {
+      ev.preventDefault(); errore.hidden = true;
+      try { await api("POST", `/api/percorsi/${S.pid}/punti`, { domanda: f.d.value, cosa_dicono_documenti: f.c.value, a_chi_chiedere: f.a.value }); mostraVista(); }
+      catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    } }, h("h3", {}, "Nuovo punto aperto"), campo("Domanda", f.d), campo("Cosa dicono i documenti", f.c), campo("A chi chiedere", f.a), errore, h("button", { type: "submit" }, "Aggiungi")),
+    punti.length ? punti.map(p => cartaPunto(p)) : h("p", {}, "Nessun punto aperto."));
+}
+
+function cartaPunto(p) {
+  const risposta = h("textarea", { "aria-label": `Risposta a «${p.domanda}»` }, p.risposta);
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  return h("div", { class: "scheda", "data-stato": p.stato },
+    h("h3", {}, p.domanda, " ", h("span", { class: "piccolo" }, p.stato === "chiuso" ? "(chiuso)" : "(aperto)")),
+    p.cosa_dicono_documenti ? h("p", {}, h("strong", {}, "Cosa dicono i documenti: "), p.cosa_dicono_documenti) : null,
+    p.a_chi_chiedere ? h("p", {}, h("strong", {}, "A chi chiedere: "), p.a_chi_chiedere) : null,
+    p.stato === "chiuso" ? h("p", {}, h("strong", {}, "Risposta: "), p.risposta) : (p.puo_modificare ? [risposta, errore,
+      h("button", { onclick: async () => {
+        errore.hidden = true;
+        if (!risposta.value.trim()) { errore.textContent = "Scrivi la risposta prima di chiudere il punto."; errore.hidden = false; return; }
+        try { await api("PATCH", `/api/punti/${p.id}`, { risposta: risposta.value, stato: "chiuso" }); mostraVista(); }
+        catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      } }, "Chiudi con la risposta")] : h("p", { class: "avviso" }, p.motivo_modifica)),
+    p.stato === "chiuso" && p.puo_modificare ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("PATCH", `/api/punti/${p.id}`, { stato: "aperto" }); mostraVista(); }) }, "Riapri") : null);
+}
+
+// ------------------------------------------------------------------ condivisione
+
+async function vistaCondivisione() {
+  const c = await api("GET", `/api/percorsi/${S.pid}/condivisione`);
+  const esito = h("p", { "aria-live": "polite" });
+  const cart = h("input", { type: "text", value: c.cartella || "" });
+  const stato = [];
+  if (!c.attiva) stato.push(h("p", { class: "avviso" }, c.messaggio));
+  else {
+    stato.push(h("dl", {}, h("dt", {}, "Cartella"), h("dd", {}, c.cartella),
+      h("dt", {}, "Ultima scrittura del mio file"), h("dd", {}, c.ultima_scrittura ? fmtOra(c.ultima_scrittura) : "mai"),
+      h("dt", {}, "Ultima lettura del file del collega"), h("dd", {}, c.ultima_lettura ? fmtOra(c.ultima_lettura) : "mai (da quando il programma è aperto)"),
+      h("dt", {}, "File del collega presente dal"), h("dd", {}, c.file_altro_ruolo ? fmtOra(c.file_altro_ruolo) : "non ancora presente"),
+      h("dt", {}, "Esito dell'ultima sincronizzazione"), h("dd", {}, c.ultima_sincronizzazione ? `${c.ultima_sincronizzazione.ok ? "riuscita" : "NON riuscita"} (${fmtOra(c.ultima_sincronizzazione.ora)}) ${c.ultima_sincronizzazione.messaggio || ""}` : "nessuna ancora")));
+    c.avvisi.forEach(a => stato.push(h("p", { class: "avviso" }, a)));
+    (c.ultima_sincronizzazione && c.ultima_sincronizzazione.avvisi || []).forEach(a => stato.push(h("p", { class: "avviso" }, a)));
+  }
+  return h("div", {}, h("h2", {}, "Condivisione con il collega"),
+    h("div", { class: "scheda" }, stato,
+      h("button", { disabled: !c.attiva, onclick: () => carica(async () => {
+        const r = await sincronizza(true).catch(e => { avvisa(e.message, "errore"); return null; });
+        if (r) { avvisa(r.esito === "assente" ? r.messaggio : `Sincronizzato: ${r.inseriti} nuovi, ${r.aggiornati} aggiornati.`); }
+        mostraVista();
+      }) }, "Sincronizza ora"),
+      c.attiva ? null : h("p", { class: "piccolo" }, "Il pulsante si attiva quando indichi una cartella di scambio qui sotto."),
+      h("p", { class: "piccolo" }, "La sincronizzazione parte da sola all'apertura e poi ogni 5 minuti, se la cartella è impostata.")),
+    h("div", { class: "scheda" }, h("h3", {}, c.attiva ? "Cambia la cartella di scambio" : "Attiva la condivisione"), istruzioniCartella(),
+      campo("Cartella di scambio", cart),
+      h("div", { class: "barra" },
+        h("button", { class: "secondario", onclick: () => verificaCartella(cart.value, esito) }, "Verifica"),
+        h("button", { onclick: () => carica(async () => {
+          if (!(await verificaCartella(cart.value, esito))) return;
+          await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: cart.value.trim().replace(/^"|"$/g, "") });
+          await ricarica(); avvisa("Cartella di scambio salvata."); avviaSync(); mostraVista();
+        }) }, "Salva la cartella"),
+        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: "" }); await ricarica(); S.sync = null; mostraVista(); }) }, "Spegni la condivisione") : null),
+      esito));
+}
+
+// ------------------------------------------------------------------ assistente AI
+
+async function vistaAssistente() {
+  const imp = S.stato.impostazioni;
+  const radice = h("div", {}, h("h2", {}, "Assistente AI"));
+  if (!imp.ai_attiva) {
+    radice.append(h("div", { class: "scheda" },
+      h("p", {}, "L'assistente è spento. Il programma funziona pienamente anche senza: l'assistente può solo aiutarti a leggere i documenti della scuola e proporre compiti o domande, che tu approvi una per una."),
+      h("p", { class: "piccolo" }, "Finché è spento il programma non invia nulla in rete."),
+      h("button", { onclick: () => carica(async () => { await api("POST", "/api/impostazioni", { ai_attiva: true }); await ricarica(); mostraVista(); }) }, "Accendi l'assistente")));
+    return radice;
+  }
+  const chiaviPresenti = await api("GET", "/api/chiavi");
+  const docs = await api("GET", `/api/percorsi/${S.pid}/documenti`);
+  const servizio = imp.ai_servizio;
+  const info = S.stato.servizi.find(s => s.id === servizio);
+  const selServ = selezione(S.stato.servizi.map(s => [s.id, s.nome]), servizio);
+  const modello = h("input", { type: "text", value: (imp.ai_modello || {})[servizio] || "" });
+  const msgImp = h("p", { "aria-live": "polite" });
+  radice.append(h("div", { class: "scheda" },
+    h("div", { class: "barra" }, h("strong", {}, "L'assistente è acceso."),
+      h("button", { class: "secondario", onclick: () => carica(async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); await ricarica(); mostraVista(); }) }, "Spegni l'assistente")),
+    campo("Servizio", selServ),
+    servizio !== "ponte" ? campo("Modello (puoi cambiarlo se il fornitore lo rinomina)", modello) : h("p", { class: "piccolo" }, "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."),
+    h("button", { onclick: () => carica(async () => {
+      await api("POST", "/api/impostazioni", { ai_servizio: selServ.value, ...(selServ.value !== "ponte" && selServ.value === servizio ? { ai_modello: { [servizio]: modello.value } } : {}) });
+      await ricarica(); avvisa("Scelta salvata."); mostraVista();
+    }) }, "Salva la scelta"), msgImp));
+  if (info && ["openai", "anthropic", "gemini"].includes(servizio)) {
+    const chiave = h("input", { type: "password", autocomplete: "off", id: "chiave-api" });
+    radice.append(h("div", { class: "scheda" }, h("h3", {}, `Chiave API di ${info.nome}`),
+      h("p", {}, chiaviPresenti[servizio] ? h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).") : "Nessuna chiave salvata."),
+      campo("Chiave API", chiave, "Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."),
+      h("div", { class: "barra" },
+        h("button", { onclick: () => carica(async () => { const r = await api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value }); chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); mostraVista(); }) }, "Salva la chiave"),
+        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("DELETE", `/api/chiavi/${servizio}`); mostraVista(); }) }, "Elimina la chiave") : null)));
+  }
+  // ---- richiesta
+  const scelti = new Set();
+  const elencoDocs = docs.length ? h("fieldset", {}, h("legend", {}, "Documenti da far leggere all'assistente"),
+    docs.map(d => h("label", { class: "in-linea" }, h("input", { type: "checkbox", onchange: e => { e.target.checked ? scelti.add(d.id) : scelti.delete(d.id); } }), `${d.nome_originale} (${d.copertura_testo})`)))
+    : h("p", { class: "avviso" }, "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti.");
+  const risultato = h("div", { "aria-live": "polite" });
+  const zonaProposte = h("div", {});
+  const aggiornaProposte = () => carica(async () => { zonaProposte.replaceChildren(await vistaProposte(aggiornaProposte)); });
+  if (servizio === "ponte") radice.append(richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte));
+  else radice.append(richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiornaProposte));
+  radice.append(risultato, h("h3", {}, "Proposte dell'assistente"), zonaProposte);
+  aggiornaProposte();
+  return radice;
+}
+
+function avvisoPrivacy(servizio, info, procedi) {
+  // avviso prima del primo uso con un servizio in rete (si ricorda per servizio, nelle impostazioni)
+  if (!info || !info.in_rete || (S.stato.impostazioni.ai_privacy_ok || {})[servizio]) return procedi();
+  const dlg = h("dialog", { "aria-labelledby": "titolo-privacy" },
+    h("h2", { id: "titolo-privacy" }, "Avviso sulla privacy"),
+    h("p", {}, `Il testo dei documenti scelti viene inviato a ${info.nome}, un servizio esterno su internet. Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.`),
+    h("div", { class: "barra" },
+      h("button", { onclick: () => carica(async () => {
+        await api("POST", "/api/impostazioni", { ai_privacy_ok: { [servizio]: true } }); await ricarica(); dlg.close(); dlg.remove(); procedi();
+      }) }, "Ho capito, continua"),
+      h("button", { class: "secondario", onclick: () => { dlg.close(); dlg.remove(); } }, "Annulla")));
+  document.body.append(dlg); dlg.showModal();
+}
+
+function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiornaProposte) {
+  const testo = h("textarea", { id: "richiesta" });
+  return h("div", { class: "scheda" }, h("h3", {}, "Chiedi all'assistente"),
+    campo("Cosa vuoi chiedere?", testo, "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."), elencoDocs,
+    info.in_rete ? h("p", { class: "avviso" }, `Il testo dei documenti scelti viene inviato a ${info.nome}.`) : null,
+    h("button", { onclick: () => {
+      if (!testo.value.trim()) { avvisa("Scrivi cosa vuoi chiedere all'assistente.", "errore"); return; }
+      avvisoPrivacy(servizio, info, () => carica(async () => {
+        risultato.replaceChildren(h("p", {}, "Attendo la risposta dell'assistente…"));
+        try {
+          const r = await api("POST", `/api/percorsi/${S.pid}/ai/esegui`, { richiesta: testo.value, documenti_ids: [...scelti] });
+          risultato.replaceChildren(h("div", { class: "scheda" }, h("p", {}, `${r.proposte.length} proposte create (nessuna è ancora un dato: le decidi tu qui sotto).`),
+            r.errori.map(e => h("p", { class: "avviso" }, e)), r.dichiarazioni.flatMap(d => (d.copertura || []).map(c => h("p", { class: "piccolo" }, c)))));
+        } catch (e) { risultato.replaceChildren(h("p", { class: "errore", role: "alert" }, e.message)); }
+        aggiornaProposte();
+      }));
+    } }, "Invia la richiesta all'assistente"));
+}
+
+function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
+  const sub = selezione(S.stato.subagenti.map(s => [s.nome, `${s.nome.replaceAll("_", " ")} — ${s.descrizione}`]), S.stato.subagenti[0].nome);
+  const istr = h("textarea", {});
+  const zonaMsg = h("div", { "aria-live": "polite" });
+  const incolla = h("textarea", { id: "risposta-incollata" });
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  return h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
+    h("ol", {}, h("li", {}, "Scegli cosa far fare e i documenti, poi premi «Prepara messaggio»."), h("li", {}, "Copia il messaggio e incollalo nella chat che usi di solito."), h("li", {}, "Copia la risposta della chat e incollala qui sotto.")),
+    campo("Cosa deve fare l'assistente", sub), campo("Istruzione (facoltativa)", istr), elencoDocs,
+    h("button", { onclick: () => carica(async () => {
+      const r = await api("POST", `/api/percorsi/${S.pid}/ai/ponte/prepara`, { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] });
+      const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
+      zonaMsg.replaceChildren(h("p", { class: "piccolo" }, "Messaggio pronto:"), pre,
+        h("button", { class: "secondario", onclick: async () => {
+          try { await navigator.clipboard.writeText(r.messaggio); } catch (e) { pre.select(); document.execCommand("copy"); }
+          avvisa("Messaggio copiato negli appunti.");
+        } }, "Copia"), ...r.copertura.map(c => h("p", { class: "piccolo" }, `Copertura: ${pagineSu(c.pagine_incluse.length, c.pagine_totali)}${c.troncato ? " (testo troncato)" : ""}.`)));
+    }) }, "Prepara messaggio"), zonaMsg,
+    h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
+    h("button", { onclick: async () => {
+      errore.hidden = true;
+      try {
+        const r = await api("POST", `/api/percorsi/${S.pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value });
+        incolla.value = ""; avvisa(`${r.proposte.length} proposte importate: nessuna è ancora un dato.`); aggiornaProposte();
+      } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    } }, "Importa la risposta"));
+}
+
+async function vistaProposte(aggiorna) {
+  const tutte = await api("GET", `/api/percorsi/${S.pid}/ai/proposte?stato=in_attesa`);
+  if (!tutte.length) return h("p", {}, "Nessuna proposta in attesa.");
+  const p = tutte[0];
+  const c = p.contenuto;
+  const cit = p.citazione;
+  let esito;
+  if (p.verifica_citazione === "trovata") esito = h("p", { class: "ok-testo" }, `Citazione trovata a pagina ${cit.pagina}`);
+  else if (p.verifica_citazione === "non_trovata") esito = h("p", { class: "errore" }, "Citazione NON trovata nel documento: controllala prima di approvare.");
+  else esito = h("p", { class: "avviso" }, "Nessuna citazione: la proposta non si può verificare sul documento.");
+  const campi = {};
+  let editor;
+  if (p.tipo === "nuovo_compito") {
+    campi.titolo = h("input", { type: "text", value: c.titolo });
+    campi.descrizione = h("textarea", {}, c.descrizione || "");
+    campi.proprietario = selezione(S.stato.proprietari.map(k => [k, NOME_RUOLO[k]]), c.proprietario);
+    campi.fase = selezione(Object.entries(S.stato.fasi), c.fase);
+    campi.scadenza = h("input", { type: "date", value: c.scadenza || "" });
+    campi.consegna_a = h("input", { type: "text", value: c.consegna_a || "" });
+    editor = [campo("Titolo", campi.titolo), campo("Descrizione", campi.descrizione), campo("Chi lo deve fare", campi.proprietario), campo("Fase", campi.fase),
+      campo("Scadenza", campi.scadenza), campo("Consegna a", campi.consegna_a)];
+  } else if (p.tipo === "punto_aperto") {
+    campi.domanda = h("input", { type: "text", value: c.domanda });
+    campi.cosa_dicono_documenti = h("textarea", {}, c.cosa_dicono_documenti || "");
+    campi.a_chi_chiedere = h("input", { type: "text", value: c.a_chi_chiedere || "" });
+    editor = [campo("Domanda", campi.domanda), campo("Cosa dicono i documenti", campi.cosa_dicono_documenti), campo("A chi chiedere", campi.a_chi_chiedere)];
+  } else {
+    editor = [h("p", {}, c.risposta || ""), (c.citazioni || []).map(x => h("blockquote", {}, `«${x.testo}» (pagina ${x.pagina})`)),
+      c.piano ? h("ul", {}, c.piano.map(x => h("li", {}, x.nota))) : null, c.non_riscontrato ? h("p", { class: "piccolo" }, `Non riscontrato: ${c.non_riscontrato}`) : null,
+      h("p", { class: "piccolo" }, "Questa è una risposta informativa: approvarla non aggiunge dati al percorso.")];
+  }
+  const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  return h("div", { class: "scheda proposta", "data-proposta": p.id },
+    h("p", { class: "piccolo" }, `Proposta 1 di ${tutte.length} — tipo: ${p.tipo.replaceAll("_", " ")} — da: ${p.subagente.replaceAll("_", " ")}`),
+    cit && cit.testo ? h("blockquote", {}, `«${cit.testo}»`, h("div", { class: "piccolo" }, `${cit.documento_nome || "documento"}, pagina ${cit.pagina}`)) : null,
+    esito, p.contenuto.nota_verifica ? h("p", { class: "piccolo" }, p.contenuto.nota_verifica) : null,
+    h("p", { class: "piccolo" }, "Puoi correggere i campi prima di approvare. Nulla entra nei tuoi dati finché non premi «Approva»."),
+    editor, errore,
+    h("div", { class: "barra" },
+      h("button", { onclick: async () => {
+        errore.hidden = true;
+        const mod = {};
+        for (const [k, el] of Object.entries(campi)) { const orig = c[k] ?? ""; if (el.value !== orig && !(el.value === "" && orig === null)) mod[k] = el.value || null; }
+        try { await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); aggiorna(); }
+        catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      } }, "Approva"),
+      h("button", { class: "secondario", onclick: async () => {
+        try { await api("POST", `/api/proposte/${p.id}/rifiuta`); avvisa("Proposta rifiutata."); aggiorna(); }
+        catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      } }, "Rifiuta")));
+}
+
+// ------------------------------------------------------------------ impostazioni
+
+async function vistaImpostazioni() {
+  const s = S.stato;
+  const file = h("input", { type: "file", accept: ".json,application/json" });
+  const msg = h("p", { "aria-live": "polite" });
+  const esci = h("p", { "aria-live": "polite" });
+  return h("div", {}, h("h2", {}, "Impostazioni"),
+    h("div", { class: "scheda" }, h("h3", {}, "Esporta"),
+      h("div", { class: "barra" },
+        h("a", { class: "pulsante", href: `/api/percorsi/${S.pid}/esporta/xlsx`, download: "" }, "Esporta in Excel"),
+        h("a", { class: "pulsante", href: `/api/percorsi/${S.pid}/esporta/ics`, download: "" }, "Esporta il calendario (.ics)"),
+        h("a", { class: "pulsante secondario", href: "/api/backup", download: "" }, "Scarica il backup")),
+      h("p", { class: "piccolo" }, "Il backup contiene i dati e il testo estratto dei documenti, ma non i file dei documenti caricati.")),
+    h("div", { class: "scheda" }, h("h3", {}, "Ripristina un backup"),
+      h("p", { class: "piccolo" }, "Si può ripristinare solo su un programma ancora vuoto (nessun profilo né percorso): per non sovrascrivere nulla."),
+      campo("File di backup (.json)", file),
+      h("button", { class: "secondario", onclick: async () => {
+        msg.className = "";
+        if (!file.files.length) { msg.textContent = "Scegli prima il file di backup."; msg.className = "errore"; return; }
+        const fd = new FormData(); fd.append("file", file.files[0]);
+        try { const r = await api("POST", "/api/ripristina", fd); msg.textContent = r.messaggio; msg.className = "ok-testo"; await ricarica(); }
+        catch (e) { msg.textContent = e.message; msg.className = "errore"; }
+      } }, "Ripristina"), msg),
+    h("div", { class: "scheda" }, h("h3", {}, "Chiudi il programma"),
+      h("button", { class: "pericolo", onclick: async () => {
+        try { const r = await api("POST", "/api/esci"); esci.textContent = r.messaggio; esci.className = "ok-testo"; clearInterval(timerSync); }
+        catch (e) { esci.textContent = e.message; esci.className = "errore"; }
+      } }, "Chiudi il programma"), esci),
+    h("div", { class: "scheda" }, h("h3", {}, "Informazioni"),
+      h("dl", {}, h("dt", {}, "Programma"), h("dd", {}, s.app), h("dt", {}, "Versione"), h("dd", {}, s.versione),
+        h("dt", {}, "Editore"), h("dd", {}, s.editore), h("dt", {}, "Licenza"), h("dd", {}, s.licenza))));
+}
+
+inizio();

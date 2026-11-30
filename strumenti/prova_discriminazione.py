@@ -41,13 +41,15 @@ def esegui(prova: dict) -> dict:
         f.write_text(testo.replace(prova["da"], prova["a"]), encoding="utf-8")
         cod, out = pytest(prova["test"])
         rosso = cod != 0
-        ragione = prova["atteso"] in out
+        attesi = prova["atteso"] if isinstance(prova["atteso"], list) else [prova["atteso"]]
+        ragione = any(x in out for x in attesi)  # più ragioni ammesse solo se dichiarate nel JSON
     finally:
         f.write_bytes(originale)
     h1 = sha(f)
     cod2, out2 = pytest(prova["test"])
     ok = rosso and ragione and h0 == h1 and cod2 == 0
-    return {"id": prova["id"], "esito": "DISCRIMINA" if ok else "NON DISCRIMINA",
+    extra = {} if ok else {"uscita_perturbata": [r for r in out.splitlines() if r.startswith(("E ", "FAILED", "ERROR"))][:8]}
+    return {**extra, "id": prova["id"], "esito": "DISCRIMINA" if ok else "NON DISCRIMINA",
             "rosso": rosso, "ragione_attesa_trovata": ragione, "ripristino_identico": h0 == h1,
             "verde_dopo": cod2 == 0, "sha256": h1}
 

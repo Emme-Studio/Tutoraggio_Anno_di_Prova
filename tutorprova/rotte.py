@@ -1,0 +1,516 @@
+"""Rotte HTTP (JSON). Il ruolo viene sempre dalla tabella profilo, mai dal client.
+
+Le rotte non contengono regole di dominio: chiamano `dominio`, `documenti`, `esporta`, `scambio` e
+`ai.*`, che rifiutano con `ErroreDominio` (messaggio in italiano, già reso in JSON da `server.py`).
+"""
+
+from __future__ import annotations
+
+import io
+import json
+import logging
+import tempfile
+from datetime import datetime, timezone
+from pathlib import Path
+
+from flask import jsonify, request, send_file
+from werkzeug.exceptions import HTTPException
+
+from . import APP_NAME, APP_VERSION, EDITORE, config, dominio, documenti, esporta, scambio
+from . import modello_nazionale as mn
+from .ai import chiavi, coordinatore, ponte, proposte, servizi, subagenti
+from .db import Archivio
+from .dominio import ErroreDominio
+
+log = logging.getLogger("tutorprova")
+
+LICENZA = "Licenza proprietaria Emme Studio (tutti i diritti riservati)."
+SERVIZI_AI = [
+    {"id": "ponte", "nome": "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)", "in_rete": False},
+    {"id": "openai", "nome": "OpenAI", "in_rete": True},
+    {"id": "anthropic", "nome": "Anthropic", "in_rete": True},
+    {"id": "gemini", "nome": "Google Gemini (piano gratuito)", "in_rete": True},
+    {"id": "ollama", "nome": "Ollama (sul tuo computer)", "in_rete": False},
+]
+# Impostazioni modificabili dall'interfaccia e pubbliche. Le chiavi API non ci sono mai (C29).
+IMPOSTAZIONI_PUBBLICHE = ("ai_attiva", "ai_servizio", "ai_modello", "ollama_url", "ai_privacy_ok")
+
+
+def _ora() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def _iso_mtime(p: Path) -> str | None:
+    try:
+        return datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).replace(microsecond=0).isoformat()
+    except OSError:
+        return None
+
+
+def registra(app) -> None:
+    app.config.setdefault("SINCRONIZZAZIONE", {})
+
+    def arch() -> Archivio:
+        return app.config["ARCHIVIO"]
+
+    def ruolo() -> str:
+        return dominio.ruolo_corrente(arch())
+
+    def corpo() -> dict:
+        d = request.get_json(silent=True)
+        if d is None and not request.get_data():
+            return {}
+        if not isinstance(d, dict):
+            raise ErroreDominio("La richiesta non è valida: era atteso un oggetto JSON.")
+        return d
+
+    # ------------------------------------------------------------ errori
+
+    @app.errorhandler(Exception)
+    def _imprevisto(e: Exception):
+        if isinstance(e, HTTPException):
+            messaggi = {404: "Pagina o risorsa non trovata.", 405: "Operazione non consentita su questo indirizzo.",
+                        413: "Il file è troppo grande.", 400: "Richiesta non valida."}
+            return jsonify(errore=messaggi.get(e.code, "Richiesta non gestibile.")), e.code or 400
+        log.exception("Errore imprevisto in %s %s", request.method, request.path)
+        try:
+            import traceback
+            from .avvio import scrivi_registro
+            scrivi_registro(f"Errore imprevisto in {request.method} {request.path}: {type(e).__name__}: {e}\n"
+                            + traceback.format_exc())
+        except Exception:  # noqa: BLE001 - il registro non deve mai peggiorare la risposta
+            pass
+        return jsonify(errore="Si è verificato un errore imprevisto del programma. "
+                              "I dettagli sono stati scritti nel registro (registro.log nella cartella dei dati)."), 500
+
+    # ------------------------------------------------------------ stato, profilo
+
+    def impostazioni_pubbliche() -> dict:
+        imp = config.leggi_impostazioni()
+        imp.setdefault("ai_privacy_ok", {})
+        return {k: imp.get(k) for k in IMPOSTAZIONI_PUBBLICHE}
+
+    def percorso_json(p: dict, r: str | None) -> dict:
+        p = dict(p)
+        p["puo_modificare_dati"] = r is not None and p["creato_da"] == r
+        return p
+
+    @app.get("/api/stato")
+    def api_stato():
+        a = arch()
+        prof = dominio.leggi_profilo(a)
+        r = prof["ruolo"] if prof else None
+        return jsonify(
+            app=APP_NAME, versione=APP_VERSION, editore=EDITORE, licenza=LICENZA,
+            profilo=prof, percorsi=[percorso_json(p, r) for p in dominio.elenco_percorsi(a)],
+            impostazioni=impostazioni_pubbliche(), servizi=SERVIZI_AI,
+            subagenti=[{"nome": n, "descrizione": s["descrizione"], "usa_documenti": s["usa_documenti"]}
+                       for n, s in subagenti.SUBAGENTI.items()],
+            fasi=mn.FASI, proprietari=list(dominio.PROPRIETARI), stati=list(dominio.STATI),
+            tipi_documento=mn.TIPI_DOCUMENTO,
+            categorie_ore={c: {"regola": i["regola"], "ore": i["ore"]} for c, i in mn.ORE_NAZIONALI.items()},
+            categorie_del_ruolo=sorted(dominio.CATEGORIE_DEL_RUOLO[r]) if r else [])
+
+    @app.post("/api/profilo")
+    def api_profilo():
+        d = corpo()
+        return jsonify(dominio.imposta_profilo(arch(), d.get("ruolo"), d.get("nome")))
+
+    # ------------------------------------------------------------ percorsi
+
+    @app.get("/api/percorsi")
+    def api_percorsi():
+        r = ruolo()
+        return jsonify([percorso_json(p, r) for p in dominio.elenco_percorsi(arch())])
+
+    @app.post("/api/percorsi")
+    def api_percorso_crea():
+        r = ruolo()
+        return jsonify(percorso_json(dominio.crea_percorso(arch(), r, corpo()), r)), 201
+
+    @app.get("/api/percorsi/<pid>")
+    def api_percorso(pid):
+        return jsonify(percorso_json(dominio.leggi_percorso(arch(), pid), ruolo()))
+
+    @app.patch("/api/percorsi/<pid>")
+    def api_percorso_aggiorna(pid):
+        r = ruolo()
+        return jsonify(percorso_json(dominio.aggiorna_percorso(arch(), r, pid, corpo()), r))
+
+    # ------------------------------------------------------------ compiti
+
+    @app.get("/api/percorsi/<pid>/compiti")
+    def api_compiti(pid):
+        a = arch()
+        dominio.leggi_percorso(a, pid)
+        return jsonify(dominio.elenco_compiti(a, ruolo(), pid))
+
+    @app.post("/api/percorsi/<pid>/compiti")
+    def api_compito_crea(pid):
+        return jsonify(dominio.crea_compito(arch(), ruolo(), pid, corpo())), 201
+
+    @app.patch("/api/compiti/<cid>")
+    def api_compito_modifica(cid):
+        return jsonify(dominio.modifica_compito(arch(), ruolo(), cid, corpo()))
+
+    @app.post("/api/compiti/<cid>/stato")
+    def api_compito_stato(cid):
+        return jsonify(dominio.cambia_stato(arch(), ruolo(), cid, corpo().get("stato")))
+
+    # ------------------------------------------------------------ ore
+
+    @app.get("/api/percorsi/<pid>/ore")
+    def api_ore(pid):
+        a = arch()
+        r = ruolo()
+        dominio.leggi_percorso(a, pid)
+        righe = a.righe("SELECT * FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0 "
+                        "ORDER BY data, rowid", (pid,))
+        for x in righe:
+            x["puo_eliminare"] = x["registrata_da"] == r
+        return jsonify(attivita=righe, contatore=dominio.contatore_ore(a, pid),
+                       categorie_del_ruolo=sorted(dominio.CATEGORIE_DEL_RUOLO[r]))
+
+    @app.post("/api/percorsi/<pid>/ore")
+    def api_ore_aggiungi(pid):
+        d = corpo()
+        att = dominio.aggiungi_attivita(arch(), ruolo(), pid, d.get("categoria"), d.get("data"), d.get("ore"),
+                                        d.get("descrizione", ""))
+        return jsonify(att), 201
+
+    @app.delete("/api/ore/<aid>")
+    def api_ore_elimina(aid):
+        dominio.elimina_attivita(arch(), ruolo(), aid)
+        return jsonify(ok=True)
+
+    # ------------------------------------------------------------ giorni
+
+    @app.get("/api/percorsi/<pid>/giorni")
+    def api_giorni(pid):
+        a = arch()
+        r = ruolo()
+        riep = dominio.riepilogo_giorni(a, pid)
+        riep["puo_modificare"] = r == "neoassunto"
+        riep["motivo_modifica"] = "" if r == "neoassunto" else "I giorni di servizio li registra il neoassunto."
+        return jsonify(riep)
+
+    @app.put("/api/percorsi/<pid>/giorni/<mese>")
+    def api_giorni_imposta(pid, mese):
+        d = corpo()
+        return jsonify(dominio.imposta_giorni_mese(arch(), ruolo(), pid, mese, d.get("giorni_servizio"),
+                                                    d.get("giorni_didattici")))
+
+    # ------------------------------------------------------------ punti aperti
+
+    @app.get("/api/percorsi/<pid>/punti")
+    def api_punti(pid):
+        a = arch()
+        r = ruolo()
+        dominio.leggi_percorso(a, pid)
+        punti = dominio.elenco_punti(a, pid)
+        for p in punti:
+            p["puo_modificare"] = p["creato_da"] == r
+            p["motivo_modifica"] = "" if p["puo_modificare"] else f"Questo punto l'ha aperto il {p['creato_da']}: " \
+                                                                  "solo lui può chiuderlo."
+        return jsonify(punti)
+
+    @app.post("/api/percorsi/<pid>/punti")
+    def api_punto_crea(pid):
+        return jsonify(dominio.crea_punto(arch(), ruolo(), pid, corpo())), 201
+
+    @app.patch("/api/punti/<punto_id>")
+    def api_punto_modifica(punto_id):
+        return jsonify(dominio.modifica_punto(arch(), ruolo(), punto_id, corpo()))
+
+    # ------------------------------------------------------------ checklist di avvio
+
+    def checklist_json(pid: str) -> dict:
+        a = arch()
+        voci = dominio.stato_checklist(a, pid)
+        mancanti = [v["nome"] for v in voci if v["obbligatorio"] and v["esito"] is None]
+        return {"voci": voci, "mancanti": mancanti, "completo": not mancanti,
+                "avvio_completato": bool(dominio.leggi_percorso(a, pid)["avvio_completato"])}
+
+    @app.get("/api/percorsi/<pid>/checklist")
+    def api_checklist(pid):
+        dominio.leggi_percorso(arch(), pid)
+        return jsonify(checklist_json(pid))
+
+    @app.post("/api/percorsi/<pid>/checklist")
+    def api_checklist_imposta(pid):
+        d = corpo()
+        dominio.imposta_checklist(arch(), pid, d.get("tipo"), d.get("esito"), d.get("nota", ""))
+        return jsonify(checklist_json(pid))
+
+    @app.post("/api/percorsi/<pid>/avvio-completato")
+    def api_avvio_completato(pid):
+        return jsonify(percorso_json(dominio.completa_avvio(arch(), pid), ruolo()))
+
+    # ------------------------------------------------------------ documenti
+
+    def documento_json(d: dict) -> dict:
+        d = dict(d)
+        d.pop("file_interno", None)
+        tot, est = d.get("pagine_totali") or 0, d.get("pagine_estratte") or 0
+        d["copertura_testo"] = (f"testo estratto da {est} {'pagina' if est == 1 else 'pagine'} su {tot}" if tot
+                                else "testo non estratto (formato senza estrazione)")
+        avvisi = list(d.get("avvisi") or [])
+        if tot and est < tot and not any("pagin" in x for x in avvisi):
+            avvisi.append(f"Il testo è stato estratto solo da {est} {'pagina' if est == 1 else 'pagine'} su {tot}: l'assistente non vedrà le altre.")
+        d["avvisi"] = avvisi
+        return d
+
+    @app.get("/api/percorsi/<pid>/documenti")
+    def api_documenti(pid):
+        a = arch()
+        r = ruolo()
+        elenco = [documento_json(d) for d in documenti.elenco_documenti(a, pid)]
+        for d in elenco:
+            d["puo_eliminare"] = d["caricato_da"] == r
+        return jsonify(elenco)
+
+    @app.post("/api/percorsi/<pid>/documenti")
+    def api_documento_carica(pid):
+        r = ruolo()
+        f = request.files.get("file")
+        if f is None or not f.filename:
+            raise ErroreDominio("Scegli il file da caricare.")
+        doc = documenti.carica_da_bytes(arch(), r, pid, request.form.get("tipo", ""), f.filename, f.read())
+        return jsonify(documento_json(doc)), 201
+
+    @app.delete("/api/documenti/<did>")
+    def api_documento_elimina(did):
+        documenti.elimina_documento(arch(), ruolo(), did)
+        return jsonify(ok=True)
+
+    @app.get("/api/documenti/<did>/file")
+    def api_documento_file(did):
+        doc = arch().riga("SELECT * FROM documento WHERE id = ?", (did,))
+        if not doc:
+            raise ErroreDominio("Documento non trovato.", 404)
+        base = config.cartella_dati().resolve()
+        p = (base / doc["file_interno"]).resolve()
+        if base not in p.parents or not p.is_file():
+            raise ErroreDominio("La copia interna del documento non è più disponibile.", 404)
+        return send_file(p, as_attachment=True, download_name=doc["nome_originale"])
+
+    # ------------------------------------------------------------ cartella di scambio, condivisione
+
+    @app.post("/api/verifica-cartella")
+    def api_verifica_cartella():
+        testo = str(corpo().get("cartella") or "").strip().strip('"')
+        if not testo:
+            return jsonify(ok=False, messaggio="Scrivi o incolla il percorso della cartella.")
+        p = Path(testo).expanduser()
+        if not p.exists():
+            return jsonify(ok=False, messaggio=f"La cartella '{p}' non esiste: controlla il percorso copiato "
+                                               "(e che la cartella sia sincronizzata su questo computer).")
+        if not p.is_dir():
+            return jsonify(ok=False, messaggio=f"'{p}' non è una cartella ma un file.")
+        try:
+            with tempfile.NamedTemporaryFile(dir=p, prefix=".tutorprova_prova_", delete=True) as t:
+                t.write(b"prova")
+        except OSError as e:
+            return jsonify(ok=False, messaggio=f"Nella cartella '{p}' non si può scrivere ({e.strerror or e}): "
+                                               "serve un permesso di scrittura.")
+        return jsonify(ok=True, messaggio="La cartella esiste ed è utilizzabile.", cartella=str(p))
+
+    def registro_sync(pid: str) -> dict:
+        return app.config["SINCRONIZZAZIONE"].setdefault(pid, {})
+
+    @app.get("/api/percorsi/<pid>/condivisione")
+    def api_condivisione(pid):
+        a = arch()
+        r = ruolo()
+        p = dominio.leggi_percorso(a, pid)
+        reg = registro_sync(pid)
+        out = {"attiva": bool(p["cartella_scambio"]), "cartella": p["cartella_scambio"],
+               "ultima_sincronizzazione": reg.get("ultima"), "avvisi": []}
+        if not p["cartella_scambio"]:
+            out["messaggio"] = ("La condivisione è spenta: nessuna cartella di scambio impostata. "
+                                "Imposta la cartella nelle impostazioni del percorso per condividere con il collega.")
+            return jsonify(out)
+        cart = Path(p["cartella_scambio"])
+        if not cart.is_dir():
+            out["avvisi"].append(f"La cartella di scambio '{cart}' non è raggiungibile (la cartella condivisa è "
+                                 "sincronizzata e disponibile sul computer?).")
+        out["ultima_scrittura"] = _iso_mtime(cart / scambio.nome_file(pid, r))
+        out["file_altro_ruolo"] = _iso_mtime(cart / scambio.nome_file(pid, scambio.altro_ruolo(r)))
+        out["ultima_lettura"] = reg.get("ultima_lettura")
+        return jsonify(out)
+
+    @app.post("/api/percorsi/<pid>/sincronizza")
+    def api_sincronizza(pid):
+        a = arch()
+        reg = registro_sync(pid)
+        try:
+            ris = scambio.sincronizza(a, pid)
+        except ErroreDominio as e:
+            reg["ultima"] = {"ok": False, "ora": _ora(), "messaggio": e.messaggio}
+            raise
+        reg["ultima_lettura"] = _ora()
+        reg["ultima"] = {"ok": True, "ora": _ora(), "esito": ris.get("esito"), "messaggio": ris.get("messaggio", ""),
+                         "inseriti": ris.get("inseriti", 0), "aggiornati": ris.get("aggiornati", 0),
+                         "ignorati": ris.get("ignorati", 0), "avvisi": ris.get("avvisi", [])}
+        return jsonify(ris | {"ultima": reg["ultima"]})
+
+    @app.post("/api/scambio/importa")
+    def api_scambio_importa():
+        a = arch()
+        r = ruolo()
+        d = corpo()
+        testo = str(d.get("cartella") or "").strip().strip('"')
+        if not testo:
+            raise ErroreDominio("Scrivi o incolla il percorso della cartella di scambio.")
+        cart = Path(testo).expanduser()
+        if not cart.is_dir():
+            raise ErroreDominio(f"La cartella '{cart}' non esiste o non è raggiungibile.", 404)
+        remoto = scambio.altro_ruolo(r)
+        if d.get("file"):
+            file = cart / Path(str(d["file"])).name
+        else:
+            trovati = sorted(f for f in cart.glob(f"*__{remoto}.tpx.json")
+                             if not a.riga("SELECT 1 FROM percorso WHERE id = ?", (f.name.split("__")[0],)))
+            if not trovati:
+                raise ErroreDominio(f"Nella cartella '{cart}' non ci sono file di scambio del {remoto} da importare "
+                                    f"(cerco file *__{remoto}.tpx.json non ancora presenti in questo programma). "
+                                    "Il collega ha già avviato il suo programma e scelto questa cartella?", 404)
+            if len(trovati) > 1:
+                raise ErroreDominio("Nella cartella ci sono più percorsi del collega: indica il nome del file da "
+                                    "importare. Trovati: " + ", ".join(f.name for f in trovati), 409)
+            file = trovati[0]
+        ris = scambio.importa_percorso(a, cart, file)
+        return jsonify(ris), 201
+
+    # ------------------------------------------------------------ esportazioni
+
+    def nome_base(pid: str) -> str:
+        p = dominio.leggi_percorso(arch(), pid)
+        return "scadenzario_" + p["anno_scolastico"].replace("/", "-")
+
+    @app.get("/api/percorsi/<pid>/esporta/xlsx")
+    def api_esporta_xlsx(pid):
+        r = ruolo()
+        nome = nome_base(pid) + ".xlsx"
+        with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
+            dest = esporta.scadenzario_xlsx(arch(), r, pid, Path(tmp) / "scadenzario.xlsx")
+            dati = dest.read_bytes()
+        return send_file(io.BytesIO(dati), as_attachment=True, download_name=nome,
+                         mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+
+    @app.get("/api/percorsi/<pid>/esporta/ics")
+    def api_esporta_ics(pid):
+        ruolo()
+        nome = nome_base(pid) + ".ics"
+        with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
+            dest = esporta.scadenze_ics(arch(), pid, Path(tmp) / "scadenze.ics")
+            dati = dest.read_bytes()
+        return send_file(io.BytesIO(dati), as_attachment=True, download_name=nome, mimetype="text/calendar")
+
+    @app.get("/api/backup")
+    def api_backup():
+        dati = json.dumps(esporta.backup_json(arch()), ensure_ascii=False, indent=1).encode("utf-8")
+        nome = "tutorprova_backup_" + datetime.now().strftime("%Y%m%d_%H%M%S") + ".json"
+        return send_file(io.BytesIO(dati), as_attachment=True, download_name=nome, mimetype="application/json")
+
+    @app.post("/api/ripristina")
+    def api_ripristina():
+        f = request.files.get("file")
+        if f is None or not f.filename:
+            raise ErroreDominio("Scegli il file di backup da ripristinare.")
+        try:
+            dati = json.loads(f.read().decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise ErroreDominio("Il file scelto non è un backup leggibile (non è JSON valido): ripristino annullato.")
+        esporta.ripristina_json(arch(), dati)
+        return jsonify(ok=True, messaggio="Backup ripristinato. I file dei documenti non sono inclusi nel backup: "
+                                          "vanno ricaricati.")
+
+    # ------------------------------------------------------------ impostazioni e chiavi
+
+    @app.get("/api/impostazioni")
+    def api_impostazioni():
+        return jsonify(impostazioni_pubbliche())
+
+    @app.post("/api/impostazioni")
+    def api_impostazioni_scrivi():
+        d = corpo()
+        ignote = [k for k in d if k not in IMPOSTAZIONI_PUBBLICHE]
+        if ignote:
+            raise ErroreDominio("Impostazione non modificabile da qui: " + ", ".join(ignote) + ".")
+        if "ai_attiva" in d and not isinstance(d["ai_attiva"], bool):
+            raise ErroreDominio("L'interruttore dell'assistente deve essere acceso o spento.")
+        if "ai_servizio" in d and d["ai_servizio"] not in [s["id"] for s in SERVIZI_AI]:
+            raise ErroreDominio("Servizio AI non valido.")
+        for k in ("ai_modello", "ai_privacy_ok"):
+            if k in d and not isinstance(d[k], dict):
+                raise ErroreDominio(f"Il valore di '{k}' non è valido.")
+        if "ollama_url" in d and not str(d["ollama_url"]).startswith(("http://", "https://")):
+            raise ErroreDominio("L'indirizzo di Ollama deve cominciare con http:// o https://.")
+        config.scrivi_impostazioni(d)
+        return jsonify(impostazioni_pubbliche())
+
+    @app.get("/api/chiavi")
+    def api_chiavi():
+        # Solo la presenza: mai il valore (C29)
+        return jsonify({s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE})
+
+    @app.post("/api/chiavi/<servizio>")
+    def api_chiave_imposta(servizio):
+        ris = chiavi.imposta_chiave(servizio, corpo().get("chiave"))
+        return jsonify(presente=True, persistente=ris["persistente"], avviso=ris["avviso"])
+
+    @app.delete("/api/chiavi/<servizio>")
+    def api_chiave_elimina(servizio):
+        chiavi.elimina_chiave(servizio)
+        return jsonify(presente=False)
+
+    # ------------------------------------------------------------ assistente
+
+    @app.post("/api/percorsi/<pid>/ai/esegui")
+    def api_ai_esegui(pid):
+        d = corpo()
+        return jsonify(coordinatore.esegui(arch(), ruolo(), pid, d.get("richiesta"), d.get("documenti_ids")))
+
+    @app.post("/api/percorsi/<pid>/ai/ponte/prepara")
+    def api_ai_prepara(pid):
+        d = corpo()
+        return jsonify(ponte.prepara(arch(), pid, d.get("subagente"), d.get("istruzione", ""),
+                                     d.get("documenti_ids")))
+
+    @app.post("/api/percorsi/<pid>/ai/ponte/importa")
+    def api_ai_importa(pid):
+        d = corpo()
+        return jsonify(ponte.importa(arch(), ruolo(), pid, d.get("subagente"), d.get("testo", "")))
+
+    @app.get("/api/percorsi/<pid>/ai/proposte")
+    def api_ai_proposte(pid):
+        a = arch()
+        dominio.leggi_percorso(a, pid)
+        elenco = proposte.elenco(a, pid, request.args.get("stato"))
+        for p in elenco:
+            cit = p.get("citazione")
+            if isinstance(cit, dict):
+                doc = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (cit.get("documento_id"),))
+                cit["documento_nome"] = doc["nome_originale"] if doc else None
+        return jsonify(elenco)
+
+    @app.post("/api/proposte/<prop_id>/approva")
+    def api_ai_approva(prop_id):
+        return jsonify(proposte.approva(arch(), ruolo(), prop_id, corpo().get("modifiche")))
+
+    @app.post("/api/proposte/<prop_id>/rifiuta")
+    def api_ai_rifiuta(prop_id):
+        ruolo()
+        return jsonify(proposte.rifiuta(arch(), prop_id))
+
+    # ------------------------------------------------------------ uscita
+
+    @app.post("/api/esci")
+    def api_esci():
+        arresto = app.config.get("ARRESTO")
+        if not arresto:
+            return jsonify(errore="Il programma non è stato avviato in modo da poter essere chiuso da qui: "
+                                  "chiudi la finestra del terminale o dell'applicazione."), 501
+        arresto()
+        return jsonify(ok=True, messaggio="Programma in chiusura. Puoi chiudere questa scheda del browser.")

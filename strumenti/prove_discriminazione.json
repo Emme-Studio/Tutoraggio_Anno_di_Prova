@@ -142,5 +142,120 @@
   "a": "\"testo_pagina\", \"checklist\", \"proposta_ai\")",
   "test": "tests/test_esporta.py::test_backup_copre_tutte_le_tabelle_dello_schema",
   "atteso": "assert"
+ },
+ {
+  "id": "C05",
+  "file": "tutorprova/dominio.py",
+  "da": "    ok, motivo = puo_cambiare_stato(ruolo, c[\"proprietario\"])\n    if not ok:\n        raise ErroreDominio(motivo, 403)",
+  "a": "    ok, motivo = True, \"\"",
+  "test": "tests/test_api.py::test_stato_non_consentito",
+  "atteso": "200 == 403"
+ },
+ {
+  "id": "C06",
+  "file": "tutorprova/dominio.py",
+  "da": "    if c[\"creato_da\"] != ruolo:\n        raise ErroreDominio(f\"Questo compito",
+  "a": "    if False:\n        raise ErroreDominio(f\"Questo compito",
+  "test": "tests/test_api.py::test_definizione_altrui",
+  "atteso": "200 == 403"
+ },
+ {
+  "id": "C09",
+  "file": "tutorprova/dominio.py",
+  "da": "    if categoria not in CATEGORIE_DEL_RUOLO[ruolo]:",
+  "a": "    if False:",
+  "test": "tests/test_api.py::test_ore_altrui",
+  "atteso": "201 == 403"
+ },
+ {
+  "id": "C09-tutor",
+  "file": "tutorprova/dominio.py",
+  "da": "    if categoria not in CATEGORIE_DEL_RUOLO[ruolo]:",
+  "a": "    if False:",
+  "test": "tests/test_api.py::test_ore_altrui_lato_tutor",
+  "atteso": "201 == 403"
+ },
+ {
+  "id": "C13",
+  "file": "tutorprova/dominio.py",
+  "da": "    if mancanti:\n        raise ErroreDominio(\"Prima di chiudere il primo avvio",
+  "a": "    if False:\n        raise ErroreDominio(\"Prima di chiudere il primo avvio",
+  "test": "tests/test_api.py::test_checklist_bloccante",
+  "atteso": "200 == 409"
+ },
+ {
+  "id": "C13-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "concludi.disabled = !d.completo;",
+  "a": "concludi.disabled = false;",
+  "test": "tests/test_ui.py::test_concludi_disabilitato_finche_la_checklist_non_e_risolta",
+  "atteso": "to be disabled"
+ },
+ {
+  "id": "C30-host",
+  "file": "tutorprova/server.py",
+  "da": "        if host not in (\"127.0.0.1\", \"localhost\"):",
+  "a": "        if False:",
+  "test": "tests/test_api.py::test_host_origin",
+  "atteso": "200 == 403"
+ },
+ {
+  "id": "C30-origin",
+  "file": "tutorprova/server.py",
+  "da": "            if origin not in consentite:",
+  "a": "            if False:",
+  "test": "tests/test_api.py::test_host_origin",
+  "atteso": "200 == 403"
+ },
+ {
+  "id": "C30-intestazione",
+  "file": "tutorprova/server.py",
+  "da": "            if request.headers.get(\"X-TutorProva\") != \"1\":",
+  "a": "            if False:",
+  "test": "tests/test_api.py::test_host_origin",
+  "atteso": "200 == 403"
+ },
+ {
+  "id": "C31-disabled",
+  "file": "tutorprova/static/app.js",
+  "da": "\"aria-label\": `Stato di «${c.titolo}»`, disabled: !proprio,",
+  "a": "\"aria-label\": `Stato di «${c.titolo}»`, disabled: false,",
+  "test": "tests/test_ui.py::test_cambio_stato_proprio_e_altrui",
+  "atteso": "to be disabled"
+ },
+ {
+  "id": "C31-spiegazione",
+  "file": "tutorprova/static/app.js",
+  "da": "proprio ? null : h(\"span\", { class: \"motivo\" }, c.motivo_stato)",
+  "a": "null",
+  "test": "tests/test_ui.py::test_cambio_stato_proprio_e_altrui",
+  "atteso": "to be visible"
+ },
+ {
+  "id": "C31-cambio",
+  "file": "tutorprova/static/app.js",
+  "da": "const r = await api(\"POST\", `/api/compiti/${c.id}/stato`, { stato: nuovo });",
+  "a": "const r = {};",
+  "test": "tests/test_ui.py::test_cambio_stato_proprio_e_altrui",
+  "atteso": [
+   "to have text 'Complessivo:",
+   "to have Value 'fatto'"
+  ]
+ },
+ {
+  "id": "chiavi-mai-restituite",
+  "file": "tutorprova/rotte.py",
+  "da": "return jsonify({s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE})",
+  "a": "return jsonify({s: chiavi.leggi_chiave(s) or False for s in servizi.SERVIZI_CON_CHIAVE})",
+  "test": "tests/test_api.py::test_chiavi_mai_restituite",
+  "atteso": "SEGRETISSIMA"
+ },
+ {
+  "id": "F-residui",
+  "file": "tutorprova/static/app.js",
+  "da": "} }, \"Copia\"), ...r.copertura",
+  "a": "} }, \"Copia\"), r.copertura",
+  "test": "tests/test_ui.py::test_assistente_ponte_fino_all_approvazione",
+  "atteso": "residui di programmazione"
  }
 ]

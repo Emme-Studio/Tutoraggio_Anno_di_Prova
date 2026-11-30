@@ -1,0 +1,518 @@
+"""Interfaccia nel browser (Playwright, Chromium headless): C31 e C32.
+
+I test partono dai controlli che l'utente usa (campi, pulsanti, selettore di stato), non dall'API.
+L'API serve solo a preparare lo stato di partenza. Ogni test controlla anche che la console del
+browser non registri errori. Con TUTORPROVA_SCHERMATE=<cartella> salva le schermate delle sezioni.
+"""
+
+import json
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+playwright_sync = pytest.importorskip("playwright.sync_api")
+from playwright.sync_api import expect, sync_playwright  # noqa: E402
+
+from tutorprova import avvio, dominio, scambio  # noqa: E402
+from tutorprova import modello_nazionale as mn  # noqa: E402
+from tutorprova.ai import chiavi  # noqa: E402
+from tutorprova.db import Archivio  # noqa: E402
+
+pytestmark = pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")  # chiusura di waitress
+H = {"X-TutorProva": "1"}
+SCHERMATE = os.environ.get("TUTORPROVA_SCHERMATE")
+OBBLIGATORI = [t for t, i in mn.TIPI_DOCUMENTO.items() if i["obbligatorio"]]
+
+
+@pytest.fixture(scope="session")
+def browser():
+    with sync_playwright() as p:
+        b = p.chromium.launch()
+        yield b
+        b.close()
+
+
+@pytest.fixture
+def server(tmp_path, monkeypatch):
+    monkeypatch.setenv("TUTORPROVA_DATI", str(tmp_path / "dati"))
+    chiavi._SESSIONE.clear()
+    ist = avvio.avvia_server(None)
+    assert avvio._attendi_salute(ist.porta)
+    yield f"http://127.0.0.1:{ist.porta}"
+    ist.chiudi()
+    chiavi._SESSIONE.clear()
+
+
+@pytest.fixture
+def pagina(browser, server):
+    ctx = browser.new_context(viewport={"width": 1400, "height": 1000}, locale="it-IT")
+    ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=server)
+    p = ctx.new_page()
+    errori = []
+    # I test che impostano `pagina.rifiuti_attesi = True` provocano di proposito un rifiuto (400/404) mostrato all'utente: il browser
+    # lo registra come "Failed to load resource ... 4xx". Quel solo messaggio è ammesso lì; ogni altro errore no.
+    p.rifiuti_attesi = False   # il test lo porta a True se provoca di proposito un rifiuto
+
+    def raccogli(m):
+        if m.type not in ("error", "assert"):
+            return
+        if p.rifiuti_attesi and re.search(r"Failed to load resource: the server responded with a status of 4\d\d", m.text):
+            return
+        errori.append(f"console.{m.type}: {m.text}")
+    p.on("console", raccogli)
+    p.on("pageerror", lambda e: errori.append(f"pageerror: {e}"))
+    p.url_base = server
+    yield p
+    # Classe di difetti (aggiunta dal PM, rev03): valori JavaScript finiti nel testo visibile.
+    testo = p.inner_text("body") if not p.is_closed() else ""
+    residui = [r for r in ("[object ", "undefined", "NaN") if r in testo]
+    ctx.close()
+    assert errori == [], "errori nella console del browser: " + " | ".join(errori)
+    assert residui == [], f"testo visibile con residui di programmazione: {residui}"
+
+
+RESIDUI = ("[object ", "undefined", "NaN")
+
+
+def senza_residui(pagina):
+    """Classe di difetti (PM, rev03): valori JavaScript finiti nel testo visibile."""
+    testo = pagina.inner_text("body")
+    trovati = [r for r in RESIDUI if r in testo]
+    assert trovati == [], f"testo visibile con residui di programmazione: {trovati}"
+
+
+def foto(pagina, nome):
+    senza_residui(pagina)
+    if SCHERMATE:
+        Path(SCHERMATE).mkdir(parents=True, exist_ok=True)
+        pagina.screenshot(path=str(Path(SCHERMATE) / f"{nome}.png"), full_page=True)
+
+
+# ---------------------------------------------------------------- preparazione via API
+
+def post(pagina, url, dati=None, **kw):
+    r = pagina.request.post(pagina.url_base + url, data=dati, headers=H, **kw)
+    assert r.ok, (url, r.status, r.text())
+    return r.json()
+
+
+def prepara(pagina, ruolo, completa=True, **extra):
+    """Profilo + percorso (+ checklist di avvio chiusa) tramite API, solo come punto di partenza."""
+    post(pagina, "/api/profilo", {"ruolo": ruolo, "nome": "Prova " + ruolo})
+    dati = {"anno_scolastico": "2026/27", "tipo_posto": "comune", "data_presa_servizio": "2026-09-01",
+            "nome_tutor": "Tutor P", "nome_neoassunto": "Neo P", **extra}
+    pid = post(pagina, "/api/percorsi", dati)["id"]
+    if completa:
+        for t in OBBLIGATORI:
+            post(pagina, f"/api/percorsi/{pid}/checklist", {"tipo": t, "esito": "non_pertinente"})
+        post(pagina, f"/api/percorsi/{pid}/avvio-completato")
+    return pid
+
+
+def compiti(pagina, pid):
+    r = pagina.request.get(f"{pagina.url_base}/api/percorsi/{pid}/compiti")
+    return r.json()
+
+
+def riga(pagina, cid):
+    return pagina.locator(f"tr[data-id='{cid}']")
+
+
+# ---------------------------------------------------------------- C32 primo avvio completo
+
+def test_primo_avvio(pagina, tmp_path):
+    """C32: ruolo, percorso, cartella di scambio e documenti, tutto dall'interfaccia."""
+    pagina.rifiuti_attesi = True
+    condivisa = tmp_path / "Drive condiviso"
+    condivisa.mkdir()
+    sorgente = tmp_path / "decreto nomina.txt"
+    sorgente.write_text("Il bilancio iniziale va consegnato entro il 31 ottobre 2026.\n", encoding="utf-8")
+    prima = sorgente.read_bytes()
+
+    pagina.goto(pagina.url_base + "/")
+    # 1. ruolo e nome
+    expect(pagina.get_by_role("heading", name="1. Chi sei?")).to_be_visible()
+    foto(pagina, "01_ruolo_e_nome")
+    pagina.get_by_role("button", name="Avanti").click()          # senza compilare: spiega perché non va
+    expect(pagina.get_by_role("alert")).to_contain_text("Scegli il tuo ruolo")
+    pagina.get_by_label("Tutor", exact=True).check()
+    pagina.get_by_label("Il tuo nome").fill("Maria Rossi")
+    pagina.get_by_role("button", name="Avanti").click()
+    # 2. nuovo percorso o ricevuto
+    expect(pagina.get_by_role("heading", name="2. Da dove si parte?")).to_be_visible()
+    foto(pagina, "02_nuovo_o_ricevuto")
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    # 3. dati del percorso
+    expect(pagina.get_by_role("heading", name="3. Dati del percorso")).to_be_visible()
+    pagina.get_by_label("Anno scolastico (AAAA/AA)").fill("2026-27")        # formato sbagliato
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("alert")).to_contain_text("AAAA/AA")           # validazione in chiaro
+    pagina.get_by_label("Anno scolastico (AAAA/AA)").fill("2026/27")
+    pagina.get_by_label("Scuola", exact=True).fill("IISS di Prova")
+    pagina.get_by_label("Nome del neoassunto").fill("Luca Bianchi")
+    pagina.get_by_label("Data di presa di servizio (facoltativa)").fill("2026-09-01")
+    foto(pagina, "03_dati_percorso")
+    pagina.get_by_role("button", name="Avanti").click()
+    # 4. cartella di scambio
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    avanti = pagina.get_by_role("button", name="Avanti")
+    expect(avanti).to_be_disabled()
+    pagina.get_by_label("Cartella di scambio").fill(str(tmp_path / "non_esiste"))
+    pagina.get_by_role("button", name="Verifica").click()
+    expect(pagina.locator("p.errore[aria-live=polite]")).to_contain_text("non esiste")
+    expect(avanti).to_be_disabled()
+    pagina.get_by_label("Cartella di scambio").fill(str(condivisa))
+    pagina.get_by_role("button", name="Verifica").click()
+    expect(pagina.get_by_text("La cartella esiste ed è utilizzabile.")).to_be_visible()
+    foto(pagina, "04_cartella_di_scambio")
+    expect(avanti).to_be_enabled()
+    avanti.click()
+    # 5. documenti della scuola
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    concludi = pagina.get_by_role("button", name="Concludi")
+    mancano = pagina.locator("#mancano")
+    expect(concludi).to_be_disabled()
+    for t in OBBLIGATORI:
+        expect(mancano).to_contain_text(mn.TIPI_DOCUMENTO[t]["nome"])
+    # file caricato
+    voce = pagina.locator("fieldset[data-tipo='decreto_nomina']")
+    voce.get_by_role("button", name="Carica il file").click()               # nessun file: spiega
+    expect(voce.get_by_role("alert")).to_contain_text("Scegli prima un file")
+    voce.locator("input[type=file]").set_input_files(str(sorgente))
+    voce.get_by_role("button", name="Carica il file").click()
+    expect(voce).to_contain_text("Caricato: decreto_nomina.txt (testo estratto da 1 pagina su 1)")
+    expect(mancano).not_to_contain_text(mn.TIPI_DOCUMENTO["decreto_nomina"]["nome"])
+    expect(concludi).to_be_disabled()
+    # "non disponibile" richiede a chi
+    voce = pagina.locator("fieldset[data-tipo='ptof']")
+    voce.get_by_role("button", name="Segna non disponibile").click()
+    expect(voce.get_by_role("alert")).to_contain_text("Scrivi a chi va richiesto")
+    voce.get_by_label("Non disponibile — da richiedere a").fill("segreteria")
+    voce.get_by_role("button", name="Segna non disponibile").click()
+    expect(voce).to_contain_text("Non disponibile — da richiedere a segreteria")
+    foto(pagina, "05_documenti_della_scuola")
+    # le altre voci obbligatorie: non pertinenti, una alla volta; Concludi si apre solo con l'ultima
+    restanti = [t for t in OBBLIGATORI if t not in ("decreto_nomina", "ptof")]
+    for t in restanti:
+        expect(concludi).to_be_disabled()
+        pagina.locator(f"fieldset[data-tipo='{t}']").get_by_role("button", name="Non pertinente").click()
+        expect(pagina.locator(f"fieldset[data-tipo='{t}']")).to_contain_text("non pertinente")
+    expect(concludi).to_be_enabled()
+    expect(pagina.get_by_text("Tutto risolto: puoi concludere.")).to_be_visible()
+    concludi.click()
+    expect(pagina.get_by_role("heading", name="Scadenzario 2026/27")).to_be_visible()
+    foto(pagina, "06_scadenzario_dopo_il_primo_avvio")
+
+    # il lavoro è stato davvero salvato, e l'originale è intatto (I7)
+    assert sorgente.read_bytes() == prima
+    stato = json.loads(pagina.request.get(pagina.url_base + "/api/stato").text())
+    perc = stato["percorsi"][0]
+    assert stato["profilo"]["ruolo"] == "tutor" and perc["avvio_completato"] == 1
+    assert perc["cartella_scambio"] == str(condivisa) and perc["scuola"] == "IISS di Prova"
+    cl = json.loads(pagina.request.get(f"{pagina.url_base}/api/percorsi/{perc['id']}/checklist").text())
+    esiti = {v["tipo"]: v["esito"] for v in cl["voci"]}
+    assert esiti["decreto_nomina"] == "caricato" and esiti["ptof"] == "non_disponibile"
+    # il file di scambio è stato scritto nella cartella condivisa (sincronizzazione automatica)
+    pagina.wait_for_timeout(300)
+    assert list(condivisa.glob("*__tutor.tpx.json"))
+
+
+def test_primo_avvio_saltando_la_cartella(pagina):
+    """Si può saltare la cartella di scambio dichiarando che la condivisione resta spenta."""
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_label("Neoassunto", exact=True).check()
+    pagina.get_by_label("Il tuo nome").fill("Luca")
+    pagina.get_by_role("button", name="Avanti").click()
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    pagina.get_by_label("Nome del tutor").fill("Maria")
+    pagina.get_by_role("button", name="Avanti").click()
+    pagina.get_by_role("button", name="Salta: la condivisione resta spenta").click()
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    # ricaricando la pagina si riprende dal passo 5
+    pagina.reload()
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+
+
+def test_concludi_disabilitato_finche_la_checklist_non_e_risolta(pagina):
+    """C13 nell'interfaccia: «Concludi» resta disabilitato con l'elenco visibile di ciò che manca."""
+    prepara(pagina, "neoassunto", completa=False)
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    concludi = pagina.get_by_role("button", name="Concludi")
+    expect(concludi).to_be_disabled()
+    mancano = pagina.locator("#mancano")
+    assert len(OBBLIGATORI) > 2
+    for i, t in enumerate(OBBLIGATORI):
+        expect(concludi).to_be_disabled()
+        for rimasto in OBBLIGATORI[i:]:
+            expect(mancano).to_contain_text(mn.TIPI_DOCUMENTO[rimasto]["nome"])
+        pagina.locator(f"fieldset[data-tipo='{t}']").get_by_role("button", name="Non pertinente").click()
+        if i < len(OBBLIGATORI) - 1:
+            expect(mancano).not_to_contain_text(mn.TIPI_DOCUMENTO[t]["nome"])
+    expect(concludi).to_be_enabled()
+
+
+def test_importa_percorso_dal_collega(pagina, tmp_path):
+    """Passo 2: «Ho ricevuto un percorso dal collega» importa dal file di scambio."""
+    pagina.rifiuti_attesi = True
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    a = Archivio(tmp_path / "tutor_remoto.sqlite3")
+    dominio.imposta_profilo(a, "tutor", "Tutor Remoto")
+    perc = dominio.crea_percorso(a, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune", "scuola": "Scuola Remota",
+                                              "nome_tutor": "Tutor Remoto", "nome_neoassunto": "Io",
+                                              "cartella_scambio": str(cart)})
+    scambio.scrivi(a, perc["id"])
+    a.chiudi()
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_label("Neoassunto", exact=True).check()
+    pagina.get_by_label("Il tuo nome").fill("Io")
+    pagina.get_by_role("button", name="Avanti").click()
+    pagina.get_by_role("button", name="Ho ricevuto un percorso dal collega").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(tmp_path / "vuota"))
+    pagina.get_by_role("button", name="Importa il percorso").click()
+    expect(pagina.locator("p.errore[role=alert]").last).to_contain_text("La cartella")     # cartella inesistente: messaggio
+    pagina.get_by_label("Cartella di scambio").fill(str(cart))
+    pagina.get_by_role("button", name="Importa il percorso").click()
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    stato = json.loads(pagina.request.get(pagina.url_base + "/api/stato").text())
+    assert stato["percorsi"][0]["id"] == perc["id"] and stato["percorsi"][0]["scuola"] == "Scuola Remota"
+
+
+# ---------------------------------------------------------------- C31 selettore di stato
+
+@pytest.mark.parametrize("ruolo,mio,altrui", [("tutor", "tutor", "neoassunto"), ("neoassunto", "neoassunto", "tutor")])
+def test_cambio_stato_proprio_e_altrui(pagina, ruolo, mio, altrui):
+    """C31: dal selettore reale il cambio di stato di un proprio compito si vede nella tabella;
+    su un compito altrui il selettore è disabilitato e la spiegazione è visibile accanto."""
+    pid = prepara(pagina, ruolo)
+    lista = compiti(pagina, pid)
+    proprio = next(c for c in lista if c["proprietario"] == mio)
+    altrui_c = next(c for c in lista if c["proprietario"] == altrui)
+    insieme = next(c for c in lista if c["proprietario"] == "entrambi")
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario 2026/27")).to_be_visible()
+
+    r = riga(pagina, proprio["id"])
+    sel = r.get_by_role("combobox")
+    expect(sel).to_be_enabled()
+    sel.select_option("fatto")
+    expect(riga(pagina, proprio["id"]).get_by_role("combobox")).to_have_value("fatto")
+    expect(riga(pagina, proprio["id"]).locator(".stato-complessivo")).to_have_text("Complessivo: Fatto")
+
+    # compito di entrambi: il mio stato cambia, il complessivo no (l'altro non ha finito)
+    sel2 = riga(pagina, insieme["id"]).get_by_role("combobox")
+    sel2.select_option("fatto")
+    expect(riga(pagina, insieme["id"]).locator(".stato-complessivo")).to_have_text("Complessivo: In corso")
+    expect(riga(pagina, insieme["id"]).get_by_role("combobox")).to_have_value("fatto")
+
+    # compito dell'altro: selettore disabilitato, motivo scritto nella riga (non solo tooltip)
+    ra = riga(pagina, altrui_c["id"])
+    expect(ra.get_by_role("combobox")).to_be_disabled()
+    expect(ra.locator(".motivo")).to_be_visible()
+    expect(ra.locator(".motivo")).to_contain_text(f"spetta al {altrui}")
+    foto(pagina, f"07_scadenzario_{ruolo}")
+
+    # il dato è stato davvero scritto (ricarico la pagina e controllo anche l'API)
+    pagina.reload()
+    expect(riga(pagina, proprio["id"]).get_by_role("combobox")).to_have_value("fatto")
+    dopo = {c["id"]: c for c in compiti(pagina, pid)}
+    assert dopo[proprio["id"]][f"stato_{ruolo}"] == "fatto"
+    assert dopo[altrui_c["id"]]["stato_tutor"] == "da_fare" and dopo[altrui_c["id"]]["stato_neoassunto"] == "da_fare"
+
+
+def test_filtri_scadenzario_e_modifica(pagina):
+    pagina.rifiuti_attesi = True
+    pid = prepara(pagina, "tutor")
+    lista = compiti(pagina, pid)
+    altrui = next(c for c in lista if c["proprietario"] == "neoassunto")
+    pagina.goto(pagina.url_base + "/")
+    expect(riga(pagina, altrui["id"])).to_be_visible()
+    pagina.get_by_label("Solo i miei").check()
+    expect(riga(pagina, altrui["id"])).to_have_count(0)
+    pagina.get_by_label("Solo i miei").uncheck()
+    pagina.get_by_label("Fase", exact=False).select_option("avvio")
+    for c in lista:
+        assert (riga(pagina, c["id"]).count() == 1) == (c["fase"] == "avvio")
+    pagina.get_by_label("Fase", exact=False).select_option("")
+
+    # nuovo compito con errore di validazione mostrato in chiaro, poi corretto
+    pagina.get_by_role("button", name="Nuovo compito").click()
+    dlg = pagina.get_by_role("dialog")
+    dlg.get_by_role("button", name="Salva").click()
+    expect(dlg.get_by_role("alert")).to_contain_text("titolo")
+    dlg.get_by_label("Titolo").fill("Preparare la lezione aperta")
+    dlg.get_by_label("Scadenza (lascia vuoto se non è indicata)").fill("2026-12-15")
+    dlg.get_by_role("button", name="Salva").click()
+    expect(pagina.get_by_text("Preparare la lezione aperta")).to_be_visible()
+    nuova = pagina.locator("tr", has_text="Preparare la lezione aperta")
+    expect(nuova).to_contain_text("15/12/2026")
+    expect(nuova).to_contain_text("inserita a mano")
+
+
+def test_compito_altrui_non_modificabile(pagina):
+    """Un compito definito dall'altro ruolo: «Modifica» disabilitato con la spiegazione scritta nella riga."""
+    pid = prepara(pagina, "neoassunto")
+    t = compiti(pagina, pid)[0]
+    # come se il compito fosse arrivato dal collega con la condivisione
+    avvio._corrente.archivio.esegui("UPDATE compito SET creato_da = 'tutor' WHERE id = ?", (t["id"],))
+    pagina.goto(pagina.url_base + "/")
+    r = riga(pagina, t["id"])
+    expect(r.get_by_role("button", name="Modifica")).to_be_disabled()
+    expect(r.locator(".motivo").last).to_contain_text("Definito dal tutor.")
+    altro = next(c for c in compiti(pagina, pid) if c["id"] != t["id"])
+    expect(riga(pagina, altro["id"]).get_by_role("button", name="Modifica")).to_be_enabled()
+
+
+# ---------------------------------------------------------------- ore e giorni dall'interfaccia
+
+def test_ore_e_giorni(pagina):
+    pagina.rifiuti_attesi = True
+    prepara(pagina, "neoassunto", percentuale_orario=50)
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore", exact=True).click()
+    expect(pagina.get_by_role("heading", name="Ore di formazione")).to_be_visible()
+    cat = pagina.get_by_label("Categoria")
+    expect(cat.locator("option[value='peer_to_peer']")).to_have_attribute("disabled", "")          # categoria del tutor
+    expect(pagina.get_by_text("Le ore di peer to peer le registra il tutor")).to_be_visible()
+    cat.select_option("online")
+    pagina.get_by_label("Data").fill("2026-10-10")
+    pagina.get_by_label("Ore (massimo 12)").fill("20")                            # oltre 12: rifiutato in chiaro
+    pagina.get_by_role("button", name="Registra", exact=True).click()
+    expect(pagina.get_by_role("alert")).to_contain_text("al massimo 12")
+    pagina.get_by_label("Ore (massimo 12)").fill("4")
+    pagina.get_by_role("button", name="Registra", exact=True).click()
+    expect(pagina.locator("[data-categoria='online']")).to_contain_text("4 ore su 20")
+    expect(pagina.get_by_text("Totale: 4 ore su 50")).to_be_visible()
+
+    pagina.get_by_role("button", name="Giorni di servizio").click()
+    pagina.get_by_label("Mese").fill("2026-09")
+    pagina.get_by_label("Giorni di servizio", exact=True).fill("20")
+    pagina.get_by_label("Di cui giorni di attività didattica").fill("18")
+    pagina.get_by_role("button", name="Salva il mese").click()
+    expect(pagina.get_by_text("Servizio: 20 giorni su 90 — attività didattica: 18 su 60.")).to_be_visible()
+
+
+def test_giorni_sola_lettura_per_il_tutor(pagina):
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Giorni di servizio").click()
+    expect(pagina.get_by_text("I giorni di servizio li registra il neoassunto.")).to_be_visible()
+    expect(pagina.get_by_role("button", name="Salva il mese")).to_have_count(0)
+    pagina.get_by_role("button", name="Ore", exact=True).click()
+    expect(pagina.get_by_label("Categoria").locator("option[value='incontri']")).to_have_attribute("disabled", "")
+
+
+# ---------------------------------------------------------------- assistente AI
+
+def test_assistente_ponte_fino_all_approvazione(pagina):
+    pid = prepara(pagina, "tutor")
+    doc = pagina.request.post(
+        f"{pagina.url_base}/api/percorsi/{pid}/documenti", headers=H,
+        multipart={"tipo": "decreto_nomina", "file": {"name": "decreto.txt", "mimeType": "text/plain",
+                                                      "buffer": b"Il bilancio iniziale va consegnato entro il 31 ottobre 2026."}}).json()
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_text("L'assistente è spento.")).to_be_visible()
+    pagina.get_by_role("button", name="Accendi l'assistente").click()
+    expect(pagina.get_by_text("L'assistente è acceso.")).to_be_visible()
+    pagina.get_by_label("decreto.txt", exact=False).check()
+    pagina.get_by_role("button", name="Prepara messaggio").click()
+    expect(pagina.locator("#messaggio-ponte")).to_have_value(re.compile("SCHEMA JSON"))
+    pagina.get_by_role("button", name="Copia", exact=True).click()
+    expect(pagina.get_by_text("Messaggio copiato negli appunti.")).to_be_visible()
+    foto(pagina, "08_assistente_ponte")
+
+    def compito(titolo, testo):
+        return {"titolo": titolo, "descrizione": "", "proprietario": "neoassunto", "fase": "bilancio_patto",
+                "scadenza": "2026-10-31", "consegna_a": "", "citazione": {"documento_id": doc["id"], "pagina": 1, "testo": testo}}
+    risposta = {"compiti": [compito("Consegnare il bilancio", "va consegnato entro il 31 ottobre 2026"),
+                            compito("Compito dubbio", "frase che nel documento non c'è")],
+                "non_trovato": [], "pagine_lette": [1]}
+    pagina.get_by_label("Risposta della chat").fill("Ecco:\n```json\n" + json.dumps(risposta) + "\n```")
+    pagina.get_by_role("button", name="Importa la risposta").click()
+    prop = pagina.locator(".proposta")
+    expect(prop).to_contain_text("Proposta 1 di 2")
+    expect(prop).to_contain_text("Citazione trovata a pagina 1")
+    # nulla è ancora un dato
+    assert not any(c["titolo"] == "Consegnare il bilancio" for c in compiti(pagina, pid))
+    foto(pagina, "09_assistente_proposta")
+    prop.get_by_label("Titolo").fill("Consegnare il bilancio iniziale")
+    prop.get_by_role("button", name="Approva").click()
+    expect(prop).to_contain_text("Proposta 1 di 1")
+    expect(prop).to_contain_text("NON trovata nel documento")
+    prop.get_by_role("button", name="Rifiuta").click()
+    expect(pagina.get_by_text("Nessuna proposta in attesa.")).to_be_visible()
+    creati = [c for c in compiti(pagina, pid) if c["origine"] == "ai_approvato"]
+    assert [c["titolo"] for c in creati] == ["Consegnare il bilancio iniziale"]
+    assert "[citazione non verificata]" not in creati[0]["fonte"]
+    pagina.get_by_role("button", name="Scadenzario").click()
+    expect(pagina.get_by_text("Consegnare il bilancio iniziale")).to_be_visible()
+
+
+def test_assistente_servizio_in_rete_avviso_privacy(pagina):
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Chiave API").fill("sk-prova-non-mostrare")
+    pagina.get_by_role("button", name="Salva la chiave").click()
+    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+    assert "sk-prova-non-mostrare" not in pagina.content()
+    assert pagina.get_by_label("Chiave API").input_value() == ""
+    pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()   # senza testo: spiega
+    expect(pagina.get_by_text("Scrivi cosa vuoi chiedere all'assistente.")).to_be_visible()
+    pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca le scadenze")
+    pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+    dlg = pagina.get_by_role("dialog")
+    expect(dlg).to_contain_text("Il testo dei documenti scelti viene inviato a OpenAI")
+    foto(pagina, "10_avviso_privacy")
+    dlg.get_by_role("button", name="Annulla").click()
+    expect(dlg).to_have_count(0)
+
+
+# ---------------------------------------------------------------- tutte le sezioni
+
+def test_tutte_le_sezioni_senza_errori(pagina, tmp_path):
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    pid = prepara(pagina, "tutor", cartella_scambio=str(cart))
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "peer_to_peer", "data": "2026-10-10", "ore": 3, "descrizione": "Osservazione"})
+    post(pagina, f"/api/percorsi/{pid}/punti", {"domanda": "Entro quando il registro?", "a_chi_chiedere": "Dirigente"})
+    pagina.request.post(f"{pagina.url_base}/api/percorsi/{pid}/documenti", headers=H,
+                        multipart={"tipo": "ptof", "file": {"name": "ptof.txt", "mimeType": "text/plain", "buffer": b"Testo del PTOF."}})
+    pagina.goto(pagina.url_base + "/")
+    sezioni = [("Scadenzario", "Scadenzario 2026/27", "11_scadenzario"), ("Ore", "Ore di formazione", "12_ore"),
+               ("Giorni di servizio", "Giorni di servizio", "13_giorni"), ("Documenti", "Documenti", "14_documenti"),
+               ("Punti aperti", "Punti aperti", "15_punti_aperti"), ("Condivisione", "Condivisione con il collega", "16_condivisione"),
+               ("Assistente AI", "Assistente AI", "17_assistente_spento"), ("Impostazioni", "Impostazioni", "18_impostazioni")]
+    for voce, titolo, nome in sezioni:
+        pagina.get_by_role("button", name=voce, exact=True).click()
+        expect(pagina.get_by_role("heading", name=titolo, exact=True)).to_be_visible()
+        foto(pagina, nome)
+    # condivisione: il pulsante lavora e l'esito si vede
+    pagina.get_by_role("button", name="Condivisione", exact=True).click()
+    pagina.get_by_role("button", name="Sincronizza ora").click()
+    expect(pagina.get_by_text("Il file del neoassunto non c'e' ancora nella cartella di scambio")).to_be_visible()
+    expect(pagina.locator("#indicatore-sync")).to_contain_text("sincronizzata")
+    # impostazioni: chiusura del programma (in questo avvio è disponibile)
+    pagina.get_by_role("button", name="Impostazioni", exact=True).click()
+    expect(pagina.get_by_role("link", name="Esporta in Excel")).to_have_attribute("href", re.compile(r"/esporta/xlsx$"))
+    with pagina.expect_download() as d:
+        pagina.get_by_role("link", name="Esporta in Excel").click()
+    assert d.value.suggested_filename.endswith(".xlsx")
+    with pagina.expect_download() as d:
+        pagina.get_by_role("link", name="Scarica il backup").click()
+    assert d.value.suggested_filename.endswith(".json")
+
+
+def test_condivisione_spenta_dichiarata(pagina):
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.locator("#indicatore-sync")).to_contain_text("Condivisione spenta")
+    pagina.get_by_role("button", name="Condivisione", exact=True).click()
+    expect(pagina.get_by_text("La condivisione è spenta")).to_be_visible()
+    expect(pagina.get_by_role("button", name="Sincronizza ora")).to_be_disabled()
+    expect(pagina.get_by_text("Il pulsante si attiva quando indichi una cartella di scambio qui sotto.")).to_be_visible()

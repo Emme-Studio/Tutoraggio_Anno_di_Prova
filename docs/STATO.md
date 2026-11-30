@@ -32,3 +32,23 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
     l'elenco del backup con lo schema reale (`sqlite_master`): discrimina.
   - Anthropic `anthropic-version`: D-019. Bivi dei subagenti: D-020.
   - NON provato in questa fase: servizi AI reali, portachiavi Windows/macOS, build Windows/macOS (partirà con il push).
+- **CI, primo push (rev01):** due difetti visibili solo su macchine vere (§4.4 Livello B):
+  1. `build.yml` usava `python -m pyinstaller` nel job Windows e `python -m PyInstaller` nel job macOS: il modulo
+     si chiama `PyInstaller`; il subagente aveva provato su Linux con il comando `pyinstaller`. Corretto (§4.2:
+     cercate e corrette tutte le occorrenze, anche in `README_BUILD.md`).
+  2. `test_chiave_non_su_disco` presupponeva l'assenza del portachiavi (vero solo su Linux): su Windows e macOS il
+     portachiavi esiste e la chiave vi viene salvata (comportamento corretto). Test reso deterministico con il
+     backend `fail` forzato.
+  Aggiunto `pyyaml` a requirements-dev: il test di struttura dei workflow era saltato in CI.
+- **CI rev02 (4605b0c): tutto verde.** Test 146/146 su ubuntu, windows, macos. Eseguibili: Windows e macOS
+  compilati, `--autotest` → `AUTOTEST OK 0.1.0` su entrambi (C33, C34 Livello B superati per il nucleo senza UI).
+  Artefatti: TutorProva-0.1.0-4605b0c-windows (22,1 MB), -macos (20,8 MB).
+- **Ondata 2 (W2, rotte e interfaccia) consolidata:** 183 test verdi. Controllo visivo del PM sulle schermate:
+  **due difetti di forma non visti da nessun test** — `[object HTMLParagraphElement]` accanto a «Copia» (array passato
+  a `replaceChildren` senza espansione) e «1 pagine su 1». Corretti; trovato che due test (UI e API) avevano
+  **fissato nell'asserzione il testo sgrammaticato** (un test che consolida il difetto). Aggiunto controllo di classe:
+  ogni schermata dei test UI fallisce se il testo visibile contiene `[object `, `undefined` o `NaN` (prova F-residui:
+  discrimina). Cercata la stessa forma (§4.2): nessun'altra chiamata DOM riceve array non espansi.
+- Strumento di discriminazione: 32 prove; C31-cambio dava due ragioni di rosso entrambe corrette ma alternate secondo i
+  tempi di aggiornamento della pagina (misurato su 5 esecuzioni: 2/3): lo strumento ora accetta più ragioni **solo se
+  dichiarate** nel JSON. Lo strumento riporta anche le righe d'errore quando una prova non discrimina.

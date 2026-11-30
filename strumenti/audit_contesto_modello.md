@@ -1,0 +1,86 @@
+# FILE DI CONTESTO — AUDIT AVVERSARIALE ESTERNO
+
+## 1. Identità del progetto
+
+| Campo | Valore |
+|---|---|
+| Nome progetto | "Tutor & Prova" (nome provvisorio) — programma locale per organizzare l'anno di formazione e prova dei docenti (DM 226/2022), per tutor e neoassunto |
+| Tipo di artefatto | codice Python (Flask + SQLite + interfaccia HTML/JS), test, documentazione di progetto, workflow CI |
+| Giro di audit | {{GIRO}} |
+| Data di questa consegna | {{DATA}} |
+| Commit esaminato | `{{COMMIT}}` (ramo `sviluppo`) |
+| Piattaforma di audit | ChatGPT (unica, per decisione del committente) |
+
+## 2. Inventario degli artefatti allegati (coincide esattamente con ciò che viene inviato)
+
+| File | Byte | SHA-256 | Ruolo |
+|---|---|---|---|
+| `codice.zip` | {{ZIP_BYTE}} | `{{ZIP_SHA}}` | artefatto principale: {{N_FILE}} file |
+| `CONTESTO.md` | (questo file) | vedi MANIFEST lato autore | contesto |
+
+## 2-bis. Tabella di ancoraggio (estratta programmaticamente dall'archivio)
+
+Unità = file. Prima dell'esame granulare verifica il tuo elenco contro questa tabella su almeno
+cinque punti distribuiti (primo, ultimo, e i confini fra le cartelle `docs/`, `tests/`, `tutorprova/`);
+se il tuo conteggio diverge, fermati e ricalcola.
+
+| N. | File | Righe | SHA-256 (primi 16) |
+|---|---|---|---|
+{{TABELLA_FILE}}
+
+## 3. Metodologia di generazione
+
+Codice scritto da Claude (Opus come project manager e architetto, subagenti Sonnet per i moduli),
+secondo una disciplina che richiede: contratto dei dati e criteri di accettazione scritti prima del
+codice (`docs/CONTRATTO_DATI.md`, `docs/CRITERI_ACCETTAZIONE.md`), registro delle decisioni
+(`docs/DECISIONI.md`), file di stato (`docs/STATO.md`), prove di discriminazione dei test
+(`strumenti/prova_discriminazione.py` con `strumenti/prove_discriminazione.json`).
+
+**Fonte di verità:** il codice in `tutorprova/` è la fonte; non ci sono file generati da altri file.
+**Prova di esecuzione:** la suite si lancia dalla radice con `python -m pytest -q`
+(raccolta attuale: {{N_TEST}}); la CI GitHub la esegue su Ubuntu, Windows e macOS
+(`.github/workflows/ci.yml`) e compila gli eseguibili (`build.yml`).
+
+**Limiti già dichiarati dall'autore (non ripresentarli come rilievi indipendenti; puoi contestarli se
+ritieni la dichiarazione insufficiente):** servizi AI reali mai chiamati (solo server finti locali);
+portachiavi reale provato solo in CI; nessun collaudo a occhio ancora eseguito
+(`docs/COLLAUDO_LIVELLO_C.md`); licenza provvisoria da rivedere con un legale; le date annuali
+dell'anno di prova non sono nel programma per scelta (D-015).
+
+## 4. Criteri di accettazione
+
+I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I9 in
+`docs/CONTRATTO_DATI.md` §2. Vanno verificati uno per uno **sul codice**, non sulla
+documentazione. In aggiunta:
+
+| # | Criterio | Come verificarlo |
+|---|---|---|
+| A1 | Ogni regola presentata come derivante dal DM 226/2022 corrisponde al testo del decreto (articolo e comma) | apri dal vivo il testo del DM 226 del 16/08/2022 e confronta `tutorprova/modello_nazionale.py` |
+| A2 | Nessuna data annuale o dato di una scuola specifica inserito nel codice | ricerca testuale |
+| A3 | Sicurezza locale: server solo su 127.0.0.1, protezione da richieste di altri siti (Host, Origin, intestazione), chiavi API mai su disco | leggere `server.py`, `avvio.py`, `ai/chiavi.py`, `config.py` |
+| A4 | Ogni rifiuto all'utente ha un messaggio leggibile, mai un'azione muta | rotte, `dominio.py`, interfaccia |
+| A5 | L'AI non crea mai dati senza approvazione esplicita una per una; le citazioni sono verificate dal codice | `ai/proposte.py`, `ai/coordinatore.py`, `ai/ponte.py` |
+| A6 | Test che sorvegliano davvero ciò che dichiarano (un test che non può fallire è un difetto) | per i criteri principali indica una perturbazione del codice che il test NON intercetterebbe |
+
+### 4-bis. Criteri di forma (codice e interfaccia)
+
+| # | Criterio | Come verificarlo |
+|---|---|---|
+| F1 | Interfaccia interamente in italiano, nessun testo segnaposto o residuo di modello | ricerca testuale in `tutorprova/static/` |
+| F2 | Nessuna risorsa esterna (CDN, font, script remoti): il programma lavora offline | ricerca di `http` in HTML/JS/CSS |
+| F3 | Controlli disabilitati sempre accompagnati dalla spiegazione visibile | `app.js` |
+| F4 | Riferimenti interni validi: ogni file citato dalla documentazione o dagli spec esiste | confronto con l'archivio |
+| F5 | Nessun codice morto o duplicato evidente fra moduli | lettura |
+
+Tolleranze: nessuna.
+
+## 5. Regole di calibrazione (vedi PROMPT)
+
+## 6. Tabella di rimediazione
+
+{{RIMEDIAZIONE}}
+
+## 7. Criterio di stop
+
+Zero rilievi Bloccanti/Critici e Alti; ogni rilievo Medio o Basso chiuso oppure motivatamente
+rimandato dall'autore. Il voto numerico non è criterio di stop.
