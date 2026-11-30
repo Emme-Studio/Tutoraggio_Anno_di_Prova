@@ -99,13 +99,16 @@ def test_g7_02_pagina_senza_testo_non_contata_come_inclusa(archivio, percorso_tu
     assert "TRONCATO" not in r["messaggio"]
 
 
-def test_g7_02_word_intero_resta_dichiarato_intero(archivio, percorso_tutor, ai_accesa):
-    """Protettivo: un Word con testo resta «testo unico … incluso per intero»."""
+def test_g7_02_word_con_testo_dichiarato_con_il_suo_ambito(archivio, percorso_tutor, ai_accesa):
+    """Un Word con testo è «testo unico» con l'indicazione di cosa si legge. G8-01 (audit giro 8): questo test, nato
+    protettivo al giro 7, esigeva «incluso per intero», cioè fissava il difetto (note e commenti non si leggono)."""
+    from tutorprova import documenti
     pid = percorso_tutor["id"]
     did = _documento(archivio, pid, ["Il patto si firma entro novembre."], nome="patto.docx")
     archivio.esegui("UPDATE documento SET pagine = NULL WHERE id = ?", (did,))
     r = ponte.prepara(archivio, pid, "estrattore_scadenze", "", [did])
-    assert "patto.docx: testo unico (documento senza numeri di pagina), incluso per intero." in r["messaggio"]
+    assert "patto.docx: testo unico (documento senza numeri di pagina)" in r["messaggio"]
+    assert documenti.AMBITO_WORD in r["messaggio"] and "per intero" not in r["messaggio"]
 
 
 # ---------------------------------------------------------------- G7-03: la chiave non arriva ai registri

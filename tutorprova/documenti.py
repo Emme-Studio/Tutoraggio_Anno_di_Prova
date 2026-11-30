@@ -59,6 +59,10 @@ def _estrai_pdf(percorso: Path) -> tuple[list[str], int | None, list[str]]:
     return testi, len(testi), avvisi
 
 
+# G8-01 (audit giro 8): una sola descrizione di ciò che si legge di un Word, usata dalla sezione Documenti e dalla
+# copertura inviata all'assistente
+AMBITO_WORD = "testo letto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina; note e commenti esclusi"
+
 _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 

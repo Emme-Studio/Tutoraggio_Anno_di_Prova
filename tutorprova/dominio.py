@@ -104,9 +104,23 @@ def _percentuale(valore) -> int:
     return _intero(valore, "La percentuale di orario deve essere un numero intero tra 1 e 100.")
 
 
+RE_CONTROLLO = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def controlla_testo(valore: str, etichetta: str) -> str:
+    """G8-05 (audit giro 8): regola unica dei testi dell'utente: niente caratteri di controllo (a capo e tabulazioni
+    sì). Excel e il calendario non li accettano, e nessuno li scrive a mano: vengono da copie o file alterati."""
+    if RE_CONTROLLO.search(valore):
+        raise ErroreDominio(f"Il campo «{etichetta}» contiene caratteri di controllo non ammessi (invisibili): "
+                            "riscrivilo o incollalo di nuovo come testo semplice.")
+    return valore
+
+
 def _data(valore, campo: str) -> str | None:
-    if valore in (None, ""):
+    if valore is None or valore == "":
         return None
+    if not isinstance(valore, str):  # G8-03 (audit giro 8): 20261031 o True non sono date
+        raise ErroreDominio(f"Il campo '{campo}' deve essere una data nel formato AAAA-MM-GG (ricevuto: {valore!r}).")
     try:
         return date.fromisoformat(str(valore)).isoformat()
     except ValueError:
@@ -260,7 +274,7 @@ def normalizza_percorso(dati: dict, completo: bool = False) -> dict:
                 v = ""
             if not isinstance(v, str):
                 raise ErroreDominio(f"Il campo «{k}» del percorso deve essere un testo.")
-            out[k] = v.strip()
+            out[k] = controlla_testo(v, k).strip()
     return out
 
 
@@ -454,6 +468,8 @@ def valida_definizione(d: dict) -> dict:
     for k in ("titolo", "descrizione", "fonte", "consegna_a", "note"):
         if out.get(k) is not None and not isinstance(out[k], str):
             raise ErroreDominio(f"Il campo '{k}' del compito deve essere un testo.")
+        if out.get(k) is not None:
+            controlla_testo(out[k], k)
     if not (out.get("titolo") or "").strip():
         raise ErroreDominio("Il titolo del compito non può essere vuoto.")
     if not isinstance(out.get("fase"), str) or out["fase"] not in mn.FASI:
@@ -767,7 +783,7 @@ def valida_punto(dati: dict, parziale: bool = False) -> dict:
             v = ""
         if not isinstance(v, str):
             raise ErroreDominio(f"Il campo «{k}» del punto aperto deve essere un testo.")
-        out[k] = v.strip()
+        out[k] = controlla_testo(v, k).strip()
     if "domanda" in out and not out["domanda"]:
         raise ErroreDominio("La domanda non può essere vuota.")
     if "stato" in dati or not parziale:

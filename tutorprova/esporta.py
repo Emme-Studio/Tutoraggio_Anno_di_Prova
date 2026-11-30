@@ -41,7 +41,9 @@ def _neutralizza_formule(wb) -> None:
     for ws in wb.worksheets:
         for riga in ws.iter_rows():
             for cella in riga:
-                if isinstance(cella.value, str) and cella.value.startswith(INIZI_FORMULA):
+                # G8-04 (audit giro 8): ogni testo resta testo (non solo quelli che sembrano formule: anche
+                # «#N/A» e simili, che openpyxl scriverebbe come cella di errore); il programma non scrive formule
+                if isinstance(cella.value, str):
                     cella.data_type = "s"
 
 
@@ -52,6 +54,11 @@ def _controlla_cella(valori: list, foglio: str, riga: int, intestazioni: list[st
     """G7-04 (audit giro 7): nessuna perdita silenziosa. Un testo che Excel non può contenere ferma l'esportazione con
     un messaggio che dice dove si trova."""
     for j, v in enumerate(valori):
+        if isinstance(v, str) and dominio.RE_CONTROLLO.search(v):
+            # G8-05 (audit giro 8): seconda difesa per dati scritti prima della regola d'ingresso
+            raise ErroreDominio(f"Esportazione Excel non possibile: nel foglio «{foglio}», riga {riga}, colonna "
+                                f"«{intestazioni[j]}» il testo contiene caratteri di controllo non ammessi. "
+                                "Correggilo nel programma e riprova.")
         if isinstance(v, str) and len(v) > MAX_CARATTERI_CELLA:
             raise ErroreDominio(f"Esportazione Excel non possibile: nel foglio «{foglio}», riga {riga}, colonna "
                                 f"«{intestazioni[j]}» c'è un testo di {len(v)} caratteri, ma Excel ne accetta al "
@@ -131,6 +138,9 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
 # ---------------------------------------------------------------- ics
 
 def _escape_ics(testo: str) -> str:
+    if dominio.RE_CONTROLLO.search(testo):  # G8-05 (audit giro 8): la RFC 5545 non li ammette nei testi
+        raise ErroreDominio("Esportazione del calendario non possibile: un testo contiene caratteri di controllo non "
+                            "ammessi. Correggilo nel programma e riprova.")
     return (testo.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
             .replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n"))
 

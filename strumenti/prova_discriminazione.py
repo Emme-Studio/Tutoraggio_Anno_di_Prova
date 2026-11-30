@@ -56,7 +56,16 @@ def esegui(prova: dict) -> dict:
 
 def main() -> int:
     scelte = set(sys.argv[1:])
-    esiti = [esegui(p) for p in PROVE if not scelte or p["id"] in scelte]
+    # G8-06 (audit giro 8): un id inesistente (anche in una selezione mista) è un errore, non «0/0 discriminano»
+    sconosciute = scelte - {p["id"] for p in PROVE}
+    if sconosciute:
+        print("Identificativi di prova inesistenti: " + ", ".join(sorted(sconosciute)), file=sys.stderr)
+        return 2
+    selezionate = [p for p in PROVE if not scelte or p["id"] in scelte]
+    if not selezionate:
+        print("Nessuna prova selezionata.", file=sys.stderr)
+        return 2
+    esiti = [esegui(p) for p in selezionate]
     for e in esiti:
         print(json.dumps(e, ensure_ascii=False))
     falliti = [e for e in esiti if e["esito"] != "DISCRIMINA"]

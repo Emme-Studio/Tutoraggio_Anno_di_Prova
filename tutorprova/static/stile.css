@@ -53,7 +53,6 @@ fieldset.voce { border: 1px solid #9ca3af; border-radius: 6px; margin: 10px 0; p
 fieldset.voce legend { font-weight: 700; } .azioni-voce { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; }
 .passi { display: flex; gap: 6px; padding: 0; list-style: none; flex-wrap: wrap; } .passi li { padding: 3px 10px; border-radius: 12px; background: #e5e7eb; font-size: .85rem; } .passi li[aria-current="step"] { background: var(--primario); color: #fff; font-weight: 700; }
 dialog { border: 2px solid var(--primario); border-radius: 8px; max-width: 700px; width: 95%; padding: 14px 18px; } dialog::backdrop { background: rgba(0,0,0,.4); }
-pre.messaggio-ponte { white-space: pre-wrap; background: #f1f5f9; border: 1px solid #94a3b8; padding: 8px; max-height: 18em; overflow: auto; }
 blockquote { margin: 6px 0; padding: 4px 10px; border-left: 4px solid var(--primario); background: #f1f5f9; }
 .proposta { border: 2px solid var(--primario); }
 

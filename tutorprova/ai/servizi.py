@@ -61,12 +61,21 @@ def _pulisci(testo: str, chiave: str | None) -> str:
     return " ".join(testo.split())[:300]
 
 
+class _RifiutaRedirect(urllib.request.HTTPRedirectHandler):
+    """G8-02 (audit giro 8): le API dei servizi non si seguono fuori dall'indirizzo chiamato: un redirect porterebbe
+    altrove la richiesta con la chiave nelle intestazioni. Il 3xx diventa un errore."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def _apri(req: urllib.request.Request, timeout: float):
-    """Apre la richiesta. Per indirizzi locali ignora i proxy di sistema (Ollama in locale)."""
+    """Apre la richiesta senza seguire redirect. Per indirizzi locali ignora i proxy di sistema (Ollama in locale)."""
     host = urlsplit(req.full_url).hostname or ""
+    gestori = [_RifiutaRedirect()]
     if host in ("127.0.0.1", "localhost", "::1"):
-        return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout)
-    return urllib.request.urlopen(req, timeout=timeout)
+        gestori.append(urllib.request.ProxyHandler({}))
+    return urllib.request.build_opener(*gestori).open(req, timeout=timeout)
 
 
 HOST_LOCALI = {"127.0.0.1", "localhost", "::1"}
@@ -134,6 +143,10 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
         except Exception:
             detto = ""
         extra = f" Dettaglio: {detto}" if detto else ""
+        if 300 <= e.code < 400:
+            raise ErroreDominio(f"{nome}: il servizio ha risposto con una redirezione (errore {e.code}), che il programma "
+                                "non segue per non inviare la chiave a un altro indirizzo. Controlla l'indirizzo del "
+                                "servizio.", 502)
         if e.code in (401, 403):
             raise ErroreDominio(f"{nome}: chiave non valida o senza permessi (errore {e.code}). "
                                 f"Controlla la chiave nelle impostazioni dell'assistente.{extra}", 502)

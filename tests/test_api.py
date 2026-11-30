@@ -506,37 +506,57 @@ def test_g7_05_tipi_json_inattesi_mai_errore_imprevisto(ctx):
     """G7-05 (audit giro 7), esteso a tutti gli ingressi: per ogni rotta che riceve dati e per ogni campo che il
     programma legge, valori di tipo inatteso (lista, oggetto, null, booleano, numero) danno un errore leggibile,
     mai un errore imprevisto (500). Sul commit beec6d5 ne davano uno: tipo della checklist, nome del subagente, testi
-    del compito, fase e tipo di documento, anno scolastico, cartella di scambio, domanda di un punto aperto."""
+    del compito, fase e tipo di documento, anno scolastico, cartella di scambio, domanda di un punto aperto.
+    G8-03 (audit giro 8): ogni rotta riceve identificativi veri del suo tipo (una proposta nuova per ogni richiesta
+    di approvazione o rifiuto), i campi anche dentro «modifiche», e alla fine si verifica la proprietà, non solo il
+    sintomo: l'archivio supera valida_integrita (nessun dato non valido accettato con un 200)."""
     import re as _re
     from pathlib import Path as _P
-    c, _, app = ctx
+    from tutorprova.ai import proposte as _prop
+    c, a, app = ctx
     pid = _avvia(c, "tutor")
     c.post("/api/impostazioni", json={"ai_attiva": True, "ai_privacy_ok": {"openai": True, "gemini": True,
                                                                            "anthropic": True, "ollama": True}},
            headers=H)
     cid = _compiti(c, pid)[0]["id"]
+    aid = c.post(f"/api/percorsi/{pid}/ore", json={"categoria": "peer_to_peer", "data": "2026-10-05", "ore": 1},
+                 headers=H).get_json()["id"]
+    punto = c.post(f"/api/percorsi/{pid}/punti", json={"domanda": "Chi firma?"}, headers=H).get_json()["id"]
+    did = _carica(c, pid, "ptof", "ptof.txt", b"Testo del PTOF per la prova dei tipi.").get_json()["id"]
+
+    def proposta_nuova():
+        return _prop.crea(a, pid, "estrattore_scadenze", "nuovo_compito",
+                          {"fase": "avvio", "titolo": "Proposta di prova", "proprietario": "tutor",
+                           "scadenza": "2026-11-30"}, None)["id"]
+
     radice = _P(__file__).resolve().parents[1] / "tutorprova"
     rotte_src = (radice / "rotte.py").read_text(encoding="utf-8")
-    altri = (radice / "dominio.py").read_text(encoding="utf-8") + (radice / "scambio.py").read_text(encoding="utf-8")
+    altri = "".join((radice / f).read_text(encoding="utf-8") for f in ("dominio.py", "scambio.py", "ai/proposte.py"))
     campi = (set(_re.findall(r'd(?:\.get\(|\[)"(\w+)"', rotte_src))
-             | set(_re.findall(r'(?:dati|d|out|nuovi|modifiche)(?:\.get\(|\[)"(\w+)"', altri))
+             | set(_re.findall(r'(?:dati|d|out|nuovi|modifiche|contenuto)(?:\.get\(|\[)"(\w+)"', altri))
              | set(_re.findall(r'"(\w+)"', "".join(_re.findall(r'CAMPI\w* = \(([^)]*)\)', altri)))))
-    assert len(campi) > 50
+    assert len(campi) > 50 and "scadenza" in campi
+    valori = ([], {}, None, True, 1.5, ["a"], "2026-13-01")
     errori = []
     for regola in app.url_map.iter_rules():
         metodi = regola.methods & {"POST", "PUT", "PATCH", "DELETE"}
-        if not metodi or regola.rule == "/api/esci":
+        if not metodi or regola.rule in ("/api/esci", "/api/ripristina"):
             continue
-        url = regola.rule
-        for arg in regola.arguments:
-            url = url.replace(f"<{arg}>", {"pid": pid, "mese": "2026-10"}.get(arg, cid))
         for m in metodi:
-            corpi = [{campo: v} for campo in sorted(campi) for v in ([], {}, None, True, 1.5, ["a"])]
+            corpi = [{campo: v} for campo in sorted(campi) for v in valori]
+            if regola.rule.endswith("/approva"):
+                corpi += [{"modifiche": {campo: v}} for campo in sorted(campi) for v in valori]
             for corpo in corpi + [[], "x", 1]:
+                ids = {"pid": pid, "mese": "2026-10", "cid": cid, "aid": aid, "punto_id": punto, "did": did,
+                       "servizio": "openai"}
+                url = regola.rule
+                for arg in regola.arguments:
+                    url = url.replace(f"<{arg}>", proposta_nuova() if arg == "prop_id" else ids[arg])
                 r = c.open(url, method=m, json=corpo, headers=H)
                 if r.status_code >= 500:
                     errori.append((m, regola.rule, corpo, r.status_code))
     assert errori == [], errori[:10]
+    assert dominio.valida_integrita(a) == []
 
 
 def test_percorso_inesistente_e_404_json(ctx):
@@ -615,8 +635,8 @@ def test_copertura_testo_pdf_e_word(ctx):
     w.save(buf)
     d = _carica(c, pid, "regolamento_istituto", "regolamento.docx", buf.getvalue()).get_json()
     assert "per intero" not in d["copertura_testo"], d["copertura_testo"]
-    assert d["copertura_testo"] == ("testo estratto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina "
-                                    "(documento Word senza numeri di pagina; note e commenti esclusi)")
+    from tutorprova import documenti as _doc
+    assert d["copertura_testo"] == f"documento Word senza numeri di pagina: {_doc.AMBITO_WORD}"  # G8-01: un solo testo
     # G7-02, stessa forma (audit giro 7): un PDF illeggibile non è un «formato senza estrazione»
     d = _carica(c, pid, "circolare_altro", "rotto.pdf", b"%PDF-1.4 non davvero un pdf").get_json()
     assert d["copertura_testo"] == "nessun testo estratto (file illeggibile, protetto o senza testo)", d

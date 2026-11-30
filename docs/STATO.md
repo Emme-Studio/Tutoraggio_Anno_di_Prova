@@ -244,3 +244,18 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Pacchetto `LAVORI/AUDIT/giro8/` (codice.zip 1 730 503 byte, sha256 f6106ca0…; CONTESTO.md d310d047…).
   Conversazione https://chatgpt.com/c/6b0de3d0-d4b4-83ed-a772-2b6e850754fa. Prompt verificato nel compositore
   (una sola occorrenza, «n. 8», contratto v7) e allegati presenti prima dell'invio.
+
+## Audit giro 8 (ChatGPT, commit 9a46942) — esito
+
+- Verdetto 7,5/10 (come il giro 7), **non ancora idoneo**, giro 9 necessario. 9 rilievi oggettivi (1 Critico, 2 Alti,
+  4 Medi, 2 Bassi). Tema: la stessa proprietà implementata in più punti e corretta in uno solo (copertura del Word,
+  validazione delle date, testo nelle esportazioni); test che sorvegliano un sintomo (niente 500) invece della
+  proprietà. Sintesi: `LAVORI/AUDIT/giro8/RISPOSTA_CHATGPT_SINTESI.md`. Il revisore ha eseguito 284 test passati.
+- Arbitrato: E2 superato (99/99); otto rilievi riprodotti con un test rosso sul codice di 9a46942; G8-08 (comma del
+  DM nel registro delle decisioni) non verificato personalmente, corretto in una forma vera in ogni caso.
+- **Rimediazione del giro 8:** decisione tecnica D-040; contratto dei dati v8. Nessuna decisione del committente
+  necessaria. Tabella in `LAVORI/AUDIT/giro8/RIMEDIAZIONE.md`. Schermate rigenerate.
+- Lezione registrata: per la quinta volta un test (questa volta scritto al giro 7 come «protettivo») fissava un
+  difetto. Il revisore ha ragione: il verde della suite non equivale al contratto; i test nuovi controllano la
+  proprietà su tutti i canali (una sola descrizione del Word; l'archivio valido dopo il test dei tipi).
+- Suite: 403 test verdi su Linux. Prove di discriminazione: 177/177 (13 nuove). Modelli di audit al contratto v8.

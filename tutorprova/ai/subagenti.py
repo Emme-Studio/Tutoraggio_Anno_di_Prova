@@ -288,7 +288,13 @@ def dichiarazione_copertura(nome: str, cop: dict) -> str:
         return (f"{nome}: nessun testo disponibile (non estratto o non estraibile, per esempio una scansione o un file "
                 "illeggibile): il documento NON è stato fornito.")
     if cop.get("senza_pagine"):  # G2-07: documento senza pagine fisse
-        frase = f"{nome}: testo unico (documento senza numeri di pagina)" + ("" if cop["troncato"] else ", incluso per intero")
+        frase = f"{nome}: testo unico (documento senza numeri di pagina)"
+        if str(nome).lower().endswith(".docx"):
+            # G8-01 (audit giro 8): del Word non si legge tutto (note e commenti): mai «per intero»
+            from ..documenti import AMBITO_WORD
+            frase += f"; {AMBITO_WORD}"
+        elif not cop["troncato"]:
+            frase += ", incluso per intero"
     else:
         frase = f"{nome}: incluse le pagine {_intervalli(cop['pagine_incluse'])} su {cop['pagine_totali']}"
         if cop.get("pagine_senza_testo"):

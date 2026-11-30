@@ -884,8 +884,12 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
       const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
       zonaMsg.replaceChildren(h("p", { class: "piccolo" }, "Messaggio pronto:"), pre,
         h("button", { class: "secondario", onclick: async () => {
-          try { await navigator.clipboard.writeText(r.messaggio); } catch (e) { pre.select(); document.execCommand("copy"); }
-          avvisa("Messaggio copiato negli appunti.");
+          // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero
+          let copiato = false;
+          try { await navigator.clipboard.writeText(r.messaggio); copiato = true; }
+          catch (e) { pre.focus(); pre.select(); try { copiato = document.execCommand("copy") === true; } catch (e2) { copiato = false; } }
+          if (copiato) avvisa("Messaggio copiato negli appunti.");
+          else { pre.focus(); pre.select(); avvisa("Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).", "errore"); }
         } }, "Copia"), ...r.copertura.map(c => h("p", { class: c.testo_disponibile === false ? "avviso" : "piccolo" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente
     })) }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,

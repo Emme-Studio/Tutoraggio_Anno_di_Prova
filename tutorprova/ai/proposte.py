@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import re
 import unicodedata
+from datetime import date
 
 from .. import dominio
 from ..db import Archivio
@@ -167,10 +168,14 @@ def data_nella_citazione(scadenza: str, testo: str) -> bool:
     """R02 (audit giro 1): una scadenza è "letta nel documento" solo se la data compare nel brano citato.
     Forme riconosciute: 31/10/2026, 31-10-2026, 31.10.2026 (anche 31/10/26 e senza zeri), 2026-10-31,
     31 ottobre 2026, 1° ottobre 2026."""
-    try:
-        y, m, d = (int(x) for x in scadenza.split("-"))
-    except (ValueError, AttributeError):
+    # G8-03 (audit giro 8): una data non valida non è «nella citazione» e non solleva eccezioni
+    if not isinstance(scadenza, str):
         return False
+    try:
+        data = date.fromisoformat(scadenza)
+    except ValueError:
+        return False
+    y, m, d = data.year, data.month, data.day
     t = re.sub(r"\s+", " ", (testo or "").lower())
     forme = {f"{y:04d}-{m:02d}-{d:02d}"}
     for gg in {str(d), f"{d:02d}"}:
@@ -214,7 +219,12 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
         contenuto.update(modifiche)
         creato = None
         if p["tipo"] == "nuovo_compito":
-            scadenza = contenuto.get("scadenza") or None
+            # G8-03 (audit giro 8): la data si valida prima di ogni altro uso, con la regola del dominio; solo null e
+            # testo vuoto vogliono dire «nessuna scadenza» (non False, 0, [] o {})
+            grezza = contenuto.get("scadenza")
+            if grezza is not None and not isinstance(grezza, str):
+                raise ErroreDominio("La scadenza deve essere una data (AAAA-MM-GG) oppure vuota.")
+            scadenza = dominio._data(grezza, "scadenza")
             natura, fonte = "nessuna", _fonte(a, p)
             if scadenza:
                 # R02 (audit giro 1): "documento" solo se la citazione è verificata, la data è quella proposta

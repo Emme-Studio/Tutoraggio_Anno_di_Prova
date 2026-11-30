@@ -277,8 +277,7 @@ def registra(app) -> None:
             # R14 (audit giro 1): Word, testo e Markdown non hanno pagine fisse: niente "1 pagina su 1".
             # G6-04 (audit giro 6): per il Word si dice che cosa si legge (note e commenti no), non «per intero»
             if str(d.get("nome_originale") or "").lower().endswith(".docx"):
-                d["copertura_testo"] = ("testo estratto da corpo, tabelle, caselle di testo, intestazioni e piè di "
-                                        "pagina (documento Word senza numeri di pagina; note e commenti esclusi)")
+                d["copertura_testo"] = f"documento Word senza numeri di pagina: {documenti.AMBITO_WORD}"
             else:
                 d["copertura_testo"] = "testo estratto per intero (file di testo senza numeri di pagina)"
         else:

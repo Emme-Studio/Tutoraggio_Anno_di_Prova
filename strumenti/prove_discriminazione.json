@@ -1357,5 +1357,109 @@
   "a": "    return senza in _normalizza(pagina, True)",
   "test": "tests/test_giro7.py::test_g7_01_lunghezza_controllata_anche_senza_trattini",
   "atteso": "assert"
+ },
+ {
+  "id": "G8-01",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        if str(nome).lower().endswith(\".docx\"):",
+  "a": "        if False:",
+  "test": "tests/test_giro8.py::test_g8_01_word_mai_incluso_per_intero_per_l_assistente",
+  "atteso": "per intero"
+ },
+ {
+  "id": "G8-01-ponte",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        if str(nome).lower().endswith(\".docx\"):",
+  "a": "        if False:",
+  "test": "tests/test_giro7.py::test_g7_02_word_con_testo_dichiarato_con_il_suo_ambito",
+  "atteso": "assert"
+ },
+ {
+  "id": "G8-02",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    gestori = [_RifiutaRedirect()]",
+  "a": "    gestori = []",
+  "test": "tests/test_giro8.py::test_g8_02_redirect_non_seguito_e_credenziali_non_inoltrate",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G8-02-messaggio",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        if 300 <= e.code < 400:",
+  "a": "        if False:",
+  "test": "tests/test_giro8.py::test_g8_02_redirect_non_seguito_e_credenziali_non_inoltrate",
+  "atteso": "Regex pattern did not match"
+ },
+ {
+  "id": "G8-03",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "            grezza = contenuto.get(\"scadenza\")\n            if grezza is not None and not isinstance(grezza, str):\n                raise ErroreDominio(\"La scadenza deve essere una data (AAAA-MM-GG) oppure vuota.\")\n            scadenza = dominio._data(grezza, \"scadenza\")",
+  "a": "            scadenza = contenuto.get(\"scadenza\") or None",
+  "test": "tests/test_giro8.py::test_g8_03_approvazione_rifiuta_date_non_valide",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G8-03-citazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if not isinstance(scadenza, str):\n        return False\n    try:\n        data = date.fromisoformat(scadenza)",
+  "a": "    try:\n        data = date.fromisoformat(scadenza)",
+  "test": "tests/test_giro8.py::test_g8_03_data_nella_citazione_mai_eccezioni",
+  "atteso": "TypeError"
+ },
+ {
+  "id": "G8-03-dominio",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, str):  # G8-03",
+  "a": "    if False:  # G8-03",
+  "test": "tests/test_giro8.py::test_g8_03_dominio_accetta_solo_date_scritte_come_testo",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G8-04",
+  "file": "tutorprova/esporta.py",
+  "da": "                if isinstance(cella.value, str):\n                    cella.data_type = \"s\"",
+  "a": "                if isinstance(cella.value, str) and cella.value.startswith(INIZI_FORMULA):\n                    cella.data_type = \"s\"",
+  "test": "tests/test_giro8.py::test_g8_04_codici_di_errore_restano_testo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G8-05-ingresso",
+  "file": "tutorprova/dominio.py",
+  "da": "    if RE_CONTROLLO.search(valore):",
+  "a": "    if False:",
+  "test": "tests/test_giro8.py::test_g8_05_caratteri_di_controllo_rifiutati_all_ingresso",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G8-05-excel",
+  "file": "tutorprova/esporta.py",
+  "da": "        if isinstance(v, str) and dominio.RE_CONTROLLO.search(v):",
+  "a": "        if False:",
+  "test": "tests/test_giro8.py::test_g8_05_esportazioni_difese_anche_con_dati_gia_presenti",
+  "atteso": "IllegalCharacterError"
+ },
+ {
+  "id": "G8-05-ics",
+  "file": "tutorprova/esporta.py",
+  "da": "    if dominio.RE_CONTROLLO.search(testo):  # G8-05",
+  "a": "    if False:  # G8-05",
+  "test": "tests/test_giro8.py::test_g8_05_esportazioni_difese_anche_con_dati_gia_presenti",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G8-06",
+  "file": "strumenti/prova_discriminazione.py",
+  "da": "    if sconosciute:\n",
+  "a": "    if False:\n",
+  "test": "tests/test_giro8.py::test_g8_06_identificativi_inesistenti_rifiutati",
+  "atteso": "assert"
+ },
+ {
+  "id": "G8-07",
+  "file": "tutorprova/static/app.js",
+  "da": "try { copiato = document.execCommand(\"copy\") === true; } catch (e2) { copiato = false; }",
+  "a": "document.execCommand(\"copy\"); copiato = true;",
+  "test": "tests/test_ui.py::test_g8_07_copia_non_riuscita_dichiarata",
+  "atteso": "Copia automatica non riuscita"
  }
 ]

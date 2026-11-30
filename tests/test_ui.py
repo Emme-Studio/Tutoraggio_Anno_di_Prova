@@ -683,3 +683,30 @@ def test_g6_06_dettaglio_sincronizzazione_senza_file_del_collega(pagina, tmp_pat
     esito = pagina.locator("dt", has_text="Esito dell'ultima sincronizzazione").locator("xpath=following-sibling::dd[1]")
     expect(esito).to_contain_text("in attesa del file del collega")
     expect(esito).not_to_contain_text("riuscita")
+
+
+def test_g8_07_copia_non_riuscita_dichiarata(pagina):
+    """G8-07 (audit giro 8): se né gli appunti né il metodo di riserva riescono a copiare, il programma lo dice e
+    lascia il testo selezionato. Sul commit 9a46942 diceva comunque «Messaggio copiato negli appunti.»."""
+    pid = prepara(pagina, "tutor")
+    pagina.request.post(
+        f"{pagina.url_base}/api/percorsi/{pid}/documenti", headers=H,
+        multipart={"tipo": "decreto_nomina", "file": {"name": "decreto.txt", "mimeType": "text/plain",
+                                                      "buffer": b"Il bilancio iniziale va consegnato entro il 31 ottobre."}})
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("decreto.txt", exact=False).check()
+    pagina.get_by_role("button", name="Prepara messaggio").click()
+    dlg = pagina.get_by_role("dialog")
+    if dlg.count():
+        dlg.get_by_role("button", name="Ho capito, continua").click()
+    expect(pagina.locator("#messaggio-ponte")).to_have_value(re.compile("SCHEMA JSON"))
+    pagina.evaluate("""() => {
+        navigator.clipboard.writeText = () => Promise.reject(new Error("negato"));
+        document.execCommand = () => false;
+    }""")
+    pagina.get_by_role("button", name="Copia", exact=True).click()
+    msg = pagina.locator("#messaggi .msg").last
+    expect(msg).to_contain_text("Copia automatica non riuscita")
+    expect(pagina.locator("#messaggi")).not_to_contain_text("Messaggio copiato negli appunti.")

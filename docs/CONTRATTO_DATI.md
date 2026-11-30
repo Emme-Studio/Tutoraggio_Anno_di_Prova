@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 7
+# Contratto dei dati — versione 8
 
+> v8 (30/11/2026): allineato alle correzioni del giro di audit 8 (D-040: la stessa proprietà su tutti i canali).
+> Modifiche marcate «(v8)».
 > v7 (30/11/2026): allineato alle correzioni del giro di audit 7 (D-039: nessun esito positivo senza la proprietà
 > vera). Modifiche marcate «(v7)».
 > v6 (30/11/2026): allineato alle correzioni del giro di audit 6 (D-038: operazioni complete e relazioni).
@@ -169,6 +171,10 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   senza testo elencate). Ogni ingresso dell'API e dello scambio con un tipo JSON inatteso è rifiutato con un messaggio
   (regole uniche anche per i punti aperti: `valida_punto`). Le chiavi API sono ASCII stampabile senza spazi e non
   compaiono mai in messaggi, registro o log. Un'esportazione non perde testo in silenzio.
+  (v8, D-040) Una data è un testo AAAA-MM-GG o vuota in ogni canale; i testi dell'utente non hanno caratteri di
+  controllo (`dominio.controlla_testo`); le esportazioni conservano i testi come testo (anche «#N/A») o si fermano con
+  un messaggio. La descrizione di ciò che si legge di un documento è una sola per tutti i canali. Le chiamate ai
+  servizi non seguono redirect.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
