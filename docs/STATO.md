@@ -238,3 +238,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `valida_punto`); copertura «formato senza estrazione» per un PDF illeggibile; codice morto in `app.js`.
 - Suite: 363 test verdi su Linux. Prove di discriminazione: 164/164 (22 nuove; 3 riformulate prima del giro completo
   perché due difese si coprivano a vicenda). Esito in `LAVORI/DISCRIMINAZIONE.md`. Modelli di audit al contratto v7.
+- **CI rev13 (6c66ce8): verde su tutto al primo tentativo.** 363/363 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 8 preparato su questo codice.
