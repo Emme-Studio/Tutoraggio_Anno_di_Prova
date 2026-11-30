@@ -156,3 +156,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Trovati dall'autore: il generatore di sequenze non era riproducibile (ordinava per id casuali), corretto; una
   prova (G3-08-consenso) non discriminava più perché il nuovo controllo nel punto della chiamata (G4-09) maschera
   quello della rotta: riportata su un test in cui il controllo della rotta è l'unica difesa (ponte).
+- **CI rev10 (04460e1): verde su tutto.** 255/255 su ubuntu, windows, macos; eseguibili con `AUTOTEST OK 0.1.0`
+  (job macOS rilanciato: il primo tentativo era stato annullato in coda da GitHub senza partire). Audit giro 5
+  preparato su questo codice.
