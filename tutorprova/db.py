@@ -183,6 +183,9 @@ class Archivio:
     def __init__(self, percorso: Path | str):
         self.percorso = str(percorso)
         self._lock = threading.RLock()
+        # G6-01 (audit giro 6): serializza la pubblicazione del file di scambio (istantanea + scrittura), senza
+        # tenere bloccato l'archivio durante la scrittura su disco
+        self._lock_pubblicazione = threading.Lock()
         self._con = sqlite3.connect(self.percorso, check_same_thread=False, isolation_level=None)
         self._con.row_factory = sqlite3.Row
         self._con.execute("PRAGMA foreign_keys = ON")
@@ -266,6 +269,12 @@ class Archivio:
         """G4-02 (audit giro 4): blocco dell'archivio per un'operazione che, oltre al database, tocca file (sposta
         un documento in quarantena): nessun'altra transazione del programma si inserisce finché non è conclusa."""
         return self._lock
+
+    def pubblicazione(self):
+        """G6-01 (audit giro 6): blocco della pubblicazione del file di scambio. Due scritture non si sovrappongono:
+        la seconda costruisce la sua istantanea solo dopo che la prima ha finito di scrivere, così nella cartella
+        resta sempre l'istantanea più recente."""
+        return self._lock_pubblicazione
 
     def chiudi(self) -> None:
         with self._lock:

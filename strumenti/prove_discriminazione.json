@@ -1034,5 +1034,149 @@
   "a": "else if (false) avvisa(`Sincronizzazione parziale",
   "test": "tests/test_ui.py::test_g5_07_messaggio_sincronizzazione_parziale",
   "atteso": "Sincronizzazione parziale"
+ },
+ {
+  "id": "G6-01",
+  "file": "tutorprova/scambio.py",
+  "da": "    with a.pubblicazione():\n        return _scrivi(a, percorso_id, cartella)",
+  "a": "    return _scrivi(a, percorso_id, cartella)",
+  "test": "tests/test_giro6.py::test_g6_01_pubblicazione_concorrente_ordinata",
+  "atteso": "file più vecchio"
+ },
+ {
+  "id": "G6-02",
+  "file": "tutorprova/config.py",
+  "da": "    with _BLOCCO_IMPOSTAZIONI:\n        return _scrivi_impostazioni(nuove)",
+  "a": "    return _scrivi_impostazioni(nuove)",
+  "test": "tests/test_giro6.py::test_g6_02_disattivazione_ai_non_annullata",
+  "atteso": "annullato"
+ },
+ {
+  "id": "G6-02-privacy",
+  "file": "tutorprova/config.py",
+  "da": "    with _BLOCCO_IMPOSTAZIONI:\n        return _scrivi_impostazioni(nuove)",
+  "a": "    return _scrivi_impostazioni(nuove)",
+  "test": "tests/test_giro6.py::test_g6_02_revoca_privacy_non_annullata",
+  "atteso": "assert"
+ },
+ {
+  "id": "G6-03-integrita",
+  "file": "tutorprova/dominio.py",
+  "da": "        if not 1 <= r[\"pagina\"] <= limite:",
+  "a": "        if r[\"pagina\"] < 1:",
+  "test": "tests/test_giro6.py::test_g6_03_ripristino_pagina_fuori_intervallo",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G6-03-citazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    esiste = 1 <= pagina <= limite",
+  "a": "    esiste = pagina >= 1",
+  "test": "tests/test_giro6.py::test_g6_03_citazione_pagina_inesistente",
+  "atteso": "assert"
+ },
+ {
+  "id": "G6-03-altrove",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "\"AND pagina BETWEEN 1 AND ? ORDER BY pagina\", (did, pagina, limite)",
+  "a": "\"AND ? > 0 ORDER BY pagina\", (did, pagina, limite)",
+  "test": "tests/test_giro6.py::test_g6_03_citazione_pagina_inesistente",
+  "atteso": "assert"
+ },
+ {
+  "id": "G6-03-copertura",
+  "file": "tutorprova/documenti.py",
+  "da": "con_testo = [r for r in righe if 1 <= r[\"pagina\"] <= totali and r[\"testo\"].strip()]",
+  "a": "con_testo = [r for r in righe if r[\"testo\"].strip()]",
+  "test": "tests/test_giro6.py::test_g6_03_copertura_non_supera_le_pagine",
+  "atteso": "assert 2 <= 1"
+ },
+ {
+  "id": "G6-03-checklist",
+  "file": "tutorprova/dominio.py",
+  "da": "AND c.esito = 'caricato' AND NOT ",
+  "a": "AND c.esito = 'nessuno' AND NOT ",
+  "test": "tests/test_giro6.py::test_g6_03_checklist_caricata_senza_documenti_rifiutata",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G6-04-annidate",
+  "file": "tutorprova/documenti.py",
+  "da": "celle.append(\" \".join(_blocchi_docx(c._tc, genitore)).strip())",
+  "a": "celle.append(c.text.strip().replace(\"\\n\", \" \"))",
+  "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
+  "atteso": "SCADENZA NIDIFICATA"
+ },
+ {
+  "id": "G6-04-intestazioni",
+  "file": "tutorprova/documenti.py",
+  "da": "            if parte.is_linked_to_previous:\n                continue",
+  "a": "            if True:\n                continue",
+  "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
+  "atteso": "SCADENZA TESTATA"
+ },
+ {
+  "id": "G6-04-caselle",
+  "file": "tutorprova/documenti.py",
+  "da": "            righe.extend(_caselle_docx(el, genitore))",
+  "a": "            pass",
+  "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
+  "atteso": "CASELLA"
+ },
+ {
+  "id": "G6-04-riserva",
+  "file": "tutorprova/documenti.py",
+  "da": "        if _MC_FALLBACK in antenati or antenati.count",
+  "a": "        if False or antenati.count",
+  "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
+  "atteso": "versione di riserva"
+ },
+ {
+  "id": "G6-04-copertura",
+  "file": "tutorprova/rotte.py",
+  "da": "            if str(d.get(\"nome_originale\") or \"\").lower().endswith(\".docx\"):",
+  "a": "            if False:",
+  "test": "tests/test_api.py::test_copertura_testo_pdf_e_word",
+  "atteso": "per intero"
+ },
+ {
+  "id": "G6-05",
+  "file": "tutorprova/esporta.py",
+  "da": "_esito_ore({\"sotto_soglia\": cont[\"sotto_soglia\"], \"tipo_soglia\": \"minimo\"})])",
+  "a": "\"sì\" if cont[\"sotto_soglia\"] else \"no\"])",
+  "test": "tests/test_giro6.py::test_g6_05_esito_totale_ore_xlsx",
+  "atteso": "sotto la soglia"
+ },
+ {
+  "id": "G6-06-assente",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (u.esito === \"assente\") return \"in attesa",
+  "a": "  if (false) return \"in attesa",
+  "test": "tests/test_ui.py::test_g6_06_dettaglio_sincronizzazione_senza_file_del_collega",
+  "atteso": "in attesa del file del collega"
+ },
+ {
+  "id": "G6-06-parziale",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (u.esito === \"parziale\") return `parziale:",
+  "a": "  if (false) return `parziale:",
+  "test": "tests/test_ui.py::test_g5_07_messaggio_sincronizzazione_parziale",
+  "atteso": "parziale: 1 aggiornamento"
+ },
+ {
+  "id": "G6-07",
+  "file": "tutorprova/documenti.py",
+  "da": "nome_originale or sorgente.name,",
+  "a": "sorgente.name,",
+  "test": "tests/test_giro6.py::test_g6_07_nome_originale_conservato",
+  "atteso": "Circolare"
+ },
+ {
+  "id": "G6-07-nome",
+  "file": "tutorprova/documenti.py",
+  "da": "if not originale or any(ord(ch) < 32 or ord(ch) == 127 for ch in originale) or len(originale) > 255:",
+  "a": "if not originale:",
+  "test": "tests/test_giro6.py::test_g6_07_nome_non_valido_rifiutato",
+  "atteso": "DID NOT RAISE"
  }
 ]

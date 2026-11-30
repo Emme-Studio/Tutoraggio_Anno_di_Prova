@@ -40,20 +40,24 @@ def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tupl
     if not isinstance(citazione, dict) or not str(citazione.get("testo") or "").strip():
         return "assente", ""
     did, pagina = citazione.get("documento_id"), citazione.get("pagina")
-    doc = a.riga("SELECT id, pagine FROM documento WHERE id = ? AND percorso_id = ?", (did, percorso_id)) \
-        if isinstance(did, str) else None
+    doc = a.riga("SELECT id, pagine, nome_originale FROM documento WHERE id = ? AND percorso_id = ?",
+                 (did, percorso_id)) if isinstance(did, str) else None
     if not doc or isinstance(pagina, bool) or not isinstance(pagina, int):
         return "non_trovata", ""
-    riga = a.riga("SELECT testo FROM testo_pagina WHERE documento_id = ? AND pagina = ?", (did, pagina))
+    # G6-03 (audit giro 6): solo pagine che il documento ha davvero (seconda difesa oltre al ripristino)
+    limite = dominio.limite_pagine_testo(doc["pagine"], doc["nome_originale"])
+    esiste = 1 <= pagina <= limite
+    riga = a.riga("SELECT testo FROM testo_pagina WHERE documento_id = ? AND pagina = ?", (did, pagina)) \
+        if esiste else None
     if riga and _contiene(riga["testo"], citazione["testo"]):
         return "trovata", ""
-    for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina <> ? ORDER BY pagina",
-                     (did, pagina)):
+    for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina <> ? "
+                     "AND pagina BETWEEN 1 AND ? ORDER BY pagina", (did, pagina, limite)):
         if _contiene(r["testo"], citazione["testo"]):
             # residuo G2-07 (audit giro 3): un documento senza pagine non ha una "pagina 1" da mostrare
             dove = f"a pagina {r['pagina']}" if doc["pagine"] else "nel testo unico del documento"
             return "non_trovata", f"testo presente {dove}"
-    return "non_trovata", ""
+    return "non_trovata", "" if esiste else f"il documento non ha una pagina {pagina}"
 
 
 def verifica_citazione(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:

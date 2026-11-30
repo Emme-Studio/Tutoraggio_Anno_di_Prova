@@ -15,7 +15,9 @@ OGGI = date(2026, 10, 1)
 
 @pytest.fixture
 def pieno(cartella_dati, archivio, percorso_tutor, tmp_path):
-    """Archivio con dati in ogni tabella del backup."""
+    """Archivio del tutor con dati in ogni tabella del backup tranne i giorni di servizio, che registra solo il
+    neoassunto (G6-09, audit giro 6): il loro passaggio nel backup è coperto dalle sequenze multiple di test_giro4
+    e da test_g6_09_backup_con_giorni_di_servizio."""
     a, pid = archivio, percorso_tutor["id"]
     dominio.crea_compito(a, "tutor", pid, {"fase": "avvio", "titolo": "Compito con, virgola; e accènti è",
                                            "proprietario": "entrambi", "scadenza": "2026-11-05"})
@@ -24,7 +26,6 @@ def pieno(cartella_dati, archivio, percorso_tutor, tmp_path):
     el = a.riga("SELECT id FROM compito WHERE titolo = 'Compito eliminato'")["id"]
     dominio.modifica_compito(a, "tutor", el, {"eliminato": 1})
     dominio.aggiungi_attivita(a, "tutor", pid, "peer_to_peer", "2026-10-10", 3, "osservazione")
-    dominio.imposta_giorni_mese  # (solo neoassunto: nessun dato giorni in questo archivio)
     dominio.crea_punto(a, "tutor", pid, {"domanda": "Chi firma il patto?", "a_chi_chiedere": "segreteria"})
     f = tmp_path / "d.txt"
     f.write_text("testo del decreto", encoding="utf-8")

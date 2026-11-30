@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 5
+# Contratto dei dati — versione 6
 
+> v6 (30/11/2026): allineato alle correzioni del giro di audit 6 (D-038: operazioni complete e relazioni).
+> Modifiche marcate «(v6)».
 > v5 (30/11/2026): allineato alle correzioni del giro di audit 5 (D-037: composizioni consolidate). Modifiche
 > marcate «(v5)».
 > v4 (30/11/2026): allineato alle correzioni del giro di audit 4 (D-035 e atomicità). Modifiche marcate «(v4)».
@@ -155,6 +157,11 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   rifiutato). Un aggiornamento che non si può ancora applicare (cambio d'anno, definizione con scadenza calcolata,
   giorni di un mese fuori dall'anno locale, stato di un compito non ancora arrivato) resta **in sospeso** ed è
   contato: l'esito della lettura è `parziale`, mai `applicato`.
+  (v6, D-038) **Operazioni complete e relazioni:** la pubblicazione del file di scambio è serializzata (resta
+  sempre l'istantanea più recente); le impostazioni si aggiornano con lettura e scrittura indivisibili. Le relazioni
+  fra entità valgono come le entità: il testo estratto di un documento ha righe solo dentro le sue pagine
+  (`dominio.limite_pagine_testo`), e la verifica delle citazioni considera solo quelle pagine; una voce di checklist
+  «caricato» ha almeno un documento di quel tipo. Il nome originale di un documento è quello del file dell'utente.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

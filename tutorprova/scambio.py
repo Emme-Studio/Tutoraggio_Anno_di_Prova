@@ -143,7 +143,14 @@ def esporta(a: Archivio, percorso_id: str) -> dict:
 # ---------------------------------------------------------------- scrittura atomica (C18)
 
 def scrivi(a: Archivio, percorso_id: str, cartella: Path | None = None) -> Path:
-    """Scrive il proprio file di scambio: file temporaneo nella stessa cartella e poi os.replace."""
+    """Scrive il proprio file di scambio: file temporaneo nella stessa cartella e poi os.replace.
+    G6-01 (audit giro 6): istantanea e scrittura sotto il blocco di pubblicazione dell'archivio, così una scrittura
+    più vecchia non può sostituire una più recente."""
+    with a.pubblicazione():
+        return _scrivi(a, percorso_id, cartella)
+
+
+def _scrivi(a: Archivio, percorso_id: str, cartella: Path | None) -> Path:
     cart = _cartella(a, percorso_id, cartella)
     doc = esporta(a, percorso_id)
     finale = _dentro(cart, nome_file(percorso_id, doc["ruolo"]))

@@ -503,6 +503,18 @@ def registra_proprietario(a: Archivio, cid: str, rev: int, proprietario: str) ->
                  "VALUES (?,?,?)", (cid, rev, proprietario))
 
 
+SENZA_PAGINE_FISSE = (".docx", ".txt", ".md")  # testo estratto come testo unico (pagina 1)
+
+
+def limite_pagine_testo(pagine, nome_originale: str) -> int:
+    """G6-03 (audit giro 6): numero massimo di righe di testo estratto di un documento (relazione documento-testo).
+    PDF: le sue pagine; Word, testo e Markdown: un testo unico; altri formati o PDF non leggibili: nessuna."""
+    if pagine is not None:
+        return pagine
+    suffisso = str(nome_originale or "").rsplit(".", 1)[-1].lower() if "." in str(nome_originale or "") else ""
+    return 1 if f".{suffisso}" in SENZA_PAGINE_FISSE else 0
+
+
 def valida_storia_proprietario(storia, rev: int, proprietario: str) -> None:
     """G5-06 (audit giro 5): regola unica della storia dei proprietari (D-035), usata dallo scambio e da
     valida_integrita (quindi dal ripristino). La storia comincia dalla revisione 1, ha revisioni crescenti e non
@@ -859,8 +871,13 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
                 or (d["pagine"] is not None and d["pagine"] < 1) or d["caricato_da"] not in RUOLI \
                 or not _istante(d["caricato_il"]) or not str(d["nome_originale"]).strip():
             errori.append(f"documento {d['id']}: dati non validi")
-    for r in a.righe("SELECT documento_id, pagina FROM testo_pagina WHERE pagina < 1"):
-        errori.append(f"documento {r['documento_id']}: pagina {r['pagina']} non valida")
+    # G6-03 (audit giro 6): non solo pagina >= 1, ma dentro le pagine che il documento ha davvero
+    for r in a.righe("SELECT t.documento_id, t.pagina, d.pagine, d.nome_originale FROM testo_pagina t "
+                     "LEFT JOIN documento d ON d.id = t.documento_id"):
+        limite = limite_pagine_testo(r["pagine"], r["nome_originale"])
+        if not 1 <= r["pagina"] <= limite:
+            errori.append(f"documento {r['documento_id']}: pagina {r['pagina']} fuori dalle pagine del documento "
+                          f"(massimo {limite})")
     for p in a.righe("SELECT * FROM proposta_ai"):
         try:
             valida_uuid4(p["id"], "proposta")
@@ -914,6 +931,11 @@ def valida_integrita(a: Archivio) -> list[str]:
                 continue
             if not g["eliminato"] and not mese_nell_anno(g["mese"], p["anno_scolastico"]):
                 errori.append(f"{etichetta}: mese {g['mese']} fuori dall'anno {p['anno_scolastico']}")
+        # G6-03, stessa forma (§4.2): relazione checklist-documenti con la regola di imposta_checklist
+        for r in a.righe("SELECT c.tipo FROM checklist c WHERE c.percorso_id = ? AND c.esito = 'caricato' AND NOT "
+                         "EXISTS (SELECT 1 FROM documento d WHERE d.percorso_id = c.percorso_id AND d.tipo = c.tipo)",
+                         (p["id"],)):
+            errori.append(f"{etichetta}: voce «{r['tipo']}» segnata caricata senza alcun documento di quel tipo")
         voci = stato_checklist(a, p["id"])
         for c in voci:
             if c["esito"] is not None and not voce_risolta(c):

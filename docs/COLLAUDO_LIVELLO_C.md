@@ -35,7 +35,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | C1 | Aprire lo Scadenzario | 24 compiti del modello nazionale; "Bilancio iniziale" con scadenza 31/10/2026, natura "stimata"; "Provvedimento del dirigente" 31/08/2027, natura "norma"; gli altri senza data | | |
 | C2 | Cambiare lo stato di "Primo incontro di accoglienza" (entrambi) | il cambio si vede subito; il compito resta "in corso" finché anche il neoassunto non lo segna fatto | | |
 | C3 | Provare a cambiare lo stato di "Bilancio iniziale" (del neoassunto) | il selettore è disabilitato e accanto si legge perché | | |
-| C4 | Aggiungere un compito con la scadenza letta nel decreto (es. 14/12/2026, natura documento, fonte "Decreto p. 4") | compare con colore e giorni mancanti corretti | | |
+| C4 | (corretto al giro 6, G6-08) Aggiungere a mano un compito con la scadenza letta nel decreto (es. 14/12/2026, fonte "Decreto p. 4") | compare con colore e giorni mancanti corretti, natura «inserita a mano» (la natura «documento» si ottiene solo approvando una proposta dell'assistente con citazione verificata: righe G) | | |
 | C5 | Filtri "Solo i miei", "Da fare" | la tabella si riduce come atteso | | |
 
 ## D. Condivisione (serve l'installazione "neoassunto")
@@ -90,5 +90,8 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H9 | (audit giro 4) Due schede del browser sullo stesso programma: in una registrare un mese, nell'altra subito dopo cambiare l'anno | una delle due operazioni è rifiutata con messaggio; nessun dato incoerente (backup scaricato e ripristinato su un'installazione vuota senza errori) | | |
 | H10 | (audit giro 5) Come H8, ma dal lato del tutor: il neoassunto registra settembre e sincronizza; il tutor cambia l'anno e preme «Sincronizza ora» in Condivisione | messaggio giallo «Sincronizzazione parziale: 1 aggiornamento del collega è in sospeso…», non «Sincronizzato»; sotto, l'avviso «Giorni di servizio di 2026-09 in sospeso…» | | |
 | H11 | (audit giro 5) Caricare come documento della scuola un PDF senza pagine (per esempio esportato vuoto da un programma) e poi un Word con una tabella che ha due celle vicine con lo stesso testo | il PDF è rifiutato con «Il PDF non contiene pagine…»; nel Word, nel testo mostrato all'assistente (Prepara messaggio), le due celle compaiono entrambe | | |
+| H12 | (audit giro 6) Caricare un Word con intestazione, piè di pagina, una tabella dentro una cella e una casella di testo; in Assistente → Prepara messaggio scegliere quel documento | la copertura dice «testo estratto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina … note e commenti esclusi»; nel messaggio preparato compaiono anche il testo dell'intestazione, del piè di pagina, della tabella interna e della casella | | |
+| H13 | (audit giro 6) Caricare dal browser un file chiamato «Circolare n. 12 – attività.txt» | in Documenti il nome mostrato è esattamente «Circolare n. 12 – attività.txt» | | |
+| H14 | (audit giro 6) Condivisione senza il file del collega: «Sincronizza ora» | «Esito dell'ultima sincronizzazione: in attesa del file del collega…», mai «riuscita»; esportando l'Excel con meno di 50 ore, nel foglio Ore la riga TOTALE ha esito «sotto la soglia» | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

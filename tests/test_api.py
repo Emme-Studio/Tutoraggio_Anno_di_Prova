@@ -224,7 +224,7 @@ def test_documenti_upload_download_elimina(ctx):
     assert r.status_code == 201
     d = r.get_json()
     assert "file_interno" not in d  # il percorso interno non esce dal server
-    assert d["copertura_testo"] == "testo estratto per intero (documento senza numeri di pagina)" and d["nome_originale"] == "decreto.txt"
+    assert d["copertura_testo"] == "testo estratto per intero (file di testo senza numeri di pagina)" and d["nome_originale"] == "decreto.txt"
     elenco = c.get(f"/api/percorsi/{pid}/documenti").get_json()
     assert len(elenco) == 1 and elenco[0]["puo_eliminare"] is True
     f = c.get(f"/api/documenti/{d['id']}/file")
@@ -549,7 +549,18 @@ def test_copertura_testo_pdf_e_word(ctx):
     d = _carica(c, pid, "ptof", "ptof.pdf", pdf_minimo(["uno", "due", "tre"])).get_json()
     assert d["copertura_testo"] == "testo estratto da 3 pagine su 3"
     d = _carica(c, pid, "decreto_nomina", "decreto.txt", b"testo").get_json()
-    assert d["copertura_testo"] == "testo estratto per intero (documento senza numeri di pagina)"
+    assert d["copertura_testo"] == "testo estratto per intero (file di testo senza numeri di pagina)"
+    # G6-04 (audit giro 6): per il Word si dice che cosa si legge, non «per intero» (note e commenti non si leggono)
+    import io
+    import docx
+    buf = io.BytesIO()
+    w = docx.Document()
+    w.add_paragraph("Il patto si firma entro novembre.")
+    w.save(buf)
+    d = _carica(c, pid, "regolamento_istituto", "regolamento.docx", buf.getvalue()).get_json()
+    assert "per intero" not in d["copertura_testo"], d["copertura_testo"]
+    assert d["copertura_testo"] == ("testo estratto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina "
+                                    "(documento Word senza numeri di pagina; note e commenti esclusi)")
 
 
 def test_r17_rotte_non_importabili_fermano_l_avvio(tmp_path, cartella_dati, monkeypatch):

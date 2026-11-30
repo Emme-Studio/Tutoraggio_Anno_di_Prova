@@ -90,8 +90,9 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
     cont = dominio.contatore_ore(a, percorso_id)
     for c in cont["categorie"]:
         wo.append([c["categoria"], c["ore"], c["soglia"], c["regola"], c["fonte"], _esito_ore(c)])
+    # G6-05 (audit giro 6): la colonna è «Esito», quindi un esito in parole (non «sotto soglia: sì/no»)
     wo.append(["TOTALE", cont["totale"], cont["soglia_totale"], "almeno 50 ore", "DM 226/2022 art. 1 c. 5",
-               "sì" if cont["sotto_soglia"] else "no"])
+               _esito_ore({"sotto_soglia": cont["sotto_soglia"], "tipo_soglia": "minimo"})])
     for c in wo[1]:
         c.font = Font(bold=True)
 

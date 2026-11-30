@@ -18,7 +18,7 @@ from .db import Archivio
 from .dominio import ErroreDominio
 
 ESTENSIONI_AMMESSE = (".pdf", ".docx", ".txt", ".md", ".xlsx", ".pptx", ".zip", ".png", ".jpg", ".jpeg")
-_SENZA_PAGINE_FISSE = (".docx", ".txt", ".md")  # testo estratto come pagina 1
+_SENZA_PAGINE_FISSE = dominio.SENZA_PAGINE_FISSE  # testo estratto come pagina 1 (regola unica in dominio)
 
 
 def _sha256(percorso: Path) -> str:
@@ -59,31 +59,68 @@ def _estrai_pdf(percorso: Path) -> tuple[list[str], int | None, list[str]]:
     return testi, len(testi), avvisi
 
 
-def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
-    import docx
+_W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+_MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
+
+
+def _blocchi_docx(contenitore, genitore) -> list[str]:
+    """G6-04 (audit giro 6): righe di testo di un contenitore Word (corpo, cella, intestazione, casella di testo),
+    in ordine: paragrafi, tabelle (anche annidate nelle celle), controlli di contenuto e caselle di testo."""
     from docx.table import Table
     from docx.text.paragraph import Paragraph
-    d = docx.Document(str(percorso))
     righe: list[str] = []
-    for el in d.element.body.iterchildren():
-        if el.tag.endswith("}p"):
-            t = Paragraph(el, d).text.strip()
+    for el in contenitore.iterchildren():
+        if el.tag == _W + "p":
+            t = Paragraph(el, genitore).text.strip()
             if t:
                 righe.append(t)
-        elif el.tag.endswith("}tbl"):
-            for riga in Table(el, d).rows:
+            righe.extend(_caselle_docx(el, genitore))
+        elif el.tag == _W + "tbl":
+            for riga in Table(el, genitore).rows:
                 celle = []
                 precedente = None
                 for c in riga.cells:
                     # G5-04 (audit giro 5): una cella unita su più colonne compare ripetuta con lo stesso elemento
-                    # XML; si salta per identità dell'elemento, non per uguaglianza del testo (due celle distinte
-                    # con lo stesso contenuto restano due)
+                    # XML; si salta per identità dell'elemento, non per uguaglianza del testo
                     if c._tc is precedente:
                         continue
                     precedente = c._tc
-                    celle.append(c.text.strip().replace("\n", " "))
+                    celle.append(" ".join(_blocchi_docx(c._tc, genitore)).strip())
                 if any(celle):
                     righe.append(" | ".join(celle))
+        elif el.tag == _W + "sdt":
+            contenuto = el.find(_W + "sdtContent")
+            if contenuto is not None:
+                righe.extend(_blocchi_docx(contenuto, genitore))
+        elif el.tag in (_W + "customXml", _W + "sdtContent"):
+            righe.extend(_blocchi_docx(el, genitore))
+    return righe
+
+
+def _caselle_docx(paragrafo, genitore) -> list[str]:
+    """Testo delle caselle di testo ancorate a un paragrafo. Word scrive spesso la stessa casella due volte (versione
+    moderna e versione di riserva in mc:Fallback): si legge solo la prima."""
+    righe: list[str] = []
+    for casella in paragrafo.iter(_W + "txbxContent"):
+        antenati = [x.tag for x in casella.iterancestors()]
+        if _MC_FALLBACK in antenati or antenati.count(_W + "txbxContent"):
+            continue
+        righe.extend(_blocchi_docx(casella, genitore))
+    return righe
+
+
+def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
+    import docx
+    d = docx.Document(str(percorso))
+    righe = _blocchi_docx(d.element.body, d)
+    # G6-04: intestazioni e piè di pagina definiti in ogni sezione (quelli «collegati al precedente» sono gli stessi)
+    for sezione in d.sections:
+        for nome, parte in (("Intestazione", sezione.first_page_header), ("Intestazione", sezione.header),
+                            ("Intestazione", sezione.even_page_header), ("Piè di pagina", sezione.first_page_footer),
+                            ("Piè di pagina", sezione.footer), ("Piè di pagina", sezione.even_page_footer)):
+            if parte.is_linked_to_previous:
+                continue
+            righe.extend(f"[{nome}] {r}" for r in _blocchi_docx(parte._element, parte))
     return ["\n".join(righe)], None, []
 
 
@@ -128,19 +165,17 @@ def estrai_testo(percorso: Path) -> tuple[list[str], int | None, list[str]]:
 # ---------------------------------------------------------------- caricamento
 
 def _copertura_da_righe(doc: dict, righe: list[dict]) -> dict:
-    ext = Path(doc["nome_originale"]).suffix.lower()
-    if doc["pagine"] is not None:
-        totali = doc["pagine"]
-    elif ext in _SENZA_PAGINE_FISSE:
-        totali = 1
-    else:
-        totali = 0
-    con_testo = [r for r in righe if r["testo"].strip()]
+    totali = dominio.limite_pagine_testo(doc["pagine"], doc["nome_originale"])
+    # G6-03: una riga fuori dalle pagine del documento non conta (non esiste)
+    con_testo = [r for r in righe if 1 <= r["pagina"] <= totali and r["testo"].strip()]
     return {"pagine_totali": totali, "pagine_con_testo": len(con_testo),
             "caratteri": sum(len(r["testo"]) for r in con_testo)}
 
 
-def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, percorso_file: str | Path) -> dict:
+def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, percorso_file: str | Path, *,
+                     nome_originale: str | None = None) -> dict:
+    """G6-07 (audit giro 6): `nome_originale` è il nome con cui l'utente conosce il file (dal browser); se manca è il
+    nome del file indicato. Il file interno ha sempre un nome sanificato."""
     dominio.leggi_percorso(a, percorso_id)
     if ruolo not in dominio.RUOLI:
         raise ErroreDominio("Ruolo non valido.")
@@ -184,7 +219,7 @@ def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, perco
         with a.transazione():
             a.esegui("INSERT INTO documento (id, percorso_id, tipo, nome_originale, sha256, byte, pagine, "
                      "file_interno, caricato_il, caricato_da) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                     (did, percorso_id, tipo, sorgente.name, sha_origine, dimensione, pagine, relativo,
+                     (did, percorso_id, tipo, nome_originale or sorgente.name, sha_origine, dimensione, pagine, relativo,
                       dominio.adesso(), ruolo))
             for n, t in enumerate(testi, start=1):
                 a.esegui("INSERT INTO testo_pagina (documento_id, pagina, testo) VALUES (?,?,?)", (did, n, t))
@@ -197,7 +232,11 @@ def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, perco
 
 def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_file: str,
                     contenuto: bytes) -> dict:
-    nome = _nome_sanificato(nome_file or "")
+    # G6-07 (audit giro 6): si conserva il nome originale (senza cartelle), si sanifica solo il nome del file interno
+    originale = Path(str(nome_file or "").replace("\\", "/")).name.strip()
+    if not originale or any(ord(ch) < 32 or ord(ch) == 127 for ch in originale) or len(originale) > 255:
+        raise ErroreDominio("Il nome del file non è valido: rinominalo (senza caratteri di controllo) e riprova.")
+    nome = _nome_sanificato(originale)
     if not Path(nome).suffix:
         raise ErroreDominio("Il nome del file non ha estensione: impossibile riconoscere il formato.")
     if not contenuto:
@@ -205,7 +244,7 @@ def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_f
     with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
         provvisorio = Path(tmp) / nome
         provvisorio.write_bytes(contenuto)
-        return carica_documento(a, ruolo, percorso_id, tipo, provvisorio)
+        return carica_documento(a, ruolo, percorso_id, tipo, provvisorio, nome_originale=originale)
 
 
 def leggi_documento(a: Archivio, documento_id: str, avvisi: list[str] | None = None) -> dict:

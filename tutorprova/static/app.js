@@ -58,6 +58,14 @@ function avvisa(testo, tipo) {
 
 // G5-07 (audit giro 5): il messaggio transitorio distingue la sincronizzazione parziale da quella completa
 function testoSospesi(n) { return n === 1 ? "1 aggiornamento del collega è in sospeso" : `${n} aggiornamenti del collega sono in sospeso`; }
+// G6-06 (audit giro 6): una sola interpretazione dell'esito per il dettaglio della Condivisione
+function esitoSincronizzazione(u) {
+  if (!u.ok) return "NON riuscita";
+  if (u.esito === "assente") return "in attesa del file del collega";
+  if (u.esito === "parziale") return `parziale: ${testoSospesi(u.sospesi || 0)}`;
+  if (u.esito === "applicato") return "completata";
+  return "esito non determinato";
+}
 function avvisaSync(r) {
   if (r.esito === "assente") avvisa(r.messaggio);
   else if (r.esito === "parziale") avvisa(`Sincronizzazione parziale: ${testoSospesi(r.sospesi)} (motivi qui sotto). ${r.inseriti} nuovi, ${r.aggiornati} aggiornati.`, "avviso");
@@ -747,7 +755,7 @@ async function vistaCondivisione() {
       h("dt", {}, "Ultima scrittura del mio file"), h("dd", {}, c.ultima_scrittura ? fmtOra(c.ultima_scrittura) : "mai"),
       h("dt", {}, "Ultima lettura del file del collega"), h("dd", {}, c.ultima_lettura ? fmtOra(c.ultima_lettura) : "mai (da quando il programma è aperto)"),
       h("dt", {}, "File del collega presente dal"), h("dd", {}, c.file_altro_ruolo ? fmtOra(c.file_altro_ruolo) : "non ancora presente"),
-      h("dt", {}, "Esito dell'ultima sincronizzazione"), h("dd", {}, c.ultima_sincronizzazione ? `${c.ultima_sincronizzazione.ok ? "riuscita" : "NON riuscita"} (${fmtOra(c.ultima_sincronizzazione.ora)}) ${c.ultima_sincronizzazione.messaggio || ""}` : "nessuna ancora")));
+      h("dt", {}, "Esito dell'ultima sincronizzazione"), h("dd", {}, c.ultima_sincronizzazione ? `${esitoSincronizzazione(c.ultima_sincronizzazione)} (${fmtOra(c.ultima_sincronizzazione.ora)}) ${c.ultima_sincronizzazione.messaggio || ""}` : "nessuna ancora")));
     c.avvisi.forEach(a => stato.push(h("p", { class: "avviso" }, a)));
     (c.ultima_sincronizzazione && c.ultima_sincronizzazione.avvisi || []).forEach(a => stato.push(h("p", { class: "avviso" }, a)));
   }

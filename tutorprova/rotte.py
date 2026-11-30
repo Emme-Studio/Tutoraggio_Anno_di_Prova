@@ -268,8 +268,13 @@ def registra(app) -> None:
         d.pop("file_interno", None)
         tot, est = d.get("pagine_totali") or 0, d.get("pagine_estratte") or 0
         if d.get("pagine") is None and est:
-            # R14 (audit giro 1): Word, testo e Markdown non hanno pagine fisse: niente "1 pagina su 1"
-            d["copertura_testo"] = "testo estratto per intero (documento senza numeri di pagina)"
+            # R14 (audit giro 1): Word, testo e Markdown non hanno pagine fisse: niente "1 pagina su 1".
+            # G6-04 (audit giro 6): per il Word si dice che cosa si legge (note e commenti no), non «per intero»
+            if str(d.get("nome_originale") or "").lower().endswith(".docx"):
+                d["copertura_testo"] = ("testo estratto da corpo, tabelle, caselle di testo, intestazioni e piè di "
+                                        "pagina (documento Word senza numeri di pagina; note e commenti esclusi)")
+            else:
+                d["copertura_testo"] = "testo estratto per intero (file di testo senza numeri di pagina)"
         else:
             d["copertura_testo"] = (f"testo estratto da {est} {'pagina' if est == 1 else 'pagine'} su {tot}" if tot
                                     else "testo non estratto (formato senza estrazione)")
@@ -369,6 +374,7 @@ def registra(app) -> None:
         if ris.get("esito") in ("applicato", "parziale"):  # G3-11: solo se il file del collega è stato letto
             reg["ultima_lettura"] = _ora()
         reg["ultima"] = {"ok": True, "ora": _ora(), "esito": ris.get("esito"), "messaggio": ris.get("messaggio", ""),
+                         "sospesi": ris.get("sospesi", 0),
                          "inseriti": ris.get("inseriti", 0), "aggiornati": ris.get("aggiornati", 0),
                          "ignorati": ris.get("ignorati", 0), "avvisi": ris.get("avvisi", [])}
         return jsonify(ris | {"ultima": reg["ultima"]})

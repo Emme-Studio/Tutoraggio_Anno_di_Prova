@@ -184,7 +184,9 @@ def test_primo_avvio(pagina, tmp_path):
     expect(voce.get_by_role("alert")).to_contain_text("Scegli prima un file")
     voce.locator("input[type=file]").set_input_files(str(sorgente))
     voce.get_by_role("button", name="Carica il file").click()
-    expect(voce).to_contain_text("Caricato: decreto_nomina.txt — testo estratto per intero (documento senza numeri di pagina)")
+    # G6-07 (audit giro 6): il nome resta quello del file («decreto nomina.txt»); prima il test fissava il nome
+    # sanificato, cioè il difetto
+    expect(voce).to_contain_text("Caricato: decreto nomina.txt — testo estratto per intero (file di testo senza numeri di pagina)")
     expect(mancano).not_to_contain_text(mn.TIPI_DOCUMENTO["decreto_nomina"]["nome"])
     expect(concludi).to_be_disabled()
     # "non disponibile" richiede a chi
@@ -660,3 +662,21 @@ def test_g5_07_messaggio_sincronizzazione_parziale(pagina, tmp_path):
     expect(msg).to_have_class(re.compile(r"\bavviso\b"))
     expect(pagina.locator("#messaggi")).not_to_contain_text("Sincronizzato:")
     expect(pagina.get_by_text("in sospeso: il mese non appartiene").first).to_be_visible()
+    # G6-06 (audit giro 6): anche il dettaglio della Condivisione dice «parziale», non «riuscita»
+    esito = pagina.locator("dt", has_text="Esito dell'ultima sincronizzazione").locator("xpath=following-sibling::dd[1]")
+    expect(esito).to_contain_text("parziale: 1 aggiornamento del collega è in sospeso")
+    expect(esito).not_to_contain_text("riuscita")
+
+
+def test_g6_06_dettaglio_sincronizzazione_senza_file_del_collega(pagina, tmp_path):
+    """G6-06 (audit giro 6): senza il file del collega il dettaglio diceva «Esito dell'ultima sincronizzazione:
+    riuscita» (visibile nella schermata 16), mentre in alto c'era «il file del collega non c'è ancora»."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    prepara(pagina, "tutor", cartella_scambio=str(cart))
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Condivisione", exact=True).click()
+    pagina.get_by_role("button", name="Sincronizza ora").click()
+    esito = pagina.locator("dt", has_text="Esito dell'ultima sincronizzazione").locator("xpath=following-sibling::dd[1]")
+    expect(esito).to_contain_text("in attesa del file del collega")
+    expect(esito).not_to_contain_text("riuscita")

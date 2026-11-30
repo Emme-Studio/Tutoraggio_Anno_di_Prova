@@ -5,7 +5,9 @@ from __future__ import annotations
 import json
 import os
 import sys
+import threading
 import time
+import uuid
 from pathlib import Path
 
 from . import APP_SLUG
@@ -75,7 +77,17 @@ def leggi_impostazioni() -> dict:
     return dati
 
 
+# G6-02 (audit giro 6): lettura, unione e scrittura delle impostazioni sono una sola operazione: il server ha più
+# thread, e una scrittura che ha letto prima di un'altra non deve annullarla (per esempio riaccendere l'assistente)
+_BLOCCO_IMPOSTAZIONI = threading.RLock()
+
+
 def scrivi_impostazioni(nuove: dict) -> dict:
+    with _BLOCCO_IMPOSTAZIONI:
+        return _scrivi_impostazioni(nuove)
+
+
+def _scrivi_impostazioni(nuove: dict) -> dict:
     for k in nuove:
         if k.lower() in CHIAVI_VIETATE:
             raise ValueError(f"La voce '{k}' non può essere salvata nelle impostazioni: le chiavi vanno nel portachiavi.")
@@ -86,14 +98,17 @@ def scrivi_impostazioni(nuove: dict) -> dict:
         else:
             dati[k] = v
     p = percorso_impostazioni()
-    tmp = p.with_suffix(".tmp")
-    tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
-    for tentativo in range(5):
-        try:
-            os.replace(tmp, p)
-            return dati
-        except OSError:  # su Windows un antivirus o l'indicizzazione possono tenere il file aperto un istante
-            time.sleep(0.2 * (tentativo + 1))
+    tmp = p.with_name(f".{p.name}.{uuid.uuid4().hex}.tmp")  # G6-02: nome diverso per ogni scrittura
+    try:
+        tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+        for tentativo in range(5):
+            try:
+                os.replace(tmp, p)
+                return dati
+            except OSError:  # su Windows un antivirus o l'indicizzazione possono tenere il file aperto un istante
+                time.sleep(0.2 * (tentativo + 1))
+    finally:
+        tmp.unlink(missing_ok=True)
     from .dominio import ErroreDominio  # import locale: dominio non dipende da config
     raise ErroreDominio("Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. "
                         "Riprova tra qualche secondo.", 503)

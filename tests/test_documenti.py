@@ -170,7 +170,7 @@ def test_rifiuti_leggibili(ambiente, tmp_path):
 def test_checklist_e_da_bytes(ambiente):
     a, pid = ambiente
     doc = documenti.carica_da_bytes(a, "tutor", pid, "ptof", "../../etc/Il mio PTOF!.txt", "ciao".encode())
-    assert doc["nome_originale"] == "Il mio PTOF!.txt" or doc["nome_originale"].endswith(".txt")
+    assert doc["nome_originale"] == "Il mio PTOF!.txt"  # G6-07 (audit giro 6): il nome esatto, non «finisce in .txt»
     assert "/" not in doc["file_interno"].split("/", 1)[1]
     voce = next(c for c in dominio.stato_checklist(a, pid) if c["tipo"] == "ptof")
     assert voce["esito"] == "caricato" and voce["documenti"] == 1

@@ -122,7 +122,9 @@ avvisi con cosa fare; la modifica si applica da sola alla sincronizzazione succe
 L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato del documento e se il
 programma l'ha ritrovato davvero nel documento («Citazione trovata a pagina N», oppure «nel testo
 unico» per Word e file di testo, che non hanno numeri di pagina; altrimenti «NON trovata nel
-documento»). Puoi correggere i campi, poi **Approva** o **Rifiuta**, una alla volta.
+documento»). Del Word il programma legge corpo, tabelle, caselle di testo, intestazioni e piè di pagina, ma non le
+note e i commenti: una scadenza scritta solo in una nota non arriva all'assistente. Puoi correggere i campi, poi
+**Approva** o **Rifiuta**, una alla volta.
 Una proposta approvata senza citazione verificata porta la scritta «[citazione non verificata]»
 nella fonte. Una data conta come «letta nel documento» solo se la citazione è verificata, la data compare nel
 brano citato **e** tu spunti la casella «Confermo che la data è la scadenza di questo compito ed è

@@ -193,3 +193,24 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Pacchetto `LAVORI/AUDIT/giro6/` (codice.zip 1 491 058 byte, sha256 d9665de5…; CONTESTO.md ea8866a9…).
   Conversazione https://chatgpt.com/c/6b0dc6cc-0ad0-83eb-89b8-09604384618f. Il compositore conservava di nuovo la
   bozza del prompt del giro 5: svuotato e prompt incollato, verificato (una sola occorrenza, «n. 6»).
+
+## Audit giro 6 (ChatGPT, commit 96190be) — esito
+
+- Verdetto 6,5/10 (giro 5: 5,5), **non ancora idoneo**, giro 7 necessario. 9 rilievi oggettivi (2 Critici, 2 Alti,
+  3 Medi, 2 Bassi). Tema: atomicità della funzione ma non dell'operazione completa (pubblicazione del file di
+  scambio, impostazioni), entità validate ma non le loro relazioni (pagine del testo estratto), messaggi più
+  assertivi delle evidenze (Word «per intero», «riuscita» senza file del collega, «sì» per sotto soglia, nome del file
+  sanificato). Sintesi: `LAVORI/AUDIT/giro6/RISPOSTA_CHATGPT_SINTESI.md`. Il revisore ha eseguito 217 test passati su
+  248 raccolti (dipendenze non installabili nel suo ambiente).
+- Arbitrato: E2 superato (93/93); ogni rilievo riprodotto con un test rosso sul codice di 96190be.
+- **Rimediazione del giro 6:** decisione tecnica D-038; contratto dei dati v6. Nessuna decisione del committente
+  necessaria. Tabella in `LAVORI/AUDIT/giro6/RIMEDIAZIONE.md`. Schermate rigenerate.
+- Trovati dall'autore (§4.2): relazione checklist-documenti non verificata nel ripristino; un test dell'interfaccia
+  che fissava il nome sanificato (quarta volta che un test consolida un difetto); nota utile della verifica delle
+  citazioni persa con la nuova regola, ripristinata; testo ripetuto nella schermata della Condivisione.
+- Verifica letterale del DM (voce aperta dai giri precedenti): art. 13 c. 3 per colloquio e test finale confermato
+  da due fonti indipendenti dal revisore (USR Campania, nota 18989 del 27/04/2023; Orizzonte Scuola) e dal
+  revisore del giro 6 sul PDF dell'USR Lazio (c. 2 trasmissione del portfolio, cc. 1–3 colloquio e test). Il modello
+  cita «art. 13 c. 2-3»: coerente. Voce chiusa.
+- Suite: 301 test verdi su Linux (23 nuovi). Prove di discriminazione: 142/142 (18 nuove, tutte discriminanti al primo
+  tentativo). Esito in `LAVORI/DISCRIMINAZIONE.md`. Modelli di audit aggiornati al contratto v6.
