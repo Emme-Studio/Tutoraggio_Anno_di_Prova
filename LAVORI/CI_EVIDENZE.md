@@ -20,6 +20,8 @@ verde. Il job Windows è stato rieseguito nello stesso rilancio: verde in entram
 | artefatto | TutorProva-0.1.0-04460e1-windows (22278377 byte) |
 | artefatto | TutorProva-0.1.0-04460e1-macos (20983140 byte) |
 
-Il commit del pacchetto di audit differisce da 04460e1 **solo per file di evidenza** (`LAVORI/CI_EVIDENZE.md`,
-`docs/STATO.md`). Verificabile con
-`git diff --name-only 04460e1 -- tutorprova tests packaging .github strumenti` (uscita vuota).
+Il commit del pacchetto di audit differisce da 04460e1 **solo per questi file**: `LAVORI/CI_EVIDENZE.md`,
+`docs/STATO.md` (evidenze) e i due modelli testuali del pacchetto di audit `strumenti/audit_contesto_modello.md`,
+`strumenti/audit_prompt_modello.md` (versione del contratto citata: v4; non sono eseguiti né dai test né dal
+programma). Verificabile con
+`git diff --name-only 04460e1 -- tutorprova tests packaging .github strumenti/*.py strumenti/*.json` (uscita vuota).
