@@ -480,7 +480,63 @@ def test_errore_imprevisto_senza_stack(ctx, monkeypatch, cartella_dati):
     testo = r.get_data(as_text=True)
     assert "DETTAGLIO-INTERNO-SEGRETO" not in testo and "Traceback" not in testo and "imprevisto" in testo
     registro = (cartella_dati / "registro.log").read_text(encoding="utf-8")
-    assert "DETTAGLIO-INTERNO-SEGRETO" in registro and "Traceback" in registro  # il dettaglio sta nel registro
+    # G7-03 (audit giro 7, D-039): nel registro il tipo dell'errore e i punti del codice, non il testo dell'eccezione
+    # (che può contenere una chiave API); prima questo test esigeva il testo nel registro
+    assert "DETTAGLIO-INTERNO-SEGRETO" not in registro
+    assert "RuntimeError" in registro and "in rotto" in registro and "/api/stato" in registro
+
+
+def test_g7_03_chiave_mai_nel_registro_ne_nella_risposta(ctx, monkeypatch, cartella_dati):
+    """G7-03 (audit giro 7): un'eccezione imprevista il cui testo contiene un'intestazione con la chiave (come quella
+    della libreria HTTP) non porta la chiave né nel registro né nella risposta. Sul commit beec6d5 il gestore degli
+    errori scriveva «{type}: {testo}» e il traceback completo nel registro."""
+    c, _, _ = ctx
+    pid = _avvia(c, "tutor")
+
+    def rotto(*a, **k):
+        raise ValueError("Invalid header value b'Bearer CHIAVE_FITTIZIA_RICONOSCIBILE'")
+    monkeypatch.setattr(dominio, "elenco_compiti", rotto)
+    r = c.get(f"/api/percorsi/{pid}/compiti")
+    assert r.status_code == 500 and "CHIAVE_FITTIZIA_RICONOSCIBILE" not in r.get_data(as_text=True)
+    registro = (cartella_dati / "registro.log").read_text(encoding="utf-8")
+    assert "CHIAVE_FITTIZIA_RICONOSCIBILE" not in registro and "ValueError" in registro
+
+
+def test_g7_05_tipi_json_inattesi_mai_errore_imprevisto(ctx):
+    """G7-05 (audit giro 7), esteso a tutti gli ingressi: per ogni rotta che riceve dati e per ogni campo che il
+    programma legge, valori di tipo inatteso (lista, oggetto, null, booleano, numero) danno un errore leggibile,
+    mai un errore imprevisto (500). Sul commit beec6d5 ne davano uno: tipo della checklist, nome del subagente, testi
+    del compito, fase e tipo di documento, anno scolastico, cartella di scambio, domanda di un punto aperto."""
+    import re as _re
+    from pathlib import Path as _P
+    c, _, app = ctx
+    pid = _avvia(c, "tutor")
+    c.post("/api/impostazioni", json={"ai_attiva": True, "ai_privacy_ok": {"openai": True, "gemini": True,
+                                                                           "anthropic": True, "ollama": True}},
+           headers=H)
+    cid = _compiti(c, pid)[0]["id"]
+    radice = _P(__file__).resolve().parents[1] / "tutorprova"
+    rotte_src = (radice / "rotte.py").read_text(encoding="utf-8")
+    altri = (radice / "dominio.py").read_text(encoding="utf-8") + (radice / "scambio.py").read_text(encoding="utf-8")
+    campi = (set(_re.findall(r'd(?:\.get\(|\[)"(\w+)"', rotte_src))
+             | set(_re.findall(r'(?:dati|d|out|nuovi|modifiche)(?:\.get\(|\[)"(\w+)"', altri))
+             | set(_re.findall(r'"(\w+)"', "".join(_re.findall(r'CAMPI\w* = \(([^)]*)\)', altri)))))
+    assert len(campi) > 50
+    errori = []
+    for regola in app.url_map.iter_rules():
+        metodi = regola.methods & {"POST", "PUT", "PATCH", "DELETE"}
+        if not metodi or regola.rule == "/api/esci":
+            continue
+        url = regola.rule
+        for arg in regola.arguments:
+            url = url.replace(f"<{arg}>", {"pid": pid, "mese": "2026-10"}.get(arg, cid))
+        for m in metodi:
+            corpi = [{campo: v} for campo in sorted(campi) for v in ([], {}, None, True, 1.5, ["a"])]
+            for corpo in corpi + [[], "x", 1]:
+                r = c.open(url, method=m, json=corpo, headers=H)
+                if r.status_code >= 500:
+                    errori.append((m, regola.rule, corpo, r.status_code))
+    assert errori == [], errori[:10]
 
 
 def test_percorso_inesistente_e_404_json(ctx):
@@ -561,6 +617,11 @@ def test_copertura_testo_pdf_e_word(ctx):
     assert "per intero" not in d["copertura_testo"], d["copertura_testo"]
     assert d["copertura_testo"] == ("testo estratto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina "
                                     "(documento Word senza numeri di pagina; note e commenti esclusi)")
+    # G7-02, stessa forma (audit giro 7): un PDF illeggibile non è un «formato senza estrazione»
+    d = _carica(c, pid, "circolare_altro", "rotto.pdf", b"%PDF-1.4 non davvero un pdf").get_json()
+    assert d["copertura_testo"] == "nessun testo estratto (file illeggibile, protetto o senza testo)", d
+    d = _carica(c, pid, "curriculum", "foto.png", b"\x89PNG finto").get_json()
+    assert d["copertura_testo"] == "testo non estratto (formato senza estrazione)"
 
 
 def test_r17_rotte_non_importabili_fermano_l_avvio(tmp_path, cartella_dati, monkeypatch):

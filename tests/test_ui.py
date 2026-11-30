@@ -464,6 +464,9 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     expect(dlg).to_contain_text("lo invii tu a quel servizio")
     dlg.get_by_role("button", name="Ho capito, continua").click()
     expect(pagina.locator("#messaggio-ponte")).to_have_value(re.compile("SCHEMA JSON"))
+    # G7-02 (audit giro 7): sotto il messaggio la stessa frase di copertura inviata all'assistente
+    expect(pagina.get_by_text("Copertura: decreto.txt: testo unico (documento senza numeri di pagina), incluso per "
+                              "intero.")).to_be_visible()
     pagina.get_by_role("button", name="Copia", exact=True).click()
     expect(pagina.get_by_text("Messaggio copiato negli appunti.")).to_be_visible()
     foto(pagina, "08_assistente_ponte")

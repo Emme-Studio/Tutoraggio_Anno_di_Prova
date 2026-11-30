@@ -26,13 +26,20 @@ def _normalizza(testo: str, senza_trattini: bool = False) -> str:
     return " ".join(t.split())
 
 
+def _probante(c: str) -> bool:
+    """G7-01 (audit giro 7): una citazione prova qualcosa solo se, dopo ogni normalizzazione, resta abbastanza lunga
+    e contiene lettere o cifre (una stringa vuota è contenuta in qualunque testo)."""
+    return len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2
+
+
 def _contiene(pagina: str, citato: str) -> bool:
     c = _normalizza(citato)
-    if len(c) < MIN_CARATTERI_CITAZIONE:
+    if not _probante(c):
         return False
     if c in _normalizza(pagina):
         return True
-    return _normalizza(citato, True) in _normalizza(pagina, True)
+    senza = _normalizza(citato, True)  # la stessa regola anche dopo aver tolto i trattini
+    return _probante(senza) and senza in _normalizza(pagina, True)
 
 
 def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:

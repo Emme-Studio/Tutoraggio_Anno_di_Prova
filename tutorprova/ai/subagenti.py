@@ -7,6 +7,7 @@ import re
 from datetime import date
 
 from .. import modello_nazionale as mn
+from .. import dominio
 from ..db import Archivio
 from ..dominio import ErroreDominio
 
@@ -188,7 +189,7 @@ def _controlla(valore, schema: dict, percorso: str, errori: list[str]) -> None:
 
 def valida_uscita(nome: str, dati) -> list[str]:
     """Errori leggibili (lista vuota se l'uscita è valida)."""
-    if nome not in SUBAGENTI:
+    if not isinstance(nome, str) or nome not in SUBAGENTI:  # G7-05 (audit giro 7)
         return [f"Subagente sconosciuto: '{nome}'."]
     errori: list[str] = []
     _controlla(dati, SUBAGENTI[nome]["schema"], "risposta", errori)
@@ -234,25 +235,30 @@ def elenco_documenti(a: Archivio, percorso_id: str) -> list[dict]:
 
 def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict:
     """Testo del documento con intestazioni '[pagina N]', troncato a confine di pagina.
-    Se già la prima pagina supera il limite viene inclusa tagliata ('ultima_pagina_parziale')."""
+    Se già la prima pagina supera il limite viene inclusa tagliata ('ultima_pagina_parziale').
+    G7-02 (audit giro 7): le pagine sono quelle della regola unica `dominio.limite_pagine_testo` (un PDF illeggibile
+    non è un «testo unico»); una pagina senza testo non è «inclusa» ma elencata a parte; se non c'è testo il documento
+    risulta non fornito (`testo_disponibile` falso)."""
     doc = a.riga("SELECT id, nome_originale, pagine FROM documento WHERE id = ?", (documento_id,))
     if not doc:
         raise ErroreDominio("Documento non trovato.", 404)
-    righe = a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? ORDER BY pagina", (documento_id,))
-    senza_pagine = doc["pagine"] is None
-    totali = doc["pagine"] if doc["pagine"] is not None else len(righe)
+    limite = dominio.limite_pagine_testo(doc["pagine"], doc["nome_originale"])
+    senza_pagine = doc["pagine"] is None and limite == 1
+    righe = [r for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? ORDER BY pagina",
+                                (documento_id,)) if 1 <= r["pagina"] <= limite]
+    con_testo = [r for r in righe if r["testo"].strip()]
+    pagine_con_testo = {r["pagina"] for r in con_testo}
+    senza_testo = [] if senza_pagine else [p for p in range(1, limite + 1) if p not in pagine_con_testo]
     blocchi, incluse, usati, parziale = [], [], 0, False
     troncato = False
-    if max_caratteri <= 0:
-        righe = []
-    for r in righe:
+    for r in con_testo:
         # G2-07 (audit giro 2): un documento senza pagine fisse (Word, testo) è un "testo unico"; per citarlo
         # il modello usa pagina 1, ma nessuno dei due lati lo presenta come "pagina 1".
         blocco = (f"[testo unico — per citarlo usa pagina {r['pagina']}]\n{r['testo']}\n" if senza_pagine
                   else f"[pagina {r['pagina']}]\n{r['testo']}\n")
         if usati + len(blocco) > max_caratteri:
             troncato = True
-            if not incluse:
+            if not incluse and max_caratteri > 0:
                 blocchi.append(blocco[:max_caratteri])
                 incluse.append(r["pagina"])
                 parziale = True
@@ -260,10 +266,9 @@ def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict
         blocchi.append(blocco)
         incluse.append(r["pagina"])
         usati += len(blocco)
-    if len(incluse) < totali:
-        troncato = True
-    return {"testo": "\n".join(blocchi), "pagine_incluse": incluse, "pagine_totali": totali,
-            "troncato": troncato, "ultima_pagina_parziale": parziale, "senza_pagine": senza_pagine}
+    return {"testo": "\n".join(blocchi), "pagine_incluse": incluse, "pagine_totali": limite,
+            "troncato": troncato, "ultima_pagina_parziale": parziale, "senza_pagine": senza_pagine,
+            "pagine_senza_testo": senza_testo, "testo_disponibile": bool(con_testo)}
 
 
 def _intervalli(pagine: list[int]) -> str:
@@ -279,10 +284,15 @@ def _intervalli(pagine: list[int]) -> str:
 
 
 def dichiarazione_copertura(nome: str, cop: dict) -> str:
+    if cop.get("testo_disponibile") is False:  # G7-02 (audit giro 7): niente testo, niente «incluso»
+        return (f"{nome}: nessun testo disponibile (non estratto o non estraibile, per esempio una scansione o un file "
+                "illeggibile): il documento NON è stato fornito.")
     if cop.get("senza_pagine"):  # G2-07: documento senza pagine fisse
         frase = f"{nome}: testo unico (documento senza numeri di pagina)" + ("" if cop["troncato"] else ", incluso per intero")
     else:
         frase = f"{nome}: incluse le pagine {_intervalli(cop['pagine_incluse'])} su {cop['pagine_totali']}"
+        if cop.get("pagine_senza_testo"):
+            frase += f"; pagine senza testo estraibile (forse scansioni): {_intervalli(cop['pagine_senza_testo'])}"
     if cop["troncato"]:
         frase += " (il testo è stato TRONCATO: il resto del documento non è stato fornito"
         frase += "; l'ultima pagina è tagliata)" if cop.get("ultima_pagina_parziale") else ")"
@@ -298,12 +308,11 @@ def blocco_documenti(a: Archivio, percorso_id: str, documenti_ids: list[str], ma
         if not doc:
             raise ErroreDominio(f"Il documento {did} non appartiene a questo percorso.", 404)
         t = _testo_documento(a, did, max_caratteri)
-        cop = {"documento_id": did, "pagine_incluse": t["pagine_incluse"], "pagine_totali": t["pagine_totali"],
-               "troncato": t["troncato"], "senza_pagine": t["senza_pagine"]}
+        cop = {"documento_id": did, **{k: v for k, v in t.items() if k != "testo"}}
+        cop["dichiarazione"] = dichiarazione_copertura(doc["nome_originale"], cop)
         copertura.append(cop)
         testo.append(f"=== DOCUMENTO id={did} tipo={doc['tipo']} nome={doc['nome_originale']} ===\n"
-                     f"{dichiarazione_copertura(doc['nome_originale'], {**cop, 'ultima_pagina_parziale': t['ultima_pagina_parziale']})}\n\n"
-                     f"{t['testo']}")
+                     f"{cop['dichiarazione']}\n\n{t['testo']}")
     return "\n\n".join(testo), copertura
 
 

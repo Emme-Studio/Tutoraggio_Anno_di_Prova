@@ -111,7 +111,8 @@ avvisi con cosa fare; la modifica si applica da sola alla sincronizzazione succe
   chat, poi incolla la risposta e premi **Importa la risposta**. Il programma non invia nulla; prima del primo
   messaggio compare comunque un avviso, perché incollando il messaggio in una chat esterna lo invii tu.
 - **Servizio con chiave API** (OpenAI, Anthropic, Gemini; Gemini ha un piano gratuito): inserisci la
-  chiave e **Salva la chiave**. La chiave va nel portachiavi di Windows o del Mac, mai in un file.
+  chiave e **Salva la chiave** (copiala intera, senza spazi né a capo: altrimenti il programma la rifiuta). La
+  chiave va nel portachiavi di Windows o del Mac, mai in un file, e non compare mai nel registro degli errori.
   Prima del primo invio compare un avviso: il testo dei documenti scelti viene inviato a quel
   servizio.
 - **Ollama** (gratuito, se l'hai installato sul tuo computer). Attenzione: Ollama può usare anche
@@ -123,7 +124,9 @@ L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato de
 programma l'ha ritrovato davvero nel documento («Citazione trovata a pagina N», oppure «nel testo
 unico» per Word e file di testo, che non hanno numeri di pagina; altrimenti «NON trovata nel
 documento»). Del Word il programma legge corpo, tabelle, caselle di testo, intestazioni e piè di pagina, ma non le
-note e i commenti: una scadenza scritta solo in una nota non arriva all'assistente. Puoi correggere i campi, poi
+note e i commenti: una scadenza scritta solo in una nota non arriva all'assistente. Sotto il messaggio preparato
+trovi la copertura di ogni documento (la stessa frase che riceve la chat): «nessun testo disponibile» vuol dire che
+quel documento non è stato fornito (per esempio una scansione senza testo). Puoi correggere i campi, poi
 **Approva** o **Rifiuta**, una alla volta.
 Una proposta approvata senza citazione verificata porta la scritta «[citazione non verificata]»
 nella fonte. Una data conta come «letta nel documento» solo se la citazione è verificata, la data compare nel

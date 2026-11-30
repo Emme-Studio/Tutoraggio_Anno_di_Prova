@@ -1178,5 +1178,184 @@
   "a": "if not originale:",
   "test": "tests/test_giro6.py::test_g6_07_nome_non_valido_rifiutato",
   "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G7-01",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2",
+  "a": "    return True",
+  "test": "tests/test_giro7.py::test_g7_01_citazione_vuota_dopo_normalizzazione",
+  "atteso": "assert",
+  "nota": "giro 7: le due difese (lunghezza e lettere/cifre prima e dopo aver tolto i trattini) si coprono a vicenda; la prova toglie l'intera regola della citazione «probante»"
+ },
+ {
+  "id": "G7-01-compito",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2",
+  "a": "    return True",
+  "test": "tests/test_giro7.py::test_g7_01_fino_al_compito_approvato",
+  "atteso": "trovata",
+  "nota": "giro 7: le due difese (lunghezza e lettere/cifre prima e dopo aver tolto i trattini) si coprono a vicenda; la prova toglie l'intera regola della citazione «probante»"
+ },
+ {
+  "id": "G7-01-lettere",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2",
+  "a": "len(c) >= MIN_CARATTERI_CITAZIONE",
+  "test": "tests/test_giro7.py::test_g7_01_citazione_senza_lettere_ne_cifre",
+  "atteso": "assert"
+ },
+ {
+  "id": "G7-02-assente",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if cop.get(\"testo_disponibile\") is False:",
+  "a": "    if False:",
+  "test": "tests/test_giro7.py::test_g7_02_pdf_illeggibile_non_dichiarato_incluso",
+  "atteso": "nessun testo disponibile"
+ },
+ {
+  "id": "G7-02-senza-testo",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    senza_testo = [] if senza_pagine else [p for p in range(1, limite + 1) if p not in pagine_con_testo]",
+  "a": "    senza_testo = []",
+  "test": "tests/test_giro7.py::test_g7_02_pagina_senza_testo_non_contata_come_inclusa",
+  "atteso": "assert"
+ },
+ {
+  "id": "G7-02-incluse",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    con_testo = [r for r in righe if r[\"testo\"].strip()]",
+  "a": "    con_testo = righe",
+  "test": "tests/test_giro7.py::test_g7_02_pagina_senza_testo_non_contata_come_inclusa",
+  "atteso": "assert"
+ },
+ {
+  "id": "G7-02-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "`Copertura: ${c.dichiarazione}`",
+  "a": "`Copertura: ${c.senza_pagine ? \"testo unico\" : \"pagine\"}`",
+  "test": "tests/test_ui.py::test_assistente_ponte_fino_all_approvazione",
+  "atteso": "Copertura: decreto.txt"
+ },
+ {
+  "id": "G7-02-file-illeggibile",
+  "file": "tutorprova/rotte.py",
+  "da": "                                    else \"nessun testo estratto (file illeggibile, protetto o senza testo)\" if leggibile",
+  "a": "                                    else \"nessun testo estratto (file illeggibile, protetto o senza testo)\" if False",
+  "test": "tests/test_api.py::test_copertura_testo_pdf_e_word",
+  "atteso": "nessun testo estratto"
+ },
+ {
+  "id": "G7-03-chiave",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    return isinstance(chiave, str) and all(ch.isascii() and ch.isprintable() and not ch.isspace() for ch in chiave)",
+  "a": "    return isinstance(chiave, str)",
+  "test": "tests/test_giro7.py::test_g7_03_chiave_con_caratteri_non_ammessi_rifiutata",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G7-03-salvata",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if chiave is not None and not chiave_ammessa(chiave):",
+  "a": "    if False:",
+  "test": "tests/test_giro7.py::test_g7_03_chiave_gia_salvata_non_passa_nell_errore",
+  "atteso": "nessuna richiesta deve partire"
+ },
+ {
+  "id": "G7-03-libreria",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    except (ValueError, UnicodeError):",
+  "a": "    except (UnicodeError,):",
+  "test": "tests/test_giro7.py::test_g7_03_intestazione_non_valida_dalla_libreria",
+  "atteso": "SEGRETO_FITTIZIO_123"
+ },
+ {
+  "id": "G7-03-registro",
+  "file": "tutorprova/rotte.py",
+  "da": "{type(e).__name__} (testo dell'errore \"",
+  "a": "{type(e).__name__}: {e} (testo dell'errore \"",
+  "test": "tests/test_api.py::test_g7_03_chiave_mai_nel_registro_ne_nella_risposta",
+  "atteso": "CHIAVE_FITTIZIA_RICONOSCIBILE"
+ },
+ {
+  "id": "G7-04",
+  "file": "tutorprova/esporta.py",
+  "da": "        if isinstance(v, str) and len(v) > MAX_CARATTERI_CELLA:",
+  "a": "        if False:",
+  "test": "tests/test_giro7.py::test_g7_04_testo_oltre_il_limite_di_excel",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G7-04-punti",
+  "file": "tutorprova/esporta.py",
+  "da": "        _controlla_cella(riga_p, wp.title, wp.max_row + 1, intest_punti)\n",
+  "a": "",
+  "test": "tests/test_giro7.py::test_g7_04_testo_oltre_il_limite_di_excel",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G7-05-piano",
+  "file": "tutorprova/ai/coordinatore.py",
+  "da": "        if not isinstance(nome, str):  # G7-05",
+  "a": "        if False:  # G7-05",
+  "test": "tests/test_giro7.py::test_g7_05_tipo_subagente_non_valido_nel_piano",
+  "atteso": "unhashable"
+ },
+ {
+  "id": "G7-05-ponte",
+  "file": "tutorprova/ai/ponte.py",
+  "da": "    if not isinstance(nome, str) or nome not in subagenti.SUBAGENTI:",
+  "a": "    if nome not in subagenti.SUBAGENTI:",
+  "test": "tests/test_giro7.py::test_g7_05_tipo_subagente_non_valido_nel_ponte",
+  "atteso": "unhashable"
+ },
+ {
+  "id": "G7-05-testi",
+  "file": "tutorprova/dominio.py",
+  "da": "        if out.get(k) is not None and not isinstance(out[k], str):",
+  "a": "        if False:",
+  "test": "tests/test_giro7.py::test_g7_05_testi_del_compito_devono_essere_testo",
+  "atteso": "AttributeError"
+ },
+ {
+  "id": "G7-05-checklist",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(tipo, str) or tipo not in mn.TIPI_DOCUMENTO:",
+  "a": "    if tipo not in mn.TIPI_DOCUMENTO:",
+  "test": "tests/test_giro7.py::test_g7_05_tipo_di_documento_non_hashable",
+  "atteso": "unhashable"
+ },
+ {
+  "id": "G7-05-punto",
+  "file": "tutorprova/dominio.py",
+  "da": "        if not isinstance(v, str):\n            raise ErroreDominio(f\"Il campo «{k}» del punto aperto",
+  "a": "        if False:\n            raise ErroreDominio(f\"Il campo «{k}» del punto aperto",
+  "test": "tests/test_giro7.py::test_g7_05_punto_dallo_scambio_con_tipi_inattesi",
+  "atteso": "Regex pattern did not match",
+  "nota": "giro 7: senza la regola dei punti lo scambio rifiuta comunque, ma con un errore generico"
+ },
+ {
+  "id": "G7-05-api",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(anno, str):  # G7-05",
+  "a": "    if False:  # G7-05",
+  "test": "tests/test_api.py::test_g7_05_tipi_json_inattesi_mai_errore_imprevisto",
+  "atteso": "500"
+ },
+ {
+  "id": "G7-fonti",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "\"scuola\", f\"{FONTE_DM} art. 12 c. 1\",",
+  "a": "\"scuola\", f\"{FONTE_DM} art. 999 c. 999\",",
+  "test": "tests/test_giro7.py::test_fonti_del_modello_fissate",
+  "atteso": "art. 999"
+ },
+ {
+  "id": "G7-01-dopo",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return _probante(senza) and senza in _normalizza(pagina, True)",
+  "a": "    return senza in _normalizza(pagina, True)",
+  "test": "tests/test_giro7.py::test_g7_01_lunghezza_controllata_anche_senza_trattini",
+  "atteso": "assert"
  }
 ]

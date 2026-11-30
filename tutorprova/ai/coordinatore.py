@@ -43,6 +43,8 @@ def valida_piano(piano, documenti_disponibili: set[str]) -> list[dict]:
         if not isinstance(p, dict):
             raise ErroreDominio(f"Passo {i} del piano non valido. Nessun passo eseguito.")
         nome = p.get("subagente")
+        if not isinstance(nome, str):  # G7-05 (audit giro 7): una lista o un dizionario non sono un nome
+            raise ErroreDominio(f"Passo {i} del piano: il nome del subagente deve essere un testo. Nessun passo eseguito.")
         if nome not in subagenti.SUBAGENTI:
             raise ErroreDominio(f"Il piano nomina un subagente inesistente ('{nome}') al passo {i}. "
                                 f"Quelli disponibili sono: {', '.join(subagenti.SUBAGENTI)}. Nessun passo eseguito.")

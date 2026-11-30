@@ -201,8 +201,19 @@ def scadenza_derivata_coerente(compito: dict, percorso: dict) -> bool:
 _RE_ANNO = re.compile(r"^(\d{4})/(\d{2})$")
 
 
+def _cartella_testo(v) -> str | None:
+    """Percorso della cartella di scambio: un testo o niente (G7-05)."""
+    if v is None or v == "":
+        return None
+    if not isinstance(v, str):
+        raise ErroreDominio("La cartella di scambio deve essere un percorso scritto come testo.")
+    return v
+
+
 def _valida_anno(anno: str) -> str:
-    m = _RE_ANNO.match((anno or "").strip())
+    if not isinstance(anno, str):  # G7-05 (audit giro 7): tipi JSON inattesi → messaggio, non errore imprevisto
+        anno = ""
+    m = _RE_ANNO.match(anno.strip())
     if not m or (int(m.group(1)) + 1) % 100 != int(m.group(2)):
         raise ErroreDominio("L'anno scolastico va scritto come AAAA/AA, per esempio 2026/27.")
     return anno.strip()
@@ -333,7 +344,7 @@ def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None =
                motivazione_deroga)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (pid, anno, campi["scuola"], campi["nome_tutor"], campi["nome_neoassunto"], campi["tipo_posto"],
-             campi["classe_concorso"], presa, campi["percentuale_orario"], dati.get("cartella_scambio") or None,
+             campi["classe_concorso"], presa, campi["percentuale_orario"], _cartella_testo(dati.get("cartella_scambio")),
              ruolo, adesso(), motivazione),
         )
         if con_modello:
@@ -380,7 +391,7 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
     p = leggi_percorso(a, pid)
     nuovi = {}
     if "cartella_scambio" in dati:  # locale, mai scambiata
-        nuovi["cartella_scambio"] = dati["cartella_scambio"] or None
+        nuovi["cartella_scambio"] = _cartella_testo(dati["cartella_scambio"])
     grezzi = {k: v for k, v in dati.items() if k in CAMPI_PERCORSO_CONDIVISI}
     if grezzi and p["creato_da"] != ruolo:
         raise ErroreDominio(f"I dati del percorso li modifica chi lo ha creato ({p['creato_da']}). "
@@ -438,9 +449,14 @@ def _ricalcola_scadenze_stimate(a: Archivio, ruolo: str, pid: str) -> None:
 
 def valida_definizione(d: dict) -> dict:
     out = dict(d)
+    # G7-05 (audit giro 7): i campi di testo devono essere testo (un booleano o una lista dall'API o da un file non
+    # devono diventare un errore imprevisto)
+    for k in ("titolo", "descrizione", "fonte", "consegna_a", "note"):
+        if out.get(k) is not None and not isinstance(out[k], str):
+            raise ErroreDominio(f"Il campo '{k}' del compito deve essere un testo.")
     if not (out.get("titolo") or "").strip():
         raise ErroreDominio("Il titolo del compito non può essere vuoto.")
-    if out.get("fase") not in mn.FASI:
+    if not isinstance(out.get("fase"), str) or out["fase"] not in mn.FASI:
         raise ErroreDominio(f"Fase non valida. Valori ammessi: {', '.join(mn.FASI)}.")
     if out.get("proprietario") not in PROPRIETARI:
         raise ErroreDominio("Indicare chi deve fare il compito: tutor, neoassunto, entrambi o scuola.")
@@ -455,7 +471,8 @@ def valida_definizione(d: dict) -> dict:
     if out["scadenza"] is not None and natura == "nessuna":
         raise ErroreDominio("Una scadenza indicata deve dire da dove viene (documento, norma, stimata, utente).")
     out["natura_scadenza"] = natura
-    if out.get("documento_tipo") not in (None, "") and out["documento_tipo"] not in mn.TIPI_DOCUMENTO:
+    if out.get("documento_tipo") not in (None, "") and (not isinstance(out["documento_tipo"], str)
+                                                        or out["documento_tipo"] not in mn.TIPI_DOCUMENTO):
         raise ErroreDominio("Tipo di documento non valido.")
     out["documento_tipo"] = out.get("documento_tipo") or None
     if out.get("ore") not in (None, ""):
@@ -477,7 +494,7 @@ def crea_compito(a: Archivio, ruolo: str, percorso_id: str, dati: dict, origine:
     if origine not in ORIGINI:
         raise ErroreDominio("Origine non valida.")
     d = dict(dati)
-    if origine == "utente" and not (d.get("fonte") or "").strip():
+    if origine == "utente" and (d.get("fonte") is None or (isinstance(d["fonte"], str) and not d["fonte"].strip())):
         d["fonte"] = f"inserito a mano dal {ruolo}"
     d = valida_definizione(d)
     cid = nuovo_id()
@@ -735,16 +752,41 @@ def riepilogo_giorni(a: Archivio, percorso_id: str) -> dict:
 
 # ---------------------------------------------------------------- punti aperti
 
+TESTI_PUNTO = ("domanda", "cosa_dicono_documenti", "a_chi_chiedere", "risposta")
+
+
+def valida_punto(dati: dict, parziale: bool = False) -> dict:
+    """G7-05 (audit giro 7): regola unica dei punti aperti (interfaccia, scambio, ripristino): i campi sono testo, la
+    domanda non è vuota, lo stato è aperto o chiuso."""
+    out = {}
+    for k in TESTI_PUNTO:
+        if parziale and k not in dati:
+            continue
+        v = dati.get(k)
+        if v is None:
+            v = ""
+        if not isinstance(v, str):
+            raise ErroreDominio(f"Il campo «{k}» del punto aperto deve essere un testo.")
+        out[k] = v.strip()
+    if "domanda" in out and not out["domanda"]:
+        raise ErroreDominio("La domanda non può essere vuota.")
+    if "stato" in dati or not parziale:
+        stato = dati.get("stato", "aperto")
+        if not isinstance(stato, str) or stato not in ("aperto", "chiuso"):
+            raise ErroreDominio("Stato del punto non valido.")
+        out["stato"] = stato
+    return out
+
+
 @atomica
 def crea_punto(a: Archivio, ruolo: str, percorso_id: str, dati: dict) -> dict:
     leggi_percorso(a, percorso_id)
-    if not (dati.get("domanda") or "").strip():
-        raise ErroreDominio("La domanda non può essere vuota.")
+    v = valida_punto({k: dati.get(k) for k in TESTI_PUNTO})
     pid = nuovo_id()
     a.esegui("INSERT INTO punto_aperto (id, percorso_id, domanda, cosa_dicono_documenti, a_chi_chiedere, risposta, "
              "creato_da, aggiornato_il) VALUES (?,?,?,?,?,?,?,?)",
-             (pid, percorso_id, dati["domanda"].strip(), (dati.get("cosa_dicono_documenti") or "").strip(),
-              (dati.get("a_chi_chiedere") or "").strip(), (dati.get("risposta") or "").strip(), ruolo, adesso()))
+             (pid, percorso_id, v["domanda"], v["cosa_dicono_documenti"], v["a_chi_chiedere"], v["risposta"], ruolo,
+              adesso()))
     return a.riga("SELECT * FROM punto_aperto WHERE id = ?", (pid,))
 
 
@@ -755,14 +797,7 @@ def modifica_punto(a: Archivio, ruolo: str, punto_id: str, dati: dict) -> dict:
         raise ErroreDominio("Punto aperto non trovato.", 404)
     if p["creato_da"] != ruolo:
         raise ErroreDominio(f"Questo punto l'ha aperto il {p['creato_da']}: solo lui può modificarlo o chiuderlo.", 403)
-    campi = {k: (dati[k] or "").strip() for k in ("domanda", "cosa_dicono_documenti", "a_chi_chiedere", "risposta")
-             if k in dati}
-    if "stato" in dati:
-        if dati["stato"] not in ("aperto", "chiuso"):
-            raise ErroreDominio("Stato del punto non valido.")
-        campi["stato"] = dati["stato"]
-    if "domanda" in campi and not campi["domanda"]:
-        raise ErroreDominio("La domanda non può essere vuota.")
+    campi = valida_punto({k: dati[k] for k in (*TESTI_PUNTO, "stato") if k in dati}, parziale=True)
     if campi:
         sets = ", ".join(f"{k} = ?" for k in campi)
         a.esegui(f"UPDATE punto_aperto SET {sets}, rev = rev + 1, aggiornato_il = ? WHERE id = ?",
@@ -779,7 +814,7 @@ def elenco_punti(a: Archivio, percorso_id: str) -> list[dict]:
 @atomica
 def imposta_checklist(a: Archivio, percorso_id: str, tipo: str, esito: str, nota: str = "") -> None:
     leggi_percorso(a, percorso_id)
-    if tipo not in mn.TIPI_DOCUMENTO:
+    if not isinstance(tipo, str) or tipo not in mn.TIPI_DOCUMENTO:  # G7-05: anche tipi JSON inattesi
         raise ErroreDominio("Tipo di documento non valido.")
     if esito not in ("caricato", "non_disponibile", "non_pertinente"):
         raise ErroreDominio("Esito non valido.")
@@ -862,8 +897,13 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
         if not _RE_UUID4.fullmatch(str(r["id"])) or not _istante(r["aggiornato_il"]) or r["rev"] < 1:
             errori.append(f"attività {r['id']}: identificativo, istante o revisione non validi")
     for p in a.righe("SELECT * FROM punto_aperto"):
-        if not _RE_UUID4.fullmatch(str(p["id"])) or p["creato_da"] not in RUOLI or p["stato"] not in ("aperto", "chiuso") \
-                or not str(p["domanda"]).strip() or p["rev"] < 1 or not _istante(p["aggiornato_il"]):
+        try:
+            v = valida_punto(p)  # G7-05: la stessa regola dell'inserimento (testi, domanda, stato)
+            canonici = all(v[k] == p[k] for k in TESTI_PUNTO)
+        except ErroreDominio:
+            canonici = False
+        if not canonici or not _RE_UUID4.fullmatch(str(p["id"])) or p["creato_da"] not in RUOLI or p["rev"] < 1 \
+                or not _istante(p["aggiornato_il"]):
             errori.append(f"punto aperto {p['id']}: dati non validi")
     for d in a.righe("SELECT * FROM documento"):
         if not _RE_UUID4.fullmatch(str(d["id"])) or d["tipo"] not in mn.TIPI_DOCUMENTO \

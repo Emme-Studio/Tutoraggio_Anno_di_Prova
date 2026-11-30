@@ -45,6 +45,19 @@ def _neutralizza_formule(wb) -> None:
                     cella.data_type = "s"
 
 
+MAX_CARATTERI_CELLA = 32767  # limite di Excel per cella (openpyxl tronca oltre, senza avviso)
+
+
+def _controlla_cella(valori: list, foglio: str, riga: int, intestazioni: list[str]) -> None:
+    """G7-04 (audit giro 7): nessuna perdita silenziosa. Un testo che Excel non può contenere ferma l'esportazione con
+    un messaggio che dice dove si trova."""
+    for j, v in enumerate(valori):
+        if isinstance(v, str) and len(v) > MAX_CARATTERI_CELLA:
+            raise ErroreDominio(f"Esportazione Excel non possibile: nel foglio «{foglio}», riga {riga}, colonna "
+                                f"«{intestazioni[j]}» c'è un testo di {len(v)} caratteri, ma Excel ne accetta al "
+                                f"massimo {MAX_CARATTERI_CELLA} per cella. Accorcialo nel programma e riprova.")
+
+
 def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Path,
                      oggi: date | None = None) -> Path:
     oggi = oggi or date.today()
@@ -74,6 +87,7 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
             mn.TIPI_DOCUMENTO[t["documento_tipo"]]["nome"] if t["documento_tipo"] else "",
             t["consegna_a"], t["fonte"], t["note"],
         ]
+        _controlla_cella(valori, ws.title, r, COLONNE_SCADENZARIO)
         for j, v in enumerate(valori, start=1):
             c = ws.cell(r, j, v)
             if j == 5 and v is not None:
@@ -97,10 +111,13 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
         c.font = Font(bold=True)
 
     wp = wb.create_sheet("Punti aperti")
-    wp.append(["Domanda", "Cosa dicono i documenti", "A chi chiedere", "Risposta", "Stato", "Aperto da"])
+    intest_punti = ["Domanda", "Cosa dicono i documenti", "A chi chiedere", "Risposta", "Stato", "Aperto da"]
+    wp.append(intest_punti)
     for p in dominio.elenco_punti(a, percorso_id):
-        wp.append([p["domanda"], p["cosa_dicono_documenti"], p["a_chi_chiedere"], p["risposta"], p["stato"],
-                   p["creato_da"]])
+        riga_p = [p["domanda"], p["cosa_dicono_documenti"], p["a_chi_chiedere"], p["risposta"], p["stato"],
+                  p["creato_da"]]
+        _controlla_cella(riga_p, wp.title, wp.max_row + 1, intest_punti)
+        wp.append(riga_p)
     for c in wp[1]:
         c.font = Font(bold=True)
 

@@ -13,7 +13,6 @@ let timerSync = null;
 // ------------------------------------------------------------------ utilità
 
 // "1 pagina su 1", "3 pagine su 43"
-function pagineSu(n, tot) { return `${n} ${n === 1 ? "pagina" : "pagine"} su ${tot}`; }
 
 function h(tag, attrs, ...figli) {
   const e = document.createElement(tag);
@@ -887,7 +886,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
         h("button", { class: "secondario", onclick: async () => {
           try { await navigator.clipboard.writeText(r.messaggio); } catch (e) { pre.select(); document.execCommand("copy"); }
           avvisa("Messaggio copiato negli appunti.");
-        } }, "Copia"), ...r.copertura.map(c => h("p", { class: "piccolo" }, `Copertura: ${c.senza_pagine ? "testo unico (documento senza numeri di pagina)" : pagineSu(c.pagine_incluse.length, c.pagine_totali)}${c.troncato ? " (testo troncato)" : ""}.`)));
+        } }, "Copia"), ...r.copertura.map(c => h("p", { class: c.testo_disponibile === false ? "avviso" : "piccolo" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente
     })) }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
     h("button", { onclick: async () => {

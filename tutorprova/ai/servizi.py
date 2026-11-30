@@ -105,14 +105,29 @@ def _dettaglio_errore(corpo: bytes, chiave: str | None) -> str:
     return ""
 
 
+def chiave_ammessa(chiave: str) -> bool:
+    """G7-03 (audit giro 7): una chiave API è fatta solo di caratteri ASCII stampabili senza spazi; altrimenti finisce
+    in un'intestazione HTTP non valida, e la libreria la riporta nel testo dell'errore."""
+    return isinstance(chiave, str) and all(ch.isascii() and ch.isprintable() and not ch.isspace() for ch in chiave)
+
+
 def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str | None) -> dict:
     nome = ETICHETTE[servizio]
+    if chiave is not None and not chiave_ammessa(chiave):
+        # G7-03 (audit giro 7): una chiave salvata prima del controllo, con caratteri non ammessi, non parte
+        raise ErroreDominio(f"{nome}: la chiave salvata contiene caratteri non ammessi. Inseriscila di nuovo nelle "
+                            "impostazioni dell'assistente.", 400)
     testata = {"Content-Type": "application/json", "User-Agent": f"{APP_SLUG}/{APP_VERSION}"}
     testata.update(intestazioni)
-    req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), headers=testata, method="POST")
     try:
+        req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), headers=testata, method="POST")
         with _apri(req, TIMEOUT) as r:
             grezzo = r.read()
+    except (ValueError, UnicodeError):
+        # G7-03: la libreria HTTP mette nel testo dell'errore il valore dell'intestazione (cioè la chiave): non si
+        # propaga, né si scrive
+        raise ErroreDominio(f"{nome}: la richiesta non si può costruire (intestazioni o indirizzo non validi). "
+                            "Controlla la chiave e le impostazioni dell'assistente.", 400) from None
     except urllib.error.HTTPError as e:
         try:
             detto = _dettaglio_errore(e.read(), chiave)

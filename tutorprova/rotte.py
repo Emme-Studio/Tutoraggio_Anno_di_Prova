@@ -82,12 +82,18 @@ def registra(app) -> None:
             messaggi = {404: "Pagina o risorsa non trovata.", 405: "Operazione non consentita su questo indirizzo.",
                         413: "Il file è troppo grande.", 400: "Richiesta non valida."}
             return jsonify(errore=messaggi.get(e.code, "Richiesta non gestibile.")), e.code or 400
-        log.exception("Errore imprevisto in %s %s", request.method, request.path)
+        # G7-03 (audit giro 7): nel registro e nel log vanno il tipo dell'errore e i punti del codice, mai il testo
+        # dell'eccezione (una libreria può metterci un'intestazione con la chiave API) né l'indirizzo con i parametri
         try:
             import traceback
             from .avvio import scrivi_registro
-            scrivi_registro(f"Errore imprevisto in {request.method} {request.path}: {type(e).__name__}: {e}\n"
-                            + traceback.format_exc())
+            rotta = request.url_rule.rule if request.url_rule else "(rotta non riconosciuta)"
+            # solo file, riga e funzione: anche la riga di codice può contenere un valore letterale
+            punti = "".join(f'  File "{fs.filename}", line {fs.lineno}, in {fs.name}\n'
+                            for fs in traceback.extract_tb(e.__traceback__))
+            log.error("Errore imprevisto in %s %s: %s", request.method, rotta, type(e).__name__)
+            scrivi_registro(f"Errore imprevisto in {request.method} {rotta}: {type(e).__name__} (testo dell'errore "
+                            f"omesso: può contenere dati riservati)\n{punti}")
         except Exception:  # noqa: BLE001 - il registro non deve mai peggiorare la risposta
             pass
         return jsonify(errore="Si è verificato un errore imprevisto del programma. "
@@ -276,7 +282,10 @@ def registra(app) -> None:
             else:
                 d["copertura_testo"] = "testo estratto per intero (file di testo senza numeri di pagina)"
         else:
+            leggibile = str(d.get("nome_originale") or "").lower().endswith((".pdf", ".docx", ".txt", ".md"))
             d["copertura_testo"] = (f"testo estratto da {est} {'pagina' if est == 1 else 'pagine'} su {tot}" if tot
+                                    # G7-02, stessa forma: un PDF o un Word illeggibile non è «senza estrazione»
+                                    else "nessun testo estratto (file illeggibile, protetto o senza testo)" if leggibile
                                     else "testo non estratto (formato senza estrazione)")
         avvisi = list(d.get("avvisi") or [])
         if d.get("pagine") is not None and tot and est < tot and not any("pagin" in x for x in avvisi):

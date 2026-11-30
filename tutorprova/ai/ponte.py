@@ -13,7 +13,7 @@ from . import proposte, servizi, subagenti
 
 
 def _sub(nome: str) -> dict:
-    if nome not in subagenti.SUBAGENTI:
+    if not isinstance(nome, str) or nome not in subagenti.SUBAGENTI:  # G7-05: anche i tipi JSON inattesi
         raise ErroreDominio(f"Subagente sconosciuto: '{nome}'. Disponibili: {', '.join(subagenti.SUBAGENTI)}.")
     return subagenti.SUBAGENTI[nome]
 

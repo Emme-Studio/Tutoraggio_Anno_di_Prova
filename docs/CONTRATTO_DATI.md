@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 6
+# Contratto dei dati — versione 7
 
+> v7 (30/11/2026): allineato alle correzioni del giro di audit 7 (D-039: nessun esito positivo senza la proprietà
+> vera). Modifiche marcate «(v7)».
 > v6 (30/11/2026): allineato alle correzioni del giro di audit 6 (D-038: operazioni complete e relazioni).
 > Modifiche marcate «(v6)».
 > v5 (30/11/2026): allineato alle correzioni del giro di audit 5 (D-037: composizioni consolidate). Modifiche
@@ -162,6 +164,11 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   fra entità valgono come le entità: il testo estratto di un documento ha righe solo dentro le sue pagine
   (`dominio.limite_pagine_testo`), e la verifica delle citazioni considera solo quelle pagine; una voce di checklist
   «caricato» ha almeno un documento di quel tipo. Il nome originale di un documento è quello del file dell'utente.
+  (v7, D-039) **Veridicità:** una citazione è «trovata» solo se resta probante dopo ogni normalizzazione; la copertura
+  dichiarata al modello e all'utente segue la regola unica delle pagine (niente testo = documento non fornito; pagine
+  senza testo elencate). Ogni ingresso dell'API e dello scambio con un tipo JSON inatteso è rifiutato con un messaggio
+  (regole uniche anche per i punti aperti: `valida_punto`). Le chiavi API sono ASCII stampabile senza spazi e non
+  compaiono mai in messaggi, registro o log. Un'esportazione non perde testo in silenzio.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

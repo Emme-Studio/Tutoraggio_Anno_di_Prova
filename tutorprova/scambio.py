@@ -469,6 +469,9 @@ def _applica_gruppo(a, pid, remoto, lista, cnt: _Conteggi, tabella, campi, campo
             if valori["eliminata"] not in (0, 1, True, False):
                 raise ErroreDominio(f"Attività {rid}: campo 'eliminata' non valido.")
             valori["eliminata"] = 1 if valori["eliminata"] else 0
+        if tabella == "punto_aperto":
+            # G7-05 (audit giro 7): stessa regola dell'inserimento (testi, domanda non vuota, stato)
+            valori.update(dominio.valida_punto(valori))
         if tabella == "giorni_servizio":
             if remoto != "neoassunto":
                 cnt.ignorati += 1

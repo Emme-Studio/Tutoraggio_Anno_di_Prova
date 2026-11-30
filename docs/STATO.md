@@ -220,3 +220,21 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Pacchetto `LAVORI/AUDIT/giro7/` (codice.zip 1 711 580 byte, sha256 20b63def…; CONTESTO.md c6591e69…).
   Conversazione https://chatgpt.com/c/6b0dd524-60fc-83eb-b3fd-5dd2c1cc2e71. Prompt verificato nel compositore
   (una sola occorrenza, «n. 7», contratto v6) e allegati presenti prima dell'invio.
+
+## Audit giro 7 (ChatGPT, commit beec6d5) — esito
+
+- Verdetto 7,5/10 (giro 6: 6,5), **non idoneo**, giro 8 necessario. 5 rilievi oggettivi (2 Critici, 1 Alto,
+  2 Medi). Tema: controlli formalmente corretti che danno esito positivo senza che la proprietà sia vera (citazione
+  vuota dopo la normalizzazione «trovata»; PDF illeggibile «incluso per intero»), chiave API nel testo di un'eccezione
+  scritto nel registro, troncamento silenzioso nell'Excel, tipi JSON inattesi. Sintesi:
+  `LAVORI/AUDIT/giro7/RISPOSTA_CHATGPT_SINTESI.md`. Il revisore ha eseguito 156 test (9 file, tutti verdi).
+- Arbitrato: E2 superato (96/96); ogni rilievo riprodotto con un test rosso sul codice di beec6d5 (G7-03 fino al
+  registro).
+- **Rimediazione del giro 7:** decisione tecnica D-039 (con una scelta consapevole: il registro non contiene più il
+  testo delle eccezioni); contratto dei dati v7. Nessuna decisione del committente necessaria. Tabella in
+  `LAVORI/AUDIT/giro7/RIMEDIAZIONE.md`. Schermate rigenerate.
+- Trovati dall'autore (§4.2): un test che prova **tutti** gli ingressi dell'API con tipi JSON inattesi ha trovato
+  sette altri errori imprevisti, tutti corretti; punti aperti dallo scambio con tipi inattesi (regola unica
+  `valida_punto`); copertura «formato senza estrazione» per un PDF illeggibile; codice morto in `app.js`.
+- Suite: 363 test verdi su Linux. Prove di discriminazione: 164/164 (22 nuove; 3 riformulate prima del giro completo
+  perché due difese si coprivano a vicenda). Esito in `LAVORI/DISCRIMINAZIONE.md`. Modelli di audit al contratto v7.

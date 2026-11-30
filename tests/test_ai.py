@@ -584,7 +584,10 @@ def test_coordinatore_esecuzione_completa(archivio, percorso_tutor, doc, accesa)
     assert r["proposte"][0]["verifica_citazione"] == "trovata"
     # copertura dichiarata nel risultato e nel prompt
     assert r["copertura"] == [{"documento_id": doc, "pagine_incluse": [1], "pagine_totali": 3, "troncato": True,
-                               "senza_pagine": False}]
+                               "senza_pagine": False, "ultima_pagina_parziale": False, "pagine_senza_testo": [],
+                               "testo_disponibile": True,  # G7-02 (audit giro 7)
+                               "dichiarazione": "Decreto.pdf: incluse le pagine 1 su 3 (il testo è stato TRONCATO: il "
+                                                "resto del documento non è stato fornito)."}]
     prompt = accesa.richieste[1]["corpo"]["messages"][1]["content"]
     assert "incluse le pagine 1 su 3" in prompt and "TRONCATO" in prompt
     assert "[pagina 2]" not in prompt  # il testo oltre il limite non è stato inviato
@@ -647,7 +650,10 @@ def test_testo_documento_troncamento(archivio, percorso_tutor):
     pid = percorso_tutor["id"]
     d = _documento(archivio, pid, ["a" * 100, "b" * 100, "c" * 100], totali=5)
     t = subagenti._testo_documento(archivio, d, 10_000)
-    assert t["pagine_incluse"] == [1, 2, 3] and t["pagine_totali"] == 5 and t["troncato"] is True  # 2 non estratte
+    # G7-02 (audit giro 7): le pagine 4-5 non hanno testo: non sono «troncate» (non c'era nulla da mandare) ma
+    # dichiarate senza testo
+    assert t["pagine_incluse"] == [1, 2, 3] and t["pagine_totali"] == 5 and t["troncato"] is False
+    assert t["pagine_senza_testo"] == [4, 5]
     assert t["testo"].startswith("[pagina 1]\n")
     t = subagenti._testo_documento(archivio, d, 250)
     assert t["pagine_incluse"] == [1, 2] and t["troncato"] is True and "c" * 100 not in t["testo"]
@@ -676,7 +682,10 @@ def test_ponte_prepara(archivio, percorso_tutor, doc):
     assert doc in m                                            # il modello può citare il documento_id
     assert m.rstrip().endswith("Rispondi solo con il JSON.")
     assert r["copertura"] == [{"documento_id": doc, "pagine_incluse": [1, 2], "pagine_totali": 3, "troncato": True,
-                               "senza_pagine": False}]
+                               "senza_pagine": False, "ultima_pagina_parziale": False, "pagine_senza_testo": [],
+                               "testo_disponibile": True,  # G7-02 (audit giro 7)
+                               "dichiarazione": "Decreto.pdf: incluse le pagine 1–2 su 3 (il testo è stato TRONCATO: "
+                                                "il resto del documento non è stato fornito)."}]
 
 
 def test_ponte_prepara_senza_rete_e_senza_chiave(archivio, percorso_tutor, doc, monkeypatch):

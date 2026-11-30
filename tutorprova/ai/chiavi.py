@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from .. import APP_SLUG
 from ..dominio import ErroreDominio
-from .servizi import ETICHETTE, SERVIZI_CON_CHIAVE
+from .servizi import ETICHETTE, SERVIZI_CON_CHIAVE, chiave_ammessa
 
 _SESSIONE: dict[str, str] = {}
 
@@ -29,9 +29,14 @@ def _kr():
 def imposta_chiave(servizio: str, chiave: str) -> dict:
     if not _controlla(servizio):
         return {"persistente": False, "avviso": f"'{servizio}' non richiede una chiave: nessuna chiave salvata."}
+    if chiave is not None and not isinstance(chiave, str):
+        raise ErroreDominio("La chiave API deve essere un testo.")
     chiave = (chiave or "").strip()
     if not chiave:
         raise ErroreDominio("La chiave è vuota.")
+    if not chiave_ammessa(chiave):
+        raise ErroreDominio("La chiave API contiene caratteri non ammessi (spazi, a capo, lettere accentate o "
+                            "caratteri invisibili): copiala di nuovo dalla pagina del servizio.")
     kr = _kr()
     if kr is not None:
         try:
