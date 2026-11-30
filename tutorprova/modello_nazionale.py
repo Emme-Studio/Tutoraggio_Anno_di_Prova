@@ -11,7 +11,8 @@ FONTE_DM = "DM 226/2022"
 
 # Ore formative per categoria (art. 6-10). "regola" descrive come va letto il valore.
 ORE_NAZIONALI = {
-    "incontri": {"ore": 6, "regola": "di norma non superano 6 ore complessive", "fonte": f"{FONTE_DM} art. 7 c. 2"},
+    "incontri": {"ore": 6, "regola": "di norma non superano 6 ore complessive", "fonte": f"{FONTE_DM} art. 7 c. 2",
+                 "tipo_soglia": "massimo"},
     "laboratori": {"ore": 12, "regola": "12 ore complessive, di norma 4 incontri da 3 ore", "fonte": f"{FONTE_DM} art. 8 c. 2-3"},
     "peer_to_peer": {"ore": 12, "regola": "almeno 12 ore", "fonte": f"{FONTE_DM} art. 9 c. 2"},
     "online": {"ore": 20, "regola": "20 ore", "fonte": f"{FONTE_DM} art. 10 c. 2"},
@@ -61,6 +62,8 @@ TIPI_DOCUMENTO = {
 }
 
 
+# R18 (audit giro 1): alcuni compiti sono modi pratici di attuare il decreto, non adempimenti che il decreto
+# prescrive testualmente. La loro fonte lo dichiara ("Organizzazione suggerita dal programma, collegata a ...").
 def _c(codice, fase, titolo, proprietario, fonte, descrizione="", documento_tipo=None, ore=None, scadenza_regola=None):
     return {
         "codice_modello": codice, "fase": fase, "titolo": titolo, "proprietario": proprietario,
@@ -72,14 +75,14 @@ def _c(codice, fase, titolo, proprietario, fonte, descrizione="", documento_tipo
 COMPITI = [
     _c("N01", "avvio", "Designazione del tutor da parte del dirigente", "scuola", f"{FONTE_DM} art. 12 c. 1",
        "Il dirigente designa il tutor, sentito il collegio dei docenti, all'inizio dell'anno scolastico."),
-    _c("N02", "avvio", "Primo incontro di accoglienza tra tutor e neoassunto", "entrambi", f"{FONTE_DM} art. 12 c. 4",
+    _c("N02", "avvio", "Primo incontro di accoglienza tra tutor e neoassunto", "entrambi", f"Organizzazione suggerita dal programma, collegata a {FONTE_DM} art. 12 c. 4",
        "Accoglienza, ascolto e consulenza; calendario delle attività."),
     _c("N03", "avvio", "Messa a disposizione di PTOF, RAV e documentazione didattica", "scuola", f"{FONTE_DM} art. 4 c. 3",
        "Il dirigente mette a disposizione i documenti della scuola."),
-    _c("N04", "avvio", "Leggere PTOF, RAV e regolamenti d'istituto", "neoassunto", f"{FONTE_DM} art. 4 c. 3",
+    _c("N04", "avvio", "Leggere PTOF, RAV e regolamenti d'istituto", "neoassunto", f"Organizzazione suggerita dal programma, collegata a {FONTE_DM} art. 4 c. 3",
        documento_tipo="ptof"),
     _c("N05", "avvio", "Leggere il Codice di comportamento dei dipendenti pubblici", "neoassunto",
-       f"{FONTE_DM} art. 4 c. 1 lett. d", documento_tipo="codice_comportamento"),
+       f"Organizzazione suggerita dal programma, collegata a {FONTE_DM} art. 4 c. 1 lett. d", documento_tipo="codice_comportamento"),
     _c("N06", "bilancio_patto", "Bilancio iniziale delle competenze", "neoassunto", f"{FONTE_DM} art. 5 c. 1-2",
        "Autovalutazione strutturata, con la collaborazione del tutor, entro il secondo mese dalla presa di servizio.",
        documento_tipo="modulo_bilancio", scadenza_regola="secondo_mese"),
@@ -110,7 +113,7 @@ COMPITI = [
     _c("N21", "consegne_finali", "Consegna del portfolio al dirigente", "neoassunto", f"{FONTE_DM} art. 13 c. 2",
        "Il dirigente lo trasmette al Comitato almeno cinque giorni prima del colloquio."),
     _c("N22", "valutazione", "Verificare i 180 giorni di servizio, di cui 120 di attività didattiche", "neoassunto",
-       f"{FONTE_DM} art. 3", "Si registrano nella sezione Giorni."),
+       f"Organizzazione suggerita dal programma, collegata a {FONTE_DM} art. 3", "Si registrano nella sezione Giorni."),
     _c("N23", "valutazione", "Colloquio davanti al Comitato di valutazione (test finale)", "neoassunto",
        f"{FONTE_DM} art. 13 c. 1-3", "Tra la fine delle attività didattiche e la conclusione dell'anno scolastico."),
     _c("N24", "valutazione", "Provvedimento del dirigente sull'esito del percorso", "scuola", f"{FONTE_DM} art. 14 c. 6",

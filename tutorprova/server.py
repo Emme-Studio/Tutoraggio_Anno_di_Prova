@@ -49,10 +49,8 @@ def create_app(archivio: Archivio, porta: int | None = None) -> Flask:
     def indice():
         return app.send_static_file("index.html")
 
-    try:
-        from .rotte import registra
-    except ImportError:  # rotte non ancora presenti (sviluppo a ondate)
-        registra = None
-    if registra:
-        registra(app)
+    # R17 (audit giro 1): un errore di importazione delle rotte deve fermare l'avvio, non lasciare in piedi
+    # un server che risponde a /api/salute ma non ha le funzioni.
+    from .rotte import registra
+    registra(app)
     return app

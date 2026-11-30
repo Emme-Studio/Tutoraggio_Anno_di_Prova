@@ -124,12 +124,41 @@ def _fonte(a: Archivio, p: dict) -> str:
     if not isinstance(cit, dict) or not str(cit.get("testo") or "").strip():
         fonte = "proposta dell'assistente AI, senza citazione"
     else:
-        doc = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (cit.get("documento_id"),))
+        doc = a.riga("SELECT nome_originale, pagine FROM documento WHERE id = ?", (cit.get("documento_id"),))
         nome = doc["nome_originale"] if doc else "documento non identificato"
-        fonte = f"{nome} p. {cit.get('pagina')}: «{str(cit['testo']).strip()}»"
+        # R14 (audit giro 1): un documento senza pagine fisse (Word, testo) non ha "pagina 1"
+        dove = f"p. {cit.get('pagina')}" if (doc and doc["pagine"]) else "testo unico"
+        fonte = f"{nome} {dove}: «{str(cit['testo']).strip()}»"
     if p["verifica_citazione"] != "trovata":
         fonte += " " + MARCATORE_NON_VERIFICATA
     return fonte
+
+
+MESI = ("gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre",
+        "ottobre", "novembre", "dicembre")
+MARCATORE_DATA_NON_CITATA = "[data non presente nella citazione]"
+
+
+def data_nella_citazione(scadenza: str, testo: str) -> bool:
+    """R02 (audit giro 1): una scadenza è "letta nel documento" solo se la data compare nel brano citato.
+    Forme riconosciute: 31/10/2026, 31-10-2026, 31.10.2026 (anche 31/10/26 e senza zeri), 2026-10-31,
+    31 ottobre 2026, 1° ottobre 2026."""
+    try:
+        y, m, d = (int(x) for x in scadenza.split("-"))
+    except (ValueError, AttributeError):
+        return False
+    t = re.sub(r"\s+", " ", (testo or "").lower())
+    forme = {f"{y:04d}-{m:02d}-{d:02d}"}
+    for gg in {str(d), f"{d:02d}"}:
+        for mm in {str(m), f"{m:02d}"}:
+            for aa in {str(y), f"{y % 100:02d}"}:
+                for sep in "/-.":
+                    forme.add(f"{gg}{sep}{mm}{sep}{aa}")
+        forme.add(f"{gg} {MESI[m - 1]} {y}")
+    if d == 1:
+        forme.add(f"1° {MESI[m - 1]} {y}")
+        forme.add(f"1º {MESI[m - 1]} {y}")
+    return any(re.search(r"(?<![0-9])" + re.escape(f) + r"(?![0-9])", t) for f in forme)
 
 
 def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = None) -> dict:
@@ -140,17 +169,29 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
         raise ErroreDominio("Le modifiche devono essere un insieme di campi.")
     with a.transazione():
         p = _in_attesa(a, proposta_id)
+        # R13 (audit giro 1): la citazione si riverifica al momento della decisione (il documento può essere
+        # stato eliminato o sostituito dopo la creazione della proposta).
+        esito_ora, _ = verifica_citazione(a, p["percorso_id"], p["citazione"])
+        if esito_ora != p["verifica_citazione"]:
+            a.esegui("UPDATE proposta_ai SET verifica_citazione = ? WHERE id = ?", (esito_ora, proposta_id))
+            p["verifica_citazione"] = esito_ora
         contenuto = dict(p["contenuto"])
         contenuto.update(modifiche or {})
         creato = None
         if p["tipo"] == "nuovo_compito":
             scadenza = contenuto.get("scadenza") or None
-            natura = "nessuna"
+            natura, fonte = "nessuna", _fonte(a, p)
             if scadenza:
-                # letta nel documento, salvo che l'utente l'abbia cambiata: allora è sua
-                natura = "utente" if scadenza != (p["contenuto"].get("scadenza") or None) else "documento"
+                # R02 (audit giro 1): "documento" solo se la citazione è verificata, la data è quella proposta
+                # e compare nel brano citato; in ogni altro caso la data la conferma l'utente approvando.
+                cit = p["citazione"] if isinstance(p["citazione"], dict) else {}
+                invariata = scadenza == (p["contenuto"].get("scadenza") or None)
+                citata = data_nella_citazione(scadenza, str(cit.get("testo") or ""))
+                natura = "documento" if (p["verifica_citazione"] == "trovata" and invariata and citata) else "utente"
+                if p["verifica_citazione"] == "trovata" and invariata and not citata:
+                    fonte += " " + MARCATORE_DATA_NON_CITATA
             dati = {k: contenuto.get(k) for k in ("fase", "titolo", "descrizione", "proprietario", "consegna_a")}
-            dati.update(scadenza=scadenza, natura_scadenza=natura, fonte=_fonte(a, p))
+            dati.update(scadenza=scadenza, natura_scadenza=natura, fonte=fonte)
             creato = dominio.crea_compito(a, ruolo, p["percorso_id"], dati, origine="ai_approvato")
         elif p["tipo"] == "punto_aperto":
             creato = dominio.crea_punto(a, ruolo, p["percorso_id"], {

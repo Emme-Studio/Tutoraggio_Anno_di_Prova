@@ -297,8 +297,8 @@ def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
         rev = int(_req(r, campo_rev))
         if stato not in dominio.STATI:
             raise ErroreDominio(f"Il file contiene uno stato non valido ({stato!r}) per il compito {cid}.")
-        loc = a.riga("SELECT id, percorso_id, rev_stato_tutor, rev_stato_neoassunto FROM compito WHERE id = ?",
-                     (cid,))
+        loc = a.riga("SELECT id, percorso_id, proprietario, rev_stato_tutor, rev_stato_neoassunto FROM compito "
+                     "WHERE id = ?", (cid,))
         if loc is None or loc["percorso_id"] != pid:
             cnt.ignorati += 1
             cnt.avvisi.append(f"Stato del compito {cid} ignorato: il compito non esiste in questo archivio "
@@ -306,6 +306,12 @@ def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
             continue
         if rev <= loc[campo_rev]:
             cnt.ignorati += 1
+            continue
+        if not dominio.puo_cambiare_stato(remoto, loc["proprietario"])[0]:
+            # R07 (audit giro 1): stessa regola di proprietà dell'interfaccia (I3), anche per i file di scambio
+            cnt.ignorati += 1
+            cnt.avvisi.append(f"Stato del compito {cid} ignorato: il compito spetta al "
+                              f"{dominio.ETICHETTE_RUOLO[loc['proprietario']]}, non al {remoto}.")
             continue
         a.esegui(f"UPDATE compito SET {campo} = ?, {campo_rev} = ?, aggiornato_il = ? WHERE id = ?",
                  (stato, rev, dominio.adesso(), cid))

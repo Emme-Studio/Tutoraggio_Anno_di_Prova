@@ -59,10 +59,26 @@ def _apri(req: urllib.request.Request, timeout: float):
     return urllib.request.urlopen(req, timeout=timeout)
 
 
+HOST_LOCALI = {"127.0.0.1", "localhost", "::1"}
+
+
+def url_locale(url: str) -> bool:
+    """R09 (audit giro 1): nella v1 Ollama è ammesso solo sul computer stesso (indirizzo di loopback)."""
+    from urllib.parse import urlsplit
+    try:
+        parti = urlsplit(str(url or ""))
+        return parti.scheme in ("http", "https") and (parti.hostname or "") in HOST_LOCALI
+    except ValueError:
+        return False
+
+
 def _base(servizio: str) -> str:
     base = URL_BASE.get(servizio)
     if servizio == "ollama" and not base:
         base = config.leggi_impostazioni().get("ollama_url") or "http://127.0.0.1:11434"
+        if not url_locale(base):
+            raise ErroreDominio("Ollama si può usare solo sul tuo computer (indirizzo 127.0.0.1 o localhost): "
+                                "un indirizzo di rete invierebbe i documenti fuori dal computer.")
     return base.rstrip("/")
 
 

@@ -167,3 +167,105 @@ def test_impostazioni_file_bloccato(cartella_dati, monkeypatch):
     monkeypatch.setattr(config.os, "replace", bloccato)
     with pytest.raises(ErroreDominio, match="bloccato da un altro programma"):
         config.scrivi_impostazioni({"ai_attiva": False})
+
+
+# ---------------------------------------------------------------- migrazione schema 1 -> 2 (R08)
+
+def _archivio_v1(percorso, stato="fatto"):
+    import sqlite3
+    from pathlib import Path
+    con = sqlite3.connect(percorso)
+    con.executescript((Path(__file__).parent / "dati" / "schema_v1.sql").read_text(encoding="utf-8"))
+    con.execute("INSERT INTO meta VALUES ('schema_versione', '1')")
+    con.execute("INSERT INTO profilo VALUES (1, 'tutor', 'T', 'inst-1')")
+    con.execute("INSERT INTO percorso (id, anno_scolastico, tipo_posto, creato_da, aggiornato_il) "
+                "VALUES ('p1', '2026/27', 'comune', 'tutor', 'x')")
+    con.execute("INSERT INTO compito (id, percorso_id, fase, titolo, proprietario, natura_scadenza, fonte, origine, "
+                "creato_da, stato_tutor, aggiornato_il) VALUES ('c1','p1','avvio','T','tutor','nessuna','f',"
+                f"'utente','tutor','{stato}','x')")
+    con.execute("INSERT INTO documento VALUES ('d1','p1','ptof','ptof.pdf','h',1,1,'documenti/d1_ptof.pdf','x','tutor')")
+    con.execute("INSERT INTO testo_pagina VALUES ('d1', 1, 'testo')")
+    con.execute("INSERT INTO checklist VALUES ('p1','ptof','caricato','')")
+    con.commit()
+    con.close()
+
+
+def test_migrazione_da_schema_1(tmp_path):
+    import sqlite3
+    from tutorprova.db import Archivio
+    f = tmp_path / "v1.sqlite3"
+    _archivio_v1(f)
+    a = Archivio(f)
+    assert a.riga("SELECT valore FROM meta WHERE chiave='schema_versione'")["valore"] == "2"
+    assert a.riga("SELECT stato_tutor FROM compito WHERE id='c1'")["stato_tutor"] == "fatto"
+    assert a.riga("SELECT motivazione_deroga FROM percorso WHERE id='p1'")["motivazione_deroga"] == ""
+    assert a.righe("PRAGMA foreign_key_check") == []
+    assert "REFERENCES documento" in a.riga("SELECT sql FROM sqlite_master WHERE name='testo_pagina'")["sql"]
+    with pytest.raises(sqlite3.IntegrityError):
+        a.esegui("UPDATE compito SET stato_tutor = 'boh' WHERE id = 'c1'")
+    a.esegui("DELETE FROM documento WHERE id='d1'")      # la cascata verso testo_pagina funziona ancora
+    assert a.righe("SELECT * FROM testo_pagina") == []
+    a.chiudi()
+
+
+def test_migrazione_con_dati_non_validi_non_tocca_nulla(tmp_path):
+    import sqlite3
+    f = tmp_path / "v1.sqlite3"
+    _archivio_v1(f, stato="boh")
+    from tutorprova.db import Archivio
+    with pytest.raises(sqlite3.IntegrityError):
+        Archivio(f)
+    con = sqlite3.connect(f)
+    assert con.execute("SELECT valore FROM meta WHERE chiave='schema_versione'").fetchone()[0] == "1"
+    assert con.execute("SELECT stato_tutor FROM compito").fetchone()[0] == "boh"
+    con.close()
+
+
+# ---------------------------------------------------------------- regressioni audit giro 1
+
+def test_r01_giorni_fuori_anno_scolastico(archivio, percorso_neo):
+    pid = percorso_neo["id"]
+    for mese in ("2026-08", "2027-09", "2019-05"):
+        with pytest.raises(ErroreDominio, match="non appartiene all'anno scolastico 2026/27"):
+            dominio.imposta_giorni_mese(archivio, "neoassunto", pid, mese, 10, 5)
+    assert dominio.imposta_giorni_mese(archivio, "neoassunto", pid, "2026-09", 10, 5)["servizio"] == 10
+    assert dominio.imposta_giorni_mese(archivio, "neoassunto", pid, "2027-08", 3, 0)["servizio"] == 13
+
+
+def test_r03_cambio_anno_aggiorna_scadenza_di_norma(archivio, percorso_tutor):
+    pid = percorso_tutor["id"]
+    dominio.aggiorna_percorso(archivio, "tutor", pid, {"anno_scolastico": "2027/28"})
+    n24 = next(c for c in dominio.elenco_compiti(archivio, "tutor", pid) if c["codice_modello"] == "N24")
+    assert n24["scadenza"] == "2028-08-31" and n24["natura_scadenza"] == "norma"
+
+
+def test_r04_quarto_neoassunto_con_motivazione(archivio, percorso_tutor):
+    for _ in range(2):
+        dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune"})
+    with pytest.raises(ErroreDominio, match="salvo motivata impossibilità"):
+        dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune"})
+    p = dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                                  "motivazione_deroga": "nessun altro docente della classe di concorso"})
+    assert p["motivazione_deroga"] == "nessun altro docente della classe di concorso"
+
+
+def test_r11_percentuale_zero_rifiutata(archivio):
+    dominio.imposta_profilo(archivio, "neoassunto", "N")
+    for v in (0, "0", -5, 101, "abc"):
+        with pytest.raises(ErroreDominio, match="percentuale"):
+            dominio.crea_percorso(archivio, "neoassunto", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                                           "percentuale_orario": v})
+    p = dominio.crea_percorso(archivio, "neoassunto", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                                       "percentuale_orario": None})
+    assert p["percentuale_orario"] == 100
+
+
+def test_r12_incontri_sono_un_tetto(archivio, percorso_neo):
+    pid = percorso_neo["id"]
+    inc = lambda: next(c for c in dominio.contatore_ore(archivio, pid)["categorie"] if c["categoria"] == "incontri")
+    assert inc()["tipo_soglia"] == "massimo" and not inc()["sotto_soglia"] and not inc()["oltre_soglia"]
+    dominio.aggiungi_attivita(archivio, "neoassunto", pid, "incontri", "2026-11-10", 4)
+    dominio.aggiungi_attivita(archivio, "neoassunto", pid, "incontri", "2026-11-11", 3)
+    assert inc()["oltre_soglia"] and not inc()["sotto_soglia"]
+    lab = next(c for c in dominio.contatore_ore(archivio, pid)["categorie"] if c["categoria"] == "laboratori")
+    assert lab["sotto_soglia"] and lab["tipo_soglia"] == "minimo"

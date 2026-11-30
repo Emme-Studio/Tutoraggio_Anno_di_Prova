@@ -135,7 +135,7 @@ def test_txt_md_e_formati_senza_testo(ambiente, tmp_path):
     f = tmp_path / "note.md"
     f.write_text("# Titolo\nciao", encoding="utf-8")
     d1 = documenti.carica_documento(a, "tutor", pid, "circolare_altro", f)
-    assert d1["pagine"] == 1 and d1["pagine_estratte"] == 1
+    assert d1["pagine"] is None and d1["pagine_estratte"] == 1  # R14: niente pagine fisse, testo presente
     g = tmp_path / "foto.png"
     g.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 20)
     d2 = documenti.carica_documento(a, "tutor", pid, "circolare_altro", g)
@@ -208,3 +208,13 @@ def test_elimina_in_quarantena(ambiente, tmp_path):
     documenti.elimina_documento(a, "tutor", d2["id"])
     assert a.riga("SELECT esito FROM checklist WHERE percorso_id=? AND tipo='ptof'", (pid,)) is None
     assert documenti.elenco_documenti(a, pid) == []
+
+
+def test_percorso_interno_confinato(cartella_dati):
+    """R08 (audit giro 1): seconda difesa, indipendente dal vincolo del database."""
+    from tutorprova.dominio import ErroreDominio
+    for cattivo in ("../fuori.txt", "archivio.sqlite3", "/etc/passwd", "documenti/../archivio.sqlite3",
+                    "documenti", "", None):
+        with pytest.raises(ErroreDominio, match="non valido"):
+            documenti.percorso_interno(cattivo)
+    assert documenti.percorso_interno("documenti/abc_decreto.pdf").name == "abc_decreto.pdf"

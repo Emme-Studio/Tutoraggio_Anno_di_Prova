@@ -97,7 +97,7 @@ def _documento(a, pid, pagine, nome="Decreto.pdf", tipo="decreto_nomina", totali
     did = doc_id or dominio.nuovo_id()
     a.esegui("INSERT INTO documento (id, percorso_id, tipo, nome_originale, sha256, byte, pagine, file_interno, "
              "caricato_il, caricato_da) VALUES (?,?,?,?,?,?,?,?,?,?)",
-             (did, pid, tipo, nome, "0" * 64, 10, totali if totali is not None else len(pagine), "x", dominio.adesso(), "tutor"))
+             (did, pid, tipo, nome, "0" * 64, 10, totali if totali is not None else len(pagine), "documenti/x", dominio.adesso(), "tutor"))
     for i, t in enumerate(pagine, 1):
         a.esegui("INSERT INTO testo_pagina (documento_id, pagina, testo) VALUES (?,?,?)", (did, i, t))
     return did
@@ -448,16 +448,23 @@ def test_proposta_gia_decisa(archivio, percorso_tutor, doc):
 
 def test_contrassegno(archivio, percorso_tutor, doc):
     pid = percorso_tutor["id"]
-    buona = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc),
-                          _compito_ai(doc)["citazione"])
+    # R02 (audit giro 1): "documento" solo se la citazione è trovata E contiene la data proposta
+    cit_con_data = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
+    buona = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit_con_data)
     c = proposte.approva(archivio, "tutor", buona["id"], None)["creato"]
-    assert "[citazione non verificata]" not in c["fonte"]
-    assert c["fonte"].startswith("Decreto.pdf p. 2: «il bilancio iniziale delle competenze va consegnato»")
+    assert "[citazione non verificata]" not in c["fonte"] and "[data non presente" not in c["fonte"]
+    assert c["fonte"].startswith("Decreto.pdf p. 2: «va consegnato entro il 31 ottobre 2026»")
     assert c["scadenza"] == "2026-10-31" and c["natura_scadenza"] == "documento"
+    # citazione vera ma senza la data: la data non è "letta nel documento"
+    senza_data = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc),
+                               _compito_ai(doc)["citazione"])
+    c = proposte.approva(archivio, "tutor", senza_data["id"], None)["creato"]
+    assert c["natura_scadenza"] == "utente" and c["fonte"].endswith("[data non presente nella citazione]")
     falsa_cit = {"documento_id": doc, "pagina": 2, "testo": "frase che il documento non contiene proprio"}
     falsa = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), falsa_cit)
     c = proposte.approva(archivio, "tutor", falsa["id"], None)["creato"]
     assert c["fonte"].endswith("[citazione non verificata]")
+    assert c["natura_scadenza"] == "utente"  # R02: data con citazione non verificata non è "documento"
     assente = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc, scadenza=None), None)
     c = proposte.approva(archivio, "tutor", assente["id"], None)["creato"]
     assert "[citazione non verificata]" in c["fonte"]
@@ -717,3 +724,25 @@ def test_ponte_pianificatore_scarta_compiti_ignoti(archivio, percorso_tutor):
                 "punti_aperti": []}
     r = ponte.importa(archivio, "tutor", pid, "pianificatore", json.dumps(risposta))
     assert [x["compito_id"] for x in r["proposte"][0]["contenuto"]["piano"]] == [vero]
+
+
+
+def test_data_nella_citazione():
+    f = proposte.data_nella_citazione
+    for testo in ("entro il 31/10/2026", "entro il 31-10-26", "il 31 ottobre 2026", "data 2026-10-31", "31.10.2026"):
+        assert f("2026-10-31", testo), testo
+    assert f("2026-10-01", "dal 1° ottobre 2026") and f("2026-10-01", "entro l'1/10/2026")
+    for testo in ("entro il 30 ottobre 2026", "131/10/2026", "31/10/20261", "va consegnato", ""):
+        assert not f("2026-10-31", testo), testo
+
+
+def test_citazione_riverificata_all_approvazione(archivio, percorso_tutor, doc):
+    """R13 (audit giro 1): se il documento sparisce tra proposta e approvazione, la verifica decade."""
+    pid = percorso_tutor["id"]
+    cit = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
+    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit)
+    assert p["verifica_citazione"] == "trovata"
+    archivio.esegui("DELETE FROM documento WHERE id = ?", (doc,))
+    r = proposte.approva(archivio, "tutor", p["id"], None)
+    assert r["proposta"]["verifica_citazione"] == "non_trovata"
+    assert r["creato"]["fonte"].endswith("[citazione non verificata]") and r["creato"]["natura_scadenza"] == "utente"

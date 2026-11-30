@@ -524,3 +524,20 @@ def test_record_nuovo_attribuito_al_ruolo_locale_ignorato(coppia):
     r = scambio.leggi_e_applica(t, pid, cart)
     assert t.riga("SELECT 1 FROM punto_aperto WHERE id = 'falso-punto-0001'") is None
     assert any("falso-punto-0001" in av for av in r["avvisi"])
+
+
+def test_stato_da_ruolo_non_autorizzato_ignorato(coppia):
+    """R07 (audit giro 1): un file del neoassunto non può cambiare lo stato di un compito del tutor,
+    nemmeno nel campo stato_neoassunto (che per quel compito non ha significato)."""
+    t, n, pid, cart = coppia["t"], coppia["n"], coppia["pid"], coppia["cart"]
+    scambio.sincronizza(t, pid)
+    scambio.sincronizza(n, pid)
+    cid = t.riga("SELECT id FROM compito WHERE percorso_id = ? AND proprietario = 'tutor' LIMIT 1", (pid,))["id"]
+    doc = scambio.esporta(n, pid)
+    doc["dati"]["stati"] = [{"id": cid, "stato_neoassunto": "fatto", "rev_stato_neoassunto": 50}]
+    doc["sha256"] = scambio.hash_dati(doc["dati"])
+    (cart / scambio.nome_file(pid, "neoassunto")).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    r = scambio.leggi_e_applica(t, pid, cart)
+    riga = t.riga("SELECT stato_neoassunto, rev_stato_neoassunto FROM compito WHERE id = ?", (cid,))
+    assert (riga["stato_neoassunto"], riga["rev_stato_neoassunto"]) == ("da_fare", 0)
+    assert any(cid in av and "spetta al tutor" in av for av in r["avvisi"])

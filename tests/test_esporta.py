@@ -197,3 +197,41 @@ def test_backup_copre_tutte_le_tabelle_dello_schema(archivio):
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'")} - {"meta"}
     assert set(esporta.TABELLE_BACKUP) == reali
     assert set(esporta.backup_json(archivio)["tabelle"]) == reali
+
+
+def test_ripristino_rifiuta_valori_e_percorsi_non_validi(pieno, tmp_path):
+    """R08 (audit giro 1): un backup con colonne giuste ma valori fuori dominio, o con un percorso di file
+    che esce dalla cartella dei documenti, è rifiutato e l'archivio resta vuoto."""
+    import copy
+    from tutorprova import dominio
+    from tutorprova.db import Archivio
+    a = pieno[0]
+    b = esporta.backup_json(a)
+    for nome, guasta in (
+        ("stato", lambda d: d["tabelle"]["compito"][0].update(stato_tutor="boh")),
+        ("fase", lambda d: d["tabelle"]["compito"][0].update(fase="inventata")),
+        ("percorso", lambda d: d["tabelle"]["documento"][0].update(file_interno="documenti/../archivio.sqlite3")),
+        ("assoluto", lambda d: d["tabelle"]["documento"][0].update(file_interno="/etc/passwd")),
+    ):
+        d = copy.deepcopy(b)
+        guasta(d)
+        vuoto = Archivio(tmp_path / f"vuoto_{nome}.sqlite3")
+        with pytest.raises(dominio.ErroreDominio):
+            esporta.ripristina_json(vuoto, d)
+        assert vuoto.righe("SELECT * FROM compito") == [] and vuoto.righe("SELECT * FROM documento") == []
+        vuoto.chiudi()
+
+
+def test_xlsx_testi_come_formula_restano_testo(archivio, percorso_tutor, tmp_path):
+    """R10 (audit giro 1): nessuna cella con un testo dell'utente diventa una formula."""
+    import openpyxl
+    pid = percorso_tutor["id"]
+    for t in ('=HYPERLINK("http://esempio.invalid","clic")', "+1+1", "-2+3", "@SOMMA(A1)"):
+        dominio.crea_compito(archivio, "tutor", pid, {"fase": "avvio", "titolo": t, "proprietario": "tutor"})
+    dominio.crea_punto(archivio, "tutor", pid, {"domanda": "=1+1"})
+    f = esporta.scadenzario_xlsx(archivio, "tutor", pid, tmp_path / "x.xlsx")
+    wb = openpyxl.load_workbook(f)
+    formule = [(ws.title, c.coordinate) for ws in wb.worksheets for r in ws.iter_rows() for c in r if c.data_type == "f"]
+    assert formule == []
+    valori = {c.value for ws in wb.worksheets for r in ws.iter_rows() for c in r}
+    assert '=HYPERLINK("http://esempio.invalid","clic")' in valori and "=1+1" in valori

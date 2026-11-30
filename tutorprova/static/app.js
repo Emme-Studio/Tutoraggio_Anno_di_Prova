@@ -1,5 +1,5 @@
 "use strict";
-/* Interfaccia di Tutor & Prova. Nessuna libreria esterna, nessun CDN (il programma lavora offline).
+/* Interfaccia del programma (nome in tutorprova/__init__.py, APP_NAME). Nessuna libreria esterna, nessun CDN (il programma lavora offline).
    Le regole (chi può cambiare cosa) le decide il server: qui si mostrano solo i flag che manda
    (puo_cambiare_stato/motivo_stato, puo_modificare/motivo_modifica ...). */
 
@@ -300,14 +300,19 @@ function vistaPasso3() {
     classe: h("input", { type: "text" }),
     presa: h("input", { type: "date" }),
     perc: h("input", { type: "number", value: "100" }),
+    deroga: h("input", { type: "text" }),
   };
+  // R04 (audit giro 1): oltre i tre neoassunti serve una motivazione (DM 226/2022 art. 12 c. 1)
+  const serveDeroga = p.ruolo === "tutor" && (S.stato.percorsi || []).length >= 3;
   return h("form", { class: "scheda", onsubmit: async ev => {
     ev.preventDefault(); errore.hidden = true;
     try {
       const nuovo = await api("POST", "/api/percorsi", {
         anno_scolastico: f.anno.value, scuola: f.scuola.value, nome_tutor: f.tutor.value, nome_neoassunto: f.neo.value,
         tipo_posto: f.posto.value, classe_concorso: f.classe.value, data_presa_servizio: f.presa.value || null,
-        percentuale_orario: Number(f.perc.value) || 100 });
+        // R11 (audit giro 1): campo vuoto = 100 (lo decide il server); 0 resta 0 e viene rifiutato con un messaggio
+        percentuale_orario: f.perc.value.trim() === "" ? null : Number(f.perc.value),
+        motivazione_deroga: f.deroga.value });
       await ricarica(); S.pid = nuovo.id; vaiAlPasso(4);
     } catch (e) { errore.textContent = e.message; errore.hidden = false; }
   } },
@@ -317,6 +322,7 @@ function vistaPasso3() {
     campo("Tipo di posto", f.posto), campo("Classe di concorso (facoltativa)", f.classe),
     campo("Data di presa di servizio (facoltativa)", f.presa, "Se la indichi, il programma stima la scadenza del bilancio iniziale e lo dichiara come «stimata»."),
     campo("Percentuale di orario", f.perc, "100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione."),
+    serveDeroga ? campo("Motivazione della deroga", f.deroga, "Segui già 3 neoassunti: il DM 226/2022 (art. 12 c. 1) ne prevede al massimo tre, salvo motivata impossibilità. Scrivi la motivazione.") : null,
     errore, h("div", { class: "barra" }, h("button", { type: "submit" }, "Avanti"),
       h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(2) }, "Indietro")));
 }
@@ -381,11 +387,11 @@ function rigaChecklist(pid, v, docs, aggiorna) {
   const msg = h("p", { class: "errore", role: "alert", hidden: true });
   const errore = t => { msg.textContent = t; msg.hidden = false; };
   const file = h("input", { type: "file", id: `file-${v.tipo}` });
-  const chi = h("input", { type: "text", id: `chi-${v.tipo}`, value: v.esito === "non_disponibile" ? v.nota : "" });
+  const chi = h("input", { type: "text", id: `chi-${v.tipo}`, value: v.esito && v.esito !== "caricato" ? v.nota : "" });
   let stato;
   if (v.esito === "caricato") stato = h("p", { class: "ok-testo" }, "Caricato: ", docs.map(d => `${d.nome_originale} (${d.copertura_testo})`).join("; "));
   else if (v.esito === "non_disponibile") stato = h("p", { class: "avviso" }, `Non disponibile — da richiedere a ${v.nota}`);
-  else if (v.esito === "non_pertinente") stato = h("p", { class: "piccolo" }, "Segnato come non pertinente.");
+  else if (v.esito === "non_pertinente") stato = h("p", { class: "piccolo" }, v.nota ? `Segnato come non pertinente: ${v.nota}` : "Segnato come non pertinente.");
   else stato = h("p", { class: v.obbligatorio ? "errore" : "piccolo" }, v.obbligatorio ? "Da risolvere." : "Facoltativo: puoi lasciarlo vuoto.");
   const avvisiDoc = docs.flatMap(d => d.avvisi).map(a => h("p", { class: "avviso" }, a));
   return h("fieldset", { class: "voce", "data-tipo": v.tipo },
@@ -401,7 +407,7 @@ function rigaChecklist(pid, v, docs, aggiorna) {
         catch (e) { errore(e.message); }
       } }, "Carica il file")),
     h("div", { class: "azioni-voce" },
-      campo("Non disponibile — da richiedere a", chi),
+      campo("Se non lo hai: a chi richiederlo, oppure perché non serve", chi),
       h("button", { type: "button", class: "secondario", onclick: async () => {
         msg.hidden = true;
         if (!chi.value.trim()) return errore("Scrivi a chi va richiesto questo documento (per esempio «segreteria» o «dirigente»).");
@@ -410,7 +416,8 @@ function rigaChecklist(pid, v, docs, aggiorna) {
       } }, "Segna non disponibile"),
       h("button", { type: "button", class: "secondario", onclick: async () => {
         msg.hidden = true;
-        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_pertinente" }); await aggiorna(); }
+        if (v.obbligatorio && !chi.value.trim()) return errore("Documento obbligatorio: scrivi nel campo il motivo per cui non è pertinente.");
+        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_pertinente", nota: chi.value }); await aggiorna(); }
         catch (e) { errore(e.message); }
       } }, "Non pertinente")),
     msg);
@@ -536,11 +543,15 @@ async function vistaOre() {
   const mie = d.categorie_del_ruolo;
   const barre = d.contatore.categorie.map(c => {
     const pc = Math.min(100, Math.round(100 * c.ore / c.soglia));
+    const massimo = c.tipo_soglia === "massimo";  // R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma"
+    const esito = massimo
+      ? (c.oltre_soglia ? h("div", { class: "avviso piccolo" }, `Oltre il limite ordinario di ${fmt(c.soglia)} ore.`) : h("div", { class: "ok-testo piccolo" }, `Entro il limite ordinario di ${fmt(c.soglia)} ore.`))
+      : (c.sotto_soglia ? h("div", { class: "piccolo" }, `Mancano ${fmt(c.soglia - c.ore)} ore alla soglia.`) : h("div", { class: "ok-testo piccolo" }, "Soglia raggiunta."));
     return h("div", { class: "scheda", "data-categoria": c.categoria },
-      h("strong", {}, NOME_CATEGORIA[c.categoria]), ` — ${fmt(c.ore)} ore su ${fmt(c.soglia)}`,
+      h("strong", {}, NOME_CATEGORIA[c.categoria]), massimo ? ` — ${fmt(c.ore)} ore (di norma fino a ${fmt(c.soglia)})` : ` — ${fmt(c.ore)} ore su ${fmt(c.soglia)}`,
       h("div", { class: "piccolo" }, `Regola: ${c.regola} (${c.fonte})`),
       h("div", { class: "barra-ore" + (c.sotto_soglia ? " sotto" : ""), role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(c.soglia), "aria-valuenow": String(c.ore), "aria-label": NOME_CATEGORIA[c.categoria] }, h("div", { style: `width:${pc}%` })),
-      c.sotto_soglia ? h("div", { class: "piccolo" }, `Mancano ${fmt(c.soglia - c.ore)} ore alla soglia.`) : h("div", { class: "ok-testo piccolo" }, "Soglia raggiunta."));
+      esito);
   });
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   const f = {

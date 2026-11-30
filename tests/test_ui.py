@@ -106,7 +106,7 @@ def prepara(pagina, ruolo, completa=True, **extra):
     pid = post(pagina, "/api/percorsi", dati)["id"]
     if completa:
         for t in OBBLIGATORI:
-            post(pagina, f"/api/percorsi/{pid}/checklist", {"tipo": t, "esito": "non_pertinente"})
+            post(pagina, f"/api/percorsi/{pid}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione del test"})
         post(pagina, f"/api/percorsi/{pid}/avvio-completato")
     return pid
 
@@ -182,23 +182,29 @@ def test_primo_avvio(pagina, tmp_path):
     expect(voce.get_by_role("alert")).to_contain_text("Scegli prima un file")
     voce.locator("input[type=file]").set_input_files(str(sorgente))
     voce.get_by_role("button", name="Carica il file").click()
-    expect(voce).to_contain_text("Caricato: decreto_nomina.txt (testo estratto da 1 pagina su 1)")
+    expect(voce).to_contain_text("Caricato: decreto_nomina.txt (testo estratto per intero (documento senza numeri di pagina))")
     expect(mancano).not_to_contain_text(mn.TIPI_DOCUMENTO["decreto_nomina"]["nome"])
     expect(concludi).to_be_disabled()
     # "non disponibile" richiede a chi
     voce = pagina.locator("fieldset[data-tipo='ptof']")
     voce.get_by_role("button", name="Segna non disponibile").click()
     expect(voce.get_by_role("alert")).to_contain_text("Scrivi a chi va richiesto")
-    voce.get_by_label("Non disponibile — da richiedere a").fill("segreteria")
+    voce.get_by_label("Se non lo hai: a chi richiederlo, oppure perché non serve").fill("segreteria")
     voce.get_by_role("button", name="Segna non disponibile").click()
     expect(voce).to_contain_text("Non disponibile — da richiedere a segreteria")
     foto(pagina, "05_documenti_della_scuola")
     # le altre voci obbligatorie: non pertinenti, una alla volta; Concludi si apre solo con l'ultima
     restanti = [t for t in OBBLIGATORI if t not in ("decreto_nomina", "ptof")]
-    for t in restanti:
+    for i, t in enumerate(restanti):
         expect(concludi).to_be_disabled()
-        pagina.locator(f"fieldset[data-tipo='{t}']").get_by_role("button", name="Non pertinente").click()
-        expect(pagina.locator(f"fieldset[data-tipo='{t}']")).to_contain_text("non pertinente")
+        fs = pagina.locator(f"fieldset[data-tipo='{t}']")
+        if i == 0:  # R05 (audit giro 1): senza motivo non si scarta un obbligatorio, e lo si dice
+            fs.get_by_role("button", name="Non pertinente").click()
+            expect(fs).to_contain_text("scrivi nel campo il motivo")
+            expect(concludi).to_be_disabled()
+        fs.get_by_label("Se non lo hai: a chi richiederlo, oppure perché non serve").fill("la scuola non lo usa")
+        fs.get_by_role("button", name="Non pertinente").click()
+        expect(fs).to_contain_text("non pertinente: la scuola non lo usa")
     expect(concludi).to_be_enabled()
     expect(pagina.get_by_text("Tutto risolto: puoi concludere.")).to_be_visible()
     concludi.click()
@@ -248,7 +254,9 @@ def test_concludi_disabilitato_finche_la_checklist_non_e_risolta(pagina):
         expect(concludi).to_be_disabled()
         for rimasto in OBBLIGATORI[i:]:
             expect(mancano).to_contain_text(mn.TIPI_DOCUMENTO[rimasto]["nome"])
-        pagina.locator(f"fieldset[data-tipo='{t}']").get_by_role("button", name="Non pertinente").click()
+        fs = pagina.locator(f"fieldset[data-tipo='{t}']")
+        fs.get_by_label("Se non lo hai: a chi richiederlo, oppure perché non serve").fill("motivo di prova")
+        fs.get_by_role("button", name="Non pertinente").click()
         if i < len(OBBLIGATORI) - 1:
             expect(mancano).not_to_contain_text(mn.TIPI_DOCUMENTO[t]["nome"])
     expect(concludi).to_be_enabled()

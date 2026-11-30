@@ -6,8 +6,21 @@ import sqlite3
 import threading
 from pathlib import Path
 
-SCHEMA_VERSIONE = 1
+from . import modello_nazionale as _mn
 
+SCHEMA_VERSIONE = 2
+
+
+def _in(valori) -> str:
+    return "(" + ",".join(f"'{v}'" for v in valori) + ")"
+
+
+_STATI = _in(("da_fare", "in_corso", "fatto", "non_applicabile"))
+_FASI = _in(_mn.FASI)
+_TIPI_DOC = _in(_mn.TIPI_DOCUMENTO)
+
+# R08 (audit giro 1): i valori ammessi sono vincoli del database, così valgono per ogni canale d'ingresso
+# (interfaccia, assistente AI, file di scambio, ripristino del backup), non solo per le funzioni di dominio.
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (chiave TEXT PRIMARY KEY, valore TEXT NOT NULL);
 
@@ -31,6 +44,7 @@ CREATE TABLE IF NOT EXISTS percorso (
     cartella_scambio TEXT,
     creato_da TEXT NOT NULL CHECK (creato_da IN ('tutor','neoassunto')),
     avvio_completato INTEGER NOT NULL DEFAULT 0,
+    motivazione_deroga TEXT NOT NULL DEFAULT '',
     rev INTEGER NOT NULL DEFAULT 1,
     aggiornato_il TEXT NOT NULL
 );
@@ -39,7 +53,7 @@ CREATE TABLE IF NOT EXISTS compito (
     id TEXT PRIMARY KEY,
     percorso_id TEXT NOT NULL REFERENCES percorso(id) ON DELETE CASCADE,
     codice_modello TEXT,
-    fase TEXT NOT NULL,
+    fase TEXT NOT NULL CHECK (fase IN """ + _FASI + """),
     titolo TEXT NOT NULL CHECK (length(trim(titolo)) > 0),
     descrizione TEXT NOT NULL DEFAULT '',
     proprietario TEXT NOT NULL CHECK (proprietario IN ('tutor','neoassunto','entrambi','scuola')),
@@ -48,12 +62,12 @@ CREATE TABLE IF NOT EXISTS compito (
     fonte TEXT NOT NULL CHECK (length(trim(fonte)) > 0),
     origine TEXT NOT NULL CHECK (origine IN ('modello_nazionale','utente','ai_approvato')),
     creato_da TEXT NOT NULL CHECK (creato_da IN ('tutor','neoassunto')),
-    stato_tutor TEXT NOT NULL DEFAULT 'da_fare',
-    stato_neoassunto TEXT NOT NULL DEFAULT 'da_fare',
+    stato_tutor TEXT NOT NULL DEFAULT 'da_fare' CHECK (stato_tutor IN """ + _STATI + """),
+    stato_neoassunto TEXT NOT NULL DEFAULT 'da_fare' CHECK (stato_neoassunto IN """ + _STATI + """),
     consegna_a TEXT NOT NULL DEFAULT '',
     note TEXT NOT NULL DEFAULT '',
-    documento_tipo TEXT,
-    ore REAL,
+    documento_tipo TEXT CHECK (documento_tipo IS NULL OR documento_tipo IN """ + _TIPI_DOC + """),
+    ore REAL CHECK (ore IS NULL OR ore >= 0),
     ordine INTEGER NOT NULL DEFAULT 0,
     eliminato INTEGER NOT NULL DEFAULT 0,
     rev_definizione INTEGER NOT NULL DEFAULT 1,
@@ -90,12 +104,12 @@ CREATE TABLE IF NOT EXISTS giorni_servizio (
 CREATE TABLE IF NOT EXISTS documento (
     id TEXT PRIMARY KEY,
     percorso_id TEXT NOT NULL REFERENCES percorso(id) ON DELETE CASCADE,
-    tipo TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN """ + _TIPI_DOC + """),
     nome_originale TEXT NOT NULL,
     sha256 TEXT NOT NULL,
     byte INTEGER NOT NULL,
     pagine INTEGER,
-    file_interno TEXT NOT NULL,
+    file_interno TEXT NOT NULL CHECK (file_interno LIKE 'documenti/%' AND instr(file_interno, '..') = 0),
     caricato_il TEXT NOT NULL,
     caricato_da TEXT NOT NULL
 );
@@ -109,7 +123,7 @@ CREATE TABLE IF NOT EXISTS testo_pagina (
 
 CREATE TABLE IF NOT EXISTS checklist (
     percorso_id TEXT NOT NULL REFERENCES percorso(id) ON DELETE CASCADE,
-    tipo TEXT NOT NULL,
+    tipo TEXT NOT NULL CHECK (tipo IN """ + _TIPI_DOC + """),
     esito TEXT NOT NULL CHECK (esito IN ('caricato','non_disponibile','non_pertinente')),
     nota TEXT NOT NULL DEFAULT '',
     PRIMARY KEY (percorso_id, tipo)
@@ -154,11 +168,56 @@ class Archivio:
         self._con.execute("PRAGMA foreign_keys = ON")
         self._con.execute("PRAGMA journal_mode = WAL")
         with self._lock:
+            esistente = self._con.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name='meta'").fetchone()
+            versione = None
+            if esistente:
+                r = self._con.execute("SELECT valore FROM meta WHERE chiave='schema_versione'").fetchone()
+                versione = int(r[0]) if r else None
+            if versione is not None and versione > SCHEMA_VERSIONE:
+                raise RuntimeError(f"L'archivio è di una versione più recente del programma (schema {versione}): "
+                                   "aggiorna il programma.")
+            if versione is not None and versione < SCHEMA_VERSIONE:
+                self._migra(versione)
             self._con.executescript(SCHEMA)
             self._con.execute(
                 "INSERT OR IGNORE INTO meta (chiave, valore) VALUES ('schema_versione', ?)",
                 (str(SCHEMA_VERSIONE),),
             )
+
+    def _migra(self, da: int) -> None:
+        """Migrazioni in avanti. 1 -> 2: colonna motivazione_deroga e vincoli CHECK (R08), che in SQLite
+        richiedono di ricostruire le tabelle copiando i dati. Una riga che viola i nuovi vincoli fa fallire
+        la migrazione senza modificare nulla (transazione)."""
+        c = self._con
+        if da == 1:
+            c.execute("PRAGMA foreign_keys = OFF")
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                colonne = {r[1] for r in c.execute("PRAGMA table_info(percorso)")}
+                if "motivazione_deroga" not in colonne:
+                    c.execute("ALTER TABLE percorso ADD COLUMN motivazione_deroga TEXT NOT NULL DEFAULT ''")
+                # Procedura raccomandata da SQLite (https://www.sqlite.org/lang_altertable.html, "Making Other
+                # Kinds Of Table Schema Changes"): tabella nuova, copia, eliminazione della vecchia, rinomina
+                # della nuova. Rinominare la vecchia sposterebbe i riferimenti delle altre tabelle verso di lei.
+                for t in ("compito", "documento", "checklist"):
+                    istruzione = next(i for i in SCHEMA.split(";") if f"CREATE TABLE IF NOT EXISTS {t} (" in i)
+                    c.execute(istruzione.replace(f"CREATE TABLE IF NOT EXISTS {t} (", f"CREATE TABLE {t}_nuova ("))
+                    cols = [r[1] for r in c.execute(f"PRAGMA table_info({t})")]
+                    elenco = ", ".join(cols)
+                    c.execute(f"INSERT INTO {t}_nuova ({elenco}) SELECT {elenco} FROM {t}")
+                    c.execute(f"DROP TABLE {t}")  # i dati sono già copiati in {t}_nuova, nella stessa transazione
+                    c.execute(f"ALTER TABLE {t}_nuova RENAME TO {t}")
+                c.execute("UPDATE meta SET valore = '2' WHERE chiave = 'schema_versione'")
+                violazioni = c.execute("PRAGMA foreign_key_check").fetchall()
+                if violazioni:
+                    raise RuntimeError(f"Migrazione annullata: riferimenti non validi ({len(violazioni)}).")
+                c.execute("COMMIT")
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
+            finally:
+                c.execute("PRAGMA foreign_keys = ON")
 
     def esegui(self, sql: str, parametri: tuple | dict = ()) -> sqlite3.Cursor:
         with self._lock:

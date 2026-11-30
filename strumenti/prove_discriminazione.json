@@ -10,7 +10,7 @@
  {
   "id": "C02",
   "file": "tutorprova/modello_nazionale.py",
-  "da": "\"Primo incontro di accoglienza tra tutor e neoassunto\", \"entrambi\", f\"{FONTE_DM} art. 12 c. 4\"",
+  "da": "\"Primo incontro di accoglienza tra tutor e neoassunto\", \"entrambi\", f\"Organizzazione suggerita dal programma, collegata a {FONTE_DM} art. 12 c. 4\"",
   "a": "\"Primo incontro di accoglienza tra tutor e neoassunto\", \"entrambi\", \" \"",
   "test": "tests/test_modello.py::test_fonti",
   "atteso": "assert"
@@ -265,5 +265,128 @@
   "a": "        except ZeroDivisionError:\n            # Su Windows",
   "test": "tests/test_api.py::test_elimina_documento_con_file_aperto",
   "atteso": "where 500 = "
+ },
+ {
+  "id": "R01",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not (f\"{inizio}-09\" <= mese <= f\"{inizio + 1}-08\"):",
+  "a": "    if False:",
+  "test": "tests/test_dominio.py::test_r01_giorni_fuori_anno_scolastico",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "R02",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "natura = \"documento\" if (p[\"verifica_citazione\"] == \"trovata\" and invariata and citata) else \"utente\"",
+  "a": "natura = \"documento\"",
+  "test": "tests/test_ai.py::test_contrassegno",
+  "atteso": "assert"
+ },
+ {
+  "id": "R03",
+  "file": "tutorprova/dominio.py",
+  "da": "    if \"anno_scolastico\" in condivisi and condivisi[\"anno_scolastico\"] != p[\"anno_scolastico\"]:\n        _ricalcola_scadenze_norma(a, ruolo, pid)",
+  "a": "    pass",
+  "test": "tests/test_dominio.py::test_r03_cambio_anno_aggiorna_scadenza_di_norma",
+  "atteso": "assert"
+ },
+ {
+  "id": "R04",
+  "file": "tutorprova/dominio.py",
+  "da": "        if n >= mn.TUTOR_MAX_NEOASSUNTI and not (dati.get(\"motivazione_deroga\") or \"\").strip():",
+  "a": "        if n >= mn.TUTOR_MAX_NEOASSUNTI:",
+  "test": "tests/test_dominio.py::test_r04_quarto_neoassunto_con_motivazione",
+  "atteso": "salvo motivata"
+ },
+ {
+  "id": "R05",
+  "file": "tutorprova/dominio.py",
+  "da": "    if esito == \"non_pertinente\" and mn.TIPI_DOCUMENTO[tipo][\"obbligatorio\"] and not (nota or \"\").strip():",
+  "a": "    if False:",
+  "test": "tests/test_api.py::test_checklist_bloccante",
+  "atteso": "assert"
+ },
+ {
+  "id": "R07",
+  "file": "tutorprova/scambio.py",
+  "da": "        if not dominio.puo_cambiare_stato(remoto, loc[\"proprietario\"])[0]:",
+  "a": "        if False:",
+  "test": "tests/test_scambio.py::test_stato_da_ruolo_non_autorizzato_ignorato",
+  "atteso": "assert"
+ },
+ {
+  "id": "R08-percorso",
+  "file": "tutorprova/documenti.py",
+  "da": "    if radice not in p.parents:\n        raise ErroreDominio(\"Percorso interno",
+  "a": "    if False:\n        raise ErroreDominio(\"Percorso interno",
+  "test": "tests/test_documenti.py::test_percorso_interno_confinato",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "R09",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        return parti.scheme in (\"http\", \"https\") and (parti.hostname or \"\") in HOST_LOCALI",
+  "a": "        return parti.scheme in (\"http\", \"https\")",
+  "test": "tests/test_api.py::test_ollama_solo_locale_e_privacy_lato_server",
+  "atteso": "assert"
+ },
+ {
+  "id": "R10",
+  "file": "tutorprova/esporta.py",
+  "da": "                    cella.data_type = \"s\"",
+  "a": "                    pass",
+  "test": "tests/test_esporta.py::test_xlsx_testi_come_formula_restano_testo",
+  "atteso": "assert"
+ },
+ {
+  "id": "R11",
+  "file": "tutorprova/dominio.py",
+  "da": "    if valore in (None, \"\"):\n        return 100",
+  "a": "    if not valore:\n        return 100",
+  "test": "tests/test_dominio.py::test_r11_percentuale_zero_rifiutata",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "R12",
+  "file": "tutorprova/dominio.py",
+  "da": "                          \"sotto_soglia\": (not massimo) and fatte < info[\"ore\"],",
+  "a": "                          \"sotto_soglia\": fatte < info[\"ore\"],",
+  "test": "tests/test_dominio.py::test_r12_incontri_sono_un_tetto",
+  "atteso": "assert"
+ },
+ {
+  "id": "R13",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        if esito_ora != p[\"verifica_citazione\"]:",
+  "a": "        if False:",
+  "test": "tests/test_ai.py::test_citazione_riverificata_all_approvazione",
+  "atteso": "assert"
+ },
+ {
+  "id": "R16",
+  "file": "tutorprova/avvio.py",
+  "da": "                fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)",
+  "a": "                pass",
+  "test": "tests/test_avvio.py::test_blocco_processo_esclusivo",
+  "atteso": "assert"
+ },
+ {
+  "id": "R17",
+  "file": "tutorprova/server.py",
+  "da": "    from .rotte import registra\n    registra(app)",
+  "a": "    try:\n        from .rotte import registra\n        registra(app)\n    except ImportError:\n        pass",
+  "test": "tests/test_api.py::test_r17_rotte_non_importabili_fermano_l_avvio",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "R08-migrazione-FK",
+  "file": "tutorprova/db.py",
+  "da": "                    c.execute(f\"DROP TABLE {t}\")  # i dati sono già copiati in {t}_nuova, nella stessa transazione\n                    c.execute(f\"ALTER TABLE {t}_nuova RENAME TO {t}\")",
+  "a": "                    c.execute(f\"ALTER TABLE {t} RENAME TO {t}_vecchia\")\n                    c.execute(f\"ALTER TABLE {t}_nuova RENAME TO {t}\")\n                    c.execute(f\"DROP TABLE {t}_vecchia\")",
+  "test": "tests/test_dominio.py::test_migrazione_da_schema_1",
+  "atteso": [
+   "assert",
+   "Error"
+  ]
  }
 ]

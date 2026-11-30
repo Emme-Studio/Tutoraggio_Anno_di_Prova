@@ -61,3 +61,19 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Audit giro 1 inviato a ChatGPT (sforzo di ragionamento "High") alle ~10:40 sul commit 405ffc7 (rev03).
   Nota piattaforma: lo strumento Chrome carica solo file presi dalla cartella collegata e messi in
   `/mnt/user-data/uploads/...` (non accetta percorsi Windows né `/mnt/user-data/outputs`).
+
+## Audit giro 1 (ChatGPT, sforzo High) — esito e rimediazione
+
+- Risposta integrale salvata in `LAVORI/AUDIT/giro1/RISPOSTA_CHATGPT.md` (la pagina era troncata a 50 000 su 69 012
+  caratteri: le parti 8–12 e T1–T8 recuperate a blocchi dalla pagina e lette per intero).
+- Arbitrato (E2): numerazione 51/51 coerente, impronte coincidenti. E1 non applicabile (20 rilievi). E10: le
+  dichiarazioni di verifica sono state ricontrollate; i 7 controesempi riprodotti dal revisore sono stati riprodotti
+  anche dall'autore con uno script indipendente.
+- 20 rilievi (3 Critici, 9 Alti, 6 Medi, 2 Bassi oggettivi): **tutti accolti** (R14 in parte, motivato). Tabella in
+  `LAVORI/AUDIT/giro1/RIMEDIAZIONE.md`. Decisioni D-022…D-026.
+- Classe di difetto ricorrente trovata dal revisore e confermata: **test che consolidano il difetto** (C13 non
+  pertinente, contrassegno senza data, TXT "1 pagina"): stesso schema già visto al consolidamento W2. Nella
+  riscrittura ogni test nuovo è stato visto fallire sulla versione esaminata (prove di discriminazione: 48/48).
+- Stessa forma cercata altrove (§4.2): `Number(...) || 100` lato interfaccia (R11 anche nel browser), TXT con
+  `pagine = 1` incoerente col Word (R14).
+- Suite: 203 test verdi su Linux. CI del commit di rimediazione: vedi sezione successiva.

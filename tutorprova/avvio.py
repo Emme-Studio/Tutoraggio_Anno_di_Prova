@@ -128,6 +128,52 @@ def scrivi_blocco(porta: int) -> None:
     os.replace(tmp, p)
 
 
+class BloccoProcesso:
+    """R16 (audit giro 1): blocco esclusivo del sistema operativo su `avvio.lock`, tenuto per tutta la vita
+    del processo. È atomico (due avvii simultanei non possono averlo entrambi) e il sistema lo rilascia da sé
+    se il programma si chiude male, quindi non lascia blocchi orfani."""
+
+    def __init__(self, percorso: Path):
+        self.percorso = percorso
+        self._f = None
+
+    def acquisisci(self) -> bool:
+        f = open(self.percorso, "a+b")
+        try:
+            f.seek(0)
+            if sys.platform == "win32":
+                import msvcrt
+                msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(f.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            f.close()
+            return False
+        self._f = f
+        return True
+
+    def rilascia(self) -> None:
+        if self._f is not None:
+            try:
+                if sys.platform == "win32":
+                    import msvcrt
+                    self._f.seek(0)
+                    msvcrt.locking(self._f.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    import fcntl
+                    fcntl.flock(self._f.fileno(), fcntl.LOCK_UN)
+            except OSError:
+                pass
+            self._f.close()
+            self._f = None
+
+
+def percorso_blocco_processo() -> Path:
+    from . import config
+    return config.cartella_dati() / "avvio.lock"
+
+
 def rimuovi_blocco(porta: int) -> None:
     """Toglie il blocco solo se è nostro (non quello di un'altra istanza subentrata)."""
     if leggi_blocco() == porta:
@@ -276,7 +322,24 @@ def _esegui(args: argparse.Namespace) -> int:
             webbrowser.open(f"http://{HOST}:{esistente}/")
         return 0
 
-    istanza = avvia_server(args.porta)
+    blocco = BloccoProcesso(percorso_blocco_processo())
+    if not blocco.acquisisci():
+        # un'altra istanza sta partendo in questo momento: aspetto che risponda e apro solo il browser
+        for _ in range(30):
+            esistente = istanza_attiva()
+            if esistente is not None:
+                scrivi_registro(f"Istanza in avvio sulla porta {esistente}: apro solo il browser.")
+                if not args.senza_browser:
+                    webbrowser.open(f"http://{HOST}:{esistente}/")
+                return 0
+            time.sleep(0.5)
+        raise RuntimeError("un'altra copia del programma sta partendo ma non risponde: riprova tra poco")
+
+    try:
+        istanza = avvia_server(args.porta)
+    except Exception:
+        blocco.rilascia()
+        raise
     scrivi_blocco(istanza.porta)
     try:
         if not _attendi_salute(istanza.porta):
@@ -293,5 +356,6 @@ def _esegui(args: argparse.Namespace) -> int:
     finally:
         istanza.chiudi()
         rimuovi_blocco(istanza.porta)
+        blocco.rilascia()
     scrivi_registro("Arresto regolare.")
     return 0

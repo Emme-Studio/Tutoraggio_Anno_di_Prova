@@ -90,7 +90,7 @@ def _estrai_testo_semplice(percorso: Path) -> tuple[list[str], int | None, list[
     except UnicodeDecodeError:
         testo = grezzo.decode("cp1252", errors="replace")
         avvisi.append("il file non è in UTF-8: letto come Windows-1252, alcuni caratteri potrebbero essere errati.")
-    return [testo.strip()], 1, avvisi
+    return [testo.strip()], None, avvisi  # come il Word: nessuna pagina fissa (R14)
 
 
 def estrai_testo(percorso: Path) -> tuple[list[str], int | None, list[str]]:
@@ -250,6 +250,16 @@ def elenco_documenti(a: Archivio, percorso_id: str) -> list[dict]:
 
 # ---------------------------------------------------------------- eliminazione (quarantena)
 
+def percorso_interno(file_interno: str) -> Path:
+    """R08 (audit giro 1): il percorso registrato nell'archivio (che può venire da un backup) deve restare
+    dentro la cartella `documenti` del programma; altrimenti si rifiuta, senza toccare il file."""
+    radice = (config.cartella_dati() / "documenti").resolve()
+    p = (config.cartella_dati() / str(file_interno or "")).resolve()
+    if radice not in p.parents:
+        raise ErroreDominio("Percorso interno del documento non valido: operazione rifiutata.", 400)
+    return p
+
+
 def elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
     doc = a.riga("SELECT * FROM documento WHERE id = ?", (documento_id,))
     if not doc:
@@ -257,7 +267,7 @@ def elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
     if doc["caricato_da"] != ruolo:
         raise ErroreDominio(f"Questo documento l'ha caricato il {doc['caricato_da']}: solo lui può eliminarlo.", 403)
     base = config.cartella_dati()
-    origine = base / doc["file_interno"]
+    origine = percorso_interno(doc["file_interno"])
     quarantena = base / "quarantena"
     quarantena.mkdir(exist_ok=True)
     spostato = None

@@ -42,6 +42,16 @@ def nuovo_id() -> str:
     return str(uuid.uuid4())
 
 
+def _percentuale(valore) -> int:
+    """R11 (audit giro 1): solo un valore assente vale 100; 0 è un valore non valido, non "tempo pieno"."""
+    if valore in (None, ""):
+        return 100
+    try:
+        return int(valore)
+    except (TypeError, ValueError):
+        raise ErroreDominio("La percentuale di orario deve essere un numero intero tra 1 e 100.")
+
+
 def _data(valore, campo: str) -> str | None:
     if valore in (None, ""):
         return None
@@ -116,26 +126,30 @@ def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None =
     tipo_posto = dati.get("tipo_posto")
     if tipo_posto not in ("comune", "sostegno"):
         raise ErroreDominio("Indicare il tipo di posto: 'comune' oppure 'sostegno'.")
-    perc = int(dati.get("percentuale_orario") or 100)
+    perc = _percentuale(dati.get("percentuale_orario"))
     if not 1 <= perc <= 100:
         raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
     presa = _data(dati.get("data_presa_servizio"), "data_presa_servizio")
     if ruolo == "tutor":
         n = a.riga("SELECT COUNT(*) AS n FROM percorso")["n"]
-        if n >= mn.TUTOR_MAX_NEOASSUNTI:
-            raise ErroreDominio(f"Un tutor segue al massimo {mn.TUTOR_MAX_NEOASSUNTI} neoassunti "
-                                f"(DM 226/2022 art. 12 c. 1).", 409)
+        if n >= mn.TUTOR_MAX_NEOASSUNTI and not (dati.get("motivazione_deroga") or "").strip():
+            # R04 (audit giro 1): il DM dice "al massimo tre, salvo motivata impossibilità": non è un divieto assoluto.
+            raise ErroreDominio(f"Il DM 226/2022 (art. 12 c. 1) prevede al massimo {mn.TUTOR_MAX_NEOASSUNTI} "
+                                "neoassunti per tutor, salvo motivata impossibilità. Se la scuola ti ha assegnato "
+                                "un altro neoassunto, scrivi la motivazione nel campo «Motivazione della deroga».", 409)
     elif a.riga("SELECT COUNT(*) AS n FROM percorso")["n"] >= 1:
         raise ErroreDominio("L'installazione del neoassunto contiene un solo percorso.", 409)
     pid = id_percorso or nuovo_id()
     with a.transazione():
         a.esegui(
             """INSERT INTO percorso (id, anno_scolastico, scuola, nome_tutor, nome_neoassunto, tipo_posto,
-               classe_concorso, data_presa_servizio, percentuale_orario, cartella_scambio, creato_da, aggiornato_il)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+               classe_concorso, data_presa_servizio, percentuale_orario, cartella_scambio, creato_da, aggiornato_il,
+               motivazione_deroga)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (pid, anno, dati.get("scuola", "").strip(), dati.get("nome_tutor", "").strip(),
              dati.get("nome_neoassunto", "").strip(), tipo_posto, dati.get("classe_concorso", "").strip(),
-             presa, perc, dati.get("cartella_scambio") or None, ruolo, adesso()),
+             presa, perc, dati.get("cartella_scambio") or None, ruolo, adesso(),
+             (dati.get("motivazione_deroga") or "").strip()),
         )
         if con_modello:
             _istanzia_modello(a, pid, ruolo, anno, presa)
@@ -190,7 +204,7 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
     if "data_presa_servizio" in condivisi:
         condivisi["data_presa_servizio"] = _data(condivisi["data_presa_servizio"], "data_presa_servizio")
     if "percentuale_orario" in condivisi:
-        condivisi["percentuale_orario"] = int(condivisi["percentuale_orario"])
+        condivisi["percentuale_orario"] = _percentuale(condivisi["percentuale_orario"])
         if not 1 <= condivisi["percentuale_orario"] <= 100:
             raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
     nuovi.update(condivisi)
@@ -202,7 +216,21 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
              (*nuovi.values(), rev, adesso(), pid))
     if "data_presa_servizio" in condivisi:
         _ricalcola_scadenze_stimate(a, ruolo, pid)
+    if "anno_scolastico" in condivisi and condivisi["anno_scolastico"] != p["anno_scolastico"]:
+        _ricalcola_scadenze_norma(a, ruolo, pid)
     return leggi_percorso(a, pid)
+
+
+def _ricalcola_scadenze_norma(a: Archivio, ruolo: str, pid: str) -> None:
+    """R03 (audit giro 1): le scadenze di norma che dipendono dall'anno scolastico seguono l'anno."""
+    p = leggi_percorso(a, pid)
+    codici = [m["codice_modello"] for m in mn.COMPITI if m["scadenza_regola"] == "31_agosto"]
+    for c in a.righe(f"SELECT * FROM compito WHERE percorso_id = ? AND codice_modello IN ({','.join('?'*len(codici))})",
+                     (pid, *codici)):
+        if c["natura_scadenza"] != "norma" or c["creato_da"] != ruolo:
+            continue
+        a.esegui("UPDATE compito SET scadenza=?, rev_definizione=rev_definizione+1, aggiornato_il=? WHERE id=?",
+                 (scadenza_31_agosto(p["anno_scolastico"]), adesso(), c["id"]))
 
 
 def _ricalcola_scadenze_stimate(a: Archivio, ruolo: str, pid: str) -> None:
@@ -408,8 +436,12 @@ def contatore_ore(a: Archivio, percorso_id: str) -> dict:
     categorie = []
     for cat, info in mn.ORE_NAZIONALI.items():
         fatte = round(somme.get(cat, 0.0), 2)
+        massimo = info.get("tipo_soglia") == "massimo"
         categorie.append({"categoria": cat, "ore": fatte, "soglia": info["ore"], "regola": info["regola"],
-                          "fonte": info["fonte"], "sotto_soglia": fatte < info["ore"]})
+                          "fonte": info["fonte"], "tipo_soglia": info.get("tipo_soglia", "minimo"),
+                          # R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma", non un minimo
+                          "sotto_soglia": (not massimo) and fatte < info["ore"],
+                          "oltre_soglia": massimo and fatte > info["ore"]})
     totale = round(sum(c["ore"] for c in categorie), 2)
     return {"categorie": categorie, "totale": totale, "soglia_totale": mn.ORE_TOTALI,
             "sotto_soglia": totale < mn.ORE_TOTALI}
@@ -427,6 +459,12 @@ def imposta_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str, se
         s, d = int(servizio), int(didattici)
     except (TypeError, ValueError):
         raise ErroreDominio("I giorni devono essere numeri interi.")
+    p = leggi_percorso(a, percorso_id)
+    inizio = int(p["anno_scolastico"][:4])
+    if not (f"{inizio}-09" <= mese <= f"{inizio + 1}-08"):
+        # R01 (audit giro 1): i giorni di un altro anno non contano per questo percorso.
+        raise ErroreDominio(f"Il mese {mese} non appartiene all'anno scolastico {p['anno_scolastico']} "
+                            f"(da settembre {inizio} ad agosto {inizio + 1}).")
     giorni_mese = calendar.monthrange(int(mese[:4]), int(mese[5:]))[1]
     if not 0 <= s <= giorni_mese:
         raise ErroreDominio(f"I giorni di servizio di {mese} devono essere tra 0 e {giorni_mese}.")
@@ -507,6 +545,10 @@ def imposta_checklist(a: Archivio, percorso_id: str, tipo: str, esito: str, nota
         raise ErroreDominio("Esito non valido.")
     if esito == "non_disponibile" and not (nota or "").strip():
         raise ErroreDominio("Per un documento non disponibile scrivi a chi va richiesto.")
+    if esito == "non_pertinente" and mn.TIPI_DOCUMENTO[tipo]["obbligatorio"] and not (nota or "").strip():
+        # R05 (audit giro 1): un documento obbligatorio non si scarta senza dire perché (C13).
+        raise ErroreDominio("Questo documento è obbligatorio: per segnarlo come non pertinente scrivi il motivo "
+                            "(per esempio «la scuola non usa un registro separato»).")
     if esito == "caricato" and not a.riga("SELECT 1 FROM documento WHERE percorso_id = ? AND tipo = ?",
                                           (percorso_id, tipo)):
         raise ErroreDominio("Non risulta caricato nessun documento di questo tipo.")

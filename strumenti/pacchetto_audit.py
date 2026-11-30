@@ -27,6 +27,11 @@ def sha(p: Path) -> str:
 
 def file_inclusi() -> list[Path]:
     out = []
+    # R15 (audit giro 1): le evidenze di sviluppo citate dalla documentazione (incarichi, esiti, bivi dei
+    # subagenti) fanno parte del pacchetto; le schermate e i pacchetti di audit no.
+    for f in sorted((RADICE / "LAVORI").rglob("*")):
+        if f.is_file() and f.suffix in (".md", ".json") and "AUDIT" not in f.parts:
+            out.append(f)
     for voce in INCLUSI:
         p = RADICE / voce
         if p.is_file():

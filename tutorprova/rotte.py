@@ -252,10 +252,14 @@ def registra(app) -> None:
         d = dict(d)
         d.pop("file_interno", None)
         tot, est = d.get("pagine_totali") or 0, d.get("pagine_estratte") or 0
-        d["copertura_testo"] = (f"testo estratto da {est} {'pagina' if est == 1 else 'pagine'} su {tot}" if tot
-                                else "testo non estratto (formato senza estrazione)")
+        if d.get("pagine") is None and est:
+            # R14 (audit giro 1): Word, testo e Markdown non hanno pagine fisse: niente "1 pagina su 1"
+            d["copertura_testo"] = "testo estratto per intero (documento senza numeri di pagina)"
+        else:
+            d["copertura_testo"] = (f"testo estratto da {est} {'pagina' if est == 1 else 'pagine'} su {tot}" if tot
+                                    else "testo non estratto (formato senza estrazione)")
         avvisi = list(d.get("avvisi") or [])
-        if tot and est < tot and not any("pagin" in x for x in avvisi):
+        if d.get("pagine") is not None and tot and est < tot and not any("pagin" in x for x in avvisi):
             avvisi.append(f"Il testo è stato estratto solo da {est} {'pagina' if est == 1 else 'pagine'} su {tot}: l'assistente non vedrà le altre.")
         d["avvisi"] = avvisi
         return d
@@ -288,9 +292,8 @@ def registra(app) -> None:
         doc = arch().riga("SELECT * FROM documento WHERE id = ?", (did,))
         if not doc:
             raise ErroreDominio("Documento non trovato.", 404)
-        base = config.cartella_dati().resolve()
-        p = (base / doc["file_interno"]).resolve()
-        if base not in p.parents or not p.is_file():
+        p = documenti.percorso_interno(doc["file_interno"])  # R08: solo dentro la cartella documenti
+        if not p.is_file():
             raise ErroreDominio("La copia interna del documento non è più disponibile.", 404)
         return send_file(p, as_attachment=True, download_name=doc["nome_originale"])
 
@@ -445,8 +448,9 @@ def registra(app) -> None:
         for k in ("ai_modello", "ai_privacy_ok"):
             if k in d and not isinstance(d[k], dict):
                 raise ErroreDominio(f"Il valore di '{k}' non è valido.")
-        if "ollama_url" in d and not str(d["ollama_url"]).startswith(("http://", "https://")):
-            raise ErroreDominio("L'indirizzo di Ollama deve cominciare con http:// o https://.")
+        if "ollama_url" in d and not servizi.url_locale(d["ollama_url"]):
+            raise ErroreDominio("Per Ollama indica un indirizzo sul tuo computer, per esempio http://127.0.0.1:11434 "
+                                "(un indirizzo di rete invierebbe i documenti fuori dal computer).")
         config.scrivi_impostazioni(d)
         return jsonify(impostazioni_pubbliche())
 
@@ -470,6 +474,13 @@ def registra(app) -> None:
     @app.post("/api/percorsi/<pid>/ai/esegui")
     def api_ai_esegui(pid):
         d = corpo()
+        imp = config.leggi_impostazioni()
+        serv = imp.get("ai_servizio")
+        info = next((x for x in SERVIZI_AI if x["id"] == serv), None)
+        if info and info["in_rete"] and not (imp.get("ai_privacy_ok") or {}).get(serv):
+            # difesa lato server: l'avviso privacy non dipende solo dall'interfaccia
+            raise ErroreDominio("Prima del primo invio a questo servizio conferma l'avviso sulla privacy "
+                                "nella sezione Assistente AI.", 409)
         return jsonify(coordinatore.esegui(arch(), ruolo(), pid, d.get("richiesta"), d.get("documenti_ids")))
 
     @app.post("/api/percorsi/<pid>/ai/ponte/prepara")

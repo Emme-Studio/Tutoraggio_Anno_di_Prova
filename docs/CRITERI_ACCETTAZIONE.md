@@ -9,7 +9,7 @@
 |---|---|---|---|---|
 | C01 | Il modello nazionale contiene le 4 categorie orarie con i valori del DM: incontri 6 (di norma), laboratori 12, peer to peer ≥12, online 20; totale 50 | A | `test_modello.py::test_ore_nazionali` | cambiare 20→15 in `modello_nazionale.py` |
 | C02 | Ogni compito del modello nazionale ha fonte non vuota con riferimento all'articolo del DM | A | `test_modello.py::test_fonti` | svuotare la fonte di un compito |
-| C03 | I1: nessuna scadenza senza natura; nessuna natura senza scadenza | A | `test_dominio.py::test_i1_*` | rimuovere la validazione in `dominio.valida_compito` |
+| C03 | I1: nessuna scadenza senza natura; nessuna natura senza scadenza | A | `test_dominio.py::test_i1_*` | rimuovere la validazione in `dominio.valida_definizione` |
 | C04 | Scadenza stimata del bilancio iniziale = presa di servizio + 2 mesi − 1 giorno (D-016), natura `stimata`; si ricalcola se cambia la presa di servizio, ma non tocca scadenze di natura `documento`/`utente` | A | `test_dominio.py::test_scadenza_bilancio` | usare +1 mese |
 | C05 | I3: ogni cambio di stato non consentito è rifiutato con messaggio esplicito, a livello API HTTP | A | `test_api.py::test_stato_non_consentito` | togliere il controllo di proprietà in `dominio.cambia_stato` |
 | C06 | I4: modifica della definizione da parte del ruolo non creatore rifiutata con messaggio | A | `test_api.py::test_definizione_altrui` | togliere il controllo in `dominio.modifica_compito` |

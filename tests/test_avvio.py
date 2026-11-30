@@ -245,3 +245,37 @@ def test_spec_senza_nome_scritto_a_mano():
     for voce in ("waitress", "keyring.backends.Windows", "keyring.backends.macOS", "pypdf", "docx",
                  "openpyxl", "tutorprova/static", "APP_SLUG", "LSUIElement", "console=False"):
         assert voce in spec, voce
+
+
+def test_blocco_processo_esclusivo(cartella_dati):
+    """R16 (audit giro 1): il blocco del sistema operativo è esclusivo e si rilascia."""
+    p = avvio.percorso_blocco_processo()
+    a, b = avvio.BloccoProcesso(p), avvio.BloccoProcesso(p)
+    assert a.acquisisci() is True
+    assert b.acquisisci() is False
+    a.rilascia()
+    assert b.acquisisci() is True
+    b.rilascia()
+
+
+def test_avvio_concorrente_senza_seconda_istanza(cartella_dati, server_finto, monkeypatch):
+    """R16: se un'altra istanza tiene il blocco (sta partendo), non si avvia un secondo server: si aspetta
+    che risponda e si apre solo il browser."""
+    tenuto = avvio.BloccoProcesso(avvio.percorso_blocco_processo())
+    assert tenuto.acquisisci()
+    try:
+        chiamate = {"n": 0}
+        vera = avvio.istanza_attiva
+
+        def lenta():  # la prima volta l'altra istanza non risponde ancora
+            chiamate["n"] += 1
+            return None if chiamate["n"] == 1 else server_finto
+        monkeypatch.setattr(avvio, "istanza_attiva", lenta)
+        monkeypatch.setattr(avvio.time, "sleep", lambda s: None)
+        monkeypatch.setattr(avvio, "avvia_server", lambda *a, **k: (_ for _ in ()).throw(AssertionError("seconda istanza")))
+        aperti = []
+        monkeypatch.setattr(avvio.webbrowser, "open", lambda url: aperti.append(url))
+        assert avvio.principale(["--dati", str(cartella_dati)]) == 0
+        assert aperti == [f"http://127.0.0.1:{server_finto}/"]
+    finally:
+        tenuto.rilascia()

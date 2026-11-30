@@ -206,7 +206,11 @@ def test_checklist_bloccante(ctx):
     for v in obbligatori[2:]:
         # prima di risolvere l'ultima, il primo avvio resta bloccato
         assert c.post(f"/api/percorsi/{pid}/avvio-completato", headers=H).status_code == 409
-        c.post(f"/api/percorsi/{pid}/checklist", json={"tipo": v["tipo"], "esito": "non_pertinente"}, headers=H)
+        # R05/R06 (audit giro 1): un obbligatorio "non pertinente" senza motivo è rifiutato
+        r = c.post(f"/api/percorsi/{pid}/checklist", json={"tipo": v["tipo"], "esito": "non_pertinente"}, headers=H)
+        assert r.status_code == 400 and "scrivi il motivo" in r.get_json()["errore"]
+        c.post(f"/api/percorsi/{pid}/checklist",
+               json={"tipo": v["tipo"], "esito": "non_pertinente", "nota": "la scuola non lo usa"}, headers=H)
     r = c.post(f"/api/percorsi/{pid}/avvio-completato", headers=H)
     assert r.status_code == 200 and r.get_json()["avvio_completato"] == 1
     assert c.get(f"/api/percorsi/{pid}/checklist").get_json()["completo"] is True
@@ -220,7 +224,7 @@ def test_documenti_upload_download_elimina(ctx):
     assert r.status_code == 201
     d = r.get_json()
     assert "file_interno" not in d  # il percorso interno non esce dal server
-    assert d["copertura_testo"] == "testo estratto da 1 pagina su 1" and d["nome_originale"] == "decreto.txt"
+    assert d["copertura_testo"] == "testo estratto per intero (documento senza numeri di pagina)" and d["nome_originale"] == "decreto.txt"
     elenco = c.get(f"/api/percorsi/{pid}/documenti").get_json()
     assert len(elenco) == 1 and elenco[0]["puo_eliminare"] is True
     f = c.get(f"/api/documenti/{d['id']}/file")
@@ -505,3 +509,47 @@ def test_elimina_documento_con_file_aperto(ctx, monkeypatch):
     r = c.delete(f"/api/documenti/{d['id']}", headers=H)
     assert r.status_code == 409 and "aperto in un altro programma" in r.get_json()["errore"]
     assert [x["id"] for x in c.get(f"/api/percorsi/{pid}/documenti").get_json()] == [d["id"]]
+
+
+def test_ollama_solo_locale_e_privacy_lato_server(ctx, monkeypatch):
+    """R09 (audit giro 1): Ollama ammesso solo su loopback; e l'avviso privacy dei servizi in rete è
+    controllato anche dal server, non solo dall'interfaccia."""
+    c, _, _ = ctx
+    pid = _avvia(c, "tutor")
+    for url in ("http://192.168.1.10:11434", "https://ollama.esempio.invalid", "http://127.0.0.1.esempio.invalid"):
+        r = c.post("/api/impostazioni", json={"ollama_url": url}, headers=H)
+        assert r.status_code == 400 and "sul tuo computer" in r.get_json()["errore"], url
+    for url in ("http://127.0.0.1:11434", "http://localhost:11434", "http://[::1]:11434"):
+        assert c.post("/api/impostazioni", json={"ollama_url": url}, headers=H).status_code == 200, url
+    from tutorprova import config
+    from tutorprova.ai import servizi
+    config.scrivi_impostazioni({"ollama_url": "http://10.0.0.5:11434", "ai_attiva": True})  # file manomesso
+    monkeypatch.setitem(servizi.URL_BASE, "ollama", None)
+    with pytest.raises(dominio.ErroreDominio, match="solo sul tuo computer"):
+        servizi._base("ollama")
+    c.post("/api/impostazioni", json={"ai_attiva": True, "ai_servizio": "openai"}, headers=H)
+    r = c.post(f"/api/percorsi/{pid}/ai/esegui", json={"richiesta": "x"}, headers=H)
+    assert r.status_code == 409 and "privacy" in r.get_json()["errore"]
+
+
+def test_copertura_testo_pdf_e_word(ctx):
+    """R14 (audit giro 1): pagine contate solo dove esistono (PDF); per i formati senza pagine fisse niente
+    "1 pagina su 1"."""
+    from tests.test_documenti import pdf_minimo
+    c, _, _ = ctx
+    pid = _avvia(c, "tutor")
+    d = _carica(c, pid, "ptof", "ptof.pdf", pdf_minimo(["uno", "due", "tre"])).get_json()
+    assert d["copertura_testo"] == "testo estratto da 3 pagine su 3"
+    d = _carica(c, pid, "decreto_nomina", "decreto.txt", b"testo").get_json()
+    assert d["copertura_testo"] == "testo estratto per intero (documento senza numeri di pagina)"
+
+
+def test_r17_rotte_non_importabili_fermano_l_avvio(tmp_path, cartella_dati, monkeypatch):
+    """R17 (audit giro 1): niente server "vuoto" che risponde a /api/salute senza le funzioni."""
+    import sys
+    from tutorprova import server
+    monkeypatch.setitem(sys.modules, "tutorprova.rotte", None)  # import -> ImportError
+    a = Archivio(tmp_path / "x.sqlite3")
+    with pytest.raises(ImportError):
+        server.create_app(a)
+    a.chiudi()

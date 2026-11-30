@@ -1,0 +1,127 @@
+# Tutor & Prova — guida per l'utente
+
+> Nome del programma provvisorio. Versione della guida: 0.1 (30/11/2026).
+
+Il programma aiuta il **docente tutor** e il **docente neoassunto** a organizzare l'anno di
+formazione e prova (DM 226/2022): chi deve fare cosa, entro quando, con quale modulo, e quante ore e
+giorni mancano. Funziona sul tuo computer, senza account e senza internet. L'assistente AI è
+facoltativo e parte spento.
+
+Il programma **non sostituisce** i provvedimenti della tua scuola né le note ministeriali: le date e
+le modalità le stabilisce la scuola. Il programma contiene solo le regole del DM 226/2022; il resto
+lo leggi tu nei documenti della scuola, o te lo propone l'assistente, e lo approvi tu.
+
+## 1. Installazione
+
+**Windows.** Avvia `TutorProva.exe`. Alla prima apertura Windows può mostrare «PC protetto»:
+scegli *Ulteriori informazioni → Esegui comunque*. Il programma non è firmato digitalmente, per
+questo compare l'avviso.
+
+**Mac.** Apri `TutorProva.app` con il tasto destro → *Apri* → *Apri* (la prima volta macOS blocca le
+app non firmate).
+
+Il programma apre il browser predefinito su una pagina locale (indirizzo `127.0.0.1`). Se lo avvii
+di nuovo mentre è già aperto, si apre solo una nuova scheda. Per chiuderlo: **Impostazioni →
+Chiudi il programma**.
+
+Ogni persona usa la **propria** installazione: il tutor sul suo computer, il neoassunto sul suo.
+
+## 2. Primo avvio
+
+1. **Chi sei?** Scegli *tutor* o *neoassunto* e scrivi il tuo nome. Il ruolo non si cambia più.
+2. **Da dove si parte?**
+   - *Nuovo percorso*: lo crea chi comincia per primo (di solito il tutor).
+   - *Ho ricevuto un percorso dal collega*: se il collega ha già creato il percorso e condiviso la
+     cartella di scambio, indichi la stessa cartella e il programma importa tutto.
+3. **Dati del percorso**: anno scolastico (es. `2026/27`), scuola, nomi, tipo di posto (comune o
+   sostegno), classe di concorso, data di presa di servizio, percentuale d'orario (100 se a tempo
+   pieno). Dalla data di presa di servizio il programma **stima** la scadenza del bilancio
+   iniziale; la segna come «stimata».
+4. **Cartella di scambio con il collega**: incolla il percorso di una cartella condivisa con il
+   collega (Google Drive o OneDrive sincronizzati sul computer) e premi **Verifica**.
+   - Windows: apri la cartella in Esplora file, clic sulla barra degli indirizzi, Ctrl+C.
+   - Mac: in Finder tasto destro sulla cartella, tieni premuto Opzione, *Copia … come nome percorso*.
+   Puoi saltare questo passo: la condivisione resta spenta e lo vedi scritto in alto.
+5. **Documenti della scuola**: per ogni voce carica il file (decreto di nomina, PTOF, regolamento,
+   codice di comportamento, moduli di bilancio e patto, registro peer to peer, griglia Allegato A),
+   oppure scrivi a chi va chiesto e premi **Segna non disponibile**, oppure **Non pertinente**.
+   **Concludi** si attiva quando tutte le voci obbligatorie sono risolte; sotto vedi l'elenco di
+   ciò che manca. I tuoi file originali non vengono toccati: il programma ne tiene una copia.
+
+## 3. Scadenzario
+
+È la lista dei compiti. Il colore della colonna **Chi** dice a chi spetta:
+verde = tutor, azzurro = neoassunto, arancione = tutti e due, grigio = scuola (segreteria o
+dirigente; li aggiorna il tutor).
+
+- **Scadenza** vuota = «non indicata nei documenti»: il programma non inventa date.
+- **Natura** dice da dove viene la data: *documento*, *norma*, *stimata* (calcolata), *utente*
+  (inserita a mano).
+- **Giorni mancanti** si calcola sulla data di oggi; le scadenze passate e quelle entro 7 giorni sono
+  evidenziate.
+- **Stato**: cambi solo i compiti che spettano a te. Su quelli dell'altro il selettore è disattivato
+  e accanto c'è scritto perché. I compiti «di tutti e due» risultano *fatti* solo quando li hanno
+  segnati fatti entrambi.
+- **Nuovo compito**: per aggiungere una scadenza letta nel decreto della tua scuola; scrivi nella
+  fonte da dove viene (es. «Decreto p. 4»). Un compito lo modifica solo chi l'ha creato.
+- Filtri: **Solo i miei**, **Da fare**, per fase.
+
+## 4. Ore, giorni, punti aperti
+
+- **Ore di formazione**: contatore delle 50 ore (incontri 6, laboratori 12, peer to peer almeno 12,
+  online 20). Il tutor registra le ore di peer to peer, il neoassunto le altre.
+- **Giorni di servizio**: il neoassunto inserisce mese per mese i giorni di servizio e di attività
+  didattica; il programma confronta il totale con 180 e 120, ridotti in proporzione se l'orario è
+  ridotto (arrotondando per eccesso).
+- **Punti aperti**: le domande da fare alla scuola (es. «chi osserva chi nelle osservazioni?»). Si
+  chiudono con la risposta; li modifica chi li ha aperti.
+
+## 5. Condivisione con il collega
+
+Ognuno scrive nella cartella di scambio un proprio file con i dati di cui è responsabile, e legge
+quello dell'altro. Il programma sincronizza all'apertura, ogni 5 minuti e con **Sincronizza ora**.
+Nessuno può cambiare i dati dell'altro: se un file è stato alterato o è incompleto, il programma
+lo rifiuta e te lo dice. I documenti caricati **non** passano dalla cartella di scambio.
+
+## 6. Assistente AI (facoltativo)
+
+È spento finché non premi **Accendi l'assistente**. Puoi usarlo in tre modi:
+
+- **Ponte copia-incolla** (gratuito, con qualunque chat: ChatGPT, Claude, Gemini…): scegli cosa far
+  fare (es. «estrattore scadenze») e i documenti, premi **Prepara messaggio**, copialo nella tua
+  chat, poi incolla la risposta e premi **Importa la risposta**. Il programma non invia nulla.
+- **Servizio con chiave API** (OpenAI, Anthropic, Gemini; Gemini ha un piano gratuito): inserisci la
+  chiave e **Salva la chiave**. La chiave va nel portachiavi di Windows o del Mac, mai in un file.
+  Prima del primo invio compare un avviso: il testo dei documenti scelti viene inviato a quel
+  servizio.
+- **Ollama** (modello sul tuo computer, gratuito, se l'hai installato).
+
+L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato del documento e se il
+programma l'ha ritrovato davvero a quella pagina («Citazione trovata a pagina N» oppure «NON
+trovata nel documento»). Puoi correggere i campi, poi **Approva** o **Rifiuta**, una alla volta.
+Una proposta approvata senza citazione verificata porta la scritta «[citazione non verificata]»
+nella fonte.
+
+## 7. Esportazioni e backup (Impostazioni)
+
+- **Esporta in Excel**: lo scadenzario con gli stessi colori, più ore e punti aperti.
+- **Esporta il calendario (.ics)**: un evento per ogni compito con data, da importare in Google
+  Calendar o Outlook.
+- **Scarica il backup** / **Ripristina un backup**: il backup contiene i dati e il testo estratto
+  dei documenti, ma non i file dei documenti caricati. Il ripristino si fa solo su un'installazione
+  vuota.
+
+## 8. Dove sono i dati
+
+- Windows: `%APPDATA%\TutorProva` · Mac: `~/Library/Application Support/TutorProva`.
+- `registro.log` nella stessa cartella contiene gli eventuali errori: è utile allegarlo quando si
+  chiede assistenza.
+
+## 9. Limiti noti della versione 0.1
+
+- Le date annuali (nota ministeriale, piattaforma INDIRE, incontri territoriali) non sono nel
+  programma: vanno dai documenti della scuola.
+- Gli eseguibili non sono firmati digitalmente.
+- I servizi AI reali non sono stati provati con chiavi vere durante lo sviluppo, ma solo contro
+  server simulati; il ponte copia-incolla è provato nei test automatici con risposte simulate. La
+  prova con chat e chiavi vere è nella lista di collaudo (righe G2–G6), non ancora eseguita.

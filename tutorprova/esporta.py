@@ -32,6 +32,19 @@ AVVERTENZA_BACKUP = ("Il backup contiene i dati e il testo estratto dei document
 
 # ---------------------------------------------------------------- xlsx
 
+INIZI_FORMULA = ("=", "+", "-", "@")
+
+
+def _neutralizza_formule(wb) -> None:
+    """R10 (audit giro 1): un testo che comincia come una formula (scritto dall'utente o proposto dall'AI)
+    resta testo nel file Excel: openpyxl lo scriverebbe come formula eseguibile."""
+    for ws in wb.worksheets:
+        for riga in ws.iter_rows():
+            for cella in riga:
+                if isinstance(cella.value, str) and cella.value.startswith(INIZI_FORMULA):
+                    cella.data_type = "s"
+
+
 def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Path,
                      oggi: date | None = None) -> Path:
     oggi = oggi or date.today()
@@ -73,10 +86,10 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
     ws.freeze_panes = ws.cell(PRIMA_RIGA_DATI, 4)
 
     wo = wb.create_sheet("Ore")
-    wo.append(["Categoria", "Ore registrate", "Soglia", "Regola", "Fonte", "Sotto soglia"])
+    wo.append(["Categoria", "Ore registrate", "Soglia", "Regola", "Fonte", "Esito"])
     cont = dominio.contatore_ore(a, percorso_id)
     for c in cont["categorie"]:
-        wo.append([c["categoria"], c["ore"], c["soglia"], c["regola"], c["fonte"], "sì" if c["sotto_soglia"] else "no"])
+        wo.append([c["categoria"], c["ore"], c["soglia"], c["regola"], c["fonte"], _esito_ore(c)])
     wo.append(["TOTALE", cont["totale"], cont["soglia_totale"], "almeno 50 ore", "DM 226/2022 art. 1 c. 5",
                "sì" if cont["sotto_soglia"] else "no"])
     for c in wo[1]:
@@ -92,6 +105,7 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
 
     wb.properties.title = f"Scadenzario {percorso['anno_scolastico']}"
     destinazione.parent.mkdir(parents=True, exist_ok=True)
+    _neutralizza_formule(wb)
     wb.save(destinazione)
     return destinazione
 
@@ -116,6 +130,14 @@ def _piega(riga: str) -> list[str]:
         ottetti += n
     out.append(corrente)
     return out
+
+
+def _esito_ore(c: dict) -> str:
+    if c.get("oltre_soglia"):
+        return "oltre il limite ordinario"
+    if c.get("sotto_soglia"):
+        return "sotto la soglia"
+    return "nel limite" if c.get("tipo_soglia") == "massimo" else "soglia raggiunta"
 
 
 def scadenze_ics(a: Archivio, percorso_id: str, destinazione: Path, adesso: datetime | None = None) -> Path:
@@ -176,6 +198,9 @@ def ripristina_json(a: Archivio, dati: dict) -> None:
                     if not isinstance(r, dict) or not r or not set(r) <= colonne:
                         raise ErroreDominio(f"Il backup contiene colonne sconosciute nella tabella '{t}': "
                                             "ripristino annullato.")
+                    if t == "documento":
+                        from .documenti import percorso_interno
+                        percorso_interno(r.get("file_interno"))  # R08: nessun percorso fuori dalla cartella
                     nomi = list(r)
                     a.esegui(f"INSERT INTO {t} ({', '.join(nomi)}) VALUES ({', '.join('?' * len(nomi))})",
                              tuple(r[n] for n in nomi))
