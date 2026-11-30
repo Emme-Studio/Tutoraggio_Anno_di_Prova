@@ -291,3 +291,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   collaudo di livello C (righe C1 e H15 corrette) a carico del committente.
 - **CI rev15 (c5fe807): verde su tutto al primo tentativo.** 437/437 su ubuntu, windows, macos; eseguibili con
   `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 10 preparato su questo codice.
+- **Audit giro 10 inviato** a ChatGPT (sforzo Alto) alle ~00:35 del 01/12 sul commit 72a0188 (codice c5fe807 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro10/` (codice.zip 1 661 947 byte, sha256 0ad995bd…; CONTESTO.md 314f9627…).
+  Conversazione https://chatgpt.com/c/6b0e06cd-395c-83ed-9c99-861eb9efa9a9. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 10», contratto v9) e allegati presenti prima dell'invio.
