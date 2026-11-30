@@ -187,3 +187,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   per effetto della barriera, una delle quali — G3-03-giorni — restava verde e ha richiesto un test più specifico).
   Esito in `LAVORI/DISCRIMINAZIONE.md`.
 - Modelli di audit aggiornati al contratto dei dati v5.
+- **CI rev11 (6c412d8): verde su tutto al primo tentativo.** 278/278 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 6 preparato su questo codice.
