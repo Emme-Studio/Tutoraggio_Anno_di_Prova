@@ -283,12 +283,24 @@ def test_chiama_ponte_e_servizio_ignoto(accesa):
 
 # ------------------------------------------------------------------ C29
 
-def test_chiave_non_su_disco(cartella_dati, archivio):
+@pytest.fixture
+def senza_portachiavi():
+    """Forza il ramo "portachiavi non disponibile" su ogni sistema (su Windows e macOS il portachiavi
+    c'è davvero: senza questa fixture il test dipendeva dalla macchina — trovato dalla CI, rev02)."""
+    import keyring
+    from keyring.backends import fail
+    originale = keyring.get_keyring()
+    keyring.set_keyring(fail.Keyring())
+    yield
+    keyring.set_keyring(originale)
+
+
+def test_chiave_non_su_disco(cartella_dati, archivio, senza_portachiavi):
     segreto = "sk-proj-QUESTA-NON-DEVE-ESSERE-SU-DISCO-9876"
     config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "openai"})
     cartella_dati.joinpath("documenti", "x.txt").write_text("altro", encoding="utf-8")
     esito = chiavi.imposta_chiave("openai", segreto)
-    assert esito["persistente"] is False  # in questo ambiente il portachiavi è il backend 'fail'
+    assert esito["persistente"] is False  # portachiavi forzato a 'fail' dalla fixture
     assert esito["avviso"] and "portachiavi" in esito["avviso"]
     assert segreto not in esito["avviso"]
     assert chiavi.leggi_chiave("openai") == segreto  # vale per la sessione

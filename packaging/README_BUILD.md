@@ -9,7 +9,7 @@ artefatti, nessun rilascio pubblico). Questa pagina serve per compilare sul prop
 
 ## Windows (TutorProva.exe)
 ```
-python -m pyinstaller --noconfirm packaging\tutorprova.spec
+python -m PyInstaller --noconfirm packaging\tutorprova.spec
 Start-Process dist\TutorProva.exe -ArgumentList "--autotest","--dati","$env:TEMP\tp-prova" -Wait -PassThru
 Get-Content "$env:TEMP\tp-prova\registro.log"
 ```
@@ -27,7 +27,7 @@ Risultato: `dist/TutorProva.app`. Compilare sullo stesso tipo di processore dove
 (Apple Silicon o Intel): lo spec non produce un binario universale.
 
 ## Linux (solo prova dello spec)
-`python -m pyinstaller --noconfirm packaging/tutorprova.spec` produce `dist/TutorProva`; non è un
+`python -m PyInstaller --noconfirm packaging/tutorprova.spec` produce `dist/TutorProva`; non è un
 prodotto finale, serve a verificare che lo spec raccolga le dipendenze.
 
 ## Gli eseguibili non sono firmati
