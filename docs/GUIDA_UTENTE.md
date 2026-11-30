@@ -110,7 +110,8 @@ avvisi con cosa fare; la modifica si applica da sola alla sincronizzazione succe
   fare (es. «estrattore scadenze») e i documenti, premi **Prepara messaggio**, copialo nella tua
   chat, poi incolla la risposta e premi **Importa la risposta**. Il programma non invia nulla; prima del primo
   messaggio compare comunque un avviso, perché incollando il messaggio in una chat esterna lo invii tu.
-- **Servizio con chiave API** (OpenAI, Anthropic, Gemini; Gemini ha un piano gratuito): inserisci la
+- **Servizio con chiave API** (OpenAI, Anthropic, Gemini; Gemini offre anche un piano gratuito, con limiti e condizioni
+  che decide Google e che possono cambiare: l'uso oltre quei limiti, e gli altri servizi, si pagano al fornitore): inserisci la
   chiave e **Salva la chiave** (copiala intera, senza spazi né a capo: altrimenti il programma la rifiuta). La
   chiave va nel portachiavi di Windows o del Mac, mai in un file, e non compare mai nel registro degli errori.
   Prima del primo invio compare un avviso: il testo dei documenti scelti viene inviato a quel

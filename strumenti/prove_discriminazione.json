@@ -293,18 +293,20 @@
  {
   "id": "R04",
   "file": "tutorprova/dominio.py",
-  "da": "    if n >= mn.TUTOR_MAX_NEOASSUNTI and not (motivazione or \"\").strip():",
+  "da": "    if n >= mn.TUTOR_MAX_NEOASSUNTI and not valida_testo(motivazione, \"motivazione della deroga\"):",
   "a": "    if n >= mn.TUTOR_MAX_NEOASSUNTI:",
   "test": "tests/test_dominio.py::test_r04_quarto_neoassunto_con_motivazione",
-  "atteso": "salvo motivata"
+  "atteso": "salvo motivata",
+  "nota": "giro 9: il codice di questo criterio è passato a una regola unica; la prova è stata riposizionata sulla nuova riga, stesso test"
  },
  {
   "id": "R05",
   "file": "tutorprova/dominio.py",
-  "da": "    if esito == \"non_pertinente\" and mn.TIPI_DOCUMENTO[tipo][\"obbligatorio\"] and not (nota or \"\").strip():",
+  "da": "    if esito == \"non_pertinente\" and mn.TIPI_DOCUMENTO[tipo][\"obbligatorio\"] and not nota:",
   "a": "    if False:",
   "test": "tests/test_api.py::test_checklist_bloccante",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 9: il codice di questo criterio è passato a una regola unica; la prova è stata riposizionata sulla nuova riga, stesso test"
  },
  {
   "id": "R07",
@@ -1166,18 +1168,20 @@
  {
   "id": "G6-07",
   "file": "tutorprova/documenti.py",
-  "da": "nome_originale or sorgente.name,",
-  "a": "sorgente.name,",
+  "da": "(did, percorso_id, tipo, nome_originale, sha_origine,",
+  "a": "(did, percorso_id, tipo, sorgente.name, sha_origine,",
   "test": "tests/test_giro6.py::test_g6_07_nome_originale_conservato",
-  "atteso": "Circolare"
+  "atteso": "Circolare",
+  "nota": "giro 9: il codice di questo criterio è passato a una regola unica; la prova è stata riposizionata sulla nuova riga, stesso test"
  },
  {
   "id": "G6-07-nome",
-  "file": "tutorprova/documenti.py",
-  "da": "if not originale or any(ord(ch) < 32 or ord(ch) == 127 for ch in originale) or len(originale) > 255:",
-  "a": "if not originale:",
+  "file": "tutorprova/dominio.py",
+  "da": "    return isinstance(nome, str) and bool(nome) and len(nome) <= 255 and testo_canonico(nome) \\\n        and not re.search(r\"[\\t\\n\\r]\", nome)",
+  "a": "    return bool(nome)",
   "test": "tests/test_giro6.py::test_g6_07_nome_non_valido_rifiutato",
-  "atteso": "DID NOT RAISE"
+  "atteso": "DID NOT RAISE",
+  "nota": "giro 9: la regola del nome è unica (nome_file_valido) e la usano entrambi gli ingressi del caricamento: si perturba la regola, perché togliere un solo ingresso lascerebbe l'altro a coprirlo"
  },
  {
   "id": "G7-01",
@@ -1312,10 +1316,14 @@
  {
   "id": "G7-05-testi",
   "file": "tutorprova/dominio.py",
-  "da": "        if out.get(k) is not None and not isinstance(out[k], str):",
-  "a": "        if False:",
+  "da": "    if not isinstance(valore, str):\n        raise ErroreDominio(f\"Il campo «{etichetta}» deve essere un testo.\")",
+  "a": "    if False:\n        raise ErroreDominio(f\"Il campo «{etichetta}» deve essere un testo.\")",
   "test": "tests/test_giro7.py::test_g7_05_testi_del_compito_devono_essere_testo",
-  "atteso": "AttributeError"
+  "atteso": [
+   "TypeError",
+   "AttributeError"
+  ],
+  "nota": "giro 9: il controllo del tipo dei testi è in valida_testo (regola unica); senza di esso il testo non stringa arriva a controlla_testo (TypeError)"
  },
  {
   "id": "G7-05-checklist",
@@ -1328,11 +1336,14 @@
  {
   "id": "G7-05-punto",
   "file": "tutorprova/dominio.py",
-  "da": "        if not isinstance(v, str):\n            raise ErroreDominio(f\"Il campo «{k}» del punto aperto",
-  "a": "        if False:\n            raise ErroreDominio(f\"Il campo «{k}» del punto aperto",
+  "da": "    if not isinstance(valore, str):\n        raise ErroreDominio(f\"Il campo «{etichetta}» deve essere un testo.\")",
+  "a": "    if False:\n        raise ErroreDominio(f\"Il campo «{etichetta}» deve essere un testo.\")",
   "test": "tests/test_giro7.py::test_g7_05_punto_dallo_scambio_con_tipi_inattesi",
-  "atteso": "Regex pattern did not match",
-  "nota": "giro 7: senza la regola dei punti lo scambio rifiuta comunque, ma con un errore generico"
+  "atteso": [
+   "Regex pattern did not match",
+   "TypeError"
+  ],
+  "nota": "giro 9: il controllo del tipo dei testi del punto è in valida_testo (regola unica)"
  },
  {
   "id": "G7-05-api",
@@ -1409,18 +1420,20 @@
  {
   "id": "G8-03-dominio",
   "file": "tutorprova/dominio.py",
-  "da": "    if not isinstance(valore, str):  # G8-03",
+  "da": "    if not isinstance(valore, str) or not _RE_DATA.fullmatch(valore):  # G8-03",
   "a": "    if False:  # G8-03",
   "test": "tests/test_giro8.py::test_g8_03_dominio_accetta_solo_date_scritte_come_testo",
-  "atteso": "DID NOT RAISE"
+  "atteso": "TypeError",
+  "nota": "giro 9: dopo G9-05 il controllo del tipo e il formato esatto si coprono (un numero convertito in testo non supererebbe il formato): la prova li toglie insieme; un numero arriva allora a date.fromisoformat (TypeError invece del messaggio)"
  },
  {
   "id": "G8-04",
   "file": "tutorprova/esporta.py",
   "da": "                if isinstance(cella.value, str):\n                    cella.data_type = \"s\"",
-  "a": "                if isinstance(cella.value, str) and cella.value.startswith(INIZI_FORMULA):\n                    cella.data_type = \"s\"",
+  "a": "                if isinstance(cella.value, str) and cella.value.startswith((\"=\", \"+\", \"-\", \"@\")):\n                    cella.data_type = \"s\"",
   "test": "tests/test_giro8.py::test_g8_04_codici_di_errore_restano_testo",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 9: tolta la costante INIZI_FORMULA (G9-09); la perturbazione ripristina la vecchia condizione con i valori scritti per esteso"
  },
  {
   "id": "G8-05-ingresso",
@@ -1461,5 +1474,248 @@
   "a": "document.execCommand(\"copy\"); copiato = true;",
   "test": "tests/test_ui.py::test_g8_07_copia_non_riuscita_dichiarata",
   "atteso": "Copia automatica non riuscita"
+ },
+ {
+  "id": "G9-01-dominio",
+  "file": "tutorprova/dominio.py",
+  "da": "    elimina = valida_flag(unito.get(\"eliminato\"), \"eliminato\")",
+  "a": "    elimina = 1 if unito.get(\"eliminato\") else 0",
+  "test": "tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G9-01-regola",
+  "file": "tutorprova/dominio.py",
+  "da": "    if type(valore) is int and valore in (0, 1):",
+  "a": "    if valore in (0, 1):",
+  "test": "tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido",
+  "atteso": "DID NOT RAISE",
+  "nota": "1.0 == 1 in Python: senza il controllo del tipo il contrassegno 1.0 passerebbe"
+ },
+ {
+  "id": "G9-01-api",
+  "file": "tutorprova/dominio.py",
+  "da": "    elimina = valida_flag(unito.get(\"eliminato\"), \"eliminato\")",
+  "a": "    elimina = 1 if unito.get(\"eliminato\") else 0",
+  "test": "tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato",
+  "atteso": "'eliminato', 'false', 200",
+  "nota": "stessa perturbazione di G9-01-dominio, osservata allo strato API (§4.1)"
+ },
+ {
+  "id": "G9-01-scambio-compito",
+  "file": "tutorprova/scambio.py",
+  "da": "        eliminato = dominio.valida_flag(r.get(\"eliminato\", 0), \"eliminato\")  # G9-01: \"false\" non elimina",
+  "a": "        eliminato = 1 if r.get(\"eliminato\") else 0",
+  "test": "tests/test_giro9.py::test_g9_01_03_05_06_matrice_scambio",
+  "atteso": "'compito.eliminato'"
+ },
+ {
+  "id": "G9-01-scambio-attivita",
+  "file": "tutorprova/scambio.py",
+  "da": "            valori[\"eliminata\"] = dominio.valida_flag(valori[\"eliminata\"], f\"eliminata (attività {rid})\")  # G9-01",
+  "a": "            valori[\"eliminata\"] = 1 if valori[\"eliminata\"] else 0",
+  "test": "tests/test_giro9.py::test_g9_01_03_05_06_matrice_scambio",
+  "atteso": "'attivita.eliminata'"
+ },
+ {
+  "id": "G9-01-scambio-giorni",
+  "file": "tutorprova/scambio.py",
+  "da": "            valori[\"eliminato\"] = dominio.valida_flag(r.get(\"eliminato\", 0), f\"eliminato (giorni {rid})\")  # G9-01",
+  "a": "            valori[\"eliminato\"] = 1 if r.get(\"eliminato\", 0) else 0",
+  "test": "tests/test_giro9.py::test_g9_01_03_05_06_matrice_scambio",
+  "atteso": "'giorni.eliminato'"
+ },
+ {
+  "id": "G9-01-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "            valida_flag(c[\"eliminato\"], \"eliminato\")  # G9-01\n",
+  "a": "            c[\"eliminato\"]  # G9-01\n",
+  "test": "tests/test_giro9.py::test_g9_matrice_ripristino",
+  "atteso": "'compito.eliminato'"
+ },
+ {
+  "id": "G9-01-codice-ordine-scambio",
+  "file": "tutorprova/scambio.py",
+  "da": "        codice, ordine = dominio.valida_codice_modello(r.get(\"codice_modello\")), dominio.valida_ordine(r.get(\"ordine\"))",
+  "a": "        codice, ordine = r.get(\"codice_modello\"), int(r.get(\"ordine\") or 0)",
+  "test": "tests/test_giro9.py::test_g9_01_03_05_06_matrice_scambio",
+  "atteso": [
+   "'compito.codice_modello'",
+   "'compito.ordine'"
+  ]
+ },
+ {
+  "id": "G9-01-codice-ordine-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "            if valida_codice_modello(c[\"codice_modello\"]) != c[\"codice_modello\"] \\\n                    or valida_ordine(c[\"ordine\"]) != c[\"ordine\"]:",
+  "a": "            if False:",
+  "test": "tests/test_giro9.py::test_g9_matrice_ripristino",
+  "atteso": [
+   "'compito.codice_modello'",
+   "'compito.ordine'"
+  ]
+ },
+ {
+  "id": "G9-02-tipo",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, str):\n        raise ErroreDominio(f\"Il campo «{etichetta}» deve essere un testo.\")",
+  "a": "    if False:\n        raise ErroreDominio(f\"Il campo «{etichetta}» deve essere un testo.\")",
+  "test": "tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato",
+  "atteso": "'nome', [], 500"
+ },
+ {
+  "id": "G9-02-profilo",
+  "file": "tutorprova/dominio.py",
+  "da": "    nome = valida_testo(nome, \"nome\", \"Il nome non può essere vuoto.\")",
+  "a": "    nome = nome.strip() if nome else \"\"",
+  "test": "tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato",
+  "atteso": "'/api/profilo', 'nome'"
+ },
+ {
+  "id": "G9-03-controllo",
+  "file": "tutorprova/dominio.py",
+  "da": "    out = controlla_testo(valore, etichetta).strip()",
+  "a": "    out = valore.strip()",
+  "test": "tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato",
+  "atteso": "'a\\x01b', 200"
+ },
+ {
+  "id": "G9-03-attivita-api",
+  "file": "tutorprova/dominio.py",
+  "da": "    descrizione = valida_testo(descrizione, \"descrizione\")",
+  "a": "    descrizione = (descrizione or \"\").strip()",
+  "test": "tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato",
+  "atteso": "/ore', 'descrizione'"
+ },
+ {
+  "id": "G9-03-checklist-api",
+  "file": "tutorprova/dominio.py",
+  "da": "    nota = valida_testo(nota, \"nota\")",
+  "a": "    nota = (nota or \"\").strip()",
+  "test": "tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato",
+  "atteso": "/checklist', 'nota'"
+ },
+ {
+  "id": "G9-03-attivita-scambio",
+  "file": "tutorprova/scambio.py",
+  "da": "            valori[\"descrizione\"] = dominio.valida_testo(valori[\"descrizione\"], \"descrizione\")  # G9-03",
+  "a": "            pass  # G9-03",
+  "test": "tests/test_giro9.py::test_g9_01_03_05_06_matrice_scambio",
+  "atteso": "'attivita.descrizione'",
+  "nota": "la barriera finale (valida_integrita) applica la stessa regola: se questa prova non discriminasse, le due difese si coprirebbero"
+ },
+ {
+  "id": "G9-03-attivita-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "        if not testo_canonico(r[\"descrizione\"]):  # G9-03: stessa regola dell'inserimento",
+  "a": "        if False:  # G9-03: stessa regola dell'inserimento",
+  "test": "tests/test_giro9.py::test_g9_matrice_ripristino",
+  "atteso": "'attivita.descrizione'"
+ },
+ {
+  "id": "G9-03-checklist-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "        if not testo_canonico(r[\"nota\"]):  # G9-03",
+  "a": "        if False:  # G9-03",
+  "test": "tests/test_giro9.py::test_g9_matrice_ripristino",
+  "atteso": "'checklist.nota'"
+ },
+ {
+  "id": "G9-03-profilo-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "or not prof[\"nome\"] or not testo_canonico(prof[\"nome\"])):",
+  "a": "or not prof[\"nome\"]):",
+  "test": "tests/test_giro9.py::test_g9_matrice_ripristino",
+  "atteso": "'profilo.nome'"
+ },
+ {
+  "id": "G9-03-motivazione-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "        if not testo_canonico(p[\"motivazione_deroga\"]):  # G9-03",
+  "a": "        if False:  # G9-03",
+  "test": "tests/test_giro9.py::test_g9_matrice_ripristino",
+  "atteso": "'percorso.motivazione_deroga'"
+ },
+ {
+  "id": "G9-04-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "            valida_file_interno(d[\"id\"], d[\"file_interno\"])\n",
+  "a": "            pass\n",
+  "test": "tests/test_giro9.py::test_g9_04_ripristino_rifiuta_file_interno_condiviso",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G9-04-regola",
+  "file": "tutorprova/dominio.py",
+  "da": "or not file_interno.startswith(atteso) \\",
+  "a": "or not file_interno.startswith(\"documenti/\") \\",
+  "test": "tests/test_giro9.py::test_g9_04_ripristino_rifiuta_file_interno_condiviso",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G9-04-elimina",
+  "file": "tutorprova/documenti.py",
+  "da": "    dominio.valida_file_interno(documento_id, doc[\"file_interno\"])\n    if a.riga(\"SELECT 1 AS x FROM documento WHERE file_interno = ? AND id <> ?\", (doc[\"file_interno\"], documento_id)):",
+  "a": "    if False:",
+  "test": "tests/test_giro9.py::test_g9_04_eliminazione_non_tocca_il_file_di_un_altro_documento",
+  "atteso": "DID NOT RAISE",
+  "nota": "le due difese dell'eliminazione (forma del file interno e unicità) si coprono a vicenda: la prova le toglie insieme"
+ },
+ {
+  "id": "G9-04-punti",
+  "file": "tutorprova/documenti.py",
+  "da": "    stem = re.sub(r\"\\.{2,}\", \".\", stem).strip(\"._\") or \"documento\"",
+  "a": "    stem = stem.strip(\"._\") or \"documento\"",
+  "test": "tests/test_giro9.py::test_g9_04_nome_con_punti_consecutivi_si_carica",
+  "atteso": "CHECK constraint failed"
+ },
+ {
+  "id": "G9-05",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, str) or not _RE_DATA.fullmatch(valore):",
+  "a": "    if not isinstance(valore, str):",
+  "test": "tests/test_giro9.py::test_g9_05_data_solo_aaaa_mm_gg",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G9-05-api",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, str) or not _RE_DATA.fullmatch(valore):",
+  "a": "    if not isinstance(valore, str):",
+  "test": "tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato",
+  "atteso": "'20261031', 200",
+  "nota": "stessa perturbazione di G9-05, osservata allo strato API (§4.1)"
+ },
+ {
+  "id": "G9-06",
+  "file": "tutorprova/dominio.py",
+  "da": "\\ud800-\\udfff\\ufffe\\uffff]\")",
+  "a": "]\")",
+  "test": "tests/test_giro9.py::test_g9_06_non_caratteri_e_surrogati_rifiutati",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G9-06-hash",
+  "file": "tutorprova/scambio.py",
+  "da": "canonico.encode(\"utf-8\", \"surrogatepass\")",
+  "a": "canonico.encode(\"utf-8\")",
+  "test": "tests/test_giro9.py::test_g9_01_03_05_06_matrice_scambio",
+  "atteso": "UnicodeEncodeError"
+ },
+ {
+  "id": "G9-06-nome-file",
+  "file": "tutorprova/dominio.py",
+  "da": "        and not re.search(r\"[\\t\\n\\r]\", nome)",
+  "a": "        and True",
+  "test": "tests/test_giro6.py::test_g6_07_nome_non_valido_rifiutato",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G9-08",
+  "file": "tutorprova/rotte.py",
+  "da": "\"Google Gemini (piano gratuito disponibile; limiti e costi li decide Google)\"",
+  "a": "\"Google Gemini (piano gratuito)\"",
+  "test": "tests/test_giro9.py::test_g9_08_gemini_senza_promessa_di_gratuita",
+  "atteso": "AssertionError"
  }
 ]

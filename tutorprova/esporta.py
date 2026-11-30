@@ -32,9 +32,6 @@ AVVERTENZA_BACKUP = ("Il backup contiene i dati e il testo estratto dei document
 
 # ---------------------------------------------------------------- xlsx
 
-INIZI_FORMULA = ("=", "+", "-", "@")
-
-
 def _neutralizza_formule(wb) -> None:
     """R10 (audit giro 1): un testo che comincia come una formula (scritto dall'utente o proposto dall'AI)
     resta testo nel file Excel: openpyxl lo scriverebbe come formula eseguibile."""
@@ -57,7 +54,7 @@ def _controlla_cella(valori: list, foglio: str, riga: int, intestazioni: list[st
         if isinstance(v, str) and dominio.RE_CONTROLLO.search(v):
             # G8-05 (audit giro 8): seconda difesa per dati scritti prima della regola d'ingresso
             raise ErroreDominio(f"Esportazione Excel non possibile: nel foglio «{foglio}», riga {riga}, colonna "
-                                f"«{intestazioni[j]}» il testo contiene caratteri di controllo non ammessi. "
+                                f"«{intestazioni[j]}» il testo contiene caratteri non ammessi (invisibili o di controllo). "
                                 "Correggilo nel programma e riprova.")
         if isinstance(v, str) and len(v) > MAX_CARATTERI_CELLA:
             raise ErroreDominio(f"Esportazione Excel non possibile: nel foglio «{foglio}», riga {riga}, colonna "
@@ -139,8 +136,8 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
 
 def _escape_ics(testo: str) -> str:
     if dominio.RE_CONTROLLO.search(testo):  # G8-05 (audit giro 8): la RFC 5545 non li ammette nei testi
-        raise ErroreDominio("Esportazione del calendario non possibile: un testo contiene caratteri di controllo non "
-                            "ammessi. Correggilo nel programma e riprova.")
+        raise ErroreDominio("Esportazione del calendario non possibile: un testo contiene caratteri non ammessi "
+                            "(invisibili o di controllo). Correggilo nel programma e riprova.")
     return (testo.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
             .replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n"))
 

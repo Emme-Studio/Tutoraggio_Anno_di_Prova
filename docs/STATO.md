@@ -265,3 +265,27 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Pacchetto `LAVORI/AUDIT/giro9/` (codice.zip 1 743 676 byte, sha256 4d5d150c…; CONTESTO.md 8746d683…).
   Conversazione https://chatgpt.com/c/6b0df656-02b4-83eb-97be-6b741081ebe7. Prompt verificato nel compositore
   (una sola occorrenza, «n. 9», contratto v8) e allegati presenti prima dell'invio.
+
+## Audit giro 9 (ChatGPT, commit dec1457) — esito
+
+- Verdetto 7,5/10 (come il giro 8), **non ancora idoneo**, giro 10 necessario. 10 rilievi oggettivi (0 Critici,
+  3 Alti, 5 Medi, 2 Bassi). Tema: i test dei tipi mandavano un campo alla volta e si fermavano alla prima validazione,
+  quindi non raggiungevano quella del campo; contrassegni interpretati per «verità» ("false" eliminava un compito);
+  due documenti con lo stesso file interno ammessi dal ripristino. Sintesi:
+  `LAVORI/AUDIT/giro9/RISPOSTA_CHATGPT_SINTESI.md`.
+- Arbitrato: E2 superato (102/102); ogni rilievo di codice riprodotto con un test rosso sul codice di dec1457
+  (26 falliti, 8 protettivi passati: `LAVORI/AUDIT/giro9/ROSSO_SU_dec1457.txt`); G9-10 verificato sulla fonte già
+  registrata nel modello, non sul testo del decreto.
+- **Rimediazione del giro 9:** decisione tecnica D-041 (regole uniche `valida_testo`, `valida_flag`,
+  `valida_codice_modello`, `valida_ordine`, `valida_file_interno`, `nome_file_valido`; data in formato esatto;
+  surrogati e non-caratteri esclusi); contratto dei dati v9. Nessuna decisione del committente necessaria. Tabella in
+  `LAVORI/AUDIT/giro9/RIMEDIAZIONE.md`.
+- Trovati dall'autore (§4.2): i surrogati isolati davano un errore imprevisto su ogni rotta di testo e nella lettura
+  di un file di scambio alterato; codice del modello e ordine dei compiti dallo scambio non validati; nomi di file con
+  «..» non caricabili; spazi ai bordi accettati dal ripristino; possibile sovrascrittura in quarantena.
+- Test a matrice Entità × Campo × Canale × Tipo non valido: 446 casi API (400 e archivio invariato), 115 di scambio
+  (rifiuto e archivio invariato, ogni caso su una copia nuova), 35 di ripristino (rifiuto e archivio vuoto).
+- Suite: 437 test verdi su Linux. Prove di discriminazione: 206 (29 nuove; 8 dei giri precedenti riposizionate sulle
+  regole uniche), esito in `LAVORI/DISCRIMINAZIONE.md`. Modelli di audit al contratto v9.
+- Non eseguito: verifica personale sul testo del DM 226/2022 dell'art. 5 (G8-08) e dell'art. 14 c. 6 (G9-10);
+  collaudo di livello C (righe C1 e H15 corrette) a carico del committente.

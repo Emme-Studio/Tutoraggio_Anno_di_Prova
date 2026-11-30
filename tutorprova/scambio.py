@@ -58,7 +58,10 @@ def _dentro(cart: Path, nome: str) -> Path:
 
 def hash_dati(dati) -> str:
     canonico = json.dumps(dati, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
-    return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
+    # G9-06 (audit giro 9): un file alterato può contenere surrogati isolati («\\ud800»): l'impronta si calcola lo
+    # stesso (identica per ogni testo valido) e poi il testo si rifiuta con la regola dei testi, non con un errore
+    # imprevisto di codifica
+    return hashlib.sha256(canonico.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def _cartella(a: Archivio, percorso_id: str, cartella) -> Path:
@@ -356,9 +359,10 @@ def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
         if _req(r, "origine") not in dominio.ORIGINI:
             raise ErroreDominio("Un compito del file ha un'origine non valida.")
         storia = _storia(r, rev, d["proprietario"])
-        eliminato = 1 if r.get("eliminato") else 0
+        eliminato = dominio.valida_flag(r.get("eliminato", 0), "eliminato")  # G9-01: "false" non elimina
+        codice, ordine = dominio.valida_codice_modello(r.get("codice_modello")), dominio.valida_ordine(r.get("ordine"))
         perc = dominio.leggi_percorso(a, pid)
-        if not eliminato and not dominio.scadenza_derivata_coerente({**d, "codice_modello": r.get("codice_modello")},
+        if not eliminato and not dominio.scadenza_derivata_coerente({**d, "codice_modello": codice},
                                                                      perc):
             # G4-03 (audit giro 4): una scadenza calcolata dal percorso che qui non corrisponde (per esempio perché il
             # cambio d'anno è in sospeso) non si applica: resta in sospeso, la revisione locale non avanza
@@ -373,9 +377,9 @@ def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
                    scadenza, natura_scadenza, fonte, origine, creato_da, consegna_a, note, documento_tipo, ore,
                    ordine, eliminato, rev_definizione, aggiornato_il)
                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (cid, pid, r.get("codice_modello"), d["fase"], d["titolo"], d["descrizione"], d["proprietario"],
+                (cid, pid, codice, d["fase"], d["titolo"], d["descrizione"], d["proprietario"],
                  d["scadenza"], d["natura_scadenza"], d["fonte"], r["origine"], remoto, d["consegna_a"], d["note"],
-                 d["documento_tipo"], d["ore"], int(r.get("ordine") or 0), eliminato, rev, dominio.adesso()))
+                 d["documento_tipo"], d["ore"], ordine, eliminato, rev, dominio.adesso()))
             cnt.inseriti += 1
             _scrivi_storia(a, cid, storia)
         else:
@@ -383,9 +387,9 @@ def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
                 """UPDATE compito SET codice_modello=?, fase=?, titolo=?, descrizione=?, proprietario=?, scadenza=?,
                    natura_scadenza=?, fonte=?, origine=?, consegna_a=?, note=?, documento_tipo=?, ore=?, ordine=?,
                    eliminato=?, rev_definizione=?, aggiornato_il=? WHERE id=?""",
-                (r.get("codice_modello"), d["fase"], d["titolo"], d["descrizione"], d["proprietario"], d["scadenza"],
+                (codice, d["fase"], d["titolo"], d["descrizione"], d["proprietario"], d["scadenza"],
                  d["natura_scadenza"], d["fonte"], r["origine"], d["consegna_a"], d["note"], d["documento_tipo"],
-                 d["ore"], int(r.get("ordine") or 0), eliminato, rev, dominio.adesso(), cid))
+                 d["ore"], ordine, eliminato, rev, dominio.adesso(), cid))
             cnt.aggiornati += 1
             _scrivi_storia(a, cid, storia)
 
@@ -466,9 +470,8 @@ def _applica_gruppo(a, pid, remoto, lista, cnt: _Conteggi, tabella, campi, campo
             # G3-03: stessa validazione dell'inserimento (data, ore finite fra 0 e 12, niente booleani)
             valori["data"], valori["ore"] = dominio.valida_attivita(valori["categoria"], remoto, valori["data"],
                                                                     valori["ore"])
-            if valori["eliminata"] not in (0, 1, True, False):
-                raise ErroreDominio(f"Attività {rid}: campo 'eliminata' non valido.")
-            valori["eliminata"] = 1 if valori["eliminata"] else 0
+            valori["eliminata"] = dominio.valida_flag(valori["eliminata"], f"eliminata (attività {rid})")  # G9-01
+            valori["descrizione"] = dominio.valida_testo(valori["descrizione"], "descrizione")  # G9-03
         if tabella == "punto_aperto":
             # G7-05 (audit giro 7): stessa regola dell'inserimento (testi, domanda non vuota, stato)
             valori.update(dominio.valida_punto(valori))
@@ -480,10 +483,7 @@ def _applica_gruppo(a, pid, remoto, lista, cnt: _Conteggi, tabella, campi, campo
             # G3-03: mese, interi e durata del mese con la stessa regola dell'inserimento
             valori["giorni_servizio"], valori["giorni_didattici"] = dominio.valida_giorni(
                 valori["mese"], valori["giorni_servizio"], valori["giorni_didattici"])
-            el = r.get("eliminato", 0)
-            if el not in (0, 1, True, False):
-                raise ErroreDominio(f"Giorni di servizio {rid}: campo 'eliminato' non valido.")
-            valori["eliminato"] = 1 if el else 0
+            valori["eliminato"] = dominio.valida_flag(r.get("eliminato", 0), f"eliminato (giorni {rid})")  # G9-01
             anno = a.riga("SELECT anno_scolastico FROM percorso WHERE id = ?", (pid,))["anno_scolastico"]
             if not valori["eliminato"] and not dominio.mese_nell_anno(valori["mese"], anno):
                 # G2-01 (audit giro 2): stessa regola dell'inserimento anche per i dati che arrivano dal collega.

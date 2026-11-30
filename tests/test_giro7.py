@@ -271,7 +271,7 @@ def test_g7_05_punto_dallo_scambio_con_tipi_inattesi(tmp_path):
     doc["dati"]["punti_aperti"][0]["domanda"] = True
     doc["sha256"] = scambio.hash_dati(doc["dati"])
     (cart / scambio.nome_file(pid, "tutor")).write_text(json.dumps(doc), encoding="utf-8")
-    with pytest.raises(ErroreDominio, match="punto aperto deve essere un testo"):
+    with pytest.raises(ErroreDominio, match="«domanda» deve essere un testo"):
         scambio.leggi_e_applica(n, pid, cart)
     assert n.righe("SELECT * FROM punto_aperto") == []
     t.chiudi()

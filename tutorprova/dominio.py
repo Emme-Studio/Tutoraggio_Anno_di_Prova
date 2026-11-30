@@ -104,27 +104,61 @@ def _percentuale(valore) -> int:
     return _intero(valore, "La percentuale di orario deve essere un numero intero tra 1 e 100.")
 
 
-RE_CONTROLLO = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# G8-05 / G9-06 (audit giri 8 e 9): caratteri di controllo (a capo e tabulazione esclusi), surrogati isolati (non
+# sono caratteri: SQLite non li sa scrivere in UTF-8) e i non-caratteri U+FFFE e U+FFFF (Excel non li accetta).
+RE_CONTROLLO = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff\ufffe\uffff]")
 
 
 def controlla_testo(valore: str, etichetta: str) -> str:
-    """G8-05 (audit giro 8): regola unica dei testi dell'utente: niente caratteri di controllo (a capo e tabulazioni
-    sì). Excel e il calendario non li accettano, e nessuno li scrive a mano: vengono da copie o file alterati."""
+    """G8-05 (audit giro 8): regola unica dei testi dell'utente: niente caratteri invisibili non ammessi (a capo e
+    tabulazioni sì). Excel e il calendario non li accettano, e nessuno li scrive a mano: vengono da copie o file
+    alterati."""
     if RE_CONTROLLO.search(valore):
-        raise ErroreDominio(f"Il campo «{etichetta}» contiene caratteri di controllo non ammessi (invisibili): "
+        raise ErroreDominio(f"Il campo «{etichetta}» contiene caratteri non ammessi (invisibili o di controllo): "
                             "riscrivilo o incollalo di nuovo come testo semplice.")
     return valore
 
 
+def valida_testo(valore, etichetta: str, obbligatorio: str | None = None) -> str:
+    """G9-02 (audit giro 9): regola unica di ogni campo di testo ricevuto, su ogni canale (API, scambio, ripristino,
+    proposte): assente → testo vuoto; un tipo diverso dal testo (lista, numero, booleano) → messaggio, mai un errore
+    imprevisto; caratteri non ammessi → messaggio; spazi ai bordi tolti. Con `obbligatorio` (il messaggio da mostrare)
+    il testo non può restare vuoto."""
+    if valore is None:
+        valore = ""
+    if not isinstance(valore, str):
+        raise ErroreDominio(f"Il campo «{etichetta}» deve essere un testo.")
+    out = controlla_testo(valore, etichetta).strip()
+    if obbligatorio and not out:
+        raise ErroreDominio(obbligatorio)
+    return out
+
+
+def valida_flag(valore, etichetta: str) -> int:
+    """G9-01 (audit giro 9): regola unica dei contrassegni sì/no (eliminato, eliminata): solo 0, 1 o un booleano JSON.
+    Una stringa come "false", un 2 o un 1.0 non si interpretano: si rifiutano."""
+    if isinstance(valore, bool):
+        return int(valore)
+    if type(valore) is int and valore in (0, 1):
+        return valore
+    raise ErroreDominio(f"Il campo «{etichetta}» deve valere 0 oppure 1 (ricevuto: {valore!r}).")
+
+
+_RE_DATA = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}")
+
+
 def _data(valore, campo: str) -> str | None:
+    """Data nel solo formato AAAA-MM-GG. G9-05 (audit giro 9): date.fromisoformat da Python 3.11 accetta anche
+    «20261031» e «2026-W44-6»: il formato si controlla prima, con un'espressione esatta."""
     if valore is None or valore == "":
         return None
-    if not isinstance(valore, str):  # G8-03 (audit giro 8): 20261031 o True non sono date
-        raise ErroreDominio(f"Il campo '{campo}' deve essere una data nel formato AAAA-MM-GG (ricevuto: {valore!r}).")
+    errore = f"Il campo '{campo}' deve essere una data nel formato AAAA-MM-GG (ricevuto: {valore!r})."
+    if not isinstance(valore, str) or not _RE_DATA.fullmatch(valore):  # G8-03: 20261031 o True non sono date
+        raise ErroreDominio(errore)
     try:
-        return date.fromisoformat(str(valore)).isoformat()
+        return date.fromisoformat(valore).isoformat()
     except ValueError:
-        raise ErroreDominio(f"Il campo '{campo}' deve essere una data nel formato AAAA-MM-GG (ricevuto: {valore!r}).")
+        raise ErroreDominio(errore)
 
 
 # ---------------------------------------------------------------- profilo
@@ -135,19 +169,18 @@ def leggi_profilo(a: Archivio) -> dict | None:
 
 @atomica
 def imposta_profilo(a: Archivio, ruolo: str, nome: str) -> dict:
-    if ruolo not in RUOLI:
+    if not isinstance(ruolo, str) or ruolo not in RUOLI:
         raise ErroreDominio("Il ruolo deve essere 'tutor' oppure 'neoassunto'.")
-    if not (nome or "").strip():
-        raise ErroreDominio("Il nome non può essere vuoto.")
+    nome = valida_testo(nome, "nome", "Il nome non può essere vuoto.")
     esistente = leggi_profilo(a)
     if esistente and esistente["ruolo"] != ruolo:
         raise ErroreDominio("Il ruolo di questa installazione è già impostato e non si può cambiare: "
                             "per l'altro ruolo serve un'altra installazione.", 409)
     if esistente:
-        a.esegui("UPDATE profilo SET nome = ? WHERE id = 1", (nome.strip(),))
+        a.esegui("UPDATE profilo SET nome = ? WHERE id = 1", (nome,))
     else:
         a.esegui("INSERT INTO profilo (id, ruolo, nome, id_installazione) VALUES (1, ?, ?, ?)",
-                 (ruolo, nome.strip(), nuovo_id()))
+                 (ruolo, nome, nuovo_id()))
     return leggi_profilo(a)
 
 
@@ -193,8 +226,9 @@ _REGOLE_MODELLO = {m["codice_modello"]: m["scadenza_regola"] for m in mn.COMPITI
 
 
 def scadenza_derivata_attesa(compito: dict, percorso: dict) -> tuple[bool, str | None]:
-    """G4-03 (audit giro 4): una scadenza che il programma calcola dal percorso (31 agosto dell'anno, «di norma»;
-    secondo mese dalla presa di servizio, «stimata») deve corrispondere al percorso. Restituisce (si_applica, attesa)."""
+    """G4-03 (audit giro 4): una scadenza che il programma calcola dal percorso deve corrispondere al percorso:
+    31 agosto dell'anno (termine previsto dall'art. 14, comma 6, del DM 226/2022; natura «norma») e secondo mese dalla
+    presa di servizio (natura «stimata»). Restituisce (si_applica, attesa)."""
     regola = _REGOLE_MODELLO.get(compito.get("codice_modello"))
     natura = compito.get("natura_scadenza")
     if regola == "31_agosto" and natura == "norma":
@@ -203,6 +237,26 @@ def scadenza_derivata_attesa(compito: dict, percorso: dict) -> tuple[bool, str |
         presa = percorso.get("data_presa_servizio")
         return True, scadenza_secondo_mese(presa) if presa else None
     return False, None
+
+
+def valida_codice_modello(valore) -> str | None:
+    """G9-01, stessa forma (§4.2): il codice del modello nazionale è assente oppure uno dei codici del modello; un
+    altro tipo (lista, numero) non si interpreta."""
+    if valore is None:
+        return None
+    if not isinstance(valore, str) or valore not in _REGOLE_MODELLO:
+        raise ErroreDominio(f"Codice del modello nazionale non valido: {valore!r}.")
+    return valore
+
+
+def valida_ordine(valore) -> int:
+    """G9-01, stessa forma (§4.2): l'ordine di un compito è un intero non negativo, scritto come intero (niente
+    1.5 → 1, niente "3" o "x", niente booleani). Assente vale 0."""
+    if valore is None:
+        return 0
+    if type(valore) is not int or valore < 0:
+        raise ErroreDominio(f"L'ordine di un compito deve essere un intero non negativo (ricevuto: {valore!r}).")
+    return valore
 
 
 def scadenza_derivata_coerente(compito: dict, percorso: dict) -> bool:
@@ -221,7 +275,7 @@ def _cartella_testo(v) -> str | None:
         return None
     if not isinstance(v, str):
         raise ErroreDominio("La cartella di scambio deve essere un percorso scritto come testo.")
-    return v
+    return controlla_testo(v, "cartella di scambio")
 
 
 def _valida_anno(anno: str) -> str:
@@ -269,12 +323,7 @@ def normalizza_percorso(dati: dict, completo: bool = False) -> dict:
         out["data_presa_servizio"] = _data(dati.get("data_presa_servizio"), "data_presa_servizio")
     for k in _TESTI_PERCORSO:
         if completo or k in dati:
-            v = dati.get(k)
-            if v is None:
-                v = ""
-            if not isinstance(v, str):
-                raise ErroreDominio(f"Il campo «{k}» del percorso deve essere un testo.")
-            out[k] = controlla_testo(v, k).strip()
+            out[k] = valida_testo(dati.get(k), k)
     return out
 
 
@@ -289,7 +338,7 @@ def controlla_limite_percorsi(a: Archivio, ruolo: str, anno: str, escluso: str |
             raise ErroreDominio("L'installazione del neoassunto contiene un solo percorso.", 409)
         return
     n = a.riga("SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ? AND id IS NOT ?", (anno, escluso))["n"]
-    if n >= mn.TUTOR_MAX_NEOASSUNTI and not (motivazione or "").strip():
+    if n >= mn.TUTOR_MAX_NEOASSUNTI and not valida_testo(motivazione, "motivazione della deroga"):
         raise ErroreDominio(f"Il DM 226/2022 (art. 12 c. 1) prevede al massimo {mn.TUTOR_MAX_NEOASSUNTI} "
                             f"neoassunti per tutor, salvo motivata impossibilità: per il {anno} ne segui già "
                             f"{n}. Se la scuola ti ha assegnato un altro neoassunto, scrivi la motivazione nel "
@@ -348,7 +397,7 @@ def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None =
                   con_modello: bool = True) -> dict:
     campi = normalizza_percorso(dati, completo=True)
     anno, presa = campi["anno_scolastico"], campi["data_presa_servizio"]
-    motivazione = (dati.get("motivazione_deroga") or "").strip()
+    motivazione = valida_testo(dati.get("motivazione_deroga"), "motivazione della deroga")
     pid = valida_uuid4(id_percorso) if id_percorso is not None else nuovo_id()
     with a.transazione():
         controlla_limite_percorsi(a, ruolo, anno, None, motivazione)
@@ -465,22 +514,18 @@ def valida_definizione(d: dict) -> dict:
     out = dict(d)
     # G7-05 (audit giro 7): i campi di testo devono essere testo (un booleano o una lista dall'API o da un file non
     # devono diventare un errore imprevisto)
-    for k in ("titolo", "descrizione", "fonte", "consegna_a", "note"):
-        if out.get(k) is not None and not isinstance(out[k], str):
-            raise ErroreDominio(f"Il campo '{k}' del compito deve essere un testo.")
-        if out.get(k) is not None:
-            controlla_testo(out[k], k)
-    if not (out.get("titolo") or "").strip():
-        raise ErroreDominio("Il titolo del compito non può essere vuoto.")
+    out["titolo"] = valida_testo(out.get("titolo"), "titolo", "Il titolo del compito non può essere vuoto.")
+    for k in ("descrizione", "consegna_a", "note"):
+        out[k] = valida_testo(out.get(k), k)
     if not isinstance(out.get("fase"), str) or out["fase"] not in mn.FASI:
         raise ErroreDominio(f"Fase non valida. Valori ammessi: {', '.join(mn.FASI)}.")
-    if out.get("proprietario") not in PROPRIETARI:
+    if not isinstance(out.get("proprietario"), str) or out["proprietario"] not in PROPRIETARI:
         raise ErroreDominio("Indicare chi deve fare il compito: tutor, neoassunto, entrambi o scuola.")
-    if not (out.get("fonte") or "").strip():
-        raise ErroreDominio("Ogni compito deve indicare la fonte (norma, documento e pagina, o 'inserito a mano').")
+    out["fonte"] = valida_testo(out.get("fonte"), "fonte", "Ogni compito deve indicare la fonte (norma, documento e "
+                                                           "pagina, o 'inserito a mano').")
     out["scadenza"] = _data(out.get("scadenza"), "scadenza")
     natura = out.get("natura_scadenza") or ("utente" if out["scadenza"] else "nessuna")
-    if natura not in NATURE:
+    if not isinstance(natura, str) or natura not in NATURE:
         raise ErroreDominio("Natura della scadenza non valida.")
     if out["scadenza"] is None and natura != "nessuna":
         raise ErroreDominio("Una scadenza vuota deve avere natura 'nessuna': non si dichiara una data che non c'è.")
@@ -497,10 +542,6 @@ def valida_definizione(d: dict) -> dict:
             raise ErroreDominio("Le ore non possono essere negative.")
     else:
         out["ore"] = None
-    for k in ("descrizione", "consegna_a", "note"):
-        out[k] = (out.get(k) or "").strip()
-    out["titolo"] = out["titolo"].strip()
-    out["fonte"] = out["fonte"].strip()
     return out
 
 
@@ -593,7 +634,7 @@ def modifica_compito(a: Archivio, ruolo: str, cid: str, dati: dict) -> dict:
             unito[k] = v
     if "scadenza" in dati and "natura_scadenza" not in dati:
         unito["natura_scadenza"] = "utente" if dati["scadenza"] else "nessuna"
-    elimina = 1 if unito.get("eliminato") else 0
+    elimina = valida_flag(unito.get("eliminato"), "eliminato")
     d = valida_definizione(unito)
     if not scadenza_derivata_coerente({**d, "codice_modello": c["codice_modello"]}, leggi_percorso(a, c["percorso_id"])):
         raise ErroreDominio("Questa scadenza la calcola il programma dal percorso (natura «norma» o «stimata»): per "
@@ -669,10 +710,11 @@ def aggiungi_attivita(a: Archivio, ruolo: str, percorso_id: str, categoria: str,
                       descrizione: str = "") -> dict:
     leggi_percorso(a, percorso_id)
     d, ore = valida_attivita(categoria, ruolo, data_att, ore)
+    descrizione = valida_testo(descrizione, "descrizione")
     aid = nuovo_id()
     a.esegui("INSERT INTO attivita_oraria (id, percorso_id, categoria, data, ore, descrizione, registrata_da, "
              "aggiornato_il) VALUES (?,?,?,?,?,?,?,?)",
-             (aid, percorso_id, categoria, d, ore, (descrizione or "").strip(), ruolo, adesso()))
+             (aid, percorso_id, categoria, d, ore, descrizione, ruolo, adesso()))
     return a.riga("SELECT * FROM attivita_oraria WHERE id = ?", (aid,))
 
 
@@ -778,12 +820,7 @@ def valida_punto(dati: dict, parziale: bool = False) -> dict:
     for k in TESTI_PUNTO:
         if parziale and k not in dati:
             continue
-        v = dati.get(k)
-        if v is None:
-            v = ""
-        if not isinstance(v, str):
-            raise ErroreDominio(f"Il campo «{k}» del punto aperto deve essere un testo.")
-        out[k] = controlla_testo(v, k).strip()
+        out[k] = valida_testo(dati.get(k), k)
     if "domanda" in out and not out["domanda"]:
         raise ErroreDominio("La domanda non può essere vuota.")
     if "stato" in dati or not parziale:
@@ -832,11 +869,12 @@ def imposta_checklist(a: Archivio, percorso_id: str, tipo: str, esito: str, nota
     leggi_percorso(a, percorso_id)
     if not isinstance(tipo, str) or tipo not in mn.TIPI_DOCUMENTO:  # G7-05: anche tipi JSON inattesi
         raise ErroreDominio("Tipo di documento non valido.")
-    if esito not in ("caricato", "non_disponibile", "non_pertinente"):
+    if not isinstance(esito, str) or esito not in ("caricato", "non_disponibile", "non_pertinente"):
         raise ErroreDominio("Esito non valido.")
-    if esito == "non_disponibile" and not (nota or "").strip():
+    nota = valida_testo(nota, "nota")
+    if esito == "non_disponibile" and not nota:
         raise ErroreDominio("Per un documento non disponibile scrivi a chi va richiesto.")
-    if esito == "non_pertinente" and mn.TIPI_DOCUMENTO[tipo]["obbligatorio"] and not (nota or "").strip():
+    if esito == "non_pertinente" and mn.TIPI_DOCUMENTO[tipo]["obbligatorio"] and not nota:
         # R05 (audit giro 1): un documento obbligatorio non si scarta senza dire perché (C13).
         raise ErroreDominio("Questo documento è obbligatorio: per segnarlo come non pertinente scrivi il motivo "
                             "(per esempio «la scuola non usa un registro separato»).")
@@ -845,7 +883,7 @@ def imposta_checklist(a: Archivio, percorso_id: str, tipo: str, esito: str, nota
         raise ErroreDominio("Non risulta caricato nessun documento di questo tipo.")
     a.esegui("INSERT INTO checklist (percorso_id, tipo, esito, nota) VALUES (?,?,?,?) "
              "ON CONFLICT(percorso_id, tipo) DO UPDATE SET esito = excluded.esito, nota = excluded.nota",
-             (percorso_id, tipo, esito, (nota or "").strip()))
+             (percorso_id, tipo, esito, nota))
 
 
 def stato_checklist(a: Archivio, percorso_id: str) -> list[dict]:
@@ -898,6 +936,33 @@ def _istante(valore) -> bool:
         return False
 
 
+def testo_canonico(valore, etichetta: str = "testo") -> bool:
+    """G9-03 (audit giro 9): un testo persistente è valido se è quello che valida_testo scriverebbe (stesso tipo,
+    nessun carattere non ammesso, nessuno spazio ai bordi)."""
+    try:
+        return valida_testo(valore, etichetta) == valore
+    except ErroreDominio:
+        return False
+
+
+def nome_file_valido(nome) -> bool:
+    """Nome originale di un documento: testo canonico, non vuoto, al massimo 255 caratteri, su una riga sola (niente
+    a capo né tabulazioni, ammessi invece nei testi liberi). G6-07 e G9-06: una regola per caricamento e ripristino."""
+    return isinstance(nome, str) and bool(nome) and len(nome) <= 255 and testo_canonico(nome) \
+        and not re.search(r"[\t\n\r]", nome)
+
+
+def valida_file_interno(documento_id, file_interno) -> str:
+    """G9-04 (audit giro 9): il file di un documento è sempre «documenti/<id del documento>_<nome>», senza
+    sottocartelle né «..». Poiché l'id è unico, nessun file interno può essere condiviso da due documenti (eliminarne
+    uno sposterebbe in quarantena il file dell'altro)."""
+    atteso = f"documenti/{documento_id}_"
+    if not isinstance(file_interno, str) or not file_interno.startswith(atteso) \
+            or not re.fullmatch(r"[A-Za-z0-9._-]+", file_interno[len(atteso):]) or ".." in file_interno:
+        raise ErroreDominio(f"documento {documento_id}: file interno non valido (deve essere «{atteso}<nome>»)")
+    return file_interno
+
+
 def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> None:
     """G4-05 (audit giro 4): ogni entità persistente ha il suo controllo, non solo quelle dei rilievi precedenti."""
     import json as _json
@@ -909,9 +974,14 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
     for g in a.righe("SELECT id, aggiornato_il, rev FROM giorni_servizio"):
         if not _RE_UUID4.fullmatch(str(g["id"])) or not _istante(g["aggiornato_il"]) or g["rev"] < 1:
             errori.append(f"giorni {g['id']}: identificativo, istante o revisione non validi")
-    for r in a.righe("SELECT id, aggiornato_il, rev FROM attivita_oraria"):
+    for r in a.righe("SELECT id, aggiornato_il, rev, descrizione FROM attivita_oraria"):
         if not _RE_UUID4.fullmatch(str(r["id"])) or not _istante(r["aggiornato_il"]) or r["rev"] < 1:
             errori.append(f"attività {r['id']}: identificativo, istante o revisione non validi")
+        if not testo_canonico(r["descrizione"]):  # G9-03: stessa regola dell'inserimento
+            errori.append(f"attività {r['id']}: descrizione non valida (caratteri non ammessi o spazi ai bordi)")
+    for r in a.righe("SELECT percorso_id, tipo, nota FROM checklist"):
+        if not testo_canonico(r["nota"]):  # G9-03
+            errori.append(f"checklist {r['tipo']}: nota non valida (caratteri non ammessi o spazi ai bordi)")
     for p in a.righe("SELECT * FROM punto_aperto"):
         try:
             v = valida_punto(p)  # G7-05: la stessa regola dell'inserimento (testi, domanda, stato)
@@ -925,8 +995,12 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
         if not _RE_UUID4.fullmatch(str(d["id"])) or d["tipo"] not in mn.TIPI_DOCUMENTO \
                 or not _RE_SHA256.match(str(d["sha256"])) or d["byte"] < 0 \
                 or (d["pagine"] is not None and d["pagine"] < 1) or d["caricato_da"] not in RUOLI \
-                or not _istante(d["caricato_il"]) or not str(d["nome_originale"]).strip():
+                or not _istante(d["caricato_il"]) or not nome_file_valido(d["nome_originale"]):
             errori.append(f"documento {d['id']}: dati non validi")
+        try:
+            valida_file_interno(d["id"], d["file_interno"])
+        except ErroreDominio as e:
+            errori.append(e.messaggio)
     # G6-03 (audit giro 6): non solo pagina >= 1, ma dentro le pagine che il documento ha davvero
     for r in a.righe("SELECT t.documento_id, t.pagina, d.pagine, d.nome_originale FROM testo_pagina t "
                      "LEFT JOIN documento d ON d.id = t.documento_id"):
@@ -958,7 +1032,7 @@ def valida_integrita(a: Archivio) -> list[str]:
     programma può produrre con operazioni ammesse deve superare questo controllo (test di composizione)."""
     errori: list[str] = []
     prof = leggi_profilo(a)
-    if prof is not None and (prof["ruolo"] not in RUOLI or not str(prof["nome"] or "").strip()):
+    if prof is not None and (prof["ruolo"] not in RUOLI or not prof["nome"] or not testo_canonico(prof["nome"])):
         errori.append("profilo non valido")
     percorsi = a.righe("SELECT * FROM percorso ORDER BY id")
     percorsi_per_id = {p["id"]: p for p in percorsi}
@@ -977,6 +1051,12 @@ def valida_integrita(a: Archivio) -> list[str]:
             continue
         if p["creato_da"] not in RUOLI or p["avvio_completato"] not in (0, 1):
             errori.append(f"{etichetta}: autore o stato dell'avvio non validi")
+        if not testo_canonico(p["motivazione_deroga"]):  # G9-03
+            errori.append(f"{etichetta}: motivazione della deroga non valida")
+        try:
+            _cartella_testo(p["cartella_scambio"])
+        except ErroreDominio:
+            errori.append(f"{etichetta}: cartella di scambio non valida")
         for g in a.righe("SELECT * FROM giorni_servizio WHERE percorso_id = ?", (p["id"],)):
             try:
                 valida_giorni(g["mese"], g["giorni_servizio"], g["giorni_didattici"])
@@ -1000,7 +1080,14 @@ def valida_integrita(a: Archivio) -> list[str]:
             errori.append(f"{etichetta}: primo avvio dichiarato concluso con documenti obbligatori irrisolti")
     for c in a.righe("SELECT * FROM compito"):
         try:
-            valida_definizione({k: c[k] for k in CAMPI_DEFINIZIONE if k != "eliminato"})
+            d = valida_definizione({k: c[k] for k in CAMPI_DEFINIZIONE if k != "eliminato"})
+            valida_flag(c["eliminato"], "eliminato")  # G9-01
+            if valida_codice_modello(c["codice_modello"]) != c["codice_modello"] \
+                    or valida_ordine(c["ordine"]) != c["ordine"]:
+                raise ErroreDominio("codice del modello o ordine non validi")
+            diversi = [k for k in ("titolo", "descrizione", "fonte", "consegna_a", "note") if d[k] != c[k]]
+            if diversi:  # G9-03: testi che il programma non scriverebbe mai così (spazi ai bordi)
+                raise ErroreDominio("valori non canonici in " + ", ".join(diversi))
         except ErroreDominio as e:
             errori.append(f"compito {c['id']}: {e.messaggio}")
             continue

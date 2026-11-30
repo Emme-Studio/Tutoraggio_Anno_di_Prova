@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 8
+# Contratto dei dati — versione 9
 
+> v9 (30/11/2026): allineato alle correzioni del giro di audit 9 (D-041: ogni campo, ogni canale, solo valori del
+> suo tipo). Modifiche marcate «(v9)».
 > v8 (30/11/2026): allineato alle correzioni del giro di audit 8 (D-040: la stessa proprietà su tutti i canali).
 > Modifiche marcate «(v8)».
 > v7 (30/11/2026): allineato alle correzioni del giro di audit 7 (D-039: nessun esito positivo senza la proprietà
@@ -93,7 +95,9 @@ in sospeso con un avviso). Il neoassunto può eliminare un mese: l'eliminazione 
 arriva anche al tutor. Soglie: 180 e 120 × percentuale_orario/100, arrotondate per eccesso (scelta dichiarata: D-012).
 
 ### 1.6 Documento
-`id, percorso_id, tipo, nome_originale, sha256, byte, pagine (nulla per Word, testo e Markdown: niente pagine fisse — v2), caricato_il, caricato_da, file_interno (v2: sempre dentro `documenti/`, senza `..`)` (copia nella cartella dati del programma; l'originale dell'utente non viene mai modificato). Testo estratto in cache con `pagine_estratte / pagine_totali` (copertura dichiarata).
+`id, percorso_id, tipo, nome_originale, sha256, byte, pagine (nulla per Word, testo e Markdown: niente pagine fisse — v2), caricato_il, caricato_da, file_interno (v2: sempre dentro `documenti/`, senza `..`; v9, D-041: sempre
+`documenti/<id del documento>_<nome>` con nome di sole lettere, cifre, `.`, `_`, `-`: due documenti non possono
+condividere un file, e l'eliminazione rifiuta se lo trova condiviso)` (copia nella cartella dati del programma; l'originale dell'utente non viene mai modificato). Testo estratto in cache con `pagine_estratte / pagine_totali` (copertura dichiarata).
 
 Tipi documento (checklist di avvio, §4): `decreto_nomina`, `ptof`, `regolamento_istituto`,
 `codice_comportamento`, `modulo_bilancio`, `modulo_patto`, `registro_peer`,
@@ -148,7 +152,8 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   (v4) **Atomicità:** ogni operazione che controlla una precondizione e poi scrive si esegue tutta in una
   transazione (decoratore `dominio.atomica`; l'eliminazione di un documento tiene il blocco dell'archivio anche
   durante lo spostamento del file); il backup legge tutte le tabelle nella stessa transazione. Le scadenze che il
-  programma calcola dal percorso (31 agosto «di norma», secondo mese «stimata») corrispondono sempre al percorso:
+  programma calcola dal percorso (31 agosto, termine previsto dall'art. 14, comma 6, del DM 226/2022, con natura
+  «norma»; secondo mese con natura «stimata») corrispondono sempre al percorso:
   nello scambio una definizione che non corrisponde resta in sospeso con il cambio d'anno. Ogni entità persistente
   ha il suo controllo nel ripristino (identificativi UUID4, istanti ISO, JSON delle proposte, documenti, punti).
   (v5, D-037) **Composizioni:** anche le operazioni composte sono una sola transazione: l'esportazione del file di
@@ -175,6 +180,12 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   controllo (`dominio.controlla_testo`); le esportazioni conservano i testi come testo (anche «#N/A») o si fermano con
   un messaggio. La descrizione di ciò che si legge di un documento è una sola per tutti i canali. Le chiamate ai
   servizi non seguono redirect.
+  (v9, D-041) **Ogni campo, ogni canale:** ogni testo ricevuto passa da `dominio.valida_testo` (testo o assente;
+  niente caratteri di controllo, surrogati isolati, U+FFFE, U+FFFF; spazi ai bordi tolti) e il ripristino accetta solo
+  testi in quella forma (`testo_canonico`); ogni contrassegno sì/no (`eliminato`, `eliminata`) passa da
+  `dominio.valida_flag` (solo 0, 1 o booleano JSON: "false", 2, 1.0 si rifiutano); una data è `AAAA-MM-GG` esatto
+  (niente «20261031» né «2026-W44-6»); codice del modello assente o uno dei 24 codici, ordine intero non negativo. Il
+  nome originale di un documento è un testo canonico su una riga sola, al massimo 255 caratteri.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

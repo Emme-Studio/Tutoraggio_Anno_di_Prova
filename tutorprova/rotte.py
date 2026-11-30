@@ -30,7 +30,8 @@ SERVIZI_AI = [
      "avviso_copia": True},
     {"id": "openai", "nome": "OpenAI", "in_rete": True},
     {"id": "anthropic", "nome": "Anthropic", "in_rete": True},
-    {"id": "gemini", "nome": "Google Gemini (piano gratuito)", "in_rete": True},
+    {"id": "gemini", "nome": "Google Gemini (piano gratuito disponibile; limiti e costi li decide Google)",
+     "in_rete": True},
     # G2-04 (audit giro 2): l'API locale di Ollama può usare anche modelli cloud, quindi l'avviso privacy vale
     # anche per Ollama: un indirizzo locale non garantisce che l'elaborazione resti sul computer.
     {"id": "ollama", "nome": "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)",

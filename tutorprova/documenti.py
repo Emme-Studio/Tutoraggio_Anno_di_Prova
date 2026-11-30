@@ -32,7 +32,10 @@ def _sha256(percorso: Path) -> str:
 def _nome_sanificato(nome: str) -> str:
     base = Path(nome.replace("\\", "/")).name
     stem, ext = Path(base).stem, Path(base).suffix.lower()
-    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._") or "documento"
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem)
+    # G9-04, stessa forma (§4.2): niente «..» nel nome interno (lo schema lo rifiuta: «verbale..finale» falliva)
+    stem = re.sub(r"\.{2,}", ".", stem).strip("._") or "documento"
+    ext = re.sub(r"[^a-z0-9.]+", "", ext)
     return stem[:80] + ext
 
 
@@ -183,11 +186,15 @@ def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, perco
     dominio.leggi_percorso(a, percorso_id)
     if ruolo not in dominio.RUOLI:
         raise ErroreDominio("Ruolo non valido.")
-    if tipo not in mn.TIPI_DOCUMENTO:
+    if not isinstance(tipo, str) or tipo not in mn.TIPI_DOCUMENTO:
         raise ErroreDominio("Tipo di documento non valido: scegli uno dei tipi proposti nella checklist.")
     sorgente = Path(percorso_file)
     if not sorgente.is_file():
         raise ErroreDominio(f"Il file indicato non esiste o non è un file: {sorgente}")
+    nome_originale = nome_originale or sorgente.name
+    if not dominio.nome_file_valido(nome_originale):  # G9-06, §4.2: la stessa regola anche per un file indicato
+        raise ErroreDominio("Il nome del file non è valido: rinominalo (senza caratteri di controllo né a capo) e "
+                            "riprova.")
     ext = sorgente.suffix.lower()
     if ext not in ESTENSIONI_AMMESSE:
         raise ErroreDominio(f"Formato '{ext or '(nessuna estensione)'}' non ammesso. Formati ammessi: "
@@ -223,7 +230,7 @@ def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, perco
         with a.transazione():
             a.esegui("INSERT INTO documento (id, percorso_id, tipo, nome_originale, sha256, byte, pagine, "
                      "file_interno, caricato_il, caricato_da) VALUES (?,?,?,?,?,?,?,?,?,?)",
-                     (did, percorso_id, tipo, nome_originale or sorgente.name, sha_origine, dimensione, pagine, relativo,
+                     (did, percorso_id, tipo, nome_originale, sha_origine, dimensione, pagine, relativo,
                       dominio.adesso(), ruolo))
             for n, t in enumerate(testi, start=1):
                 a.esegui("INSERT INTO testo_pagina (documento_id, pagina, testo) VALUES (?,?,?)", (did, n, t))
@@ -238,7 +245,7 @@ def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_f
                     contenuto: bytes) -> dict:
     # G6-07 (audit giro 6): si conserva il nome originale (senza cartelle), si sanifica solo il nome del file interno
     originale = Path(str(nome_file or "").replace("\\", "/")).name.strip()
-    if not originale or any(ord(ch) < 32 or ord(ch) == 127 for ch in originale) or len(originale) > 255:
+    if not dominio.nome_file_valido(originale):  # G6-07, G9-06: la stessa regola del ripristino
         raise ErroreDominio("Il nome del file non è valido: rinominalo (senza caratteri di controllo) e riprova.")
     nome = _nome_sanificato(originale)
     if not Path(nome).suffix:
@@ -338,12 +345,19 @@ def _elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
                             "disponibile (a chi richiederlo) o non pertinente (il motivo); poi potrai eliminare "
                             "questo.", 409)
     base = config.cartella_dati()
+    # G9-04 (audit giro 9): il file si sposta solo se è davvero di questo documento e di nessun altro
+    dominio.valida_file_interno(documento_id, doc["file_interno"])
+    if a.riga("SELECT 1 AS x FROM documento WHERE file_interno = ? AND id <> ?", (doc["file_interno"], documento_id)):
+        raise ErroreDominio("Il file interno di questo documento è registrato anche per un altro documento: "
+                            "eliminazione rifiutata, nessun file spostato. Verifica l'archivio (backup).", 409)
     origine = percorso_interno(doc["file_interno"])
     quarantena = base / "quarantena"
     quarantena.mkdir(exist_ok=True)
     spostato = None
     if origine.exists():
         spostato = quarantena / origine.name
+        if spostato.exists():  # nessuna sovrascrittura in quarantena: nome reso unico
+            spostato = quarantena / f"{origine.stem}.{dominio.nuovo_id()[:8]}{origine.suffix}"
         try:
             shutil.move(str(origine), str(spostato))  # nessuna cancellazione: il file resta in quarantena
         except OSError:

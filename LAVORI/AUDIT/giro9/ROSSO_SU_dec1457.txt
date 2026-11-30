@@ -1,0 +1,28 @@
+E           sqlite3.IntegrityError: CHECK constraint failed: file_interno LIKE 'documenti/%' AND instr(file_interno, '..') = 0
+FAILED tests/test_giro9.py::test_g9_02_matrice_api_corpo_valido_un_campo_mutato
+FAILED tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido[false]
+FAILED tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido[0]
+FAILED tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido[2]
+FAILED tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido[1.0]
+FAILED tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido[valore4]
+FAILED tests/test_giro9.py::test_g9_01_modifica_compito_flag_non_valido[valore5]
+FAILED tests/test_giro9.py::test_g9_01_03_05_06_matrice_scambio
+FAILED tests/test_giro9.py::test_g9_matrice_ripristino
+FAILED tests/test_giro9.py::test_g9_04_ripristino_rifiuta_file_interno_condiviso
+FAILED tests/test_giro9.py::test_g9_04_ripristino_rifiuta_file_interno_di_altro_documento[documenti/altro.txt]
+FAILED tests/test_giro9.py::test_g9_04_ripristino_rifiuta_file_interno_di_altro_documento[documenti/sotto/{id}_x.txt]
+FAILED tests/test_giro9.py::test_g9_04_ripristino_rifiuta_file_interno_di_altro_documento[documenti/{altro}_x.txt]
+FAILED tests/test_giro9.py::test_g9_04_eliminazione_non_tocca_il_file_di_un_altro_documento
+FAILED tests/test_giro9.py::test_g9_04_nome_con_punti_consecutivi_si_carica
+FAILED tests/test_giro9.py::test_g9_05_data_solo_aaaa_mm_gg[20261031]
+FAILED tests/test_giro9.py::test_g9_05_data_solo_aaaa_mm_gg[2026-W44-6]
+FAILED tests/test_giro9.py::test_g9_06_non_caratteri_e_surrogati_rifiutati[\ufffe]
+FAILED tests/test_giro9.py::test_g9_06_non_caratteri_e_surrogati_rifiutati[\uffff]
+FAILED tests/test_giro9.py::test_g9_06_non_caratteri_e_surrogati_rifiutati[\ud800]
+FAILED tests/test_giro9.py::test_g9_06_non_caratteri_e_surrogati_rifiutati[\udfff]
+FAILED tests/test_giro9.py::test_g9_02_regole_uniche_dichiarate
+FAILED tests/test_giro9.py::test_g9_07_collaudo_c1_e_h15
+FAILED tests/test_giro9.py::test_g9_08_gemini_senza_promessa_di_gratuita
+FAILED tests/test_giro9.py::test_g9_09_nessuna_costante_inutilizzata_in_esporta
+FAILED tests/test_giro9.py::test_g9_10_termine_dell_art_14_non_di_norma
+26 failed, 8 passed in 4.54s

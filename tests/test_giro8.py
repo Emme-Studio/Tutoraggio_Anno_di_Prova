@@ -169,11 +169,11 @@ def test_g8_05_caratteri_di_controllo_rifiutati_all_ingresso(archivio, percorso_
     """Sul commit 9a46942 un titolo «A\\x01B» era accettato: l'Excel falliva con IllegalCharacterError e il calendario
     conteneva il byte 0x01. Ora la regola è all'ingresso, per tutti i canali (compito, punto, percorso)."""
     pid = percorso_tutor["id"]
-    with pytest.raises(ErroreDominio, match="caratteri di controllo"):
+    with pytest.raises(ErroreDominio, match="caratteri non ammessi"):
         dominio.crea_compito(archivio, "tutor", pid, {"fase": "avvio", "titolo": testo, "proprietario": "tutor"})
-    with pytest.raises(ErroreDominio, match="caratteri di controllo"):
+    with pytest.raises(ErroreDominio, match="caratteri non ammessi"):
         dominio.crea_punto(archivio, "tutor", pid, {"domanda": testo})
-    with pytest.raises(ErroreDominio, match="caratteri di controllo"):
+    with pytest.raises(ErroreDominio, match="caratteri non ammessi"):
         dominio.aggiorna_percorso(archivio, "tutor", pid, {"scuola": testo})
 
 
@@ -193,12 +193,12 @@ def test_g8_05_esportazioni_difese_anche_con_dati_gia_presenti(archivio, percors
     c = dominio.crea_compito(archivio, "tutor", pid, {"fase": "avvio", "titolo": "ok", "proprietario": "tutor",
                                                       "scadenza": "2026-11-05"})
     archivio.esegui("UPDATE compito SET titolo = 'A' || char(1) || 'B' WHERE id = ?", (c["id"],))
-    with pytest.raises(ErroreDominio, match="caratteri di controllo"):
+    with pytest.raises(ErroreDominio, match="caratteri non ammessi"):
         esporta.scadenzario_xlsx(archivio, "tutor", pid, tmp_path / "s.xlsx")
-    with pytest.raises(ErroreDominio, match="caratteri di controllo"):
+    with pytest.raises(ErroreDominio, match="caratteri non ammessi"):
         esporta.scadenze_ics(archivio, pid, tmp_path / "s.ics")
     assert not (tmp_path / "s.xlsx").exists() and not (tmp_path / "s.ics").exists()
-    assert any("caratteri di controllo" in e for e in dominio.valida_integrita(archivio))
+    assert any("caratteri non ammessi" in e for e in dominio.valida_integrita(archivio))
 
 
 # ---------------------------------------------------------------- G8-06: nessun successo con zero prove
