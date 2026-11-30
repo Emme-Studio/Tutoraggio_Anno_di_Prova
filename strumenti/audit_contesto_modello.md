@@ -41,6 +41,11 @@ codice (`docs/CONTRATTO_DATI.md`, `docs/CRITERI_ACCETTAZIONE.md`), registro dell
 (raccolta attuale: {{N_TEST}}); la CI GitHub la esegue su Ubuntu, Windows e macOS
 (`.github/workflows/ci.yml`) e compila gli eseguibili (`build.yml`).
 
+**Evidenze allegate nell'archivio:** esiti della CI su Ubuntu, Windows e macOS per il commit del codice
+(`LAVORI/CI_EVIDENZE.md`), esito integrale delle prove di discriminazione (`LAVORI/DISCRIMINAZIONE.md`),
+schermate dell'interfaccia prese da Chromium con Playwright dai test UI (`docs/schermate/*.jpg`, utili per T5),
+incarichi ed esiti dei subagenti (`LAVORI/*/`).
+
 **Limiti già dichiarati dall'autore (non ripresentarli come rilievi indipendenti; puoi contestarli se
 ritieni la dichiarazione insufficiente):** servizi AI reali mai chiamati (solo server finti locali);
 portachiavi reale provato solo in CI; nessun collaudo a occhio ancora eseguito

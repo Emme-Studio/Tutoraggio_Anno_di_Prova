@@ -1,6 +1,6 @@
 # Tutor & Prova — guida per l'utente
 
-> Nome del programma provvisorio. Versione della guida: 0.1 (30/11/2026).
+> Nome del programma provvisorio. Versione della guida: 0.2 (30/11/2026). Schermate in `docs/schermate/`.
 
 Il programma aiuta il **docente tutor** e il **docente neoassunto** a organizzare l'anno di
 formazione e prova (DM 226/2022): chi deve fare cosa, entro quando, con quale modulo, e quante ore e
@@ -35,16 +35,19 @@ Ogni persona usa la **propria** installazione: il tutor sul suo computer, il neo
      cartella di scambio, indichi la stessa cartella e il programma importa tutto.
 3. **Dati del percorso**: anno scolastico (es. `2026/27`), scuola, nomi, tipo di posto (comune o
    sostegno), classe di concorso, data di presa di servizio, percentuale d'orario (100 se a tempo
-   pieno). Dalla data di presa di servizio il programma **stima** la scadenza del bilancio
-   iniziale; la segna come «stimata».
+   pieno; 0 non è ammesso). Dalla data di presa di servizio il programma **stima** la scadenza del
+   bilancio iniziale; la segna come «stimata». Un tutor può seguire fino a tre neoassunti; per un
+   quarto il programma chiede la motivazione (il DM ammette la deroga «salvo motivata impossibilità»).
 4. **Cartella di scambio con il collega**: incolla il percorso di una cartella condivisa con il
    collega (Google Drive o OneDrive sincronizzati sul computer) e premi **Verifica**.
    - Windows: apri la cartella in Esplora file, clic sulla barra degli indirizzi, Ctrl+C.
    - Mac: in Finder tasto destro sulla cartella, tieni premuto Opzione, *Copia … come nome percorso*.
    Puoi saltare questo passo: la condivisione resta spenta e lo vedi scritto in alto.
 5. **Documenti della scuola**: per ogni voce carica il file (decreto di nomina, PTOF, regolamento,
-   codice di comportamento, moduli di bilancio e patto, registro peer to peer, griglia Allegato A),
-   oppure scrivi a chi va chiesto e premi **Segna non disponibile**, oppure **Non pertinente**.
+   codice di comportamento, moduli di bilancio e patto, registro peer to peer, griglia Allegato A).
+   Se non hai un documento, scrivi nel campo «Se non lo hai: a chi richiederlo, oppure perché non
+   serve» e premi **Segna non disponibile** (a chi chiederlo) oppure **Non pertinente** (il motivo:
+   per un documento obbligatorio il motivo è necessario).
    **Concludi** si attiva quando tutte le voci obbligatorie sono risolte; sotto vedi l'elenco di
    ciò che manca. I tuoi file originali non vengono toccati: il programma ne tiene una copia.
 
@@ -68,10 +71,11 @@ dirigente; li aggiorna il tutor).
 
 ## 4. Ore, giorni, punti aperti
 
-- **Ore di formazione**: contatore delle 50 ore (incontri 6, laboratori 12, peer to peer almeno 12,
-  online 20). Il tutor registra le ore di peer to peer, il neoassunto le altre.
-- **Giorni di servizio**: il neoassunto inserisce mese per mese i giorni di servizio e di attività
-  didattica; il programma confronta il totale con 180 e 120, ridotti in proporzione se l'orario è
+- **Ore di formazione**: contatore delle 50 ore. Laboratori 12, peer to peer almeno 12 e online 20 sono
+  soglie da raggiungere; gli incontri propedeutici e di restituzione finale sono «di norma fino a 6
+  ore» (un tetto, non un minimo). Il tutor registra le ore di peer to peer, il neoassunto le altre.
+- **Giorni di servizio**: il neoassunto inserisce mese per mese (da settembre ad agosto dell'anno del
+  percorso) i giorni di servizio e di attività didattica; il programma confronta il totale con 180 e 120, ridotti in proporzione se l'orario è
   ridotto (arrotondando per eccesso).
 - **Punti aperti**: le domande da fare alla scuola (es. «chi osserva chi nelle osservazioni?»). Si
   chiudono con la risposta; li modifica chi li ha aperti.
@@ -100,11 +104,13 @@ L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato de
 programma l'ha ritrovato davvero a quella pagina («Citazione trovata a pagina N» oppure «NON
 trovata nel documento»). Puoi correggere i campi, poi **Approva** o **Rifiuta**, una alla volta.
 Una proposta approvata senza citazione verificata porta la scritta «[citazione non verificata]»
-nella fonte.
+nella fonte. Una data conta come «letta nel documento» solo se compare nel brano citato; altrimenti
+la data la confermi tu approvando (natura «utente»). **Ollama** si può usare solo sul tuo computer.
 
 ## 7. Esportazioni e backup (Impostazioni)
 
-- **Esporta in Excel**: lo scadenzario con gli stessi colori, più ore e punti aperti.
+- **Esporta in Excel**: lo scadenzario con gli stessi colori, più ore e punti aperti. Un testo che
+  comincia con «=» resta testo, non diventa una formula.
 - **Esporta il calendario (.ics)**: un evento per ogni compito con data, da importare in Google
   Calendar o Outlook.
 - **Scarica il backup** / **Ripristina un backup**: il backup contiene i dati e il testo estratto
