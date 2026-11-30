@@ -4,7 +4,7 @@ Prima di tutto:
 1. Estrai `codice.zip` con lo strumento di analisi file, elenca i file contenuti e confronta il numero e i nomi con la tabella di ancoraggio del §2-bis di CONTESTO.md su almeno cinque punti distribuiti. Calcola lo SHA-256 di `codice.zip` e confrontalo con l'inventario. Se qualcosa diverge, fermati e dimmelo.
 2. Se il tuo ambiente lo consente, installa le dipendenze ed esegui `python -m pytest -q` dalla radice; riporta la riga finale. Se non puoi eseguirlo, dichiaralo: non dedurre l'esito.
 
-Il tuo compito è trovare difetti reali, non confermare. Esamina ogni file del pacchetto (nessuno omesso: dove non hai rilievi scrivi "nessun rilievo"), verifica i criteri C01–C35, le invarianti I1–I9 e i criteri A1–A6 e F1–F5 di CONTESTO.md **sul codice**.
+Il tuo compito è trovare difetti reali, non confermare. Esamina ogni file del pacchetto (nessuno omesso: dove non hai rilievi scrivi "nessun rilievo"), verifica i criteri C01–C35, le invarianti I1–I12 del contratto v3 e i criteri A1–A6 e F1–F5 di CONTESTO.md **sul codice**.
 
 Regole obbligatorie:
 
@@ -25,7 +25,7 @@ Formato obbligatorio della risposta, in 12 parti numerate, tutte presenti anche 
 2. Problemi strutturali (il pattern che genera più difetti).
 3. Tabella delle criticità con gravità.
 4. Esame granulare file per file, nell'ordine della tabella di ancoraggio, nessun file omesso.
-5. Verifica dei criteri di contenuto (C01–C35, I1–I9, A1–A6), uno per uno, con evidenza.
+5. Verifica dei criteri di contenuto (C01–C35, I1–I12, A1–A6), uno per uno, con evidenza.
 6. Verifica dei criteri di forma (F1–F5) con la misura ottenuta.
 7. Verifica delle fonti dal vivo (DM 226/2022, documentazione delle API citate), con l'indicazione di quali pagine hai aperto davvero adesso e i link.
 8. Verifica delle parti attive: test eseguiti o no, con risultato; per i test principali una perturbazione del codice che il test non intercetterebbe, se esiste.
