@@ -1,0 +1,145 @@
+# Contratto dei dati — versione 1
+
+> Tipo di documento: **decisione presa** (§3.6). Ogni modifica incrementa la versione e va nel
+> registro `docs/DECISIONI.md`. Nome del programma provvisorio: costante `APP_NAME` in
+> `tutorprova/__init__.py`, unico punto in cui compare.
+
+## 0. Ambito
+
+Programma locale per organizzare l'anno di formazione e prova (DM 226/2022) dal punto di vista
+di **due ruoli**: docente **tutor** e docente **neoassunto** (in prova). Ogni installazione
+appartiene a **una persona con un ruolo**. Un tutor può seguire fino a tre neoassunti
+(DM 226/2022 art. 12 c. 1): quindi un'installazione tutor può contenere più **percorsi**;
+un'installazione neoassunto ne contiene uno.
+
+Il programma è **generico**: non contiene dati di alcuna scuola. Il modello nazionale contiene
+solo regole del DM 226/2022; tutto ciò che è della singola scuola (date, indirizzi, moduli) viene
+dai documenti caricati dall'utente o da lui inserito.
+
+## 1. Entità
+
+### 1.1 Profilo (uno per installazione)
+| campo | tipo | vincoli |
+|---|---|---|
+| ruolo | `tutor` \| `neoassunto` | obbligatorio, immutabile dopo il primo avvio (cambiarlo = nuova installazione) |
+| nome | testo | obbligatorio, non vuoto |
+| id_installazione | uuid4 | generato al primo avvio, immutabile |
+
+### 1.2 Percorso
+| campo | tipo | vincoli |
+|---|---|---|
+| id | uuid4 | condiviso fra le due installazioni (lo crea chi avvia, l'altro lo importa dal file di scambio) |
+| anno_scolastico | testo `AAAA/AA` | es. `2026/27`; regex `^\d{4}/\d{2}$`, secondo = (primo+1) mod 100 |
+| scuola | testo | libero |
+| nome_tutor, nome_neoassunto | testo | almeno quello del proprio ruolo |
+| tipo_posto | `comune` \| `sostegno` | obbligatorio: sceglie i moduli pertinenti |
+| classe_concorso | testo | facoltativo |
+| data_presa_servizio | data | facoltativa; se presente genera la scadenza **stimata** del bilancio iniziale (art. 5 c. 1: entro il secondo mese) |
+| percentuale_orario | intero 1..100 | default 100; riduce proporzionalmente 180/120 giorni (art. 3 c. 4) |
+| cartella_scambio | percorso | facoltativa; senza, la condivisione è spenta (dichiarato in UI) |
+
+### 1.3 Compito
+| campo | tipo | vincoli |
+|---|---|---|
+| id | uuid4 | |
+| percorso_id | uuid | esistente |
+| fase | enum | `avvio`, `bilancio_patto`, `peer_to_peer`, `formazione`, `consegne_finali`, `valutazione` |
+| titolo | testo | non vuoto |
+| descrizione | testo | |
+| proprietario | enum | `tutor`, `neoassunto`, `entrambi`, `scuola` |
+| scadenza | data o nulla | nulla = "non indicata nei documenti" (mai inventata) |
+| natura_scadenza | enum | `documento` (letta in un documento), `norma` (dal DM), `stimata` (calcolata dal programma), `utente` (inserita a mano), `nessuna` — **contrassegno nel dato** (§3.4) |
+| fonte | testo | obbligatorio e non vuoto: articolo di norma, documento+pagina, oppure `inserito da <ruolo>` |
+| origine | enum | `modello_nazionale`, `utente`, `ai_approvato` |
+| creato_da | `tutor` \| `neoassunto` | ruolo dell'installazione che l'ha creato |
+| stato_tutor | enum `da_fare`,`in_corso`,`fatto`,`non_applicabile` | significativo se proprietario ∈ {tutor, entrambi, scuola} |
+| stato_neoassunto | stesso enum | significativo se proprietario ∈ {neoassunto, entrambi} |
+| consegna_a, note | testo | |
+| documento_tipo | enum tipo documento o nulla | modulo/documento da usare |
+| ore | decimale ≥ 0 o nulla | ore formative associate, se pertinente |
+| rev_definizione | intero ≥ 1 | incrementato a ogni modifica dei campi di definizione |
+| rev_stato_tutor, rev_stato_neoassunto | intero ≥ 0 | incrementati a ogni cambio dello stato corrispondente |
+| aggiornato_il | timestamp UTC ISO-8601 | |
+
+**Stato complessivo** (derivato, mai salvato): per `tutor`/`scuola` = stato_tutor; per
+`neoassunto` = stato_neoassunto; per `entrambi` = `fatto` solo se entrambi `fatto`,
+`non_applicabile` solo se entrambi `non_applicabile`, `da_fare` se entrambi `da_fare`,
+altrimenti `in_corso`.
+
+### 1.4 Attività oraria
+`id, percorso_id, categoria (incontri|laboratori|peer_to_peer|online), data, ore (decimale >0, ≤ 12), descrizione, registrata_da`.
+
+### 1.5 Giorni di servizio
+`id, percorso_id, mese (AAAA-MM), giorni_servizio (0..31), giorni_didattici (0..giorni_servizio), registrata_da = neoassunto`. Soglie: 180 e 120 × percentuale_orario/100, arrotondate per eccesso (scelta dichiarata: D-012).
+
+### 1.6 Documento
+`id, percorso_id, tipo, nome_originale, sha256, byte, pagine (o nulla), caricato_il, caricato_da, file_interno` (copia nella cartella dati del programma; l'originale dell'utente non viene mai modificato). Testo estratto in cache con `pagine_estratte / pagine_totali` (copertura dichiarata).
+
+Tipi documento (checklist di avvio, §4): `decreto_nomina`, `ptof`, `regolamento_istituto`,
+`codice_comportamento`, `modulo_bilancio`, `modulo_patto`, `registro_peer`,
+`griglia_osservazione`, `relazione_finale_tutor`, `circolare_altro`, `programmazione_annuale`,
+`curriculum`.
+
+### 1.7 Punto aperto
+`id, percorso_id, domanda, cosa_dicono_documenti, a_chi_chiedere, risposta, stato (aperto|chiuso), creato_da`.
+
+### 1.8 Proposta AI
+`id, percorso_id, subagente, tipo (nuovo_compito|punto_aperto|risposta), contenuto (JSON), citazione {documento_id, pagina, testo}, verifica_citazione (trovata|non_trovata|assente), stato (in_attesa|approvata|rifiutata), creata_il, decisa_il`.
+
+## 2. Invarianti (ciascuna ha un test)
+
+- **I1 — Nessuna data inventata.** Una scadenza non nulla ha `natura_scadenza ≠ nessuna`; una
+  scadenza nulla ha `natura_scadenza = nessuna`.
+- **I2 — Fonte obbligatoria.** `fonte` non vuota per ogni compito.
+- **I3 — Proprietà degli stati.** Un'installazione con ruolo R modifica solo `stato_R`, e solo se
+  il proprietario del compito lo consente (tabella §3). Ogni altro tentativo è rifiutato **con
+  messaggio** (§4.5 della disciplina), mai ignorato.
+- **I4 — Proprietà delle definizioni.** I campi di definizione (titolo, descrizione, fase,
+  proprietario, scadenza, natura_scadenza, fonte, consegna_a, note, documento_tipo, ore) li
+  modifica solo l'installazione `creato_da`. I compiti del modello nazionale hanno
+  `creato_da` = ruolo di chi ha creato il percorso; l'altro li riceve via scambio.
+- **I5 — Proprietà delle attività orarie.** `peer_to_peer` le registra il tutor; `incontri`,
+  `laboratori`, `online` il neoassunto. Giorni di servizio: solo il neoassunto.
+- **I6 — Proposte AI.** Nessuna proposta diventa dato senza approvazione esplicita, una per una.
+  Una proposta approvata con `verifica_citazione ≠ trovata` produce un compito la cui fonte
+  contiene il contrassegno `[citazione non verificata]`.
+- **I7 — Documenti originali intatti.** Il programma non scrive mai nel percorso del file scelto
+  dall'utente; lavora su una copia con sha256 verificato dopo la copia.
+- **I8 — Integrità dello scambio.** Un file di scambio con hash non corrispondente, schema
+  sconosciuto o percorso diverso viene rifiutato con messaggio; nessun dato parziale viene
+  applicato.
+- **I9 — Fusione idempotente e commutativa.** Applicare lo stesso file di scambio due volte dà lo
+  stesso stato; l'ordine in cui due installazioni si scambiano i file non cambia il risultato
+  finale.
+
+## 3. Chi modifica che cosa
+
+| proprietario | stato_tutor modificabile da | stato_neoassunto modificabile da |
+|---|---|---|
+| tutor | tutor | — (non significativo) |
+| neoassunto | — | neoassunto |
+| entrambi | tutor | neoassunto |
+| scuola (segreteria, dirigente) | tutor (D-005) | — |
+
+## 4. File di scambio
+
+Nome: `<percorso_id>__<ruolo>.tpx.json` nella `cartella_scambio`. Contenuto:
+```json
+{ "schema": "tutorprova.scambio/1", "app_versione": "…", "percorso_id": "…",
+  "ruolo": "tutor|neoassunto", "id_installazione": "…", "scritto_il": "…",
+  "sha256": "<hash del campo dati serializzato in forma canonica>",
+  "dati": { "percorso": {…}, "compiti_definiti": [...], "stati": [...],
+            "attivita": [...], "giorni": [...], "punti_aperti": [...] } }
+```
+Ogni installazione scrive **solo** i dati di cui è autorevole (§2 I3–I5) e legge il file
+dell'altro ruolo. Regola di fusione per ogni gruppo di campi: vince la revisione più alta del
+**solo** ruolo autorevole; i dati del proprio ruolo non vengono mai sovrascritti dal file altrui.
+Scrittura atomica (file temporaneo + rinomina). Lettura: verifica hash prima di applicare.
+
+## 5. Vietato
+
+- Inviare dati in rete senza un'azione esplicita dell'utente (solo assistente AI con servizio
+  scelto da lui, e controllo aggiornamenti: **non presente** nella v1).
+- Salvare chiavi API in chiaro: si usa il portachiavi del sistema (Gestione credenziali di
+  Windows, Portachiavi di macOS); se non disponibile la chiave vale solo per la sessione.
+- Ascoltare su interfacce diverse da `127.0.0.1`.

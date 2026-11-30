@@ -1,0 +1,538 @@
+"""Regole di dominio: validazione, proprietà per ruolo, scadenze, contatori.
+
+Ogni rifiuto solleva ErroreDominio con un messaggio leggibile (disciplina §4.5).
+"""
+
+from __future__ import annotations
+
+import calendar
+import math
+import re
+import uuid
+from datetime import date, datetime, timedelta, timezone
+
+from . import modello_nazionale as mn
+from .db import Archivio
+
+RUOLI = ("tutor", "neoassunto")
+PROPRIETARI = ("tutor", "neoassunto", "entrambi", "scuola")
+STATI = ("da_fare", "in_corso", "fatto", "non_applicabile")
+NATURE = ("documento", "norma", "stimata", "utente", "nessuna")
+ORIGINI = ("modello_nazionale", "utente", "ai_approvato")
+CATEGORIE_ORE = tuple(mn.ORE_NAZIONALI)
+CATEGORIE_DEL_RUOLO = {"tutor": {"peer_to_peer"}, "neoassunto": {"incontri", "laboratori", "online"}}
+CAMPI_DEFINIZIONE = ("fase", "titolo", "descrizione", "proprietario", "scadenza", "natura_scadenza", "fonte",
+                     "consegna_a", "note", "documento_tipo", "ore", "eliminato")
+ETICHETTE_RUOLO = {"tutor": "tutor", "neoassunto": "neoassunto", "entrambi": "tutor e neoassunto",
+                   "scuola": "scuola (segreteria o dirigente)"}
+
+
+class ErroreDominio(Exception):
+    def __init__(self, messaggio: str, codice: int = 400):
+        super().__init__(messaggio)
+        self.messaggio = messaggio
+        self.codice = codice
+
+
+def adesso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def nuovo_id() -> str:
+    return str(uuid.uuid4())
+
+
+def _data(valore, campo: str) -> str | None:
+    if valore in (None, ""):
+        return None
+    try:
+        return date.fromisoformat(str(valore)).isoformat()
+    except ValueError:
+        raise ErroreDominio(f"Il campo '{campo}' deve essere una data nel formato AAAA-MM-GG (ricevuto: {valore!r}).")
+
+
+# ---------------------------------------------------------------- profilo
+
+def leggi_profilo(a: Archivio) -> dict | None:
+    return a.riga("SELECT ruolo, nome, id_installazione FROM profilo WHERE id = 1")
+
+
+def imposta_profilo(a: Archivio, ruolo: str, nome: str) -> dict:
+    if ruolo not in RUOLI:
+        raise ErroreDominio("Il ruolo deve essere 'tutor' oppure 'neoassunto'.")
+    if not (nome or "").strip():
+        raise ErroreDominio("Il nome non può essere vuoto.")
+    esistente = leggi_profilo(a)
+    if esistente and esistente["ruolo"] != ruolo:
+        raise ErroreDominio("Il ruolo di questa installazione è già impostato e non si può cambiare: "
+                            "per l'altro ruolo serve un'altra installazione.", 409)
+    if esistente:
+        a.esegui("UPDATE profilo SET nome = ? WHERE id = 1", (nome.strip(),))
+    else:
+        a.esegui("INSERT INTO profilo (id, ruolo, nome, id_installazione) VALUES (1, ?, ?, ?)",
+                 (ruolo, nome.strip(), nuovo_id()))
+    return leggi_profilo(a)
+
+
+def ruolo_corrente(a: Archivio) -> str:
+    p = leggi_profilo(a)
+    if not p:
+        raise ErroreDominio("Profilo non ancora impostato: completare il primo avvio.", 409)
+    return p["ruolo"]
+
+
+# ---------------------------------------------------------------- scadenze calcolate
+
+def scadenza_secondo_mese(presa_servizio: str) -> str:
+    """Lettura prudente di 'entro il secondo mese dalla presa di servizio' (D-016):
+    data di presa di servizio + 2 mesi - 1 giorno. 01/09 -> 31/10; 15/09 -> 14/11."""
+    d = date.fromisoformat(presa_servizio)
+    mese = d.month + 2
+    anno = d.year + (mese - 1) // 12
+    mese = (mese - 1) % 12 + 1
+    giorno = min(d.day, calendar.monthrange(anno, mese)[1])
+    return (date(anno, mese, giorno) - timedelta(days=1)).isoformat()
+
+
+def scadenza_31_agosto(anno_scolastico: str) -> str:
+    return date(int(anno_scolastico[:4]) + 1, 8, 31).isoformat()
+
+
+# ---------------------------------------------------------------- percorso
+
+_RE_ANNO = re.compile(r"^(\d{4})/(\d{2})$")
+
+
+def _valida_anno(anno: str) -> str:
+    m = _RE_ANNO.match((anno or "").strip())
+    if not m or (int(m.group(1)) + 1) % 100 != int(m.group(2)):
+        raise ErroreDominio("L'anno scolastico va scritto come AAAA/AA, per esempio 2026/27.")
+    return anno.strip()
+
+
+def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None = None,
+                  con_modello: bool = True) -> dict:
+    anno = _valida_anno(dati.get("anno_scolastico", ""))
+    tipo_posto = dati.get("tipo_posto")
+    if tipo_posto not in ("comune", "sostegno"):
+        raise ErroreDominio("Indicare il tipo di posto: 'comune' oppure 'sostegno'.")
+    perc = int(dati.get("percentuale_orario") or 100)
+    if not 1 <= perc <= 100:
+        raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
+    presa = _data(dati.get("data_presa_servizio"), "data_presa_servizio")
+    if ruolo == "tutor":
+        n = a.riga("SELECT COUNT(*) AS n FROM percorso")["n"]
+        if n >= mn.TUTOR_MAX_NEOASSUNTI:
+            raise ErroreDominio(f"Un tutor segue al massimo {mn.TUTOR_MAX_NEOASSUNTI} neoassunti "
+                                f"(DM 226/2022 art. 12 c. 1).", 409)
+    elif a.riga("SELECT COUNT(*) AS n FROM percorso")["n"] >= 1:
+        raise ErroreDominio("L'installazione del neoassunto contiene un solo percorso.", 409)
+    pid = id_percorso or nuovo_id()
+    with a.transazione():
+        a.esegui(
+            """INSERT INTO percorso (id, anno_scolastico, scuola, nome_tutor, nome_neoassunto, tipo_posto,
+               classe_concorso, data_presa_servizio, percentuale_orario, cartella_scambio, creato_da, aggiornato_il)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (pid, anno, dati.get("scuola", "").strip(), dati.get("nome_tutor", "").strip(),
+             dati.get("nome_neoassunto", "").strip(), tipo_posto, dati.get("classe_concorso", "").strip(),
+             presa, perc, dati.get("cartella_scambio") or None, ruolo, adesso()),
+        )
+        if con_modello:
+            _istanzia_modello(a, pid, ruolo, anno, presa)
+    return leggi_percorso(a, pid)
+
+
+def _istanzia_modello(a: Archivio, pid: str, ruolo: str, anno: str, presa: str | None) -> None:
+    for i, m in enumerate(mn.COMPITI):
+        scadenza, natura, fonte = None, "nessuna", m["fonte"]
+        if m["scadenza_regola"] == "secondo_mese" and presa:
+            scadenza, natura = scadenza_secondo_mese(presa), "stimata"
+            fonte += " (scadenza stimata dal programma: presa di servizio + 2 mesi - 1 giorno)"
+        elif m["scadenza_regola"] == "31_agosto":
+            scadenza, natura = scadenza_31_agosto(anno), "norma"
+        a.esegui(
+            """INSERT INTO compito (id, percorso_id, codice_modello, fase, titolo, descrizione, proprietario,
+               scadenza, natura_scadenza, fonte, origine, creato_da, documento_tipo, ore, ordine, aggiornato_il)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (nuovo_id(), pid, m["codice_modello"], m["fase"], m["titolo"], m["descrizione"], m["proprietario"],
+             scadenza, natura, fonte, "modello_nazionale", ruolo, m["documento_tipo"], m["ore"], i, adesso()),
+        )
+
+
+def leggi_percorso(a: Archivio, pid: str) -> dict:
+    p = a.riga("SELECT * FROM percorso WHERE id = ?", (pid,))
+    if not p:
+        raise ErroreDominio("Percorso non trovato.", 404)
+    return p
+
+
+def elenco_percorsi(a: Archivio) -> list[dict]:
+    return a.righe("SELECT * FROM percorso ORDER BY aggiornato_il")
+
+
+CAMPI_PERCORSO_CONDIVISI = ("anno_scolastico", "scuola", "nome_tutor", "nome_neoassunto", "tipo_posto",
+                            "classe_concorso", "data_presa_servizio", "percentuale_orario")
+
+
+def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
+    p = leggi_percorso(a, pid)
+    nuovi = {}
+    if "cartella_scambio" in dati:  # locale, mai scambiata
+        nuovi["cartella_scambio"] = dati["cartella_scambio"] or None
+    condivisi = {k: v for k, v in dati.items() if k in CAMPI_PERCORSO_CONDIVISI}
+    if condivisi and p["creato_da"] != ruolo:
+        raise ErroreDominio(f"I dati del percorso li modifica chi lo ha creato ({p['creato_da']}). "
+                            "Chiedi a lui la modifica: arriverà con la condivisione.", 403)
+    if "anno_scolastico" in condivisi:
+        condivisi["anno_scolastico"] = _valida_anno(condivisi["anno_scolastico"])
+    if "tipo_posto" in condivisi and condivisi["tipo_posto"] not in ("comune", "sostegno"):
+        raise ErroreDominio("Tipo di posto non valido.")
+    if "data_presa_servizio" in condivisi:
+        condivisi["data_presa_servizio"] = _data(condivisi["data_presa_servizio"], "data_presa_servizio")
+    if "percentuale_orario" in condivisi:
+        condivisi["percentuale_orario"] = int(condivisi["percentuale_orario"])
+        if not 1 <= condivisi["percentuale_orario"] <= 100:
+            raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
+    nuovi.update(condivisi)
+    if not nuovi:
+        return p
+    sets = ", ".join(f"{k} = ?" for k in nuovi)
+    rev = p["rev"] + (1 if condivisi else 0)
+    a.esegui(f"UPDATE percorso SET {sets}, rev = ?, aggiornato_il = ? WHERE id = ?",
+             (*nuovi.values(), rev, adesso(), pid))
+    if "data_presa_servizio" in condivisi:
+        _ricalcola_scadenze_stimate(a, ruolo, pid)
+    return leggi_percorso(a, pid)
+
+
+def _ricalcola_scadenze_stimate(a: Archivio, ruolo: str, pid: str) -> None:
+    p = leggi_percorso(a, pid)
+    codici = [m["codice_modello"] for m in mn.COMPITI if m["scadenza_regola"] == "secondo_mese"]
+    for c in a.righe(f"SELECT * FROM compito WHERE percorso_id = ? AND codice_modello IN ({','.join('?'*len(codici))})",
+                     (pid, *codici)):
+        if c["natura_scadenza"] not in ("stimata", "nessuna") or c["creato_da"] != ruolo:
+            continue  # una scadenza letta in un documento o inserita a mano non si tocca
+        base = next(m for m in mn.COMPITI if m["codice_modello"] == c["codice_modello"])["fonte"]
+        if p["data_presa_servizio"]:
+            sc, nat = scadenza_secondo_mese(p["data_presa_servizio"]), "stimata"
+            fonte = base + " (scadenza stimata dal programma: presa di servizio + 2 mesi - 1 giorno)"
+        else:
+            sc, nat, fonte = None, "nessuna", base
+        a.esegui("UPDATE compito SET scadenza=?, natura_scadenza=?, fonte=?, rev_definizione=rev_definizione+1, "
+                 "aggiornato_il=? WHERE id=?", (sc, nat, fonte, adesso(), c["id"]))
+
+
+# ---------------------------------------------------------------- compiti
+
+def valida_definizione(d: dict) -> dict:
+    out = dict(d)
+    if not (out.get("titolo") or "").strip():
+        raise ErroreDominio("Il titolo del compito non può essere vuoto.")
+    if out.get("fase") not in mn.FASI:
+        raise ErroreDominio(f"Fase non valida. Valori ammessi: {', '.join(mn.FASI)}.")
+    if out.get("proprietario") not in PROPRIETARI:
+        raise ErroreDominio("Indicare chi deve fare il compito: tutor, neoassunto, entrambi o scuola.")
+    if not (out.get("fonte") or "").strip():
+        raise ErroreDominio("Ogni compito deve indicare la fonte (norma, documento e pagina, o 'inserito a mano').")
+    out["scadenza"] = _data(out.get("scadenza"), "scadenza")
+    natura = out.get("natura_scadenza") or ("utente" if out["scadenza"] else "nessuna")
+    if natura not in NATURE:
+        raise ErroreDominio("Natura della scadenza non valida.")
+    if out["scadenza"] is None and natura != "nessuna":
+        raise ErroreDominio("Una scadenza vuota deve avere natura 'nessuna': non si dichiara una data che non c'è.")
+    if out["scadenza"] is not None and natura == "nessuna":
+        raise ErroreDominio("Una scadenza indicata deve dire da dove viene (documento, norma, stimata, utente).")
+    out["natura_scadenza"] = natura
+    if out.get("documento_tipo") not in (None, "") and out["documento_tipo"] not in mn.TIPI_DOCUMENTO:
+        raise ErroreDominio("Tipo di documento non valido.")
+    out["documento_tipo"] = out.get("documento_tipo") or None
+    if out.get("ore") not in (None, ""):
+        try:
+            out["ore"] = float(out["ore"])
+        except (TypeError, ValueError):
+            raise ErroreDominio("Le ore devono essere un numero.")
+        if out["ore"] < 0:
+            raise ErroreDominio("Le ore non possono essere negative.")
+    else:
+        out["ore"] = None
+    for k in ("descrizione", "consegna_a", "note"):
+        out[k] = (out.get(k) or "").strip()
+    out["titolo"] = out["titolo"].strip()
+    out["fonte"] = out["fonte"].strip()
+    return out
+
+
+def crea_compito(a: Archivio, ruolo: str, percorso_id: str, dati: dict, origine: str = "utente") -> dict:
+    leggi_percorso(a, percorso_id)
+    if origine not in ORIGINI:
+        raise ErroreDominio("Origine non valida.")
+    d = dict(dati)
+    if origine == "utente" and not (d.get("fonte") or "").strip():
+        d["fonte"] = f"inserito a mano dal {ruolo}"
+    d = valida_definizione(d)
+    cid = nuovo_id()
+    ordine = (a.riga("SELECT COALESCE(MAX(ordine), 0) + 1 AS o FROM compito WHERE percorso_id = ?",
+                     (percorso_id,))["o"])
+    a.esegui(
+        """INSERT INTO compito (id, percorso_id, fase, titolo, descrizione, proprietario, scadenza, natura_scadenza,
+           fonte, origine, creato_da, consegna_a, note, documento_tipo, ore, ordine, aggiornato_il)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        (cid, percorso_id, d["fase"], d["titolo"], d["descrizione"], d["proprietario"], d["scadenza"],
+         d["natura_scadenza"], d["fonte"], origine, ruolo, d["consegna_a"], d["note"], d["documento_tipo"],
+         d["ore"], ordine, adesso()),
+    )
+    return leggi_compito(a, cid)
+
+
+def leggi_compito(a: Archivio, cid: str) -> dict:
+    c = a.riga("SELECT * FROM compito WHERE id = ?", (cid,))
+    if not c:
+        raise ErroreDominio("Compito non trovato.", 404)
+    return c
+
+
+def modifica_compito(a: Archivio, ruolo: str, cid: str, dati: dict) -> dict:
+    c = leggi_compito(a, cid)
+    if c["creato_da"] != ruolo:
+        raise ErroreDominio(f"Questo compito è stato definito dal {c['creato_da']}: solo lui può modificarne "
+                            "titolo, scadenza o altri dettagli. Puoi aggiungere un punto aperto per segnalarlo.", 403)
+    unito = {k: c[k] for k in CAMPI_DEFINIZIONE}
+    for k, v in dati.items():
+        if k in CAMPI_DEFINIZIONE:
+            unito[k] = v
+    if "scadenza" in dati and "natura_scadenza" not in dati:
+        unito["natura_scadenza"] = "utente" if dati["scadenza"] else "nessuna"
+    elimina = 1 if unito.get("eliminato") else 0
+    d = valida_definizione(unito)
+    a.esegui(
+        """UPDATE compito SET fase=?, titolo=?, descrizione=?, proprietario=?, scadenza=?, natura_scadenza=?, fonte=?,
+           consegna_a=?, note=?, documento_tipo=?, ore=?, eliminato=?, rev_definizione=rev_definizione+1,
+           aggiornato_il=? WHERE id=?""",
+        (d["fase"], d["titolo"], d["descrizione"], d["proprietario"], d["scadenza"], d["natura_scadenza"],
+         d["fonte"], d["consegna_a"], d["note"], d["documento_tipo"], d["ore"], elimina, adesso(), cid),
+    )
+    return leggi_compito(a, cid)
+
+
+def puo_cambiare_stato(ruolo: str, proprietario: str) -> tuple[bool, str]:
+    if ruolo == "tutor" and proprietario in ("tutor", "entrambi", "scuola"):
+        return True, ""
+    if ruolo == "neoassunto" and proprietario in ("neoassunto", "entrambi"):
+        return True, ""
+    return False, (f"Questo compito spetta al {ETICHETTE_RUOLO[proprietario]}: lo stato lo aggiorna "
+                   "lui e ti arriva con la condivisione.")
+
+
+def cambia_stato(a: Archivio, ruolo: str, cid: str, stato: str) -> dict:
+    if stato not in STATI:
+        raise ErroreDominio(f"Stato non valido. Valori ammessi: {', '.join(STATI)}.")
+    c = leggi_compito(a, cid)
+    ok, motivo = puo_cambiare_stato(ruolo, c["proprietario"])
+    if not ok:
+        raise ErroreDominio(motivo, 403)
+    if c[f"stato_{ruolo}"] == stato:
+        return c
+    a.esegui(f"UPDATE compito SET stato_{ruolo} = ?, rev_stato_{ruolo} = rev_stato_{ruolo} + 1, aggiornato_il = ? "
+             f"WHERE id = ?", (stato, adesso(), cid))
+    return leggi_compito(a, cid)
+
+
+def stato_complessivo(c: dict) -> str:
+    p = c["proprietario"]
+    if p in ("tutor", "scuola"):
+        return c["stato_tutor"]
+    if p == "neoassunto":
+        return c["stato_neoassunto"]
+    t, n = c["stato_tutor"], c["stato_neoassunto"]
+    if t == n:
+        return t
+    return "in_corso"
+
+
+def elenco_compiti(a: Archivio, ruolo: str, percorso_id: str, oggi: date | None = None,
+                   includi_eliminati: bool = False) -> list[dict]:
+    oggi = oggi or date.today()
+    filtro = "" if includi_eliminati else " AND eliminato = 0"
+    out = []
+    for c in a.righe(f"SELECT * FROM compito WHERE percorso_id = ?{filtro} ORDER BY ordine", (percorso_id,)):
+        c["stato_complessivo"] = stato_complessivo(c)
+        c["giorni_mancanti"] = (date.fromisoformat(c["scadenza"]) - oggi).days if c["scadenza"] else None
+        ok, motivo = puo_cambiare_stato(ruolo, c["proprietario"])
+        c["puo_cambiare_stato"], c["motivo_stato"] = ok, motivo
+        c["puo_modificare"] = c["creato_da"] == ruolo
+        c["motivo_modifica"] = "" if c["puo_modificare"] else f"Definito dal {c['creato_da']}."
+        out.append(c)
+    return out
+
+
+# ---------------------------------------------------------------- ore
+
+def aggiungi_attivita(a: Archivio, ruolo: str, percorso_id: str, categoria: str, data_att: str, ore,
+                      descrizione: str = "") -> dict:
+    leggi_percorso(a, percorso_id)
+    if categoria not in CATEGORIE_ORE:
+        raise ErroreDominio("Categoria oraria non valida.")
+    if categoria not in CATEGORIE_DEL_RUOLO[ruolo]:
+        chi = "il tutor (nel registro peer to peer)" if categoria == "peer_to_peer" else "il neoassunto"
+        raise ErroreDominio(f"Le ore di '{categoria}' le registra {chi}.", 403)
+    try:
+        ore = float(ore)
+    except (TypeError, ValueError):
+        raise ErroreDominio("Le ore devono essere un numero.")
+    if not 0 < ore <= 12:
+        raise ErroreDominio("Le ore di una singola attività devono essere maggiori di 0 e al massimo 12.")
+    d = _data(data_att, "data")
+    if d is None:
+        raise ErroreDominio("Indicare la data dell'attività.")
+    aid = nuovo_id()
+    a.esegui("INSERT INTO attivita_oraria (id, percorso_id, categoria, data, ore, descrizione, registrata_da, "
+             "aggiornato_il) VALUES (?,?,?,?,?,?,?,?)",
+             (aid, percorso_id, categoria, d, ore, (descrizione or "").strip(), ruolo, adesso()))
+    return a.riga("SELECT * FROM attivita_oraria WHERE id = ?", (aid,))
+
+
+def elimina_attivita(a: Archivio, ruolo: str, aid: str) -> None:
+    r = a.riga("SELECT * FROM attivita_oraria WHERE id = ?", (aid,))
+    if not r:
+        raise ErroreDominio("Attività non trovata.", 404)
+    if r["registrata_da"] != ruolo:
+        raise ErroreDominio(f"Questa attività l'ha registrata il {r['registrata_da']}: solo lui può eliminarla.", 403)
+    a.esegui("UPDATE attivita_oraria SET eliminata = 1, rev = rev + 1, aggiornato_il = ? WHERE id = ?",
+             (adesso(), aid))
+
+
+def contatore_ore(a: Archivio, percorso_id: str) -> dict:
+    righe = a.righe("SELECT categoria, SUM(ore) AS ore FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0 "
+                    "GROUP BY categoria", (percorso_id,))
+    somme = {r["categoria"]: float(r["ore"] or 0) for r in righe}
+    categorie = []
+    for cat, info in mn.ORE_NAZIONALI.items():
+        fatte = round(somme.get(cat, 0.0), 2)
+        categorie.append({"categoria": cat, "ore": fatte, "soglia": info["ore"], "regola": info["regola"],
+                          "fonte": info["fonte"], "sotto_soglia": fatte < info["ore"]})
+    totale = round(sum(c["ore"] for c in categorie), 2)
+    return {"categorie": categorie, "totale": totale, "soglia_totale": mn.ORE_TOTALI,
+            "sotto_soglia": totale < mn.ORE_TOTALI}
+
+
+# ---------------------------------------------------------------- giorni
+
+def imposta_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str, servizio, didattici) -> dict:
+    leggi_percorso(a, percorso_id)
+    if ruolo != "neoassunto":
+        raise ErroreDominio("I giorni di servizio li registra il neoassunto.", 403)
+    if not re.match(r"^\d{4}-(0[1-9]|1[0-2])$", mese or ""):
+        raise ErroreDominio("Il mese va scritto come AAAA-MM.")
+    try:
+        s, d = int(servizio), int(didattici)
+    except (TypeError, ValueError):
+        raise ErroreDominio("I giorni devono essere numeri interi.")
+    giorni_mese = calendar.monthrange(int(mese[:4]), int(mese[5:]))[1]
+    if not 0 <= s <= giorni_mese:
+        raise ErroreDominio(f"I giorni di servizio di {mese} devono essere tra 0 e {giorni_mese}.")
+    if not 0 <= d <= s:
+        raise ErroreDominio("I giorni di attività didattica non possono superare i giorni di servizio.")
+    esistente = a.riga("SELECT * FROM giorni_servizio WHERE percorso_id = ? AND mese = ?", (percorso_id, mese))
+    if esistente:
+        a.esegui("UPDATE giorni_servizio SET giorni_servizio=?, giorni_didattici=?, rev=rev+1, aggiornato_il=? "
+                 "WHERE id=?", (s, d, adesso(), esistente["id"]))
+    else:
+        a.esegui("INSERT INTO giorni_servizio (id, percorso_id, mese, giorni_servizio, giorni_didattici, "
+                 "aggiornato_il) VALUES (?,?,?,?,?,?)", (nuovo_id(), percorso_id, mese, s, d, adesso()))
+    return riepilogo_giorni(a, percorso_id)
+
+
+def soglie_giorni(percentuale: int) -> tuple[int, int]:
+    """D-012: riduzione proporzionale arrotondata per eccesso (lettura prudente)."""
+    return (math.ceil(mn.GIORNI_SERVIZIO * percentuale / 100), math.ceil(mn.GIORNI_DIDATTICI * percentuale / 100))
+
+
+def riepilogo_giorni(a: Archivio, percorso_id: str) -> dict:
+    p = leggi_percorso(a, percorso_id)
+    mesi = a.righe("SELECT mese, giorni_servizio, giorni_didattici FROM giorni_servizio WHERE percorso_id = ? "
+                   "ORDER BY mese", (percorso_id,))
+    s = sum(m["giorni_servizio"] for m in mesi)
+    d = sum(m["giorni_didattici"] for m in mesi)
+    soglia_s, soglia_d = soglie_giorni(p["percentuale_orario"])
+    return {"mesi": mesi, "servizio": s, "didattici": d, "soglia_servizio": soglia_s, "soglia_didattici": soglia_d,
+            "raggiunte": s >= soglia_s and d >= soglia_d, "fonte": "DM 226/2022 art. 3 (soglie ridotte: D-012)"}
+
+
+# ---------------------------------------------------------------- punti aperti
+
+def crea_punto(a: Archivio, ruolo: str, percorso_id: str, dati: dict) -> dict:
+    leggi_percorso(a, percorso_id)
+    if not (dati.get("domanda") or "").strip():
+        raise ErroreDominio("La domanda non può essere vuota.")
+    pid = nuovo_id()
+    a.esegui("INSERT INTO punto_aperto (id, percorso_id, domanda, cosa_dicono_documenti, a_chi_chiedere, risposta, "
+             "creato_da, aggiornato_il) VALUES (?,?,?,?,?,?,?,?)",
+             (pid, percorso_id, dati["domanda"].strip(), (dati.get("cosa_dicono_documenti") or "").strip(),
+              (dati.get("a_chi_chiedere") or "").strip(), (dati.get("risposta") or "").strip(), ruolo, adesso()))
+    return a.riga("SELECT * FROM punto_aperto WHERE id = ?", (pid,))
+
+
+def modifica_punto(a: Archivio, ruolo: str, punto_id: str, dati: dict) -> dict:
+    p = a.riga("SELECT * FROM punto_aperto WHERE id = ?", (punto_id,))
+    if not p:
+        raise ErroreDominio("Punto aperto non trovato.", 404)
+    if p["creato_da"] != ruolo:
+        raise ErroreDominio(f"Questo punto l'ha aperto il {p['creato_da']}: solo lui può modificarlo o chiuderlo.", 403)
+    campi = {k: (dati[k] or "").strip() for k in ("domanda", "cosa_dicono_documenti", "a_chi_chiedere", "risposta")
+             if k in dati}
+    if "stato" in dati:
+        if dati["stato"] not in ("aperto", "chiuso"):
+            raise ErroreDominio("Stato del punto non valido.")
+        campi["stato"] = dati["stato"]
+    if "domanda" in campi and not campi["domanda"]:
+        raise ErroreDominio("La domanda non può essere vuota.")
+    if campi:
+        sets = ", ".join(f"{k} = ?" for k in campi)
+        a.esegui(f"UPDATE punto_aperto SET {sets}, rev = rev + 1, aggiornato_il = ? WHERE id = ?",
+                 (*campi.values(), adesso(), punto_id))
+    return a.riga("SELECT * FROM punto_aperto WHERE id = ?", (punto_id,))
+
+
+def elenco_punti(a: Archivio, percorso_id: str) -> list[dict]:
+    return a.righe("SELECT * FROM punto_aperto WHERE percorso_id = ? ORDER BY stato, aggiornato_il", (percorso_id,))
+
+
+# ---------------------------------------------------------------- checklist di avvio
+
+def imposta_checklist(a: Archivio, percorso_id: str, tipo: str, esito: str, nota: str = "") -> None:
+    leggi_percorso(a, percorso_id)
+    if tipo not in mn.TIPI_DOCUMENTO:
+        raise ErroreDominio("Tipo di documento non valido.")
+    if esito not in ("caricato", "non_disponibile", "non_pertinente"):
+        raise ErroreDominio("Esito non valido.")
+    if esito == "non_disponibile" and not (nota or "").strip():
+        raise ErroreDominio("Per un documento non disponibile scrivi a chi va richiesto.")
+    if esito == "caricato" and not a.riga("SELECT 1 FROM documento WHERE percorso_id = ? AND tipo = ?",
+                                          (percorso_id, tipo)):
+        raise ErroreDominio("Non risulta caricato nessun documento di questo tipo.")
+    a.esegui("INSERT INTO checklist (percorso_id, tipo, esito, nota) VALUES (?,?,?,?) "
+             "ON CONFLICT(percorso_id, tipo) DO UPDATE SET esito = excluded.esito, nota = excluded.nota",
+             (percorso_id, tipo, esito, (nota or "").strip()))
+
+
+def stato_checklist(a: Archivio, percorso_id: str) -> list[dict]:
+    esiti = {r["tipo"]: r for r in a.righe("SELECT * FROM checklist WHERE percorso_id = ?", (percorso_id,))}
+    caricati = {r["tipo"]: r["n"] for r in a.righe(
+        "SELECT tipo, COUNT(*) AS n FROM documento WHERE percorso_id = ? GROUP BY tipo", (percorso_id,))}
+    out = []
+    for tipo, info in mn.TIPI_DOCUMENTO.items():
+        e = esiti.get(tipo)
+        esito = "caricato" if caricati.get(tipo) else (e["esito"] if e and e["esito"] != "caricato" else None)
+        out.append({"tipo": tipo, "nome": info["nome"], "obbligatorio": info["obbligatorio"],
+                    "perche": info["perche"], "esito": esito, "nota": e["nota"] if e else "",
+                    "documenti": caricati.get(tipo, 0)})
+    return out
+
+
+def completa_avvio(a: Archivio, percorso_id: str) -> dict:
+    mancanti = [c["nome"] for c in stato_checklist(a, percorso_id) if c["obbligatorio"] and c["esito"] is None]
+    if mancanti:
+        raise ErroreDominio("Prima di chiudere il primo avvio, per ciascun documento obbligatorio caricalo oppure "
+                            "segna a chi va richiesto. Mancano: " + "; ".join(mancanti) + ".", 409)
+    a.esegui("UPDATE percorso SET avvio_completato = 1 WHERE id = ?", (percorso_id,))
+    return leggi_percorso(a, percorso_id)

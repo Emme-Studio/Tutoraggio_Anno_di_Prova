@@ -1,0 +1,88 @@
+"""Percorsi e configurazione locale, per Windows, macOS e Linux."""
+
+from __future__ import annotations
+
+import json
+import os
+import sys
+from pathlib import Path
+
+from . import APP_SLUG
+
+
+def cartella_dati() -> Path:
+    """Cartella dei dati del programma. Sovrascrivibile con TUTORPROVA_DATI (test)."""
+    forzata = os.environ.get("TUTORPROVA_DATI")
+    if forzata:
+        p = Path(forzata)
+    elif sys.platform == "win32":
+        base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
+        p = Path(base) / APP_SLUG
+    elif sys.platform == "darwin":
+        p = Path.home() / "Library" / "Application Support" / APP_SLUG
+    else:
+        base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
+        p = Path(base) / APP_SLUG
+    p.mkdir(parents=True, exist_ok=True)
+    (p / "documenti").mkdir(exist_ok=True)
+    return p
+
+
+def percorso_archivio() -> Path:
+    return cartella_dati() / "archivio.sqlite3"
+
+
+def percorso_impostazioni() -> Path:
+    return cartella_dati() / "impostazioni.json"
+
+
+IMPOSTAZIONI_PREDEFINITE = {
+    "ai_attiva": False,          # C28: spenta di default
+    "ai_servizio": "ponte",      # ponte | openai | anthropic | gemini | ollama
+    "ai_modello": {               # D-014: valori proposti, modificabili dall'utente
+        "openai": "gpt-4o-mini",
+        "anthropic": "claude-sonnet-4-5",
+        "gemini": "gemini-2.0-flash",
+        "ollama": "llama3.1",
+    },
+    "ollama_url": "http://127.0.0.1:11434",
+    "max_caratteri_documento": 60000,
+}
+
+# Chiavi che non devono mai finire nel file delle impostazioni (C29).
+CHIAVI_VIETATE = {"chiave", "api_key", "key", "token", "password", "segreto"}
+
+
+def leggi_impostazioni() -> dict:
+    p = percorso_impostazioni()
+    dati = json.loads(json.dumps(IMPOSTAZIONI_PREDEFINITE))
+    if p.exists():
+        try:
+            salvate = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            salvate = {}
+        for k, v in salvate.items():
+            if k in CHIAVI_VIETATE:
+                continue
+            if isinstance(v, dict) and isinstance(dati.get(k), dict):
+                dati[k].update(v)
+            else:
+                dati[k] = v
+    return dati
+
+
+def scrivi_impostazioni(nuove: dict) -> dict:
+    for k in nuove:
+        if k.lower() in CHIAVI_VIETATE:
+            raise ValueError(f"La voce '{k}' non può essere salvata nelle impostazioni: le chiavi vanno nel portachiavi.")
+    dati = leggi_impostazioni()
+    for k, v in nuove.items():
+        if isinstance(v, dict) and isinstance(dati.get(k), dict):
+            dati[k].update(v)
+        else:
+            dati[k] = v
+    p = percorso_impostazioni()
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, p)
+    return dati
