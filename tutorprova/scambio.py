@@ -354,6 +354,13 @@ def _applica_gruppo(a, pid, remoto, lista, cnt: _Conteggi, tabella, campi, campo
                 cnt.ignorati += 1
                 cnt.avvisi.append(f"Giorni di servizio {rid} ignorati: li registra solo il neoassunto.")
                 continue
+            anno = a.riga("SELECT anno_scolastico FROM percorso WHERE id = ?", (pid,))["anno_scolastico"]
+            if not dominio.mese_nell_anno(valori["mese"], anno):
+                # G2-01 (audit giro 2): stessa regola dell'inserimento anche per i dati che arrivano dal collega
+                cnt.ignorati += 1
+                cnt.avvisi.append(f"Giorni di servizio di {valori['mese']} ignorati: il mese non appartiene "
+                                  f"all'anno scolastico {anno}.")
+                continue
             doppio = a.riga("SELECT id FROM giorni_servizio WHERE percorso_id = ? AND mese = ? AND id <> ?",
                             (pid, valori["mese"], rid))
             if doppio:
@@ -422,7 +429,7 @@ def leggi_e_applica(a: Archivio, percorso_id: str, cartella: Path | None = None)
     return _applica_atomico(a, percorso_id, locale, remoto, doc)
 
 
-def importa_percorso(a: Archivio, cartella: Path, file) -> dict:
+def importa_percorso(a: Archivio, cartella: Path, file, motivazione_deroga: str = "") -> dict:
     """Crea il percorso locale dal file dell'altro ruolo (stesso id, creato_da dell'altro, senza modello
     nazionale) e poi applica il file."""
     locale = dominio.ruolo_corrente(a)
@@ -447,6 +454,7 @@ def importa_percorso(a: Archivio, cartella: Path, file) -> dict:
     for k in ("scuola", "nome_tutor", "nome_neoassunto", "classe_concorso"):
         dati_perc[k] = dati_perc[k] or ""
     dati_perc["cartella_scambio"] = str(cartella)
+    dati_perc["motivazione_deroga"] = motivazione_deroga  # G2-05: anche l'importazione rispetta il limite annuale
     dominio.crea_percorso(a, locale, dati_perc, id_percorso=pid, con_modello=False)
 
     def imposta_autore():

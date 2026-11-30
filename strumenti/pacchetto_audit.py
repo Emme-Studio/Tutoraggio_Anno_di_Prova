@@ -30,8 +30,11 @@ def file_inclusi() -> list[Path]:
     # R15 (audit giro 1): le evidenze di sviluppo citate dalla documentazione (incarichi, esiti, bivi dei
     # subagenti) fanno parte del pacchetto; le schermate e i pacchetti di audit no.
     for f in sorted((RADICE / "LAVORI").rglob("*")):
-        if f.is_file() and f.suffix in (".md", ".json") and "AUDIT" not in f.parts:
-            out.append(f)
+        if not f.is_file() or f.suffix not in (".md", ".json"):
+            continue
+        if "AUDIT" in f.parts and f.name in ("CONTESTO.md", "PROMPT.md", "MANIFEST.json"):
+            continue  # G2-09: degli audit precedenti si includono risposte e rimediazioni, non i pacchetti generati
+        out.append(f)
     for voce in INCLUSI:
         p = RADICE / voce
         if p.is_file():
@@ -60,12 +63,16 @@ def main() -> int:
     dest.mkdir(parents=True, exist_ok=True)
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=RADICE, capture_output=True,
                             text=True).stdout.strip()
-    sporco = subprocess.run(["git", "status", "--porcelain", "--", *INCLUSI], cwd=RADICE, capture_output=True,
-                            text=True).stdout.strip()
+    # G2-11 (audit giro 2): stesso insieme per il controllo e per l'archivio (LAVORI compresa)
+    files = file_inclusi()
+    sporco = subprocess.run(["git", "status", "--porcelain", "--", *[str(f.relative_to(RADICE)) for f in files]],
+                            cwd=RADICE, capture_output=True, text=True, check=True).stdout.strip()
+    non_tracciati = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "--", *INCLUSI, "LAVORI"],
+                                   cwd=RADICE, capture_output=True, text=True, check=True).stdout.strip()
+    sporco = "\n".join(x for x in (sporco, non_tracciati) if x)
     if sporco:
         print("Ci sono modifiche non registrate nei file inclusi: registra prima un commit.\n" + sporco)
         return 3
-    files = file_inclusi()
     zpath = dest / "codice.zip"
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in files:
@@ -81,8 +88,12 @@ def main() -> int:
                 return 5
     tabella = "\n".join(f"| {i} | `{f.relative_to(RADICE).as_posix()}` | {righe(f)} | {sha(f)[:16]} |"
                         for i, f in enumerate(files, 1))
-    n_test = subprocess.run([sys.executable, "-B", "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
-                            cwd=RADICE, capture_output=True, text=True).stdout.strip().splitlines()[-1]
+    raccolta = subprocess.run([sys.executable, "-B", "-m", "pytest", "--collect-only", "-q", "-p", "no:cacheprovider"],
+                              cwd=RADICE, capture_output=True, text=True)
+    if raccolta.returncode != 0:  # G2-11: non si riporta un conteggio da una raccolta fallita
+        print("La raccolta dei test è fallita:\n" + raccolta.stdout[-2000:] + raccolta.stderr[-2000:])
+        return 6
+    n_test = raccolta.stdout.strip().splitlines()[-1]
     contesto = (RADICE / "strumenti" / "audit_contesto_modello.md").read_text(encoding="utf-8")
     contesto = (contesto.replace("{{GIRO}}", str(giro)).replace("{{DATA}}", date.today().isoformat())
                 .replace("{{COMMIT}}", commit).replace("{{ZIP_BYTE}}", str(zpath.stat().st_size))

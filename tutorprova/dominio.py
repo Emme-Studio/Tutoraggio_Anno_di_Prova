@@ -42,14 +42,38 @@ def nuovo_id() -> str:
     return str(uuid.uuid4())
 
 
+def _intero(valore, messaggio: str) -> int:
+    """Audit giro 2 (nota su R11): un intero si accetta solo se lo è davvero. Niente troncamenti silenziosi
+    (50.7 → 50) e niente booleani (True → 1)."""
+    if isinstance(valore, bool):
+        raise ErroreDominio(messaggio)
+    if isinstance(valore, int):
+        return valore
+    if isinstance(valore, float) and math.isfinite(valore) and valore.is_integer():
+        return int(valore)
+    if isinstance(valore, str) and re.fullmatch(r"\s*-?\d+\s*", valore):
+        return int(valore)
+    raise ErroreDominio(messaggio)
+
+
+def _numero(valore, messaggio: str) -> float:
+    """Numero finito (niente NaN, infinito o booleani)."""
+    if isinstance(valore, bool):
+        raise ErroreDominio(messaggio)
+    try:
+        x = float(valore)
+    except (TypeError, ValueError):
+        raise ErroreDominio(messaggio)
+    if not math.isfinite(x):
+        raise ErroreDominio(messaggio)
+    return x
+
+
 def _percentuale(valore) -> int:
     """R11 (audit giro 1): solo un valore assente vale 100; 0 è un valore non valido, non "tempo pieno"."""
     if valore in (None, ""):
         return 100
-    try:
-        return int(valore)
-    except (TypeError, ValueError):
-        raise ErroreDominio("La percentuale di orario deve essere un numero intero tra 1 e 100.")
+    return _intero(valore, "La percentuale di orario deve essere un numero intero tra 1 e 100.")
 
 
 def _data(valore, campo: str) -> str | None:
@@ -104,6 +128,20 @@ def scadenza_secondo_mese(presa_servizio: str) -> str:
     return (date(anno, mese, giorno) - timedelta(days=1)).isoformat()
 
 
+def finestra_anno(anno_scolastico: str) -> tuple[str, str]:
+    """Primo e ultimo mese (AAAA-MM) dell'anno scolastico: settembre AAAA – agosto AAAA+1."""
+    inizio = int(anno_scolastico[:4])
+    return f"{inizio:04d}-09", f"{inizio + 1:04d}-08"
+
+
+def mese_nell_anno(mese: str, anno_scolastico: str) -> bool:
+    """G2-01 (audit giro 2): un'unica regola per inserimento, riepilogo, scambio e ripristino."""
+    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", str(mese or "")):
+        return False
+    da, a = finestra_anno(anno_scolastico)
+    return da <= mese <= a
+
+
 def scadenza_31_agosto(anno_scolastico: str) -> str:
     return date(int(anno_scolastico[:4]) + 1, 8, 31).isoformat()
 
@@ -131,12 +169,14 @@ def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None =
         raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
     presa = _data(dati.get("data_presa_servizio"), "data_presa_servizio")
     if ruolo == "tutor":
-        n = a.riga("SELECT COUNT(*) AS n FROM percorso")["n"]
+        # G2-05 (audit giro 2): il limite riguarda i neoassunti seguiti nello stesso anno scolastico
+        n = a.riga("SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ?", (anno,))["n"]
         if n >= mn.TUTOR_MAX_NEOASSUNTI and not (dati.get("motivazione_deroga") or "").strip():
             # R04 (audit giro 1): il DM dice "al massimo tre, salvo motivata impossibilità": non è un divieto assoluto.
             raise ErroreDominio(f"Il DM 226/2022 (art. 12 c. 1) prevede al massimo {mn.TUTOR_MAX_NEOASSUNTI} "
-                                "neoassunti per tutor, salvo motivata impossibilità. Se la scuola ti ha assegnato "
-                                "un altro neoassunto, scrivi la motivazione nel campo «Motivazione della deroga».", 409)
+                                f"neoassunti per tutor, salvo motivata impossibilità: per il {anno} ne segui già "
+                                f"{n}. Se la scuola ti ha assegnato un altro neoassunto, scrivi la motivazione nel "
+                                "campo «Motivazione della deroga».", 409)
     elif a.riga("SELECT COUNT(*) AS n FROM percorso")["n"] >= 1:
         raise ErroreDominio("L'installazione del neoassunto contiene un solo percorso.", 409)
     pid = id_percorso or nuovo_id()
@@ -199,6 +239,13 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
                             "Chiedi a lui la modifica: arriverà con la condivisione.", 403)
     if "anno_scolastico" in condivisi:
         condivisi["anno_scolastico"] = _valida_anno(condivisi["anno_scolastico"])
+        if ruolo == "tutor" and condivisi["anno_scolastico"] != p["anno_scolastico"] \
+                and not (p.get("motivazione_deroga") or "").strip():
+            altri = a.riga("SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ? AND id <> ?",
+                           (condivisi["anno_scolastico"], pid))["n"]
+            if altri >= mn.TUTOR_MAX_NEOASSUNTI:  # G2-05: il limite annuale vale anche cambiando anno
+                raise ErroreDominio(f"Per il {condivisi['anno_scolastico']} segui già {altri} neoassunti: il DM "
+                                    "226/2022 (art. 12 c. 1) ne prevede al massimo tre, salvo motivata impossibilità.", 409)
     if "tipo_posto" in condivisi and condivisi["tipo_posto"] not in ("comune", "sostegno"):
         raise ErroreDominio("Tipo di posto non valido.")
     if "data_presa_servizio" in condivisi:
@@ -275,10 +322,7 @@ def valida_definizione(d: dict) -> dict:
         raise ErroreDominio("Tipo di documento non valido.")
     out["documento_tipo"] = out.get("documento_tipo") or None
     if out.get("ore") not in (None, ""):
-        try:
-            out["ore"] = float(out["ore"])
-        except (TypeError, ValueError):
-            raise ErroreDominio("Le ore devono essere un numero.")
+        out["ore"] = _numero(out["ore"], "Le ore devono essere un numero.")
         if out["ore"] < 0:
             raise ErroreDominio("Le ore non possono essere negative.")
     else:
@@ -403,10 +447,7 @@ def aggiungi_attivita(a: Archivio, ruolo: str, percorso_id: str, categoria: str,
     if categoria not in CATEGORIE_DEL_RUOLO[ruolo]:
         chi = "il tutor (nel registro peer to peer)" if categoria == "peer_to_peer" else "il neoassunto"
         raise ErroreDominio(f"Le ore di '{categoria}' le registra {chi}.", 403)
-    try:
-        ore = float(ore)
-    except (TypeError, ValueError):
-        raise ErroreDominio("Le ore devono essere un numero.")
+    ore = _numero(ore, "Le ore devono essere un numero.")
     if not 0 < ore <= 12:
         raise ErroreDominio("Le ore di una singola attività devono essere maggiori di 0 e al massimo 12.")
     d = _data(data_att, "data")
@@ -455,13 +496,11 @@ def imposta_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str, se
         raise ErroreDominio("I giorni di servizio li registra il neoassunto.", 403)
     if not re.match(r"^\d{4}-(0[1-9]|1[0-2])$", mese or ""):
         raise ErroreDominio("Il mese va scritto come AAAA-MM.")
-    try:
-        s, d = int(servizio), int(didattici)
-    except (TypeError, ValueError):
-        raise ErroreDominio("I giorni devono essere numeri interi.")
+    s = _intero(servizio, "I giorni devono essere numeri interi.")
+    d = _intero(didattici, "I giorni devono essere numeri interi.")
     p = leggi_percorso(a, percorso_id)
     inizio = int(p["anno_scolastico"][:4])
-    if not (f"{inizio}-09" <= mese <= f"{inizio + 1}-08"):
+    if not mese_nell_anno(mese, p["anno_scolastico"]):
         # R01 (audit giro 1): i giorni di un altro anno non contano per questo percorso.
         raise ErroreDominio(f"Il mese {mese} non appartiene all'anno scolastico {p['anno_scolastico']} "
                             f"(da settembre {inizio} ad agosto {inizio + 1}).")
@@ -487,12 +526,16 @@ def soglie_giorni(percentuale: int) -> tuple[int, int]:
 
 def riepilogo_giorni(a: Archivio, percorso_id: str) -> dict:
     p = leggi_percorso(a, percorso_id)
-    mesi = a.righe("SELECT mese, giorni_servizio, giorni_didattici FROM giorni_servizio WHERE percorso_id = ? "
-                   "ORDER BY mese", (percorso_id,))
+    tutti = a.righe("SELECT mese, giorni_servizio, giorni_didattici FROM giorni_servizio WHERE percorso_id = ? "
+                    "ORDER BY mese", (percorso_id,))
+    # G2-01 (audit giro 2): contano solo i mesi dell'anno del percorso; gli altri restano registrati ma esclusi
+    mesi = [m for m in tutti if mese_nell_anno(m["mese"], p["anno_scolastico"])]
+    esclusi = [m["mese"] for m in tutti if not mese_nell_anno(m["mese"], p["anno_scolastico"])]
     s = sum(m["giorni_servizio"] for m in mesi)
     d = sum(m["giorni_didattici"] for m in mesi)
     soglia_s, soglia_d = soglie_giorni(p["percentuale_orario"])
-    return {"mesi": mesi, "servizio": s, "didattici": d, "soglia_servizio": soglia_s, "soglia_didattici": soglia_d,
+    return {"mesi": mesi, "mesi_esclusi": esclusi, "servizio": s, "didattici": d,
+            "soglia_servizio": soglia_s, "soglia_didattici": soglia_d,
             "raggiunte": s >= soglia_s and d >= soglia_d, "fonte": "DM 226/2022 art. 3 (soglie ridotte: D-012)"}
 
 
@@ -571,10 +614,64 @@ def stato_checklist(a: Archivio, percorso_id: str) -> list[dict]:
     return out
 
 
+def voce_risolta(c: dict) -> bool:
+    """G2-02 (audit giro 2): una voce è risolta solo se l'esito è valido nella sostanza, da qualunque canale venga
+    (interfaccia, ripristino di un backup): non disponibile = si sa a chi chiederlo; non pertinente di un
+    obbligatorio = c'è il motivo."""
+    if c["esito"] == "caricato":
+        return True
+    if c["esito"] == "non_disponibile":
+        return bool((c.get("nota") or "").strip())
+    if c["esito"] == "non_pertinente":
+        return (not c["obbligatorio"]) or bool((c.get("nota") or "").strip())
+    return False
+
+
 def completa_avvio(a: Archivio, percorso_id: str) -> dict:
-    mancanti = [c["nome"] for c in stato_checklist(a, percorso_id) if c["obbligatorio"] and c["esito"] is None]
+    mancanti = [c["nome"] for c in stato_checklist(a, percorso_id) if c["obbligatorio"] and not voce_risolta(c)]
     if mancanti:
         raise ErroreDominio("Prima di chiudere il primo avvio, per ciascun documento obbligatorio caricalo oppure "
                             "segna a chi va richiesto. Mancano: " + "; ".join(mancanti) + ".", 409)
     a.esegui("UPDATE percorso SET avvio_completato = 1 WHERE id = ?", (percorso_id,))
     return leggi_percorso(a, percorso_id)
+
+
+# ---------------------------------------------------------------- integrità complessiva (G2-02)
+
+def valida_integrita(a: Archivio) -> list[str]:
+    """Riapplica le regole di dominio a tutto l'archivio. Usata dal ripristino di un backup prima della conferma:
+    un dato vietato nei flussi ordinari non deve entrare da un altro canale (audit giro 2, problema strutturale)."""
+    errori: list[str] = []
+    prof = leggi_profilo(a)
+    for p in a.righe("SELECT * FROM percorso"):
+        try:
+            _valida_anno(p["anno_scolastico"])
+        except ErroreDominio:
+            errori.append(f"percorso {p['id']}: anno scolastico non valido ({p['anno_scolastico']!r})")
+            continue
+        for g in a.righe("SELECT mese FROM giorni_servizio WHERE percorso_id = ?", (p["id"],)):
+            if not mese_nell_anno(g["mese"], p["anno_scolastico"]):
+                errori.append(f"percorso {p['id']}: mese {g['mese']} fuori dall'anno {p['anno_scolastico']}")
+        for c in stato_checklist(a, p["id"]):
+            if c["esito"] is not None and not voce_risolta(c):
+                errori.append(f"percorso {p['id']}: voce «{c['nome']}» segnata {c['esito']} senza nota")
+        if p["avvio_completato"] and any(c["obbligatorio"] and not voce_risolta(c)
+                                         for c in stato_checklist(a, p["id"])):
+            errori.append(f"percorso {p['id']}: primo avvio dichiarato concluso con documenti obbligatori irrisolti")
+    for c in a.righe("SELECT * FROM compito"):
+        try:
+            valida_definizione({k: c[k] for k in CAMPI_DEFINIZIONE if k != "eliminato"})
+        except ErroreDominio as e:
+            errori.append(f"compito {c['id']}: {e.messaggio}")
+    for r in a.righe("SELECT * FROM attivita_oraria"):
+        if r["categoria"] not in CATEGORIE_DEL_RUOLO[r["registrata_da"]]:
+            errori.append(f"attività {r['id']}: categoria {r['categoria']} non registrabile dal {r['registrata_da']}")
+    if prof is None and a.riga("SELECT 1 AS x FROM percorso LIMIT 1"):
+        errori.append("percorsi presenti senza profilo")
+    if prof and prof["ruolo"] == "tutor":
+        for r in a.righe("SELECT anno_scolastico, COUNT(*) AS n, SUM(motivazione_deroga = '') AS senza "
+                         "FROM percorso GROUP BY anno_scolastico"):
+            if r["n"] > mn.TUTOR_MAX_NEOASSUNTI and r["senza"] > mn.TUTOR_MAX_NEOASSUNTI:
+                errori.append(f"anno {r['anno_scolastico']}: più di {mn.TUTOR_MAX_NEOASSUNTI} percorsi senza "
+                              "motivazione della deroga")
+    return errori

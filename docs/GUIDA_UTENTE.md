@@ -48,6 +48,8 @@ Ogni persona usa la **propria** installazione: il tutor sul suo computer, il neo
    Se non hai un documento, scrivi nel campo «Se non lo hai: a chi richiederlo, oppure perché non
    serve» e premi **Segna non disponibile** (a chi chiederlo) oppure **Non pertinente** (il motivo:
    per un documento obbligatorio il motivo è necessario).
+   «Obbligatorio» qui vuol dire che **il programma** ne ha bisogno per organizzare il percorso: non
+   è l'elenco dei documenti richiesti dal DM, che non ne prescrive uno.
    **Concludi** si attiva quando tutte le voci obbligatorie sono risolte; sotto vedi l'elenco di
    ciò che manca. I tuoi file originali non vengono toccati: il programma ne tiene una copia.
 
@@ -98,14 +100,20 @@ lo rifiuta e te lo dice. I documenti caricati **non** passano dalla cartella di 
   chiave e **Salva la chiave**. La chiave va nel portachiavi di Windows o del Mac, mai in un file.
   Prima del primo invio compare un avviso: il testo dei documenti scelti viene inviato a quel
   servizio.
-- **Ollama** (modello sul tuo computer, gratuito, se l'hai installato).
+- **Ollama** (gratuito, se l'hai installato sul tuo computer). Attenzione: Ollama può usare anche
+  modelli «cloud», che inviano i dati in rete; per questo, anche per Ollama, prima del primo invio
+  compare l'avviso sulla privacy. Se vuoi che resti tutto sul computer, usa un modello scaricato e
+  disattiva il cloud nelle impostazioni di Ollama.
 
 L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato del documento e se il
-programma l'ha ritrovato davvero a quella pagina («Citazione trovata a pagina N» oppure «NON
-trovata nel documento»). Puoi correggere i campi, poi **Approva** o **Rifiuta**, una alla volta.
+programma l'ha ritrovato davvero nel documento («Citazione trovata a pagina N», oppure «nel testo
+unico» per Word e file di testo, che non hanno numeri di pagina; altrimenti «NON trovata nel
+documento»). Puoi correggere i campi, poi **Approva** o **Rifiuta**, una alla volta.
 Una proposta approvata senza citazione verificata porta la scritta «[citazione non verificata]»
-nella fonte. Una data conta come «letta nel documento» solo se compare nel brano citato; altrimenti
-la data la confermi tu approvando (natura «utente»). **Ollama** si può usare solo sul tuo computer.
+nella fonte. Una data conta come «letta nel documento» solo se la citazione è verificata, la data compare nel
+brano citato **e** tu spunti la casella «Confermo che la data è la scadenza di questo compito ed è
+scritta nel brano citato»; in ogni altro caso la data la confermi tu approvando (natura «utente»).
+**Ollama** si collega solo a un indirizzo del tuo computer.
 
 ## 7. Esportazioni e backup (Impostazioni)
 

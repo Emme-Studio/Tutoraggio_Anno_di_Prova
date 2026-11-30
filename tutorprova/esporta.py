@@ -204,6 +204,12 @@ def ripristina_json(a: Archivio, dati: dict) -> None:
                     nomi = list(r)
                     a.esegui(f"INSERT INTO {t} ({', '.join(nomi)}) VALUES ({', '.join('?' * len(nomi))})",
                              tuple(r[n] for n in nomi))
+            # G2-02 (audit giro 2): le regole di dominio valgono anche per i dati che arrivano da un backup;
+            # la transazione si conferma solo se l'archivio ripristinato le rispetta tutte.
+            errori = dominio.valida_integrita(a)
+            if errori:
+                raise ErroreDominio("Il backup contiene dati non validi: ripristino annullato, l'archivio è rimasto "
+                                    "vuoto. Primi problemi: " + "; ".join(errori[:5]) + ".")
     except ErroreDominio:
         raise
     except Exception as e:  # noqa: BLE001 - qualunque errore del database diventa un messaggio, dati intatti

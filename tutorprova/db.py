@@ -18,6 +18,7 @@ def _in(valori) -> str:
 _STATI = _in(("da_fare", "in_corso", "fatto", "non_applicabile"))
 _FASI = _in(_mn.FASI)
 _TIPI_DOC = _in(_mn.TIPI_DOCUMENTO)
+_TIPI_OBBLIGATORI = _in(k for k, v in _mn.TIPI_DOCUMENTO.items() if v["obbligatorio"])
 
 # R08 (audit giro 1): i valori ammessi sono vincoli del database, così valgono per ogni canale d'ingresso
 # (interfaccia, assistente AI, file di scambio, ripristino del backup), non solo per le funzioni di dominio.
@@ -33,7 +34,8 @@ CREATE TABLE IF NOT EXISTS profilo (
 
 CREATE TABLE IF NOT EXISTS percorso (
     id TEXT PRIMARY KEY,
-    anno_scolastico TEXT NOT NULL,
+    anno_scolastico TEXT NOT NULL CHECK (anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'
+        AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)),
     scuola TEXT NOT NULL DEFAULT '',
     nome_tutor TEXT NOT NULL DEFAULT '',
     nome_neoassunto TEXT NOT NULL DEFAULT '',
@@ -126,6 +128,9 @@ CREATE TABLE IF NOT EXISTS checklist (
     tipo TEXT NOT NULL CHECK (tipo IN """ + _TIPI_DOC + """),
     esito TEXT NOT NULL CHECK (esito IN ('caricato','non_disponibile','non_pertinente')),
     nota TEXT NOT NULL DEFAULT '',
+    -- G2-02 (audit giro 2): le regole della checklist valgono anche per i dati ripristinati
+    CHECK (esito <> 'non_disponibile' OR length(trim(nota)) > 0),
+    CHECK (esito <> 'non_pertinente' OR tipo NOT IN """ + _TIPI_OBBLIGATORI + """ OR length(trim(nota)) > 0),
     PRIMARY KEY (percorso_id, tipo)
 );
 
@@ -194,13 +199,10 @@ class Archivio:
             c.execute("PRAGMA foreign_keys = OFF")
             try:
                 c.execute("BEGIN IMMEDIATE")
-                colonne = {r[1] for r in c.execute("PRAGMA table_info(percorso)")}
-                if "motivazione_deroga" not in colonne:
-                    c.execute("ALTER TABLE percorso ADD COLUMN motivazione_deroga TEXT NOT NULL DEFAULT ''")
                 # Procedura raccomandata da SQLite (https://www.sqlite.org/lang_altertable.html, "Making Other
                 # Kinds Of Table Schema Changes"): tabella nuova, copia, eliminazione della vecchia, rinomina
                 # della nuova. Rinominare la vecchia sposterebbe i riferimenti delle altre tabelle verso di lei.
-                for t in ("compito", "documento", "checklist"):
+                for t in ("percorso", "compito", "documento", "checklist"):
                     istruzione = next(i for i in SCHEMA.split(";") if f"CREATE TABLE IF NOT EXISTS {t} (" in i)
                     c.execute(istruzione.replace(f"CREATE TABLE IF NOT EXISTS {t} (", f"CREATE TABLE {t}_nuova ("))
                     cols = [r[1] for r in c.execute(f"PRAGMA table_info({t})")]

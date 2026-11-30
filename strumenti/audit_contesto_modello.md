@@ -44,7 +44,9 @@ codice (`docs/CONTRATTO_DATI.md`, `docs/CRITERI_ACCETTAZIONE.md`), registro dell
 **Evidenze allegate nell'archivio:** esiti della CI su Ubuntu, Windows e macOS per il commit del codice
 (`LAVORI/CI_EVIDENZE.md`), esito integrale delle prove di discriminazione (`LAVORI/DISCRIMINAZIONE.md`),
 schermate dell'interfaccia prese da Chromium con Playwright dai test UI (`docs/schermate/*.jpg`, utili per T5),
-incarichi ed esiti dei subagenti (`LAVORI/*/`).
+incarichi ed esiti dei subagenti (`LAVORI/*/`), risposte e rimediazioni dei giri di audit precedenti
+(`LAVORI/AUDIT/giro*/`). Esclusi per dimensione: le schermate PNG citate in
+`LAVORI/W2_rotte_interfaccia/INCARICO.md` (sostituite dalle schermate aggiornate in `docs/schermate/`).
 
 **Limiti già dichiarati dall'autore (non ripresentarli come rilievi indipendenti; puoi contestarli se
 ritieni la dichiarazione insufficiente):** servizi AI reali mai chiamati (solo server finti locali);

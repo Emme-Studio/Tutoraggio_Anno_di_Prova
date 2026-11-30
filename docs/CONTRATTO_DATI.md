@@ -1,4 +1,7 @@
-# Contratto dei dati — versione 1
+# Contratto dei dati — versione 2
+
+> v2 (30/11/2026): allineato alle correzioni dei giri di audit 1 e 2 (D-022…D-028). Le modifiche rispetto alla
+> v1 sono marcate «(v2)».
 
 > Tipo di documento: **decisione presa** (§3.6). Ogni modifica incrementa la versione e va nel
 > registro `docs/DECISIONI.md`. Nome del programma provvisorio: costante `APP_NAME` in
@@ -34,7 +37,8 @@ dai documenti caricati dall'utente o da lui inserito.
 | nome_tutor, nome_neoassunto | testo | almeno quello del proprio ruolo |
 | tipo_posto | `comune` \| `sostegno` | obbligatorio: sceglie i moduli pertinenti |
 | classe_concorso | testo | facoltativo |
-| data_presa_servizio | data | facoltativa; se presente genera la scadenza **stimata** del bilancio iniziale (art. 5 c. 1: entro il secondo mese) |
+| motivazione_deroga | testo | (v2) obbligatoria per il quarto percorso e successivi dello **stesso anno scolastico** di un tutor (art. 12 c. 1: "salvo motivata impossibilità"); locale, non scambiata |
+| data_presa_servizio | data | facoltativa; se presente genera la scadenza **stimata** del bilancio iniziale (art. 5 c. 1-2: entro il secondo mese) |
 | percentuale_orario | intero 1..100 | default 100; riduce proporzionalmente 180/120 giorni (art. 3 c. 4) |
 | cartella_scambio | percorso | facoltativa; senza, la condivisione è spenta (dichiarato in UI) |
 
@@ -70,15 +74,21 @@ altrimenti `in_corso`.
 `id, percorso_id, categoria (incontri|laboratori|peer_to_peer|online), data, ore (decimale >0, ≤ 12), descrizione, registrata_da`.
 
 ### 1.5 Giorni di servizio
-`id, percorso_id, mese (AAAA-MM), giorni_servizio (0..31), giorni_didattici (0..giorni_servizio), registrata_da = neoassunto`. Soglie: 180 e 120 × percentuale_orario/100, arrotondate per eccesso (scelta dichiarata: D-012).
+`id, percorso_id, mese (AAAA-MM), giorni_servizio (0..31), giorni_didattici (0..giorni_servizio), registrata_da = neoassunto`.
+(v2) Il mese deve appartenere all'anno scolastico del percorso (settembre AAAA – agosto AAAA+1): regola unica
+(`dominio.mese_nell_anno`) per inserimento, riepilogo (i mesi fuori anno restano registrati ma non contano e sono
+dichiarati), scambio (ignorati con avviso) e ripristino (rifiutato). Soglie: 180 e 120 × percentuale_orario/100, arrotondate per eccesso (scelta dichiarata: D-012).
 
 ### 1.6 Documento
-`id, percorso_id, tipo, nome_originale, sha256, byte, pagine (o nulla), caricato_il, caricato_da, file_interno` (copia nella cartella dati del programma; l'originale dell'utente non viene mai modificato). Testo estratto in cache con `pagine_estratte / pagine_totali` (copertura dichiarata).
+`id, percorso_id, tipo, nome_originale, sha256, byte, pagine (nulla per Word, testo e Markdown: niente pagine fisse — v2), caricato_il, caricato_da, file_interno (v2: sempre dentro `documenti/`, senza `..`)` (copia nella cartella dati del programma; l'originale dell'utente non viene mai modificato). Testo estratto in cache con `pagine_estratte / pagine_totali` (copertura dichiarata).
 
 Tipi documento (checklist di avvio, §4): `decreto_nomina`, `ptof`, `regolamento_istituto`,
 `codice_comportamento`, `modulo_bilancio`, `modulo_patto`, `registro_peer`,
 `griglia_osservazione`, `relazione_finale_tutor`, `circolare_altro`, `programmazione_annuale`,
 `curriculum`.
+
+Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi chiederlo) | `non_pertinente`
+(nota obbligatoria se il documento è obbligatorio: il motivo). Regole anche come vincoli del database.
 
 ### 1.7 Punto aperto
 `id, percorso_id, domanda, cosa_dicono_documenti, a_chi_chiedere, risposta, stato (aperto|chiuso), creato_da`.
@@ -108,6 +118,12 @@ Tipi documento (checklist di avvio, §4): `decreto_nomina`, `ptof`, `regolamento
 - **I8 — Integrità dello scambio.** Un file di scambio con hash non corrispondente, schema
   sconosciuto o percorso diverso viene rifiutato con messaggio; nessun dato parziale viene
   applicato.
+- **I10 — (v2) Stesse regole su ogni canale.** Interfaccia, API, file di scambio, ripristino di backup, approvazione
+  delle proposte AI e aggiornamento del percorso applicano le stesse regole; il ripristino si conferma solo se
+  `dominio.valida_integrita` non trova violazioni. Dove possibile le regole sono vincoli CHECK (schema v2).
+- **I11 — (v2) Provenienza delle date AI.** Natura `documento` solo se: citazione verificata (riverificata
+  all'approvazione su **tutte** le citazioni), data invariata, data presente nel brano e conferma esplicita
+  dell'utente che è la scadenza del compito. Altrimenti `utente`.
 - **I9 — Fusione idempotente e commutativa.** Applicare lo stesso file di scambio due volte dà lo
   stesso stato; l'ordine in cui due installazioni si scambiano i file non cambia il risultato
   finale.
@@ -139,7 +155,8 @@ Scrittura atomica (file temporaneo + rinomina). Lettura: verifica hash prima di 
 ## 5. Vietato
 
 - Inviare dati in rete senza un'azione esplicita dell'utente (solo assistente AI con servizio
-  scelto da lui, e controllo aggiornamenti: **non presente** nella v1).
+  scelto da lui, e controllo aggiornamenti: **non presente** nella v1). (v2) Ollama richiede l'avviso privacy
+  come gli altri servizi (può usare modelli cloud) ed è ammesso solo su indirizzo di loopback.
 - Salvare chiavi API in chiaro: si usa il portachiavi del sistema (Gestione credenziali di
   Windows, Portachiavi di macOS); se non disponibile la chiave vale solo per la sessione.
 - Ascoltare su interfacce diverse da `127.0.0.1`.

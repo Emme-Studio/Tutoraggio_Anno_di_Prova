@@ -37,7 +37,8 @@ SUBAGENTI: dict[str, dict] = {
             "e scrivi l'indicazione nella descrizione.\n"
             "- 'citazione.testo' è un brano breve (massimo 200 caratteri) COPIATO ESATTAMENTE dal testo fornito, "
             "senza riassumere né correggere; 'citazione.pagina' è il numero della pagina in cui compare "
-            "(le pagine sono marcate '[pagina N]') e 'citazione.documento_id' l'identificativo del documento.\n"
+            "(le pagine sono marcate '[pagina N]'; un documento senza numeri di pagina è marcato '[testo unico …]' "
+            "e si cita con pagina 1) e 'citazione.documento_id' l'identificativo del documento.\n"
             "- Dichiara in 'pagine_lette' le pagine che hai effettivamente letto fra quelle fornite.\n"
             "- Ciò che cercavi e non hai trovato va in 'non_trovato'. Se il testo non copre tutto il documento, "
             "non dire che manca: di' che non è riscontrato nelle pagine fornite.\n"
@@ -238,13 +239,17 @@ def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict
     if not doc:
         raise ErroreDominio("Documento non trovato.", 404)
     righe = a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? ORDER BY pagina", (documento_id,))
+    senza_pagine = doc["pagine"] is None
     totali = doc["pagine"] if doc["pagine"] is not None else len(righe)
     blocchi, incluse, usati, parziale = [], [], 0, False
     troncato = False
     if max_caratteri <= 0:
         righe = []
     for r in righe:
-        blocco = f"[pagina {r['pagina']}]\n{r['testo']}\n"
+        # G2-07 (audit giro 2): un documento senza pagine fisse (Word, testo) è un "testo unico"; per citarlo
+        # il modello usa pagina 1, ma nessuno dei due lati lo presenta come "pagina 1".
+        blocco = (f"[testo unico — per citarlo usa pagina {r['pagina']}]\n{r['testo']}\n" if senza_pagine
+                  else f"[pagina {r['pagina']}]\n{r['testo']}\n")
         if usati + len(blocco) > max_caratteri:
             troncato = True
             if not incluse:
@@ -258,7 +263,7 @@ def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict
     if len(incluse) < totali:
         troncato = True
     return {"testo": "\n".join(blocchi), "pagine_incluse": incluse, "pagine_totali": totali,
-            "troncato": troncato, "ultima_pagina_parziale": parziale}
+            "troncato": troncato, "ultima_pagina_parziale": parziale, "senza_pagine": senza_pagine}
 
 
 def _intervalli(pagine: list[int]) -> str:
@@ -274,7 +279,10 @@ def _intervalli(pagine: list[int]) -> str:
 
 
 def dichiarazione_copertura(nome: str, cop: dict) -> str:
-    frase = f"{nome}: incluse le pagine {_intervalli(cop['pagine_incluse'])} su {cop['pagine_totali']}"
+    if cop.get("senza_pagine"):  # G2-07: documento senza pagine fisse
+        frase = f"{nome}: testo unico (documento senza numeri di pagina)" + ("" if cop["troncato"] else ", incluso per intero")
+    else:
+        frase = f"{nome}: incluse le pagine {_intervalli(cop['pagine_incluse'])} su {cop['pagine_totali']}"
     if cop["troncato"]:
         frase += " (il testo è stato TRONCATO: il resto del documento non è stato fornito"
         frase += "; l'ultima pagina è tagliata)" if cop.get("ultima_pagina_parziale") else ")"
@@ -291,7 +299,7 @@ def blocco_documenti(a: Archivio, percorso_id: str, documenti_ids: list[str], ma
             raise ErroreDominio(f"Il documento {did} non appartiene a questo percorso.", 404)
         t = _testo_documento(a, did, max_caratteri)
         cop = {"documento_id": did, "pagine_incluse": t["pagine_incluse"], "pagine_totali": t["pagine_totali"],
-               "troncato": t["troncato"]}
+               "troncato": t["troncato"], "senza_pagine": t["senza_pagine"]}
         copertura.append(cop)
         testo.append(f"=== DOCUMENTO id={did} tipo={doc['tipo']} nome={doc['nome_originale']} ===\n"
                      f"{dichiarazione_copertura(doc['nome_originale'], {**cop, 'ultima_pagina_parziale': t['ultima_pagina_parziale']})}\n\n"

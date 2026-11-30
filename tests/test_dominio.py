@@ -269,3 +269,58 @@ def test_r12_incontri_sono_un_tetto(archivio, percorso_neo):
     assert inc()["oltre_soglia"] and not inc()["sotto_soglia"]
     lab = next(c for c in dominio.contatore_ore(archivio, pid)["categorie"] if c["categoria"] == "laboratori")
     assert lab["sotto_soglia"] and lab["tipo_soglia"] == "minimo"
+
+
+# ---------------------------------------------------------------- regressioni audit giro 2
+
+def test_g2_01_giorni_di_un_altro_anno_esclusi_dal_riepilogo(archivio, percorso_neo):
+    pid = percorso_neo["id"]
+    dominio.imposta_giorni_mese(archivio, "neoassunto", pid, "2026-09", 30, 20)
+    dominio.aggiorna_percorso(archivio, "neoassunto", pid, {"anno_scolastico": "2027/28"})
+    r = dominio.riepilogo_giorni(archivio, pid)
+    assert r["servizio"] == 0 and r["didattici"] == 0 and r["mesi_esclusi"] == ["2026-09"]
+    assert dominio.mese_nell_anno("2027-09", "2027/28") and not dominio.mese_nell_anno("2027-09", "2026/27")
+    assert not dominio.mese_nell_anno("2027-13", "2027/28") and not dominio.mese_nell_anno("x", "2027/28")
+
+
+def test_g2_05_limite_tutor_per_anno(archivio, percorso_tutor):
+    # percorso_tutor è del 2026/27: tre percorsi in anni passati non contano
+    for an in ("2023/24", "2024/25", "2025/26"):
+        dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": an, "tipo_posto": "comune"})
+    for _ in range(2):
+        dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune"})
+    with pytest.raises(ErroreDominio, match="per il 2026/27 ne segui già 3"):
+        dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune"})
+    vecchio = archivio.riga("SELECT id FROM percorso WHERE anno_scolastico = '2023/24'")["id"]
+    with pytest.raises(ErroreDominio, match="segui già 3"):
+        dominio.aggiorna_percorso(archivio, "tutor", vecchio, {"anno_scolastico": "2026/27"})
+
+
+def test_g2_02_integrita_e_checklist_dopo_ripristino(archivio, percorso_tutor):
+    pid = percorso_tutor["id"]
+    # dato vietato inserito "di nascosto" (come da un canale non controllato): il database lo rifiuta
+    import sqlite3
+    with pytest.raises(sqlite3.IntegrityError):
+        archivio.esegui("INSERT INTO checklist (percorso_id, tipo, esito, nota) VALUES (?, 'ptof', 'non_pertinente', '')",
+                        (pid,))
+    with pytest.raises(sqlite3.IntegrityError):
+        archivio.esegui("UPDATE percorso SET anno_scolastico = 'xxxx' WHERE id = ?", (pid,))
+    with pytest.raises(sqlite3.IntegrityError):
+        archivio.esegui("UPDATE percorso SET anno_scolastico = '2026/28' WHERE id = ?", (pid,))
+    assert dominio.valida_integrita(archivio) == []
+
+
+def test_g2_numeri_esatti_niente_troncamenti(archivio, percorso_neo):
+    """Audit giro 2 (nota su R11): 50.7 non diventa 50, True non diventa 1, NaN e infinito non sono ore."""
+    for cattivo in (50.7, True, "50,5", "abc"):
+        with pytest.raises(ErroreDominio, match="numero intero"):
+            dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                                      "percentuale_orario": cattivo})
+    assert dominio._percentuale(50.0) == 50 and dominio._percentuale("75") == 75
+    pid = percorso_neo["id"]
+    for cattivo in (20.5, True, "venti"):
+        with pytest.raises(ErroreDominio, match="numeri interi"):
+            dominio.imposta_giorni_mese(archivio, "neoassunto", pid, "2026-10", cattivo, 10)
+    for cattivo in (float("nan"), float("inf"), True):
+        with pytest.raises(ErroreDominio, match="un numero"):
+            dominio._numero(cattivo, "Le ore devono essere un numero.")

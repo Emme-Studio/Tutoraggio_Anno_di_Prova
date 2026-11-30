@@ -60,13 +60,32 @@ def leggi_chiave(servizio: str) -> str | None:
     return None
 
 
+def _senza_portachiavi(e: Exception) -> bool:
+    try:
+        from keyring.errors import NoKeyringError
+        return isinstance(e, NoKeyringError)
+    except Exception:
+        return False
+
+
 def elimina_chiave(servizio: str) -> None:
+    """G2-10 (audit giro 2): l'eliminazione si dichiara riuscita solo se la chiave non è più leggibile."""
     if not _controlla(servizio):
         return
     _SESSIONE.pop(servizio, None)
     kr = _kr()
-    if kr is not None:
-        try:
+    if kr is None:
+        return
+    try:
+        if kr.get_password(APP_SLUG, servizio):
             kr.delete_password(APP_SLUG, servizio)
-        except Exception:
-            pass
+        ancora = kr.get_password(APP_SLUG, servizio)
+    except Exception as e:  # noqa: BLE001
+        if _senza_portachiavi(e):
+            return  # nessun portachiavi: la chiave era solo in memoria ed è già stata tolta
+        raise ErroreDominio("Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema "
+                            f"({type(e).__name__}). La chiave potrebbe essere ancora salvata: riprova o "
+                            "rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac).", 503)
+    if ancora:
+        raise ErroreDominio("La chiave risulta ancora nel portachiavi del sistema dopo l'eliminazione: rimuovila da "
+                            "Gestione credenziali (Windows) o Accesso Portachiavi (Mac).", 503)

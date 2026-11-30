@@ -553,3 +553,37 @@ def test_r17_rotte_non_importabili_fermano_l_avvio(tmp_path, cartella_dati, monk
     with pytest.raises(ImportError):
         server.create_app(a)
     a.chiudi()
+
+
+def test_g2_04_ollama_richiede_l_avviso_privacy(ctx):
+    """G2-04 (audit giro 2): l'API locale di Ollama può usare modelli cloud: anche per Ollama serve l'avviso."""
+    c, _, _ = ctx
+    pid = _avvia(c, "tutor")
+    serv = {s["id"]: s for s in c.get("/api/stato").get_json()["servizi"]}
+    assert serv["ollama"]["in_rete"] is True
+    c.post("/api/impostazioni", json={"ai_attiva": True, "ai_servizio": "ollama"}, headers=H)
+    r = c.post(f"/api/percorsi/{pid}/ai/esegui", json={"richiesta": "x"}, headers=H)
+    assert r.status_code == 409 and "privacy" in r.get_json()["errore"]
+
+
+def test_g2_05_importa_quarto_percorso_con_motivazione(ctx, tmp_path):
+    """G2-05 (audit giro 2): l'importazione del quarto percorso dello stesso anno chiede la motivazione."""
+    from tutorprova import scambio
+    from tutorprova.db import Archivio as A
+    c, a, _ = ctx
+    _avvia(c, "tutor")
+    for _ in range(2):
+        dominio.crea_percorso(a, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune"})
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    neo = A(tmp_path / "neo.sqlite3")
+    dominio.imposta_profilo(neo, "neoassunto", "N")
+    p = dominio.crea_percorso(neo, "neoassunto", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                                  "cartella_scambio": str(cart)})
+    scambio.scrivi(neo, p["id"])
+    r = c.post("/api/scambio/importa", json={"cartella": str(cart)}, headers=H)
+    assert r.status_code == 409 and "Motivazione della deroga" in r.get_json()["errore"]
+    r = c.post("/api/scambio/importa", json={"cartella": str(cart), "motivazione_deroga": "unico docente A020"},
+               headers=H)
+    assert r.status_code == 201
+    neo.chiudi()

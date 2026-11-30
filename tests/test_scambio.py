@@ -541,3 +541,17 @@ def test_stato_da_ruolo_non_autorizzato_ignorato(coppia):
     riga = t.riga("SELECT stato_neoassunto, rev_stato_neoassunto FROM compito WHERE id = ?", (cid,))
     assert (riga["stato_neoassunto"], riga["rev_stato_neoassunto"]) == ("da_fare", 0)
     assert any(cid in av and "spetta al tutor" in av for av in r["avvisi"])
+
+
+def test_g2_01_giorni_fuori_anno_dal_collega_ignorati(coppia):
+    """G2-01 (audit giro 2): la regola del mese nell'anno vale anche per i giorni che arrivano dal neoassunto."""
+    t, n, pid, cart = coppia["t"], coppia["n"], coppia["pid"], coppia["cart"]
+    scambio.sincronizza(t, pid)
+    scambio.sincronizza(n, pid)
+    doc = scambio.esporta(n, pid)
+    doc["dati"]["giorni"] = [{"id": "gx", "mese": "2019-05", "giorni_servizio": 20, "giorni_didattici": 10, "rev": 1}]
+    doc["sha256"] = scambio.hash_dati(doc["dati"])
+    (cart / scambio.nome_file(pid, "neoassunto")).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+    r = scambio.leggi_e_applica(t, pid, cart)
+    assert t.riga("SELECT 1 FROM giorni_servizio WHERE id = 'gx'") is None
+    assert any("2019-05" in av and "non appartiene" in av for av in r["avvisi"])

@@ -30,7 +30,10 @@ SERVIZI_AI = [
     {"id": "openai", "nome": "OpenAI", "in_rete": True},
     {"id": "anthropic", "nome": "Anthropic", "in_rete": True},
     {"id": "gemini", "nome": "Google Gemini (piano gratuito)", "in_rete": True},
-    {"id": "ollama", "nome": "Ollama (sul tuo computer)", "in_rete": False},
+    # G2-04 (audit giro 2): l'API locale di Ollama può usare anche modelli cloud, quindi l'avviso privacy vale
+    # anche per Ollama: un indirizzo locale non garantisce che l'elaborazione resti sul computer.
+    {"id": "ollama", "nome": "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)",
+     "in_rete": True},
 ]
 # Impostazioni modificabili dall'interfaccia e pubbliche. Le chiavi API non ci sono mai (C29).
 IMPOSTAZIONI_PUBBLICHE = ("ai_attiva", "ai_servizio", "ai_modello", "ollama_url", "ai_privacy_ok")
@@ -382,7 +385,7 @@ def registra(app) -> None:
                 raise ErroreDominio("Nella cartella ci sono più percorsi del collega: indica il nome del file da "
                                     "importare. Trovati: " + ", ".join(f.name for f in trovati), 409)
             file = trovati[0]
-        ris = scambio.importa_percorso(a, cart, file)
+        ris = scambio.importa_percorso(a, cart, file, str(d.get("motivazione_deroga") or ""))
         return jsonify(ris), 201
 
     # ------------------------------------------------------------ esportazioni

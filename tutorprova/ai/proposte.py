@@ -58,10 +58,31 @@ def verifica_citazione(a: Archivio, percorso_id: str, citazione: dict | None) ->
     return _verifica_una(a, percorso_id, citazione)
 
 
-def _riga_proposta(r: dict) -> dict:
+def verifica_complessiva(a: Archivio, percorso_id: str, tipo: str, contenuto: dict,
+                         citazione: dict | None) -> tuple[str, str]:
+    """G2-03 (audit giro 2): un'unica funzione per creazione e approvazione. Una risposta con più citazioni è
+    "trovata" solo se lo sono tutte; altrimenti conta la citazione singola."""
+    if tipo == "risposta" and isinstance(contenuto.get("citazioni"), list) and contenuto["citazioni"]:
+        esiti = [_verifica_una(a, percorso_id, c) for c in contenuto["citazioni"]]
+        if all(e == "trovata" for e, _ in esiti):
+            esito = "trovata"
+        elif all(e == "assente" for e, _ in esiti):
+            esito = "assente"
+        else:
+            esito = "non_trovata"
+        return esito, "; ".join(n for _, n in esiti if n)
+    return _verifica_una(a, percorso_id, citazione)
+
+
+def _riga_proposta(r: dict, a: Archivio | None = None) -> dict:
     r = dict(r)
     r["contenuto"] = json.loads(r["contenuto"])
     r["citazione"] = json.loads(r["citazione"]) if r["citazione"] else None
+    if a is not None and isinstance(r["citazione"], dict):
+        # G2-07 (audit giro 2): per Word/testo l'interfaccia dice "nel testo unico", non "a pagina 1"
+        doc = a.riga("SELECT nome_originale, pagine FROM documento WHERE id = ?", (r["citazione"].get("documento_id"),))
+        r["citazione"]["senza_pagine"] = bool(doc) and doc["pagine"] is None
+        r["citazione"]["nome_documento"] = doc["nome_originale"] if doc else None
     return r
 
 
@@ -70,20 +91,10 @@ def crea(a: Archivio, percorso_id: str, subagente: str, tipo: str, contenuto: di
     if tipo not in TIPI:
         raise ErroreDominio(f"Tipo di proposta non valido: '{tipo}'.")
     contenuto = json.loads(json.dumps(contenuto))  # copia: non si modifica l'oggetto del chiamante
-    esito, nota = _verifica_una(a, percorso_id, citazione)
-    if tipo == "risposta" and isinstance(contenuto.get("citazioni"), list) and contenuto["citazioni"]:
-        # una risposta può avere più citazioni: "trovata" solo se lo sono tutte
-        esiti = [_verifica_una(a, percorso_id, c) for c in contenuto["citazioni"]]
-        if citazione is None:
-            citazione = contenuto["citazioni"][0]
-        if all(e == "trovata" for e, _ in esiti):
-            esito = "trovata"
-        elif all(e == "assente" for e, _ in esiti):
-            esito = "assente"
-        else:
-            esito = "non_trovata"
-        note = [n for _, n in esiti if n]
-        nota = "; ".join(note)
+    if tipo == "risposta" and isinstance(contenuto.get("citazioni"), list) and contenuto["citazioni"] \
+            and citazione is None:
+        citazione = contenuto["citazioni"][0]
+    esito, nota = verifica_complessiva(a, percorso_id, tipo, contenuto, citazione)
     if nota:
         contenuto["nota_verifica"] = nota
     pid = nuovo_id()
@@ -98,7 +109,7 @@ def leggi(a: Archivio, proposta_id: str) -> dict:
     r = a.riga("SELECT * FROM proposta_ai WHERE id = ?", (proposta_id,))
     if not r:
         raise ErroreDominio("Proposta non trovata.", 404)
-    return _riga_proposta(r)
+    return _riga_proposta(r, a)
 
 
 def elenco(a: Archivio, percorso_id: str, stato: str | None = None) -> list[dict]:
@@ -108,7 +119,7 @@ def elenco(a: Archivio, percorso_id: str, stato: str | None = None) -> list[dict
     if stato:
         sql += " AND stato = ?"
         par.append(stato)
-    return [_riga_proposta(r) for r in a.righe(sql + " ORDER BY creata_il, rowid", tuple(par))]
+    return [_riga_proposta(r, a) for r in a.righe(sql + " ORDER BY creata_il, rowid", tuple(par))]
 
 
 def _in_attesa(a: Archivio, proposta_id: str) -> dict:
@@ -171,12 +182,16 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
         p = _in_attesa(a, proposta_id)
         # R13 (audit giro 1): la citazione si riverifica al momento della decisione (il documento può essere
         # stato eliminato o sostituito dopo la creazione della proposta).
-        esito_ora, _ = verifica_citazione(a, p["percorso_id"], p["citazione"])
+        esito_ora, _ = verifica_complessiva(a, p["percorso_id"], p["tipo"], p["contenuto"], p["citazione"])
         if esito_ora != p["verifica_citazione"]:
             a.esegui("UPDATE proposta_ai SET verifica_citazione = ? WHERE id = ?", (esito_ora, proposta_id))
             p["verifica_citazione"] = esito_ora
         contenuto = dict(p["contenuto"])
-        contenuto.update(modifiche or {})
+        modifiche = dict(modifiche or {})
+        conferma_data = modifiche.pop("conferma_data_documentale", False) is True
+        for k in ("citazione", "citazioni", "nota_verifica"):
+            modifiche.pop(k, None)  # la citazione è quella verificata: non si cambia in approvazione
+        contenuto.update(modifiche)
         creato = None
         if p["tipo"] == "nuovo_compito":
             scadenza = contenuto.get("scadenza") or None
@@ -187,7 +202,10 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
                 cit = p["citazione"] if isinstance(p["citazione"], dict) else {}
                 invariata = scadenza == (p["contenuto"].get("scadenza") or None)
                 citata = data_nella_citazione(scadenza, str(cit.get("testo") or ""))
-                natura = "documento" if (p["verifica_citazione"] == "trovata" and invariata and citata) else "utente"
+                # G2-06 (audit giro 2): la presenza della data nel brano non prova che sia la scadenza di QUESTO
+                # compito; serve anche la conferma esplicita dell'utente.
+                natura = "documento" if (p["verifica_citazione"] == "trovata" and invariata and citata
+                                         and conferma_data) else "utente"
                 if p["verifica_citazione"] == "trovata" and invariata and not citata:
                     fonte += " " + MARCATORE_DATA_NON_CITATA
             dati = {k: contenuto.get(k) for k in ("fase", "titolo", "descrizione", "proprietario", "consegna_a")}

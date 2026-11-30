@@ -97,6 +97,8 @@ stack nel browser.
 - File esistenti; suite completa verde dalla radice (`python3 -m pytest -q`).
 - Prove di discriminazione per C05, C06, C09, C13, C30, C31 riportate in ESITO.md.
 - Schermate PNG delle sezioni principali salvate in `LAVORI/W2_rotte_interfaccia/schermate/`
+  *(nota del PM, 30/11/2026, dopo l'audit giro 2 G2-09: le schermate consegnate sono poi state
+  convertite e spostate in `docs/schermate/`; questa cartella non esiste più)*
   (prese da Playwright) per il controllo visivo del PM.
 - `LAVORI/W2_rotte_interfaccia/` contiene `INCARICO.md`, `ESITO.md`, la cartella `schermate/` e,
   solo se servito, `BLOCCHI.md`.

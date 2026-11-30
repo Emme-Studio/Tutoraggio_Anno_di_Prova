@@ -235,3 +235,28 @@ def test_xlsx_testi_come_formula_restano_testo(archivio, percorso_tutor, tmp_pat
     assert formule == []
     valori = {c.value for ws in wb.worksheets for r in ws.iter_rows() for c in r}
     assert '=HYPERLINK("http://esempio.invalid","clic")' in valori and "=1+1" in valori
+
+
+def test_g2_02_ripristino_anno_e_checklist_non_validi(pieno, tmp_path):
+    """G2-02 (audit giro 2): anno 'xxxx' e obbligatori 'non pertinenti' senza nota non entrano da un backup."""
+    import copy
+    from tutorprova.db import Archivio
+    a = pieno[0]
+    b = esporta.backup_json(a)
+    casi = {
+        "anno": lambda d: d["tabelle"]["percorso"][0].update(anno_scolastico="xxxx"),
+        "checklist": lambda d: d["tabelle"]["checklist"].append(
+            {"percorso_id": d["tabelle"]["percorso"][0]["id"], "tipo": "registro_peer", "esito": "non_pertinente", "nota": ""}),
+        "giorni": lambda d: d["tabelle"]["giorni_servizio"].append(
+            {"id": "g1", "percorso_id": d["tabelle"]["percorso"][0]["id"], "mese": "2019-05", "giorni_servizio": 20,
+             "giorni_didattici": 10, "rev": 1, "aggiornato_il": "x"}),
+        "avvio": lambda d: d["tabelle"]["percorso"][0].update(avvio_completato=1),
+    }
+    for nome, guasta in casi.items():
+        d = copy.deepcopy(b)
+        guasta(d)
+        vuoto = Archivio(tmp_path / f"v_{nome}.sqlite3")
+        with pytest.raises(dominio.ErroreDominio):
+            esporta.ripristina_json(vuoto, d)
+        assert vuoto.righe("SELECT * FROM percorso") == [], nome
+        vuoto.chiudi()

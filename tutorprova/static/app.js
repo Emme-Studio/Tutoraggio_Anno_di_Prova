@@ -76,6 +76,16 @@ async function carica(fn) {
   try { return await fn(); } catch (e) { avvisa(e.message, "errore"); return undefined; }
 }
 
+// G2-12 (audit giro 2): il pulsante nativo del file mostra testi nella lingua del browser ("Choose File"):
+// pulsante e stato in italiano, l'input resta accessibile da tastiera e da lettore di schermo.
+function sceltaFile(input) {
+  input.classList.add("file-nascosto");
+  const stato = h("span", { class: "piccolo stato-file" }, "Nessun file scelto");
+  input.addEventListener("change", () => { stato.textContent = input.files.length ? input.files[0].name : "Nessun file scelto"; });
+  return h("span", { class: "scelta-file" }, input,
+    h("button", { type: "button", class: "secondario", tabindex: "-1", onclick: ev => { ev.preventDefault(); input.click(); } }, "Scegli il file…"), " ", stato);
+}
+
 function campo(etichetta, input, nota) {
   return h("label", {}, etichetta, input, nota ? h("span", { class: "piccolo" }, nota) : null);
 }
@@ -148,7 +158,8 @@ function testata() {
     ? campo("Percorso", selezione(S.stato.percorsi.map(x => [x.id, `${x.anno_scolastico} — ${x.nome_neoassunto || "neoassunto"}`]), S.pid,
       { onchange: ev => { S.pid = ev.target.value; disegna(); avviaSync(); } }))
     : null;
-  const nuovo = (p.ruolo === "tutor" && S.stato.percorsi.length < 3)
+  // R04/G2-05: il quarto percorso è ammesso con motivazione, e il limite è per anno: il pulsante resta sempre
+  const nuovo = (p.ruolo === "tutor")
     ? h("button", { class: "secondario", onclick: () => { S.forzaWizard = true; S.wizard = { passo: 2, modalita: null }; disegna(); } }, "Nuovo percorso")
     : null;
   return h("header", { class: "testata" },
@@ -245,6 +256,7 @@ function vistaPasso2() {
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   const cart = h("input", { type: "text", id: "cartella-import", autocomplete: "off" });
   const file = h("input", { type: "text", id: "file-import", autocomplete: "off" });
+  const derogaImp = h("input", { type: "text", id: "deroga-import", autocomplete: "off" });
   const esito = h("p", { "aria-live": "polite" });
   const zonaImporta = h("div", { class: "scheda", hidden: S.wizard.modalita !== "ricevuto" },
     h("h3", {}, "Importa il percorso dal collega"),
@@ -252,12 +264,15 @@ function vistaPasso2() {
     istruzioniCartella(),
     campo("Cartella di scambio", cart),
     h("details", {}, h("summary", {}, "Più percorsi nella cartella?"), campo("Nome del file da importare (facoltativo)", file)),
+    S.stato.profilo && S.stato.profilo.ruolo === "tutor"
+      ? campo("Motivazione della deroga (solo se quest'anno segui già tre neoassunti)", derogaImp, "DM 226/2022 art. 12 c. 1: al massimo tre neoassunti per tutor, salvo motivata impossibilità.")
+      : null,
     h("div", { class: "barra" },
       h("button", { type: "button", class: "secondario", onclick: async () => verificaCartella(cart.value, esito) }, "Verifica"),
       h("button", { type: "button", onclick: async () => {
         errore.hidden = true;
         try {
-          const r = await api("POST", "/api/scambio/importa", { cartella: cart.value, file: file.value || undefined });
+          const r = await api("POST", "/api/scambio/importa", { cartella: cart.value, file: file.value || undefined, motivazione_deroga: derogaImp.value });
           await ricarica(); S.pid = r.percorso_id; S.forzaWizard = false; S.wizard.passo = 5;
           avvisa("Percorso importato dal collega.");
           disegna();
@@ -303,7 +318,11 @@ function vistaPasso3() {
     deroga: h("input", { type: "text" }),
   };
   // R04 (audit giro 1): oltre i tre neoassunti serve una motivazione (DM 226/2022 art. 12 c. 1)
-  const serveDeroga = p.ruolo === "tutor" && (S.stato.percorsi || []).length >= 3;
+  // G2-05 (audit giro 2): il limite è per anno scolastico: il campo compare solo se per l'anno indicato ce ne sono già tre
+  const nellAnno = anno => (S.stato.percorsi || []).filter(x => x.anno_scolastico === anno.trim()).length;
+  const zonaDeroga = h("div", { hidden: true });
+  const aggiornaDeroga = () => { zonaDeroga.hidden = !(p.ruolo === "tutor" && nellAnno(f.anno.value) >= 3); };
+  f.anno.addEventListener("input", aggiornaDeroga);
   return h("form", { class: "scheda", onsubmit: async ev => {
     ev.preventDefault(); errore.hidden = true;
     try {
@@ -322,7 +341,7 @@ function vistaPasso3() {
     campo("Tipo di posto", f.posto), campo("Classe di concorso (facoltativa)", f.classe),
     campo("Data di presa di servizio (facoltativa)", f.presa, "Se la indichi, il programma stima la scadenza del bilancio iniziale e lo dichiara come «stimata»."),
     campo("Percentuale di orario", f.perc, "100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione."),
-    serveDeroga ? campo("Motivazione della deroga", f.deroga, "Segui già 3 neoassunti: il DM 226/2022 (art. 12 c. 1) ne prevede al massimo tre, salvo motivata impossibilità. Scrivi la motivazione.") : null,
+    (zonaDeroga.append(campo("Motivazione della deroga", f.deroga, "Per questo anno scolastico segui già 3 neoassunti: il DM 226/2022 (art. 12 c. 1) ne prevede al massimo tre, salvo motivata impossibilità. Scrivi la motivazione.")), aggiornaDeroga(), zonaDeroga),
     errore, h("div", { class: "barra" }, h("button", { type: "submit" }, "Avanti"),
       h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(2) }, "Indietro")));
 }
@@ -368,7 +387,9 @@ function vistaPasso5() {
   });
   return h("div", {},
     h("div", { class: "scheda" }, h("h2", {}, "5. Documenti della scuola"),
-      h("p", {}, `Percorso ${p ? p.anno_scolastico : ""}. Per ogni documento: carica il file, oppure indica a chi va richiesto, oppure segna che non è pertinente. I file restano sul tuo computer e non vengono modificati: il programma ne tiene una copia.`)),
+      h("p", {}, `Percorso ${p ? p.anno_scolastico : ""}. Per ogni documento: carica il file, oppure indica a chi va richiesto, oppure segna che non è pertinente. I file restano sul tuo computer e non vengono modificati: il programma ne tiene una copia.`),
+      // T7 (audit giro 2): la checklist è una convenzione del programma, non un elenco prescritto dal DM
+      h("p", { class: "piccolo" }, "«Obbligatorio» vuol dire che il programma ne ha bisogno per organizzare il percorso: non è un elenco di documenti prescritto dal DM 226/2022.")),
     zona, h("div", { class: "scheda" }, mancano, concludi),
     S.wizard.modalita !== "ricevuto" ? h("p", {}, h("button", { class: "secondario", onclick: () => vaiAlPasso(4) }, "Indietro")) : null);
 }
@@ -389,7 +410,7 @@ function rigaChecklist(pid, v, docs, aggiorna) {
   const file = h("input", { type: "file", id: `file-${v.tipo}` });
   const chi = h("input", { type: "text", id: `chi-${v.tipo}`, value: v.esito && v.esito !== "caricato" ? v.nota : "" });
   let stato;
-  if (v.esito === "caricato") stato = h("p", { class: "ok-testo" }, "Caricato: ", docs.map(d => `${d.nome_originale} (${d.copertura_testo})`).join("; "));
+  if (v.esito === "caricato") stato = h("p", { class: "ok-testo" }, "Caricato: ", docs.map(d => `${d.nome_originale} — ${d.copertura_testo}`).join("; "));
   else if (v.esito === "non_disponibile") stato = h("p", { class: "avviso" }, `Non disponibile — da richiedere a ${v.nota}`);
   else if (v.esito === "non_pertinente") stato = h("p", { class: "piccolo" }, v.nota ? `Segnato come non pertinente: ${v.nota}` : "Segnato come non pertinente.");
   else stato = h("p", { class: v.obbligatorio ? "errore" : "piccolo" }, v.obbligatorio ? "Da risolvere." : "Facoltativo: puoi lasciarlo vuoto.");
@@ -398,10 +419,10 @@ function rigaChecklist(pid, v, docs, aggiorna) {
     h("legend", {}, `${v.nome} — ${v.obbligatorio ? "obbligatorio" : "facoltativo"}`),
     h("p", { class: "piccolo" }, v.perche), stato, avvisiDoc,
     h("div", { class: "azioni-voce" },
-      campo(`File per «${v.nome}»`, file),
+      campo(`File per «${v.nome}»`, sceltaFile(file)),
       h("button", { type: "button", onclick: async () => {
         msg.hidden = true;
-        if (!file.files.length) return errore("Scegli prima un file con il pulsante «Scegli file».");
+        if (!file.files.length) return errore("Scegli prima un file con il pulsante «Scegli il file…».");
         const fd = new FormData(); fd.append("tipo", v.tipo); fd.append("file", file.files[0]);
         try { const d = await api("POST", `/api/percorsi/${pid}/documenti`, fd); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); await aggiorna(); }
         catch (e) { errore(e.message); }
@@ -595,7 +616,9 @@ async function vistaGiorni() {
     h("div", { class: "scheda" },
       h("p", {}, `Servizio: ${g.servizio} giorni su ${g.soglia_servizio} — attività didattica: ${g.didattici} su ${g.soglia_didattici}.`),
       h("p", { class: g.raggiunte ? "ok-testo" : "piccolo" }, g.raggiunte ? "Soglie raggiunte." : "Soglie non ancora raggiunte."),
-      h("p", { class: "piccolo" }, `Soglie ridotte in proporzione alla percentuale di orario (${percorso().percentuale_orario}%). ${g.fonte}.`)),
+      h("p", { class: "piccolo" }, `Soglie ridotte in proporzione alla percentuale di orario (${percorso().percentuale_orario}%). ${g.fonte}.`),
+      // G2-01/D-029 (audit giro 2): i mesi fuori dall'anno del percorso restano registrati ma non contano, e si dice
+      (g.mesi_esclusi || []).length ? h("p", { class: "avviso" }, `Mesi registrati ma esclusi dal conteggio perché non appartengono all'anno scolastico ${percorso().anno_scolastico}: ${g.mesi_esclusi.join(", ")}.`) : null),
     form,
     g.mesi.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Mese", "Giorni di servizio", "Giorni di attività didattica"].map(t => h("th", { scope: "col" }, t)))),
       h("tbody", {}, g.mesi.map(m => h("tr", {}, h("td", {}, m.mese), h("td", {}, m.giorni_servizio), h("td", {}, m.giorni_didattici)))))) : h("p", {}, "Nessun mese registrato."));
@@ -731,7 +754,7 @@ async function vistaAssistente() {
   // ---- richiesta
   const scelti = new Set();
   const elencoDocs = docs.length ? h("fieldset", {}, h("legend", {}, "Documenti da far leggere all'assistente"),
-    docs.map(d => h("label", { class: "in-linea" }, h("input", { type: "checkbox", onchange: e => { e.target.checked ? scelti.add(d.id) : scelti.delete(d.id); } }), `${d.nome_originale} (${d.copertura_testo})`)))
+    docs.map(d => h("label", { class: "in-linea" }, h("input", { type: "checkbox", onchange: e => { e.target.checked ? scelti.add(d.id) : scelti.delete(d.id); } }), `${d.nome_originale} — ${d.copertura_testo}`)))
     : h("p", { class: "avviso" }, "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti.");
   const risultato = h("div", { "aria-live": "polite" });
   const zonaProposte = h("div", {});
@@ -792,7 +815,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
         h("button", { class: "secondario", onclick: async () => {
           try { await navigator.clipboard.writeText(r.messaggio); } catch (e) { pre.select(); document.execCommand("copy"); }
           avvisa("Messaggio copiato negli appunti.");
-        } }, "Copia"), ...r.copertura.map(c => h("p", { class: "piccolo" }, `Copertura: ${pagineSu(c.pagine_incluse.length, c.pagine_totali)}${c.troncato ? " (testo troncato)" : ""}.`)));
+        } }, "Copia"), ...r.copertura.map(c => h("p", { class: "piccolo" }, `Copertura: ${c.senza_pagine ? "testo unico (documento senza numeri di pagina)" : pagineSu(c.pagine_incluse.length, c.pagine_totali)}${c.troncato ? " (testo troncato)" : ""}.`)));
     }) }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
     h("button", { onclick: async () => {
@@ -811,11 +834,12 @@ async function vistaProposte(aggiorna) {
   const c = p.contenuto;
   const cit = p.citazione;
   let esito;
-  if (p.verifica_citazione === "trovata") esito = h("p", { class: "ok-testo" }, `Citazione trovata a pagina ${cit.pagina}`);
+  const dove = x => x.senza_pagine ? "nel testo unico" : `a pagina ${x.pagina}`;  // G2-07 (audit giro 2)
+  if (p.verifica_citazione === "trovata") esito = h("p", { class: "ok-testo" }, `Citazione trovata ${dove(cit)}`);
   else if (p.verifica_citazione === "non_trovata") esito = h("p", { class: "errore" }, "Citazione NON trovata nel documento: controllala prima di approvare.");
   else esito = h("p", { class: "avviso" }, "Nessuna citazione: la proposta non si può verificare sul documento.");
   const campi = {};
-  let editor;
+  let editor, conferma = null;
   if (p.tipo === "nuovo_compito") {
     campi.titolo = h("input", { type: "text", value: c.titolo });
     campi.descrizione = h("textarea", {}, c.descrizione || "");
@@ -825,20 +849,26 @@ async function vistaProposte(aggiorna) {
     campi.consegna_a = h("input", { type: "text", value: c.consegna_a || "" });
     editor = [campo("Titolo", campi.titolo), campo("Descrizione", campi.descrizione), campo("Chi lo deve fare", campi.proprietario), campo("Fase", campi.fase),
       campo("Scadenza", campi.scadenza), campo("Consegna a", campi.consegna_a)];
+    if (c.scadenza && p.verifica_citazione === "trovata") {
+      // G2-06 (audit giro 2): la data vale "letta nel documento" solo con la conferma esplicita dell'utente
+      conferma = h("input", { type: "checkbox", id: "conferma-data" });
+      editor.push(h("p", {}, h("label", { class: "in-linea" }, conferma, "Confermo che la data è la scadenza di questo compito ed è scritta nel brano citato"),
+        h("div", { class: "piccolo" }, "Senza conferma la data si registra come inserita da te (natura «utente»).")));
+    }
   } else if (p.tipo === "punto_aperto") {
     campi.domanda = h("input", { type: "text", value: c.domanda });
     campi.cosa_dicono_documenti = h("textarea", {}, c.cosa_dicono_documenti || "");
     campi.a_chi_chiedere = h("input", { type: "text", value: c.a_chi_chiedere || "" });
     editor = [campo("Domanda", campi.domanda), campo("Cosa dicono i documenti", campi.cosa_dicono_documenti), campo("A chi chiedere", campi.a_chi_chiedere)];
   } else {
-    editor = [h("p", {}, c.risposta || ""), (c.citazioni || []).map(x => h("blockquote", {}, `«${x.testo}» (pagina ${x.pagina})`)),
+    editor = [h("p", {}, c.risposta || ""), (c.citazioni || []).map(x => h("blockquote", {}, `«${x.testo}»`)),
       c.piano ? h("ul", {}, c.piano.map(x => h("li", {}, x.nota))) : null, c.non_riscontrato ? h("p", { class: "piccolo" }, `Non riscontrato: ${c.non_riscontrato}`) : null,
       h("p", { class: "piccolo" }, "Questa è una risposta informativa: approvarla non aggiunge dati al percorso.")];
   }
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   return h("div", { class: "scheda proposta", "data-proposta": p.id },
     h("p", { class: "piccolo" }, `Proposta 1 di ${tutte.length} — tipo: ${p.tipo.replaceAll("_", " ")} — da: ${p.subagente.replaceAll("_", " ")}`),
-    cit && cit.testo ? h("blockquote", {}, `«${cit.testo}»`, h("div", { class: "piccolo" }, `${cit.documento_nome || "documento"}, pagina ${cit.pagina}`)) : null,
+    cit && cit.testo ? h("blockquote", {}, `«${cit.testo}»`, h("div", { class: "piccolo" }, `${cit.nome_documento || "documento"}, ${cit.senza_pagine ? "testo unico" : "pagina " + cit.pagina}`)) : null,
     esito, p.contenuto.nota_verifica ? h("p", { class: "piccolo" }, p.contenuto.nota_verifica) : null,
     h("p", { class: "piccolo" }, "Puoi correggere i campi prima di approvare. Nulla entra nei tuoi dati finché non premi «Approva»."),
     editor, errore,
@@ -847,6 +877,7 @@ async function vistaProposte(aggiorna) {
         errore.hidden = true;
         const mod = {};
         for (const [k, el] of Object.entries(campi)) { const orig = c[k] ?? ""; if (el.value !== orig && !(el.value === "" && orig === null)) mod[k] = el.value || null; }
+        if (conferma && conferma.checked) mod.conferma_data_documentale = true;
         try { await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); aggiorna(); }
         catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Approva"),
@@ -872,7 +903,7 @@ async function vistaImpostazioni() {
       h("p", { class: "piccolo" }, "Il backup contiene i dati e il testo estratto dei documenti, ma non i file dei documenti caricati.")),
     h("div", { class: "scheda" }, h("h3", {}, "Ripristina un backup"),
       h("p", { class: "piccolo" }, "Si può ripristinare solo su un programma ancora vuoto (nessun profilo né percorso): per non sovrascrivere nulla."),
-      campo("File di backup (.json)", file),
+      campo("File di backup (.json)", sceltaFile(file)),
       h("button", { class: "secondario", onclick: async () => {
         msg.className = "";
         if (!file.files.length) { msg.textContent = "Scegli prima il file di backup."; msg.className = "errore"; return; }

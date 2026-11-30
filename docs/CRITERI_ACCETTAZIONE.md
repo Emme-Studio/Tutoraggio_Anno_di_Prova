@@ -18,8 +18,8 @@
 | C09 | I5: attività oraria di categoria altrui rifiutata | A | `test_api.py::test_ore_altrui` | togliere il controllo |
 | C10 | Giorni di servizio: soglie 180/120 ridotte con percentuale orario, arrotondate per eccesso | A | `test_dominio.py::test_soglie_giorni` | arrotondare per difetto |
 | C11 | I7: il caricamento di un documento non modifica l'originale; la copia ha lo stesso sha256 | A | `test_documenti.py::test_originale_intatto` | scrivere nel file sorgente |
-| C12 | Estrazione testo da PDF e DOCX con copertura dichiarata `pagine_estratte/pagine_totali` | A | `test_documenti.py::test_estrazione_*` | dichiarare sempre copertura completa |
-| C13 | Checklist di avvio: ogni tipo richiesto deve essere caricato **o** marcato esplicitamente "non disponibile, da richiedere a …"; il primo avvio non si chiude con voci non risolte | A | `test_api.py::test_checklist_bloccante` | far passare la checklist con voci vuote |
+| C12 | Estrazione testo da PDF e DOCX con copertura dichiarata: pagine per i PDF; per Word/testo "testo unico" senza pagine (v2) | A | `test_documenti.py::test_estrazione_*` | dichiarare sempre copertura completa |
+| C13 | Checklist di avvio: ogni tipo obbligatorio deve essere caricato, **o** "non disponibile" con a chi chiederlo, **o** "non pertinente" con il motivo (v2); il primo avvio non si chiude con voci non risolte, da qualunque canale vengano i dati | A | `test_api.py::test_checklist_bloccante` | far passare la checklist con voci vuote |
 | C14 | I8: file di scambio con hash alterato rifiutato e nessun dato applicato | A | `test_scambio.py::test_hash_alterato` | saltare la verifica dell'hash |
 | C15 | I9: fusione idempotente (due applicazioni = una) | A | `test_scambio.py::test_idempotenza` | incrementare una revisione in fusione |
 | C16 | I9: commutatività: tutor→neo→tutor e neo→tutor→neo convergono allo stesso stato | A | `test_scambio.py::test_convergenza` | far vincere sempre il file letto per ultimo |

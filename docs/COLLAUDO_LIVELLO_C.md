@@ -24,7 +24,8 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | B1 | Scegliere ruolo Tutor, nome | si passa al passo successivo | | |
 | B2 | Nuovo percorso: anno `2026/27`, tipo posto comune, presa di servizio `01/09/2026` | accettato; un anno scritto `2026/28` viene rifiutato con un messaggio chiaro | | |
 | B3 | Cartella di scambio: incollare il percorso di una cartella Drive/OneDrive sincronizzata → Verifica | "Cartella scrivibile" | | |
-| B4 | Documenti: caricare il PTOF (PDF), il decreto, segnare un modulo come "Non disponibile — da richiedere alla segreteria" | il PDF risulta caricato con "testo estratto da N pagine su M"; "Concludi" resta disabilitato e dice cosa manca finché tutte le voci obbligatorie non sono risolte | | |
+| B4 | Documenti: caricare il PTOF (PDF), il decreto, segnare un modulo come "Non disponibile" scrivendo "segreteria" nel campo | il PDF risulta caricato con "testo estratto da N pagine su M" (un Word: "testo estratto per intero"); "Concludi" resta disabilitato e dice cosa manca finché tutte le voci obbligatorie non sono risolte | | |
+| B4-bis | Premere "Non pertinente" su un documento obbligatorio con il campo vuoto, poi scrivere un motivo e ripremere | prima: messaggio "scrivi nel campo il motivo", voce non risolta; poi: "Segnato come non pertinente: <motivo>" | | |
 | B5 | Verificare che il file originale del PTOF sulla propria cartella non sia stato modificato (data di modifica invariata) | invariato | | |
 
 ## C. Scadenzario
@@ -52,8 +53,10 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | N. | Azione | Esito atteso | Win | Mac |
 |---|---|---|---|---|
 | E1 | Tutor: registrare 3 ore di peer to peer | contatore peer 3/12 | | |
+| E1-bis | Neoassunto: registrare 7 ore di "Incontri propedeutici e di restituzione finale" | la scheda dice "di norma fino a 6" e "Oltre il limite ordinario di 6 ore" (non "mancano ore") | | |
 | E2 | Tutor: provare a registrare ore "online" | categoria non selezionabile, con spiegazione | | |
 | E3 | Neoassunto: giorni di settembre 26 servizio / 20 didattici | riepilogo 26/180 e 20/120 | | |
+| E3-bis | Neoassunto: provare a inserire giorni per un mese fuori dall'anno scolastico (es. settembre dell'anno dopo) | rifiutato: "non appartiene all'anno scolastico" | | |
 | E4 | Aprire un punto aperto e chiuderlo con una risposta | stato "chiuso", visibile all'altro dopo la sincronizzazione | | |
 
 ## F. Esportazioni
@@ -74,5 +77,8 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | G4 | Con una chiave API propria (OpenAI, Anthropic o Gemini gratuito): inserire la chiave, chiudere e riaprire il programma | la chiave è ancora presente (portachiavi del sistema) e non compare in nessun file della cartella dati | | |
 | G5 | Richiesta libera "Quali scadenze ci sono nel decreto?" | prima del primo invio compare l'avviso privacy; poi piano del Coordinatore e proposte da approvare | | |
 | G6 | Chiave errata | messaggio "chiave non valida", nessun blocco del programma | | |
+| G7 | Servizio Ollama: indirizzo `http://192.168.1.10:11434` | rifiutato: "indica un indirizzo sul tuo computer" | | |
+| G8 | Approvare una proposta la cui citazione non contiene la data proposta | il compito ha natura "utente" e la fonte termina con "[data non presente nella citazione]" | | |
+| H1 | Tutor con tre percorsi: "Nuovo percorso" | compare il campo "Motivazione della deroga"; senza motivazione il percorso non si crea e il messaggio lo spiega | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

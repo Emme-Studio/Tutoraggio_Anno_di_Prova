@@ -269,7 +269,7 @@
  {
   "id": "R01",
   "file": "tutorprova/dominio.py",
-  "da": "    if not (f\"{inizio}-09\" <= mese <= f\"{inizio + 1}-08\"):",
+  "da": "    if not mese_nell_anno(mese, p[\"anno_scolastico\"]):",
   "a": "    if False:",
   "test": "tests/test_dominio.py::test_r01_giorni_fuori_anno_scolastico",
   "atteso": "DID NOT RAISE"
@@ -277,8 +277,8 @@
  {
   "id": "R02",
   "file": "tutorprova/ai/proposte.py",
-  "da": "natura = \"documento\" if (p[\"verifica_citazione\"] == \"trovata\" and invariata and citata) else \"utente\"",
-  "a": "natura = \"documento\"",
+  "da": "natura = \"documento\" if (p[\"verifica_citazione\"] == \"trovata\" and invariata and citata",
+  "a": "natura = \"documento\" if (True or invariata and citata",
   "test": "tests/test_ai.py::test_contrassegno",
   "atteso": "assert"
  },
@@ -388,5 +388,173 @@
    "assert",
    "Error"
   ]
+ },
+ {
+  "id": "G2-01-riepilogo",
+  "file": "tutorprova/dominio.py",
+  "da": "    mesi = [m for m in tutti if mese_nell_anno(m[\"mese\"], p[\"anno_scolastico\"])]",
+  "a": "    mesi = list(tutti)",
+  "test": "tests/test_dominio.py::test_g2_01_giorni_di_un_altro_anno_esclusi_dal_riepilogo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-01-regola",
+  "file": "tutorprova/dominio.py",
+  "da": "    da, a = finestra_anno(anno_scolastico)\n    return da <= mese <= a",
+  "a": "    da, a = finestra_anno(anno_scolastico)\n    return True",
+  "test": "tests/test_dominio.py::test_g2_01_giorni_di_un_altro_anno_esclusi_dal_riepilogo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-01-scambio",
+  "file": "tutorprova/scambio.py",
+  "da": "            if not dominio.mese_nell_anno(valori[\"mese\"], anno):",
+  "a": "            if False:",
+  "test": "tests/test_scambio.py::test_g2_01_giorni_fuori_anno_dal_collega_ignorati",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-02-ripristino",
+  "file": "tutorprova/esporta.py",
+  "da": "            errori = dominio.valida_integrita(a)",
+  "a": "            errori = []",
+  "test": "tests/test_esporta.py::test_g2_02_ripristino_anno_e_checklist_non_validi",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G2-02-vincolo-anno",
+  "file": "tutorprova/db.py",
+  "da": "CHECK (anno_scolastico GLOB",
+  "a": "CHECK (1 OR anno_scolastico GLOB",
+  "test": "tests/test_dominio.py::test_g2_02_integrita_e_checklist_dopo_ripristino",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G2-02-vincolo-checklist",
+  "file": "tutorprova/db.py",
+  "da": "CHECK (esito <> 'non_pertinente'",
+  "a": "CHECK (1 OR esito <> 'non_pertinente'",
+  "test": "tests/test_dominio.py::test_g2_02_integrita_e_checklist_dopo_ripristino",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G2-03-tutte",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        if all(e == \"trovata\" for e, _ in esiti):",
+  "a": "        if any(e == \"trovata\" for e, _ in esiti):",
+  "test": "tests/test_ai.py::test_g2_03_riverifica_di_tutte_le_citazioni",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-03-approva",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        esito_ora, _ = verifica_complessiva(a, p[\"percorso_id\"], p[\"tipo\"], p[\"contenuto\"], p[\"citazione\"])",
+  "a": "        esito_ora, _ = verifica_citazione(a, p[\"percorso_id\"], p[\"citazione\"])",
+  "test": "tests/test_ai.py::test_g2_03_riverifica_di_tutte_le_citazioni",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-04",
+  "file": "tutorprova/rotte.py",
+  "da": "inviano i dati in rete)\",\n     \"in_rete\": True}",
+  "a": "inviano i dati in rete)\",\n     \"in_rete\": False}",
+  "test": "tests/test_api.py::test_g2_04_ollama_richiede_l_avviso_privacy",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-05-crea",
+  "file": "tutorprova/dominio.py",
+  "da": "        n = a.riga(\"SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ?\", (anno,))[\"n\"]",
+  "a": "        n = a.riga(\"SELECT COUNT(*) AS n FROM percorso\")[\"n\"]",
+  "test": "tests/test_dominio.py::test_g2_05_limite_tutor_per_anno",
+  "atteso": "ErroreDominio"
+ },
+ {
+  "id": "G2-05-aggiorna",
+  "file": "tutorprova/dominio.py",
+  "da": "            if altri >= mn.TUTOR_MAX_NEOASSUNTI:  # G2-05",
+  "a": "            if False:  # G2-05",
+  "test": "tests/test_dominio.py::test_g2_05_limite_tutor_per_anno",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G2-05-importa",
+  "file": "tutorprova/scambio.py",
+  "da": "    dati_perc[\"motivazione_deroga\"] = motivazione_deroga",
+  "a": "    dati_perc[\"motivazione_deroga\"] = \"x\"",
+  "test": "tests/test_api.py::test_g2_05_importa_quarto_percorso_con_motivazione",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-05-ui-campo",
+  "file": "tutorprova/static/app.js",
+  "da": ".filter(x => x.anno_scolastico === anno.trim()).length",
+  "a": ".filter(x => true).length",
+  "test": "tests/test_ui.py::test_g2_05_campo_deroga_solo_per_l_anno_pieno",
+  "atteso": "hidden"
+ },
+ {
+  "id": "G2-05-ui-pulsante",
+  "file": "tutorprova/static/app.js",
+  "da": "  const nuovo = (p.ruolo === \"tutor\")",
+  "a": "  const nuovo = (p.ruolo === \"tutor\" && S.stato.percorsi.length < 3)",
+  "test": "tests/test_ui.py::test_g2_05_campo_deroga_solo_per_l_anno_pieno",
+  "atteso": "Timeout"
+ },
+ {
+  "id": "G2-06",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "                                         and conferma_data) else \"utente\"",
+  "a": "                                         ) else \"utente\"",
+  "test": "tests/test_ai.py::test_g2_06_senza_conferma_la_data_e_dell_utente",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-07",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "\\n{r['testo']}\\n\" if senza_pagine",
+  "a": "\\n{r['testo']}\\n\" if False",
+  "test": "tests/test_ai.py::test_g2_07_testo_unico_senza_pagina",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-10",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        raise ErroreDominio(\"Non riesco a confermare l'eliminazione",
+  "a": "        return\n        raise ErroreDominio(\"Non riesco a confermare l'eliminazione",
+  "test": "tests/test_ai.py::test_g2_10_eliminazione_chiave_verificata",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G2-12",
+  "file": "tutorprova/static/app.js",
+  "da": "  return h(\"span\", { class: \"scelta-file\" }, input,",
+  "a": "  return input; h(\"span\", { class: \"scelta-file\" }, input,",
+  "test": "tests/test_ui.py::test_g2_12_niente_testi_inglesi_dei_controlli_file",
+  "atteso": "visible"
+ },
+ {
+  "id": "G2-01-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "(g.mesi_esclusi || []).length ?",
+  "a": "false ?",
+  "test": "tests/test_ui.py::test_g2_01_mesi_esclusi_dichiarati",
+  "atteso": "visible"
+ },
+ {
+  "id": "G2-intero",
+  "file": "tutorprova/dominio.py",
+  "da": "    if isinstance(valore, float) and math.isfinite(valore) and valore.is_integer():\n        return int(valore)",
+  "a": "    if isinstance(valore, float):\n        return int(valore)",
+  "test": "tests/test_dominio.py::test_g2_numeri_esatti_niente_troncamenti",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G2-numero-finito",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not math.isfinite(x):\n        raise ErroreDominio(messaggio)\n    return x",
+  "a": "    return x",
+  "test": "tests/test_dominio.py::test_g2_numeri_esatti_niente_troncamenti",
+  "atteso": "DID NOT RAISE"
  }
 ]

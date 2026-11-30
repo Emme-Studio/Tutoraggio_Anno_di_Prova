@@ -29,7 +29,9 @@ OBBLIGATORI = [t for t, i in mn.TIPI_DOCUMENTO.items() if i["obbligatorio"]]
 @pytest.fixture(scope="session")
 def browser():
     with sync_playwright() as p:
-        b = p.chromium.launch()
+        b = p.chromium.launch(args=["--lang=it-IT"],  # G2-12: controlli nativi del browser in italiano;
+                              # il formato del campo data segue la lingua di sistema (LANG), non solo --lang
+                              env={**os.environ, "LANG": "it_IT.UTF-8", "LANGUAGE": "it_IT:it"})
         yield b
         b.close()
 
@@ -182,7 +184,7 @@ def test_primo_avvio(pagina, tmp_path):
     expect(voce.get_by_role("alert")).to_contain_text("Scegli prima un file")
     voce.locator("input[type=file]").set_input_files(str(sorgente))
     voce.get_by_role("button", name="Carica il file").click()
-    expect(voce).to_contain_text("Caricato: decreto_nomina.txt (testo estratto per intero (documento senza numeri di pagina))")
+    expect(voce).to_contain_text("Caricato: decreto_nomina.txt — testo estratto per intero (documento senza numeri di pagina)")
     expect(mancano).not_to_contain_text(mn.TIPI_DOCUMENTO["decreto_nomina"]["nome"])
     expect(concludi).to_be_disabled()
     # "non disponibile" richiede a chi
@@ -193,6 +195,8 @@ def test_primo_avvio(pagina, tmp_path):
     voce.get_by_role("button", name="Segna non disponibile").click()
     expect(voce).to_contain_text("Non disponibile — da richiedere a segreteria")
     foto(pagina, "05_documenti_della_scuola")
+    # T7 (audit giro 2): «obbligatorio» è una convenzione del programma, detta come tale
+    expect(pagina.get_by_text("non è un elenco di documenti prescritto dal DM 226/2022")).to_be_visible()
     # le altre voci obbligatorie: non pertinenti, una alla volta; Concludi si apre solo con l'ultima
     restanti = [t for t in OBBLIGATORI if t not in ("decreto_nomina", "ptof")]
     for i, t in enumerate(restanti):
@@ -403,6 +407,19 @@ def test_ore_e_giorni(pagina):
     expect(pagina.get_by_text("Servizio: 20 giorni su 90 — attività didattica: 18 su 60.")).to_be_visible()
 
 
+def test_g2_01_mesi_esclusi_dichiarati(pagina):
+    """G2-01/D-029 (audit giro 2): dopo un cambio d'anno i mesi estranei non contano e l'interfaccia lo dice."""
+    pid = prepara(pagina, "neoassunto")
+    r = pagina.request.put(pagina.url_base + f"/api/percorsi/{pid}/giorni/2026-09",
+                           data={"giorni_servizio": 30, "giorni_didattici": 20}, headers=H)
+    assert r.ok, r.text()
+    r = pagina.request.patch(pagina.url_base + f"/api/percorsi/{pid}", data={"anno_scolastico": "2027/28"}, headers=H)
+    assert r.ok, r.text()
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Giorni di servizio").click()
+    expect(pagina.get_by_text("Servizio: 0 giorni su 180")).to_be_visible()
+    expect(pagina.get_by_text("esclusi dal conteggio perché non appartengono all'anno scolastico 2027/28: 2026-09")).to_be_visible()
+
 def test_giorni_sola_lettura_per_il_tutor(pagina):
     prepara(pagina, "tutor")
     pagina.goto(pagina.url_base + "/")
@@ -443,11 +460,14 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     pagina.get_by_role("button", name="Importa la risposta").click()
     prop = pagina.locator(".proposta")
     expect(prop).to_contain_text("Proposta 1 di 2")
-    expect(prop).to_contain_text("Citazione trovata a pagina 1")
+    expect(prop).to_contain_text("Citazione trovata nel testo unico")  # G2-07: il .txt non ha pagine
+    expect(prop).not_to_contain_text("a pagina 1")
     # nulla è ancora un dato
     assert not any(c["titolo"] == "Consegnare il bilancio" for c in compiti(pagina, pid))
     foto(pagina, "09_assistente_proposta")
     prop.get_by_label("Titolo").fill("Consegnare il bilancio iniziale")
+    # G2-06: la data vale "letta nel documento" solo spuntando la conferma
+    prop.get_by_label("Confermo che la data è la scadenza di questo compito ed è scritta nel brano citato").check()
     prop.get_by_role("button", name="Approva").click()
     expect(prop).to_contain_text("Proposta 1 di 1")
     expect(prop).to_contain_text("NON trovata nel documento")
@@ -456,6 +476,7 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     creati = [c for c in compiti(pagina, pid) if c["origine"] == "ai_approvato"]
     assert [c["titolo"] for c in creati] == ["Consegnare il bilancio iniziale"]
     assert "[citazione non verificata]" not in creati[0]["fonte"]
+    assert creati[0]["natura_scadenza"] == "documento" and "testo unico" in creati[0]["fonte"]
     pagina.get_by_role("button", name="Scadenzario").click()
     expect(pagina.get_by_text("Consegnare il bilancio iniziale")).to_be_visible()
 
@@ -524,3 +545,29 @@ def test_condivisione_spenta_dichiarata(pagina):
     expect(pagina.get_by_text("La condivisione è spenta")).to_be_visible()
     expect(pagina.get_by_role("button", name="Sincronizza ora")).to_be_disabled()
     expect(pagina.get_by_text("Il pulsante si attiva quando indichi una cartella di scambio qui sotto.")).to_be_visible()
+
+
+def test_g2_12_niente_testi_inglesi_dei_controlli_file(pagina):
+    """G2-12 (audit giro 2): il controllo per scegliere un file mostra testi italiani dell'applicazione."""
+    prepara(pagina, "tutor", completa=False)
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_text("Scegli il file…").first).to_be_visible()
+    testo = pagina.inner_text("body")
+    assert "Choose File" not in testo and "No file chosen" not in testo
+    assert "Nessun file scelto" in testo
+
+
+def test_g2_05_campo_deroga_solo_per_l_anno_pieno(pagina):
+    """G2-05 (audit giro 2): il campo della deroga dipende dai percorsi dell'anno indicato, non di tutti gli anni."""
+    prepara(pagina, "tutor")
+    for _ in range(2):
+        post(pagina, "/api/percorsi", {"anno_scolastico": "2026/27", "tipo_posto": "comune"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo percorso").first.click()
+    pagina.get_by_role("button", name="Nuovo percorso").last.click()
+    anno = pagina.get_by_label("Anno scolastico (AAAA/AA)")
+    deroga = pagina.get_by_label("Motivazione della deroga")
+    anno.fill("2026/27")
+    expect(deroga).to_be_visible()
+    anno.fill("2027/28")
+    expect(deroga).to_be_hidden()

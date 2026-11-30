@@ -82,3 +82,29 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   ciclo ancora in `select()`). Corretto: ciclo interrompibile, chiusura dei socket dopo l'uscita dal ciclo; la CI ora
   fallisce su qualunque eccezione non gestita in un thread (`-W error::PytestUnhandledThreadExceptionWarning`).
   Su Linux il difetto non si manifesta: la prova è di Livello B (macOS in CI).
+
+## Audit giro 2 (ChatGPT, sforzo Alto, commit 628a22d) — esito e rimediazione
+
+- Verdetto: 6,5/10, **non idoneo**, giro 3 richiesto. Identità dell'esame confermata (80/80 file, impronte).
+  Sintesi in `LAVORI/AUDIT/giro2/RISPOSTA_CHATGPT_SINTESI.md` (testo integrale letto dalla pagina per intero,
+  non copiato nel pacchetto); arbitrato e tabella in `LAVORI/AUDIT/giro2/RIMEDIAZIONE.md`.
+- Rilievi del giro 1: 12 risolti, 7 parziali (R01, R02, R04, R05, R08, R09, R14), 1 regressione (R13).
+  Nuovi: G2-01…G2-12 (2 Critici, 3 Alti, 5 Medi, 2 Bassi). **Tutti accolti**; G2-01 con una divergenza
+  dichiarata dalla proposta del revisore (D-029), G2-08 in forma prudente (commi «1-2», verifica letterale del
+  DM non eseguita: lo strumento di lettura web chiede un permesso non concesso). Decisioni D-027…D-029.
+- Classe di difetto confermata: **una regola corretta in un canale e non negli altri** (inserimento sì, cambio
+  d'anno / scambio / ripristino no). Risposta strutturale: regole uniche (`mese_nell_anno`, `voce_risolta`,
+  `verifica_complessiva`), vincoli CHECK nello schema e `valida_integrita` prima di confermare un ripristino
+  (contratto v2, I10).
+- Stessa forma cercata altrove (§4.2): il test UI nuovo di G2-05 ha trovato il pulsante «Nuovo percorso»
+  nascosto con tre percorsi **in totale** (conteggio non per anno, come G2-05) — corretto. Rigenerando le
+  schermate (controllo visivo del PM) trovati 4 difetti di forma non visti dai test (doppie parentesi,
+  etichetta attaccata al pulsante, casella separata dal testo, messaggio col vecchio nome del pulsante) e il
+  campo data ancora `mm/dd/yyyy`: in Chromium headless il formato segue `LANG`, non solo `--lang`; i test UI
+  ora girano con lingua di sistema italiana.
+- Nota del revisore su R11 accolta: interi esatti (`_intero`) e numeri finiti (`_numero`).
+- Suite: 219 test verdi su Linux. Prove di discriminazione: **69/69** (`LAVORI/DISCRIMINAZIONE.md`); R01 e R02
+  aggiornate al codice rifattorizzato (la perturbazione non si trovava più: lo strumento lo segnala come ERRORE,
+  non come verde).
+- Non eseguito: verifica letterale del DM (art. 5, 9, 12); CI del commit rev08 (sezione successiva);
+  collaudo di Livello C.

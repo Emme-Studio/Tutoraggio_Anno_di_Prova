@@ -400,7 +400,7 @@ def test_risposta_con_piu_citazioni(archivio, percorso_tutor, doc):
     cattiva = {"documento_id": doc, "pagina": 3, "testo": "una frase che nel documento non esiste affatto"}
     pid = percorso_tutor["id"]
     p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [buona]}, None)
-    assert p["verifica_citazione"] == "trovata" and p["citazione"] == buona
+    assert p["verifica_citazione"] == "trovata" and {k: p["citazione"][k] for k in buona} == buona
     p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [buona, cattiva]}, None)
     assert p["verifica_citazione"] == "non_trovata"
     p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": []}, None)
@@ -451,7 +451,8 @@ def test_contrassegno(archivio, percorso_tutor, doc):
     # R02 (audit giro 1): "documento" solo se la citazione è trovata E contiene la data proposta
     cit_con_data = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
     buona = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit_con_data)
-    c = proposte.approva(archivio, "tutor", buona["id"], None)["creato"]
+    # G2-06 (audit giro 2): serve anche la conferma esplicita che la data sia la scadenza del compito
+    c = proposte.approva(archivio, "tutor", buona["id"], {"conferma_data_documentale": True})["creato"]
     assert "[citazione non verificata]" not in c["fonte"] and "[data non presente" not in c["fonte"]
     assert c["fonte"].startswith("Decreto.pdf p. 2: «va consegnato entro il 31 ottobre 2026»")
     assert c["scadenza"] == "2026-10-31" and c["natura_scadenza"] == "documento"
@@ -579,7 +580,8 @@ def test_coordinatore_esecuzione_completa(archivio, percorso_tutor, doc, accesa)
     assert [p["tipo"] for p in r["proposte"]] == ["nuovo_compito", "punto_aperto"]
     assert r["proposte"][0]["verifica_citazione"] == "trovata"
     # copertura dichiarata nel risultato e nel prompt
-    assert r["copertura"] == [{"documento_id": doc, "pagine_incluse": [1], "pagine_totali": 3, "troncato": True}]
+    assert r["copertura"] == [{"documento_id": doc, "pagine_incluse": [1], "pagine_totali": 3, "troncato": True,
+                               "senza_pagine": False}]
     prompt = accesa.richieste[1]["corpo"]["messages"][1]["content"]
     assert "incluse le pagine 1 su 3" in prompt and "TRONCATO" in prompt
     assert "[pagina 2]" not in prompt  # il testo oltre il limite non è stato inviato
@@ -670,7 +672,8 @@ def test_ponte_prepara(archivio, percorso_tutor, doc):
     assert f"incluse le pagine 1–2 su 3" in m                  # copertura dichiarata
     assert doc in m                                            # il modello può citare il documento_id
     assert m.rstrip().endswith("Rispondi solo con il JSON.")
-    assert r["copertura"] == [{"documento_id": doc, "pagine_incluse": [1, 2], "pagine_totali": 3, "troncato": True}]
+    assert r["copertura"] == [{"documento_id": doc, "pagine_incluse": [1, 2], "pagine_totali": 3, "troncato": True,
+                               "senza_pagine": False}]
 
 
 def test_ponte_prepara_senza_rete_e_senza_chiave(archivio, percorso_tutor, doc, monkeypatch):
@@ -746,3 +749,74 @@ def test_citazione_riverificata_all_approvazione(archivio, percorso_tutor, doc):
     r = proposte.approva(archivio, "tutor", p["id"], None)
     assert r["proposta"]["verifica_citazione"] == "non_trovata"
     assert r["creato"]["fonte"].endswith("[citazione non verificata]") and r["creato"]["natura_scadenza"] == "utente"
+
+
+
+def test_g2_06_senza_conferma_la_data_e_dell_utente(archivio, percorso_tutor, doc):
+    """G2-06 (audit giro 2): citazione verificata e data presente nel brano non bastano senza conferma."""
+    pid = percorso_tutor["id"]
+    cit = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
+    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit)
+    c = proposte.approva(archivio, "tutor", p["id"], None)["creato"]
+    assert c["natura_scadenza"] == "utente"
+    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit)
+    # la conferma non si può usare per sostituire la citazione verificata
+    c = proposte.approva(archivio, "tutor", p["id"], {"conferma_data_documentale": True,
+                                                     "citazione": {"documento_id": doc, "pagina": 9, "testo": "x"}})["creato"]
+    assert c["natura_scadenza"] == "documento" and "p. 2" in c["fonte"]
+
+
+def test_g2_03_riverifica_di_tutte_le_citazioni(archivio, percorso_tutor, doc):
+    """G2-03 (audit giro 2): all'approvazione si riverificano TUTTE le citazioni di una risposta; una proposta
+    non verificata non può diventare verificata, e una verificata decade se sparisce un documento citato."""
+    pid = percorso_tutor["id"]
+    doc2 = _documento(archivio, pid, ["Il patto si firma a dicembre."], nome="Circolare.pdf", tipo="circolare_altro")
+    buona = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
+    seconda = {"documento_id": doc2, "pagina": 1, "testo": "Il patto si firma a dicembre"}
+    falsa = {"documento_id": doc2, "pagina": 1, "testo": "frase che non esiste nel documento"}
+    # caso B: una buona e una falsa -> non trovata, e resta non trovata all'approvazione
+    p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [buona, falsa]}, None)
+    assert p["verifica_citazione"] == "non_trovata"
+    assert proposte.approva(archivio, "tutor", p["id"], None)["proposta"]["verifica_citazione"] == "non_trovata"
+    # caso A: due buone, poi sparisce il secondo documento -> decade all'approvazione
+    p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [buona, seconda]}, None)
+    assert p["verifica_citazione"] == "trovata"
+    archivio.esegui("DELETE FROM documento WHERE id = ?", (doc2,))
+    assert proposte.approva(archivio, "tutor", p["id"], None)["proposta"]["verifica_citazione"] == "non_trovata"
+
+
+def test_g2_07_testo_unico_senza_pagina(archivio, percorso_tutor):
+    """G2-07 (audit giro 2): un documento senza pagine fisse non viene presentato all'AI come "pagina 1"."""
+    pid = percorso_tutor["id"]
+    did = _documento(archivio, pid, ["Testo del decreto in Word."], nome="Decreto.docx")
+    archivio.esegui("UPDATE documento SET pagine = NULL WHERE id = ?", (did,))
+    testo, cop = subagenti.blocco_documenti(archivio, pid, [did], 10000)
+    assert "[pagina 1]" not in testo and "[testo unico" in testo
+    assert cop[0]["senza_pagine"] is True and "testo unico" in testo
+
+
+def test_g2_10_eliminazione_chiave_verificata():
+    """G2-10 (audit giro 2): se il portachiavi non cancella davvero, l'utente lo sa."""
+    import keyring
+    from keyring.backend import KeyringBackend
+
+    class Ostinato(KeyringBackend):
+        priority = 1
+        dati = {("TutorProva", "openai"): "sk-1"}
+
+        def set_password(self, s, u, p):
+            self.dati[(s, u)] = p
+
+        def get_password(self, s, u):
+            return self.dati.get((s, u))
+
+        def delete_password(self, s, u):
+            raise RuntimeError("negato")
+
+    originale = keyring.get_keyring()
+    keyring.set_keyring(Ostinato())
+    try:
+        with pytest.raises(ErroreDominio, match="confermare l'eliminazione"):
+            chiavi.elimina_chiave("openai")
+    finally:
+        keyring.set_keyring(originale)
