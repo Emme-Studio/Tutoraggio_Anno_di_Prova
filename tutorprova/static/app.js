@@ -86,6 +86,27 @@ function sceltaFile(input) {
     h("button", { type: "button", class: "secondario", tabindex: "-1", onclick: ev => { ev.preventDefault(); input.click(); } }, "Scegli il file…"), " ", stato);
 }
 
+// G3-10 (audit giro 3): il campo data nativo del browser mostra il formato nella lingua del browser
+// (anche "dd/mm/yyyy"); qui la data si scrive sempre come gg/mm/aaaa e si converte in AAAA-MM-GG.
+const RE_DATA_IT = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+function itDaIso(iso) { return iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : ""; }
+function isoDaIt(testo) {
+  const t = (testo || "").trim();
+  if (!t) return "";
+  const m = RE_DATA_IT.exec(t);
+  const errore = new Error(`Data «${t}» non valida: scrivila come gg/mm/aaaa, per esempio 31/10/2026.`);
+  if (!m) throw errore;
+  const [g, me, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const d = new Date(Date.UTC(a, me - 1, g));
+  if (d.getUTCFullYear() !== a || d.getUTCMonth() !== me - 1 || d.getUTCDate() !== g) throw errore;
+  return `${a}-${String(me).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
+}
+function campoData(iso) {
+  const el = h("input", { type: "text", inputmode: "numeric", placeholder: "gg/mm/aaaa", autocomplete: "off", value: itDaIso(iso || "") });
+  Object.defineProperty(el, "iso", { get() { return isoDaIt(el.value); } });  // lancia un errore leggibile se non valida
+  return el;
+}
+
 function campo(etichetta, input, nota) {
   return h("label", {}, etichetta, input, nota ? h("span", { class: "piccolo" }, nota) : null);
 }
@@ -98,7 +119,8 @@ function selezione(opzioni, valore, attrs) {
 
 function annoCorrente() {
   const d = new Date();
-  const a = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1;
+  // G3-13 (audit giro 3): getMonth() conta da 0, quindi 8 = settembre, come la finestra del dominio
+  const a = d.getMonth() >= 8 ? d.getFullYear() : d.getFullYear() - 1;
   return `${a}/${String((a + 1) % 100).padStart(2, "0")}`;
 }
 
@@ -183,6 +205,8 @@ function testoSync() {
   if (!p || !p.cartella_scambio) return "Condivisione spenta (nessuna cartella di scambio).";
   if (!S.sync) return "Condivisione: non ancora sincronizzata.";
   if (!S.sync.ok) return `Condivisione: NON riuscita alle ${fmtOra(S.sync.ora)} — ${S.sync.messaggio}`;
+  // G3-11 (audit giro 3, stessa forma nell'intestazione): senza il file del collega non si dice "sincronizzata"
+  if (S.sync.esito === "assente") return `Condivisione: il file del collega non c'è ancora (ultimo controllo alle ${fmtOra(S.sync.ora)}).`;
   return `Condivisione: sincronizzata alle ${fmtOra(S.sync.ora)}.`;
 }
 
@@ -249,7 +273,25 @@ function vistaPasso1() {
     h("fieldset", {}, h("legend", {}, "Il tuo ruolo"),
       h("label", { class: "in-linea" }, r1, "Tutor"), h("label", { class: "in-linea" }, r2, "Neoassunto")),
     campo("Il tuo nome", nome), errore, h("button", { type: "submit" }, "Avanti"));
-  return form;
+  // G3-06 (audit giro 3): il ripristino è possibile solo su un programma vuoto, cioè proprio qui
+  return h("div", {}, form, schedaRipristino());
+}
+
+function schedaRipristino() {
+  const file = h("input", { type: "file", accept: ".json,application/json" });
+  const msg = h("p", { "aria-live": "polite" });
+  return h("div", { class: "scheda" }, h("h2", {}, "Oppure: ripristina un backup"),
+    h("p", { class: "piccolo" }, "Se hai un backup scaricato da questo programma (per esempio da un altro computer), ripristinalo qui, prima di creare il profilo: il programma riparte con tutti i tuoi dati."),
+    campo("File di backup (.json)", sceltaFile(file)),
+    h("button", { class: "secondario", onclick: async () => {
+      msg.className = "";
+      if (!file.files.length) { msg.textContent = "Scegli prima il file di backup."; msg.className = "errore"; return; }
+      const fd = new FormData(); fd.append("file", file.files[0]);
+      try {
+        const r = await api("POST", "/api/ripristina", fd);
+        await ricarica(); S.forzaWizard = false; avvisa(r.messaggio); disegna(); avviaSync();
+      } catch (e) { msg.textContent = e.message; msg.className = "errore"; }
+    } }, "Ripristina"), msg);
 }
 
 function vistaPasso2() {
@@ -313,7 +355,7 @@ function vistaPasso3() {
     neo: h("input", { type: "text", value: p.ruolo === "neoassunto" ? p.nome : "" }),
     posto: selezione([["comune", "Posto comune"], ["sostegno", "Sostegno"]], "comune"),
     classe: h("input", { type: "text" }),
-    presa: h("input", { type: "date" }),
+    presa: campoData(""),
     perc: h("input", { type: "number", value: "100" }),
     deroga: h("input", { type: "text" }),
   };
@@ -328,7 +370,7 @@ function vistaPasso3() {
     try {
       const nuovo = await api("POST", "/api/percorsi", {
         anno_scolastico: f.anno.value, scuola: f.scuola.value, nome_tutor: f.tutor.value, nome_neoassunto: f.neo.value,
-        tipo_posto: f.posto.value, classe_concorso: f.classe.value, data_presa_servizio: f.presa.value || null,
+        tipo_posto: f.posto.value, classe_concorso: f.classe.value, data_presa_servizio: f.presa.iso || null,
         // R11 (audit giro 1): campo vuoto = 100 (lo decide il server); 0 resta 0 e viene rifiutato con un messaggio
         percentuale_orario: f.perc.value.trim() === "" ? null : Number(f.perc.value),
         motivazione_deroga: f.deroga.value });
@@ -524,7 +566,7 @@ function dialogoCompito(c, fatto) {
     fase: selezione(Object.entries(S.stato.fasi), nuovo ? "avvio" : c.fase),
     prop: selezione(S.stato.proprietari.map(k => [k, NOME_RUOLO[k]]), nuovo ? ruolo() : c.proprietario),
     descr: h("textarea", {}, nuovo ? "" : c.descrizione),
-    scad: h("input", { type: "date", value: nuovo ? "" : (c.scadenza || "") }),
+    scad: campoData(nuovo ? "" : (c.scadenza || "")),
     modulo: selezione([["", "Nessuno"], ...Object.entries(S.stato.tipi_documento).map(([k, v]) => [k, v.nome])], nuovo ? "" : (c.documento_tipo || "")),
     ore: h("input", { type: "number", step: "any", value: nuovo || c.ore === null ? "" : String(c.ore) }),
     consegna: h("input", { type: "text", value: nuovo ? "" : c.consegna_a }),
@@ -537,9 +579,9 @@ function dialogoCompito(c, fatto) {
       ev.preventDefault(); errore.hidden = true;
       const dati = { titolo: f.titolo.value, fase: f.fase.value, proprietario: f.prop.value, descrizione: f.descr.value,
         documento_tipo: f.modulo.value || null, ore: f.ore.value === "" ? null : Number(f.ore.value), consegna_a: f.consegna.value, note: f.note.value };
-      if (nuovo || (c.scadenza || "") !== f.scad.value) dati.scadenza = f.scad.value || null;   // se non la tocco resta della natura che ha
       if (!nuovo || f.fonte.value.trim()) dati.fonte = f.fonte.value;
       try {
+        if (nuovo || (c.scadenza || "") !== f.scad.iso) dati.scadenza = f.scad.iso || null;   // se non la tocco resta della natura che ha
         if (nuovo) await api("POST", `/api/percorsi/${S.pid}/compiti`, dati); else await api("PATCH", `/api/compiti/${c.id}`, dati);
         dlg.close(); dlg.remove(); avvisa(nuovo ? "Compito aggiunto." : "Compito aggiornato."); fatto();
       } catch (e) { errore.textContent = e.message; errore.hidden = false; }
@@ -577,7 +619,7 @@ async function vistaOre() {
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   const f = {
     cat: h("select", {}, Object.keys(NOME_CATEGORIA).map(k => h("option", { value: k, disabled: !mie.includes(k) }, NOME_CATEGORIA[k] + (mie.includes(k) ? "" : " (non è tua)")))),
-    data: h("input", { type: "date" }), ore: h("input", { type: "number", step: "any" }), descr: h("input", { type: "text" }),
+    data: campoData(""), ore: h("input", { type: "number", step: "any" }), descr: h("input", { type: "text" }),
   };
   f.cat.value = mie[0];
   const spiega = ruolo() === "tutor"
@@ -588,7 +630,7 @@ async function vistaOre() {
     barre,
     h("form", { class: "scheda", onsubmit: async ev => {
       ev.preventDefault(); errore.hidden = true;
-      try { await api("POST", `/api/percorsi/${S.pid}/ore`, { categoria: f.cat.value, data: f.data.value, ore: f.ore.value, descrizione: f.descr.value }); avvisa("Attività registrata."); mostraVista(); }
+      try { await api("POST", `/api/percorsi/${S.pid}/ore`, { categoria: f.cat.value, data: f.data.iso, ore: f.ore.value, descrizione: f.descr.value }); avvisa("Attività registrata."); mostraVista(); }
       catch (e) { errore.textContent = e.message; errore.hidden = false; }
     } }, h("h3", {}, "Registra un'attività"), h("p", { class: "piccolo" }, spiega),
       campo("Categoria", f.cat), campo("Data", f.data), campo("Ore (massimo 12)", f.ore), campo("Descrizione", f.descr), errore, h("button", { type: "submit" }, "Registra")),
@@ -604,7 +646,12 @@ async function vistaOre() {
 async function vistaGiorni() {
   const g = await api("GET", `/api/percorsi/${S.pid}/giorni`);
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
-  const f = { mese: h("input", { type: "month" }), s: h("input", { type: "number" }), d: h("input", { type: "number" }) };
+  // mesi dell'anno scolastico del percorso (settembre–agosto): niente campo "mese" nativo in lingua del browser
+  const inizio = Number(percorso().anno_scolastico.slice(0, 4));
+  const NOMI_MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
+  const mesiAnno = [...Array(12)].map((_, i) => { const m = (8 + i) % 12, a = inizio + (i >= 4 ? 1 : 0); return [`${a}-${String(m + 1).padStart(2, "0")}`, `${NOMI_MESI[m]} ${a}`]; });
+  const f = { mese: selezione(mesiAnno, mesiAnno[0][0]), s: h("input", { type: "number" }), d: h("input", { type: "number" }) };
+  const nomeMese = v => (mesiAnno.find(x => x[0] === v) || [v, v])[1];
   const form = g.puo_modificare
     ? h("form", { class: "scheda", onsubmit: async ev => {
       ev.preventDefault(); errore.hidden = true;
@@ -616,12 +663,14 @@ async function vistaGiorni() {
     h("div", { class: "scheda" },
       h("p", {}, `Servizio: ${g.servizio} giorni su ${g.soglia_servizio} — attività didattica: ${g.didattici} su ${g.soglia_didattici}.`),
       h("p", { class: g.raggiunte ? "ok-testo" : "piccolo" }, g.raggiunte ? "Soglie raggiunte." : "Soglie non ancora raggiunte."),
-      h("p", { class: "piccolo" }, `Soglie ridotte in proporzione alla percentuale di orario (${percorso().percentuale_orario}%). ${g.fonte}.`),
-      // G2-01/D-029 (audit giro 2): i mesi fuori dall'anno del percorso restano registrati ma non contano, e si dice
-      (g.mesi_esclusi || []).length ? h("p", { class: "avviso" }, `Mesi registrati ma esclusi dal conteggio perché non appartengono all'anno scolastico ${percorso().anno_scolastico}: ${g.mesi_esclusi.join(", ")}.`) : null),
+      h("p", { class: "piccolo" }, `Soglie ridotte in proporzione alla percentuale di orario (${percorso().percentuale_orario}%). ${g.fonte}.`)),
     form,
-    g.mesi.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Mese", "Giorni di servizio", "Giorni di attività didattica"].map(t => h("th", { scope: "col" }, t)))),
-      h("tbody", {}, g.mesi.map(m => h("tr", {}, h("td", {}, m.mese), h("td", {}, m.giorni_servizio), h("td", {}, m.giorni_didattici)))))) : h("p", {}, "Nessun mese registrato."));
+    g.mesi.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Mese", "Giorni di servizio", "Giorni di attività didattica", ""].map(t => h("th", { scope: "col" }, t)))),
+      h("tbody", {}, g.mesi.map(m => h("tr", {}, h("td", {}, nomeMese(m.mese)), h("td", {}, m.giorni_servizio), h("td", {}, m.giorni_didattici),
+        // D-030: eliminare un mese (si propaga al tutor); serve anche per poter correggere l'anno scolastico
+        h("td", {}, g.puo_modificare ? h("button", { class: "secondario", "aria-label": `Elimina ${nomeMese(m.mese)}`, onclick: () => carica(async () => {
+          await api("DELETE", `/api/percorsi/${S.pid}/giorni/${m.mese}`); avvisa(`${nomeMese(m.mese)} eliminato.`); mostraVista();
+        }) }, "Elimina") : null)))))) : h("p", {}, "Nessun mese registrato."));
 }
 
 // ------------------------------------------------------------------ documenti
@@ -768,10 +817,15 @@ async function vistaAssistente() {
 
 function avvisoPrivacy(servizio, info, procedi) {
   // avviso prima del primo uso con un servizio in rete (si ricorda per servizio, nelle impostazioni)
-  if (!info || !info.in_rete || (S.stato.impostazioni.ai_privacy_ok || {})[servizio]) return procedi();
+  // G3-08 (audit giro 3): vale solo il consenso booleano true; anche il ponte ha il suo avviso
+  if (!info || !(info.in_rete || info.avviso_copia) || (S.stato.impostazioni.ai_privacy_ok || {})[servizio] === true) return procedi();
+  const cosa = "il testo dei documenti scelti e, per alcune richieste, l'elenco dei compiti del percorso (titoli, scadenze, stati)";
+  const testo = info.avviso_copia
+    ? `Il messaggio che prepari contiene ${cosa}. Il programma non invia nulla, ma se incolli il messaggio in una chat esterna (ChatGPT, Claude, Gemini o altre) lo invii tu a quel servizio. Non scegliere documenti con dati personali di alunni o di colleghi e, prima di incollarlo, togli dal messaggio ciò che non serve.`
+    : `Vengono inviati a ${info.nome}, un servizio esterno su internet, ${cosa}. Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.`;
   const dlg = h("dialog", { "aria-labelledby": "titolo-privacy" },
     h("h2", { id: "titolo-privacy" }, "Avviso sulla privacy"),
-    h("p", {}, `Il testo dei documenti scelti viene inviato a ${info.nome}, un servizio esterno su internet. Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.`),
+    h("p", {}, testo),
     h("div", { class: "barra" },
       h("button", { onclick: () => carica(async () => {
         await api("POST", "/api/impostazioni", { ai_privacy_ok: { [servizio]: true } }); await ricarica(); dlg.close(); dlg.remove(); procedi();
@@ -808,7 +862,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
   return h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
     h("ol", {}, h("li", {}, "Scegli cosa far fare e i documenti, poi premi «Prepara messaggio»."), h("li", {}, "Copia il messaggio e incollalo nella chat che usi di solito."), h("li", {}, "Copia la risposta della chat e incollala qui sotto.")),
     campo("Cosa deve fare l'assistente", sub), campo("Istruzione (facoltativa)", istr), elencoDocs,
-    h("button", { onclick: () => carica(async () => {
+    h("button", { onclick: () => avvisoPrivacy("ponte", S.stato.servizi.find(x => x.id === "ponte"), () => carica(async () => {
       const r = await api("POST", `/api/percorsi/${S.pid}/ai/ponte/prepara`, { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] });
       const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
       zonaMsg.replaceChildren(h("p", { class: "piccolo" }, "Messaggio pronto:"), pre,
@@ -816,7 +870,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
           try { await navigator.clipboard.writeText(r.messaggio); } catch (e) { pre.select(); document.execCommand("copy"); }
           avvisa("Messaggio copiato negli appunti.");
         } }, "Copia"), ...r.copertura.map(c => h("p", { class: "piccolo" }, `Copertura: ${c.senza_pagine ? "testo unico (documento senza numeri di pagina)" : pagineSu(c.pagine_incluse.length, c.pagine_totali)}${c.troncato ? " (testo troncato)" : ""}.`)));
-    }) }, "Prepara messaggio"), zonaMsg,
+    })) }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
     h("button", { onclick: async () => {
       errore.hidden = true;
@@ -845,7 +899,7 @@ async function vistaProposte(aggiorna) {
     campi.descrizione = h("textarea", {}, c.descrizione || "");
     campi.proprietario = selezione(S.stato.proprietari.map(k => [k, NOME_RUOLO[k]]), c.proprietario);
     campi.fase = selezione(Object.entries(S.stato.fasi), c.fase);
-    campi.scadenza = h("input", { type: "date", value: c.scadenza || "" });
+    campi.scadenza = campoData(c.scadenza || "");
     campi.consegna_a = h("input", { type: "text", value: c.consegna_a || "" });
     editor = [campo("Titolo", campi.titolo), campo("Descrizione", campi.descrizione), campo("Chi lo deve fare", campi.proprietario), campo("Fase", campi.fase),
       campo("Scadenza", campi.scadenza), campo("Consegna a", campi.consegna_a)];
@@ -876,9 +930,9 @@ async function vistaProposte(aggiorna) {
       h("button", { onclick: async () => {
         errore.hidden = true;
         const mod = {};
-        for (const [k, el] of Object.entries(campi)) { const orig = c[k] ?? ""; if (el.value !== orig && !(el.value === "" && orig === null)) mod[k] = el.value || null; }
-        if (conferma && conferma.checked) mod.conferma_data_documentale = true;
-        try { await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); aggiorna(); }
+        try {
+          for (const [k, el] of Object.entries(campi)) { const v = "iso" in el ? el.iso : el.value; const orig = c[k] ?? ""; if (v !== orig && !(v === "" && orig === null)) mod[k] = v || null; }
+          if (conferma && conferma.checked) mod.conferma_data_documentale = true; await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); aggiorna(); }
         catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Approva"),
       h("button", { class: "secondario", onclick: async () => {
@@ -891,8 +945,6 @@ async function vistaProposte(aggiorna) {
 
 async function vistaImpostazioni() {
   const s = S.stato;
-  const file = h("input", { type: "file", accept: ".json,application/json" });
-  const msg = h("p", { "aria-live": "polite" });
   const esci = h("p", { "aria-live": "polite" });
   return h("div", {}, h("h2", {}, "Impostazioni"),
     h("div", { class: "scheda" }, h("h3", {}, "Esporta"),
@@ -901,16 +953,9 @@ async function vistaImpostazioni() {
         h("a", { class: "pulsante", href: `/api/percorsi/${S.pid}/esporta/ics`, download: "" }, "Esporta il calendario (.ics)"),
         h("a", { class: "pulsante secondario", href: "/api/backup", download: "" }, "Scarica il backup")),
       h("p", { class: "piccolo" }, "Il backup contiene i dati e il testo estratto dei documenti, ma non i file dei documenti caricati.")),
-    h("div", { class: "scheda" }, h("h3", {}, "Ripristina un backup"),
-      h("p", { class: "piccolo" }, "Si può ripristinare solo su un programma ancora vuoto (nessun profilo né percorso): per non sovrascrivere nulla."),
-      campo("File di backup (.json)", sceltaFile(file)),
-      h("button", { class: "secondario", onclick: async () => {
-        msg.className = "";
-        if (!file.files.length) { msg.textContent = "Scegli prima il file di backup."; msg.className = "errore"; return; }
-        const fd = new FormData(); fd.append("file", file.files[0]);
-        try { const r = await api("POST", "/api/ripristina", fd); msg.textContent = r.messaggio; msg.className = "ok-testo"; await ricarica(); }
-        catch (e) { msg.textContent = e.message; msg.className = "errore"; }
-      } }, "Ripristina"), msg),
+    h("div", { class: "scheda" }, h("h3", {}, "Ripristinare un backup"),
+      // G3-06 (audit giro 3): qui l'archivio non è mai vuoto, quindi niente pulsante destinato a essere rifiutato
+      h("p", {}, "Un backup si ripristina solo su un programma ancora vuoto, per non sovrascrivere nulla: per esempio su un computer nuovo. Lì, al primo avvio, trovi «Oppure: ripristina un backup» sotto la scelta del ruolo.")),
     h("div", { class: "scheda" }, h("h3", {}, "Chiudi il programma"),
       h("button", { class: "pericolo", onclick: async () => {
         try { const r = await api("POST", "/api/esci"); esci.textContent = r.messaggio; esci.className = "ok-testo"; clearInterval(timerSync); }

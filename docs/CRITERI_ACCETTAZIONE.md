@@ -14,7 +14,7 @@
 | C05 | I3: ogni cambio di stato non consentito è rifiutato con messaggio esplicito, a livello API HTTP | A | `test_api.py::test_stato_non_consentito` | togliere il controllo di proprietà in `dominio.cambia_stato` |
 | C06 | I4: modifica della definizione da parte del ruolo non creatore rifiutata con messaggio | A | `test_api.py::test_definizione_altrui` | togliere il controllo in `dominio.modifica_compito` |
 | C07 | Stato complessivo di un compito `entrambi` secondo la tabella del contratto §1.3 | A | `test_dominio.py::test_stato_complessivo` | restituire `fatto` se uno dei due è `fatto` |
-| C08 | Contatore ore: somma per categoria e totale, con avviso se una categoria è sotto soglia | A | `test_dominio.py::test_contatore_ore` | contare due volte la categoria peer |
+| C08 | Contatore ore: somma per categoria e totale; avvisi distinti per le soglie minime (laboratori, peer to peer, online), per il monte ore complessivo di 50 e per il superamento del tetto ordinario di 6 ore degli incontri (non un minimo) — riscritto dopo l'audit giro 3 | A | `test_dominio.py::test_contatore_ore` | contare due volte la categoria peer |
 | C09 | I5: attività oraria di categoria altrui rifiutata | A | `test_api.py::test_ore_altrui` | togliere il controllo |
 | C10 | Giorni di servizio: soglie 180/120 ridotte con percentuale orario, arrotondate per eccesso | A | `test_dominio.py::test_soglie_giorni` | arrotondare per difetto |
 | C11 | I7: il caricamento di un documento non modifica l'originale; la copia ha lo stesso sha256 | A | `test_documenti.py::test_originale_intatto` | scrivere nel file sorgente |

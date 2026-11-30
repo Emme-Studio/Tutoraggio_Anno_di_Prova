@@ -404,7 +404,15 @@ def test_ai_spento_e_ponte(ctx):
     r = c.post(f"/api/percorsi/{pid}/ai/esegui", json={"richiesta": "ciao"}, headers=H)
     assert r.status_code == 409 and "spento" in r.get_json()["errore"]
     c.post("/api/impostazioni", json={"ai_attiva": True, "ai_servizio": "ponte"}, headers=H)
-
+    # G3-08 (audit giro 3): anche il ponte chiede prima la conferma dell'avviso privacy, solo come booleano
+    r = c.post(f"/api/percorsi/{pid}/ai/ponte/prepara", json={"subagente": "pianificatore"}, headers=H)
+    assert r.status_code == 409 and "privacy" in r.get_json()["errore"]
+    for cattivo in ("false", "true", 1, None):
+        r = c.post("/api/impostazioni", json={"ai_privacy_ok": {"ponte": cattivo}}, headers=H)
+        assert r.status_code == 400, cattivo
+    r = c.post("/api/impostazioni", json={"ai_privacy_ok": {"servizio_inventato": True}}, headers=H)
+    assert r.status_code == 400
+    c.post("/api/impostazioni", json={"ai_privacy_ok": {"ponte": True}}, headers=H)
     r = c.post(f"/api/percorsi/{pid}/ai/ponte/prepara", json={"subagente": "pianificatore"}, headers=H)
     assert r.status_code == 200 and "SCHEMA JSON" in r.get_json()["messaggio"]
     r = c.post(f"/api/percorsi/{pid}/ai/ponte/importa", json={"subagente": "pianificatore", "testo": "{rotto"},
@@ -562,6 +570,13 @@ def test_g2_04_ollama_richiede_l_avviso_privacy(ctx):
     serv = {s["id"]: s for s in c.get("/api/stato").get_json()["servizi"]}
     assert serv["ollama"]["in_rete"] is True
     c.post("/api/impostazioni", json={"ai_attiva": True, "ai_servizio": "ollama"}, headers=H)
+    r = c.post(f"/api/percorsi/{pid}/ai/esegui", json={"richiesta": "x"}, headers=H)
+    assert r.status_code == 409 and "privacy" in r.get_json()["errore"]
+    # G3-08: un consenso scritto a mano come stringa nel file delle impostazioni non vale
+    from tutorprova import config
+    imp = config.leggi_impostazioni()
+    imp["ai_privacy_ok"] = {"ollama": "false"}
+    config.percorso_impostazioni().write_text(json.dumps(imp), encoding="utf-8")
     r = c.post(f"/api/percorsi/{pid}/ai/esegui", json={"richiesta": "x"}, headers=H)
     assert r.status_code == 409 and "privacy" in r.get_json()["errore"]
 

@@ -218,3 +218,25 @@ def test_percorso_interno_confinato(cartella_dati):
         with pytest.raises(ErroreDominio, match="non valido"):
             documenti.percorso_interno(cattivo)
     assert documenti.percorso_interno("documenti/abc_decreto.pdf").name == "abc_decreto.pdf"
+
+
+def test_g3_07_ultimo_file_obbligatorio_dopo_l_avvio(ambiente, tmp_path):
+    """G3-07 / D-031 (audit giro 3): dopo il primo avvio l'ultimo file di un documento obbligatorio non si elimina
+    finché la voce non è risolta in altro modo; l'archivio resta sempre valido."""
+    from tutorprova import modello_nazionale as mn
+    a, pid = ambiente
+    f = tmp_path / "t.txt"
+    f.write_text("ciao", encoding="utf-8")
+    d1 = documenti.carica_documento(a, "tutor", pid, "ptof", f)
+    for t, i in mn.TIPI_DOCUMENTO.items():
+        if i["obbligatorio"] and t != "ptof":
+            dominio.imposta_checklist(a, pid, t, "non_disponibile", "da richiedere")
+    dominio.completa_avvio(a, pid)
+    with pytest.raises(ErroreDominio, match="carica prima il nuovo file"):
+        documenti.elimina_documento(a, "tutor", d1["id"])
+    assert documenti.elenco_documenti(a, pid) and dominio.valida_integrita(a) == []
+    d2 = documenti.carica_documento(a, "tutor", pid, "ptof", f)  # sostituzione: prima il nuovo, poi il vecchio
+    documenti.elimina_documento(a, "tutor", d1["id"])
+    dominio.imposta_checklist(a, pid, "ptof", "non_disponibile", "chiedere al dirigente")  # oppure: segno la voce
+    documenti.elimina_documento(a, "tutor", d2["id"])
+    assert dominio.valida_integrita(a) == []

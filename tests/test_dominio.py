@@ -273,15 +273,30 @@ def test_r12_incontri_sono_un_tetto(archivio, percorso_neo):
 
 # ---------------------------------------------------------------- regressioni audit giro 2
 
-def test_g2_01_giorni_di_un_altro_anno_esclusi_dal_riepilogo(archivio, percorso_neo):
+def test_g3_01_cambio_anno_rifiutato_con_mesi_estranei(archivio, percorso_neo, tmp_path):
+    """G3-01 / D-030 (audit giro 3, sostituisce D-029): l'anno non cambia finché ci sono mesi estranei; eliminato il
+    mese (contrassegno con revisione), il cambio riesce e il backup dell'archivio si ripristina uguale."""
+    from tutorprova import esporta
+    from tutorprova.db import Archivio
     pid = percorso_neo["id"]
     dominio.imposta_giorni_mese(archivio, "neoassunto", pid, "2026-09", 30, 20)
+    with pytest.raises(ErroreDominio, match=r"2026-09.*correggerli o eliminarli"):
+        dominio.aggiorna_percorso(archivio, "neoassunto", pid, {"anno_scolastico": "2027/28"})
+    assert dominio.leggi_percorso(archivio, pid)["anno_scolastico"] == "2026/27"  # niente a metà
+    r = dominio.elimina_giorni_mese(archivio, "neoassunto", pid, "2026-09")
+    assert r["servizio"] == 0 and r["mesi"] == []
     dominio.aggiorna_percorso(archivio, "neoassunto", pid, {"anno_scolastico": "2027/28"})
-    r = dominio.riepilogo_giorni(archivio, pid)
-    assert r["servizio"] == 0 and r["didattici"] == 0 and r["mesi_esclusi"] == ["2026-09"]
+    assert dominio.valida_integrita(archivio) == []
+    copia = Archivio(tmp_path / "copia.sqlite3")
+    esporta.ripristina_json(copia, esporta.backup_json(archivio))
+    assert esporta.confronto_canonico(copia) == esporta.confronto_canonico(archivio)
+    copia.chiudi()
+    # mese reinserito dopo l'eliminazione: torna valido (stessa riga, contrassegno tolto)
+    dominio.imposta_giorni_mese(archivio, "neoassunto", pid, "2027-09", 20, 15)
+    with pytest.raises(ErroreDominio):
+        dominio.elimina_giorni_mese(archivio, "tutor", pid, "2027-09")
     assert dominio.mese_nell_anno("2027-09", "2027/28") and not dominio.mese_nell_anno("2027-09", "2026/27")
     assert not dominio.mese_nell_anno("2027-13", "2027/28") and not dominio.mese_nell_anno("x", "2027/28")
-
 
 def test_g2_05_limite_tutor_per_anno(archivio, percorso_tutor):
     # percorso_tutor è del 2026/27: tre percorsi in anni passati non contano

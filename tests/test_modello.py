@@ -30,3 +30,10 @@ def test_nessuna_data_fissa_nel_modello():
     # D-015: il modello non contiene date annuali.
     for c in mn.COMPITI:
         assert c["scadenza_regola"] in (None, "secondo_mese", "31_agosto")
+
+
+def test_g3_14_colloquio_e_test_finale_distinti():
+    """G3-14 (audit giro 3): colloquio (art. 13 c. 2) e test finale (c. 3) sono detti entrambi."""
+    n23 = next(c for c in mn.COMPITI if c["codice_modello"] == "N23")
+    assert "Colloquio e test finale" in n23["titolo"]
+    assert "art. 13 c. 2" in n23["descrizione"] and "art. 13 c. 3" in n23["descrizione"]

@@ -252,9 +252,9 @@ def test_cartella_assente_o_non_impostata(coppia, tmp_path):
     with pytest.raises(ErroreDominio, match="non esiste"):
         scambio.scrivi(t, pid, tmp_path / "inesistente")
     dominio.aggiorna_percorso(t, "tutor", pid, {"cartella_scambio": None})
-    with pytest.raises(ErroreDominio, match="non e' impostata"):
+    with pytest.raises(ErroreDominio, match="non è impostata"):
         scambio.scrivi(t, pid)
-    with pytest.raises(ErroreDominio, match="non e' impostata"):
+    with pytest.raises(ErroreDominio, match="non è impostata"):
         scambio.leggi_e_applica(t, pid)
 
 
@@ -555,3 +555,163 @@ def test_g2_01_giorni_fuori_anno_dal_collega_ignorati(coppia):
     r = scambio.leggi_e_applica(t, pid, cart)
     assert t.riga("SELECT 1 FROM giorni_servizio WHERE id = 'gx'") is None
     assert any("2019-05" in av and "non appartiene" in av for av in r["avvisi"])
+
+
+# ---------------------------------------------------------------- regressioni audit giro 3
+
+def _riscrivi_g3(cart, pid, ruolo, guasta):
+    """Modifica i dati di un file di scambio e ricalcola l'impronta (come farebbe un file ben formato ma con
+    valori che il programma non scriverebbe mai)."""
+    f = cart / scambio.nome_file(pid, ruolo)
+    doc = json.loads(f.read_text(encoding="utf-8"))
+    guasta(doc)
+    doc["sha256"] = scambio.hash_dati(doc["dati"])
+    f.write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
+
+
+def test_g3_03_valori_impossibili_dallo_scambio_rifiutati(coppia):
+    """G3-03: 31 giorni a febbraio, giorni frazionari, percentuale 50,7, ore booleane: file rifiutato per intero."""
+    t, n, pid, cart = coppia["t"], coppia["n"], coppia["pid"], coppia["cart"]
+    dominio.imposta_giorni_mese(n, "neoassunto", pid, "2027-02", 20, 10)
+    dominio.aggiungi_attivita(n, "neoassunto", pid, "online", "2026-10-10", 2)
+    scambio.scrivi(n, pid)
+    casi = {
+        "febbraio 31": lambda d: d["dati"]["giorni"][0].update(giorni_servizio=31),
+        "frazionari": lambda d: d["dati"]["giorni"][0].update(giorni_didattici=9.5),
+        "ore booleane": lambda d: d["dati"]["attivita"][0].update(ore=True),
+        "ore infinite": lambda d: d["dati"]["attivita"][0].update(ore=1e309),
+        "rev frazionaria": lambda d: d["dati"]["giorni"][0].update(rev=1.5),
+    }
+    originale = (cart / scambio.nome_file(pid, "neoassunto")).read_text(encoding="utf-8")
+    for nome, guasta in casi.items():
+        (cart / scambio.nome_file(pid, "neoassunto")).write_text(originale, encoding="utf-8")
+        _riscrivi_g3(cart, pid, "neoassunto", guasta)
+        with pytest.raises(ErroreDominio):
+            scambio.leggi_e_applica(t, pid, cart)
+        assert t.riga("SELECT 1 FROM giorni_servizio WHERE percorso_id = ?", (pid,)) is None, nome
+    # percentuale frazionaria dal creatore del percorso
+    dominio.aggiorna_percorso(t, "tutor", pid, {"scuola": "Scuola Y"})
+    scambio.scrivi(t, pid)
+    _riscrivi_g3(cart, pid, "tutor", lambda d: d["dati"]["percorso"].update(percentuale_orario=50.7))
+    with pytest.raises(ErroreDominio, match="intero"):
+        scambio.leggi_e_applica(n, pid, cart)
+    assert dominio.leggi_percorso(n, pid)["percentuale_orario"] == 100
+
+
+def test_g3_05_identificativo_non_uuid_rifiutato(coppia, tmp_path):
+    """G3-05: un id con componenti di cartella non entra (lettura, importazione, nome del file, creazione)."""
+    t, cart, pid = coppia["t"], coppia["cart"], coppia["pid"]
+    with pytest.raises(ErroreDominio):
+        scambio.nome_file("../fuori", "tutor")
+    with pytest.raises(ErroreDominio, match="fuori dalla cartella"):   # seconda difesa, indipendente dall'id
+        scambio._dentro(cart, "../fuori__tutor.tpx.json")
+    with pytest.raises(ErroreDominio):
+        dominio.crea_percorso(t, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune"},
+                              id_percorso="../fuori")
+    sorgente = cart / scambio.nome_file(pid, "tutor")
+    doc = json.loads(sorgente.read_text(encoding="utf-8"))
+    doc["percorso_id"] = "../fuori"  # l'impronta copre solo i dati: resta valida
+    altra = tmp_path / "altra"
+    altra.mkdir()
+    (altra / "x__tutor.tpx.json").write_text(json.dumps(doc), encoding="utf-8")
+    neo = Archivio(tmp_path / "neo2.sqlite3")
+    dominio.imposta_profilo(neo, "neoassunto", "N")
+    with pytest.raises(ErroreDominio, match="identificativo del percorso"):
+        scambio.importa_percorso(neo, altra, "x__tutor.tpx.json")
+    assert neo.righe("SELECT * FROM percorso") == []
+    assert not (tmp_path / "fuori__neoassunto.tpx.json").exists()
+    neo.chiudi()
+
+
+def test_g3_02_cambio_anno_dallo_scambio_rispetta_le_regole(tmp_path):
+    """G3-02 e D-030: il cambio d'anno ricevuto dal collega rispetta il limite dei tre neoassunti e i mesi già
+    registrati; resta in sospeso con un avviso e si applica quando il conflitto è risolto."""
+    cart = tmp_path / "c"
+    cart.mkdir()
+    t = Archivio(tmp_path / "t.sqlite3")
+    n = Archivio(tmp_path / "n.sqlite3")
+    dominio.imposta_profilo(t, "tutor", "T")
+    dominio.imposta_profilo(n, "neoassunto", "N")
+    # percorso creato dal neoassunto (2025/26), importato dal tutor che per il 2026/27 ne segue già tre
+    p = dominio.crea_percorso(n, "neoassunto", {"anno_scolastico": "2025/26", "tipo_posto": "comune",
+                                                "cartella_scambio": str(cart)})
+    pid = p["id"]
+    scambio.scrivi(n, pid)
+    scambio.importa_percorso(t, cart, scambio.nome_file(pid, "neoassunto"))
+    for _ in range(3):
+        dominio.crea_percorso(t, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune"})
+    dominio.aggiorna_percorso(n, "neoassunto", pid, {"anno_scolastico": "2026/27"})
+    scambio.scrivi(n, pid)
+    r = scambio.leggi_e_applica(t, pid, cart)
+    assert dominio.leggi_percorso(t, pid)["anno_scolastico"] == "2025/26"
+    assert any("segui già 3" in av for av in r["avvisi"])
+    assert dominio.valida_integrita(t) == []
+    # con la motivazione locale della deroga il cambio si applica alla lettura successiva
+    t.esegui("UPDATE percorso SET motivazione_deroga = 'unico docente A020' WHERE id = ?", (pid,))
+    scambio.leggi_e_applica(t, pid, cart)
+    assert dominio.leggi_percorso(t, pid)["anno_scolastico"] == "2026/27"
+    assert dominio.valida_integrita(t) == []
+    t.chiudi()
+    n.chiudi()
+
+
+def test_g3_01_mese_eliminato_si_propaga_e_sblocca_il_cambio(coppia):
+    """D-030: il neoassunto elimina un mese, il tutor lo riceve e può cambiare l'anno; il neoassunto riceve il
+    cambio, che prima resta in sospeso finché non elimina i suoi mesi estranei."""
+    t, n, pid, cart = coppia["t"], coppia["n"], coppia["pid"], coppia["cart"]
+    dominio.imposta_giorni_mese(n, "neoassunto", pid, "2026-09", 20, 15)
+    scambio.sincronizza(n, pid)
+    scambio.sincronizza(t, pid)
+    with pytest.raises(ErroreDominio, match="2026-09"):
+        dominio.aggiorna_percorso(t, "tutor", pid, {"anno_scolastico": "2027/28"})
+    dominio.elimina_giorni_mese(n, "neoassunto", pid, "2026-09")
+    scambio.sincronizza(n, pid)
+    scambio.sincronizza(t, pid)
+    assert dominio.riepilogo_giorni(t, pid)["servizio"] == 0
+    dominio.aggiorna_percorso(t, "tutor", pid, {"anno_scolastico": "2027/28"})
+    scambio.sincronizza(t, pid)
+    scambio.sincronizza(n, pid)
+    assert dominio.leggi_percorso(n, pid)["anno_scolastico"] == "2027/28"
+    assert dominio.valida_integrita(t) == [] and dominio.valida_integrita(n) == []
+
+
+def test_g3_composizione_ogni_stato_raggiungibile_si_ripristina(coppia, tmp_path):
+    """Test strutturale richiesto dal giro 3: dopo ogni passo di una sequenza di operazioni ammesse su entrambe
+    le installazioni, l'archivio è valido e il suo backup si ripristina identico."""
+    from tutorprova import esporta
+    t, n, pid = coppia["t"], coppia["n"], coppia["pid"]
+    contatore = iter(range(1000))
+
+    def verifica():
+        for a in (t, n):
+            assert dominio.valida_integrita(a) == []
+            copia = Archivio(tmp_path / f"r{next(contatore)}.sqlite3")
+            esporta.ripristina_json(copia, esporta.backup_json(a))
+            assert esporta.confronto_canonico(copia) == esporta.confronto_canonico(a)
+            copia.chiudi()
+
+    def sync():
+        scambio.sincronizza(t, pid)
+        scambio.sincronizza(n, pid)
+        scambio.sincronizza(t, pid)
+
+    passi = [
+        lambda: dominio.imposta_giorni_mese(n, "neoassunto", pid, "2026-09", 20, 15),
+        lambda: dominio.aggiungi_attivita(n, "neoassunto", pid, "online", "2026-10-01", 3.5),
+        lambda: dominio.aggiungi_attivita(t, "tutor", pid, "peer_to_peer", "2026-10-02", 2),
+        lambda: dominio.cambia_stato(t, "tutor", _compiti_modello(t, pid, "tutor")[0]["id"], "fatto"),
+        lambda: dominio.cambia_stato(n, "neoassunto", _compiti_modello(n, pid, "entrambi")[0]["id"], "in_corso"),
+        lambda: dominio.modifica_compito(t, "tutor", _compiti_modello(t, pid, "entrambi")[0]["id"],
+                                         {"proprietario": "tutor"}),
+        lambda: dominio.aggiorna_percorso(t, "tutor", pid, {"percentuale_orario": 50, "data_presa_servizio": "2026-10-01"}),
+        lambda: dominio.crea_punto(n, "neoassunto", pid, {"domanda": "chi osserva chi?"}),
+        lambda: dominio.elimina_giorni_mese(n, "neoassunto", pid, "2026-09"),
+        lambda: dominio.aggiorna_percorso(t, "tutor", pid, {"anno_scolastico": "2027/28"}),
+        lambda: dominio.imposta_giorni_mese(n, "neoassunto", pid, "2027-10", 21, 18),
+    ]
+    verifica()
+    for passo in passi:
+        passo()
+        verifica()
+        sync()
+        verifica()

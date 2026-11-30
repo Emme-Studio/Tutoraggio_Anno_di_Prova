@@ -175,6 +175,29 @@ def backup_json(a: Archivio) -> dict:
             "tabelle": {t: _righe_tabella(a, t) for t in TABELLE_BACKUP}}
 
 
+def _controlla_tipi(tabella: str, riga: dict, info: dict) -> None:
+    """G3-04 (audit giro 3): ogni valore deve avere il tipo della sua colonna PRIMA dell'inserimento, perché SQLite
+    converte in silenzio (true → 1, "50" → 50) e un booleano o un decimale non si riconoscerebbero più dopo."""
+    import math
+    for nome, valore in riga.items():
+        tipo = info.get(nome, "")
+        if valore is None:
+            continue
+        if isinstance(valore, bool):
+            ok = False
+        elif tipo == "INTEGER":
+            ok = isinstance(valore, int)
+        elif tipo == "REAL":
+            ok = isinstance(valore, (int, float)) and math.isfinite(valore)
+        elif tipo == "TEXT":
+            ok = isinstance(valore, str)
+        else:
+            ok = isinstance(valore, (int, float, str))
+        if not ok:
+            raise ErroreDominio(f"Il backup contiene un valore di tipo errato ({tabella}.{nome} = {valore!r}): "
+                                "ripristino annullato.")
+
+
 def ripristina_json(a: Archivio, dati: dict) -> None:
     if not isinstance(dati, dict) or dati.get("schema") != SCHEMA_BACKUP:
         raise ErroreDominio("Il file non è un backup di questa versione del programma "
@@ -190,7 +213,8 @@ def ripristina_json(a: Archivio, dati: dict) -> None:
     try:
         with a.transazione():
             for t in TABELLE_BACKUP:
-                colonne = {r["name"] for r in a.righe(f"PRAGMA table_info({t})")}
+                info = {r["name"]: (r["type"] or "").upper() for r in a.righe(f"PRAGMA table_info({t})")}
+                colonne = set(info)
                 righe = tabelle[t]
                 if not isinstance(righe, list):
                     raise ErroreDominio(f"Il backup è danneggiato nella tabella '{t}': ripristino annullato.")
@@ -198,6 +222,7 @@ def ripristina_json(a: Archivio, dati: dict) -> None:
                     if not isinstance(r, dict) or not r or not set(r) <= colonne:
                         raise ErroreDominio(f"Il backup contiene colonne sconosciute nella tabella '{t}': "
                                             "ripristino annullato.")
+                    _controlla_tipi(t, r, info)  # G3-04: tipi JSON prima che SQLite li converta
                     if t == "documento":
                         from .documenti import percorso_interno
                         percorso_interno(r.get("file_interno"))  # R08: nessun percorso fuori dalla cartella

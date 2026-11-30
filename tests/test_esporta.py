@@ -260,3 +260,45 @@ def test_g2_02_ripristino_anno_e_checklist_non_validi(pieno, tmp_path):
             esporta.ripristina_json(vuoto, d)
         assert vuoto.righe("SELECT * FROM percorso") == [], nome
         vuoto.chiudi()
+
+
+def test_g3_04_ripristino_rifiuta_cio_che_il_programma_non_scriverebbe(pieno, tmp_path):
+    """G3-04 (audit giro 3): due percorsi per un neoassunto, percentuale 50,5, data non valida, booleani al posto
+    di interi, giorni oltre la durata del mese, id non UUID: niente entra, l'archivio resta vuoto."""
+    import copy
+    from tutorprova.db import Archivio
+    a = pieno[0]
+    b = esporta.backup_json(a)
+    p0 = b["tabelle"]["percorso"][0]
+
+    def secondo_percorso_neo(d):
+        d["tabelle"]["profilo"][0]["ruolo"] = "neoassunto"
+        altro = dict(d["tabelle"]["percorso"][0], id="7d0d1f4e-1c2b-4a3d-9e8f-0123456789ab")
+        d["tabelle"]["percorso"].append(altro)
+
+    def id_non_uuid(d):  # stesso id cambiato ovunque: nessun riferimento rotto, solo l'id non è un UUID4
+        for g, righe in d["tabelle"].items():
+            for x in righe:
+                if x.get("percorso_id") == p0["id"]:
+                    x["percorso_id"] = "../x"
+        d["tabelle"]["percorso"][0]["id"] = "../x"
+
+    casi = {
+        "neoassunto con due percorsi": secondo_percorso_neo,
+        "percentuale 50,5": lambda d: d["tabelle"]["percorso"][0].update(percentuale_orario=50.5),
+        "data non valida": lambda d: d["tabelle"]["percorso"][0].update(data_presa_servizio="non-data"),
+        "booleano": lambda d: d["tabelle"]["percorso"][0].update(avvio_completato=True),
+        "id non uuid": id_non_uuid,
+        "febbraio 30": lambda d: d["tabelle"]["giorni_servizio"].append(
+            {"id": "g2", "percorso_id": p0["id"], "mese": "2027-02", "giorni_servizio": 30, "giorni_didattici": 10,
+             "eliminato": 0, "rev": 1, "aggiornato_il": "x"}),
+        "ore booleane": lambda d: d["tabelle"]["attivita_oraria"][0].update(ore=True),
+    }
+    for nome, guasta in casi.items():
+        d = copy.deepcopy(b)
+        guasta(d)
+        vuoto = Archivio(tmp_path / f"v3_{len(nome)}_{nome[:4]}.sqlite3")
+        with pytest.raises(dominio.ErroreDominio):
+            esporta.ripristina_json(vuoto, d)
+        assert vuoto.righe("SELECT * FROM percorso") == [], nome
+        vuoto.chiudi()

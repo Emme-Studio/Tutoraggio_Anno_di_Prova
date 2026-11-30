@@ -154,7 +154,7 @@ def test_primo_avvio(pagina, tmp_path):
     pagina.get_by_label("Anno scolastico (AAAA/AA)").fill("2026/27")
     pagina.get_by_label("Scuola", exact=True).fill("IISS di Prova")
     pagina.get_by_label("Nome del neoassunto").fill("Luca Bianchi")
-    pagina.get_by_label("Data di presa di servizio (facoltativa)").fill("2026-09-01")
+    pagina.get_by_label("Data di presa di servizio (facoltativa)").fill("01/09/2026")
     foto(pagina, "03_dati_percorso")
     pagina.get_by_role("button", name="Avanti").click()
     # 4. cartella di scambio
@@ -356,7 +356,12 @@ def test_filtri_scadenzario_e_modifica(pagina):
     dlg.get_by_role("button", name="Salva").click()
     expect(dlg.get_by_role("alert")).to_contain_text("titolo")
     dlg.get_by_label("Titolo").fill("Preparare la lezione aperta")
-    dlg.get_by_label("Scadenza (lascia vuoto se non è indicata)").fill("2026-12-15")
+    scad = dlg.get_by_label("Scadenza (lascia vuoto se non è indicata)")
+    expect(scad).to_have_attribute("placeholder", "gg/mm/aaaa")          # G3-10: formato italiano esplicito
+    scad.fill("31/02/2026")                                               # data impossibile: rifiutata in chiaro
+    dlg.get_by_role("button", name="Salva").click()
+    expect(dlg.get_by_role("alert")).to_contain_text("gg/mm/aaaa")
+    scad.fill("15/12/2026")
     dlg.get_by_role("button", name="Salva").click()
     expect(pagina.get_by_text("Preparare la lezione aperta")).to_be_visible()
     nuova = pagina.locator("tr", has_text="Preparare la lezione aperta")
@@ -390,7 +395,7 @@ def test_ore_e_giorni(pagina):
     expect(cat.locator("option[value='peer_to_peer']")).to_have_attribute("disabled", "")          # categoria del tutor
     expect(pagina.get_by_text("Le ore di peer to peer le registra il tutor")).to_be_visible()
     cat.select_option("online")
-    pagina.get_by_label("Data").fill("2026-10-10")
+    pagina.get_by_label("Data").fill("10/10/2026")
     pagina.get_by_label("Ore (massimo 12)").fill("20")                            # oltre 12: rifiutato in chiaro
     pagina.get_by_role("button", name="Registra", exact=True).click()
     expect(pagina.get_by_role("alert")).to_contain_text("al massimo 12")
@@ -400,25 +405,32 @@ def test_ore_e_giorni(pagina):
     expect(pagina.get_by_text("Totale: 4 ore su 50")).to_be_visible()
 
     pagina.get_by_role("button", name="Giorni di servizio").click()
-    pagina.get_by_label("Mese").fill("2026-09")
+    pagina.get_by_label("Mese").select_option(label="settembre 2026")
     pagina.get_by_label("Giorni di servizio", exact=True).fill("20")
     pagina.get_by_label("Di cui giorni di attività didattica").fill("18")
     pagina.get_by_role("button", name="Salva il mese").click()
     expect(pagina.get_by_text("Servizio: 20 giorni su 90 — attività didattica: 18 su 60.")).to_be_visible()
 
 
-def test_g2_01_mesi_esclusi_dichiarati(pagina):
-    """G2-01/D-029 (audit giro 2): dopo un cambio d'anno i mesi estranei non contano e l'interfaccia lo dice."""
+def test_g3_01_elimina_mese_e_anno_rifiutato(pagina):
+    """D-030 (audit giro 3): con un mese registrato il cambio d'anno è rifiutato con un messaggio che dice cosa fare;
+    il neoassunto elimina il mese dall'interfaccia e allora il cambio riesce."""
+    pagina.rifiuti_attesi = True
     pid = prepara(pagina, "neoassunto")
     r = pagina.request.put(pagina.url_base + f"/api/percorsi/{pid}/giorni/2026-09",
                            data={"giorni_servizio": 30, "giorni_didattici": 20}, headers=H)
     assert r.ok, r.text()
     r = pagina.request.patch(pagina.url_base + f"/api/percorsi/{pid}", data={"anno_scolastico": "2027/28"}, headers=H)
-    assert r.ok, r.text()
+    assert r.status == 409 and "correggerli o eliminarli" in r.json()["errore"]
     pagina.goto(pagina.url_base + "/")
     pagina.get_by_role("button", name="Giorni di servizio").click()
-    expect(pagina.get_by_text("Servizio: 0 giorni su 180")).to_be_visible()
-    expect(pagina.get_by_text("esclusi dal conteggio perché non appartengono all'anno scolastico 2027/28: 2026-09")).to_be_visible()
+    expect(pagina.get_by_text("Servizio: 30 giorni su 180")).to_be_visible()
+    expect(pagina.get_by_label("Mese").locator("option")).to_have_count(12)   # solo i mesi dell'anno del percorso
+    pagina.get_by_role("button", name="Elimina settembre 2026").click()
+    expect(pagina.get_by_text("Nessun mese registrato.")).to_be_visible()
+    r = pagina.request.patch(pagina.url_base + f"/api/percorsi/{pid}", data={"anno_scolastico": "2027/28"}, headers=H)
+    assert r.ok, r.text()
+
 
 def test_giorni_sola_lettura_per_il_tutor(pagina):
     prepara(pagina, "tutor")
@@ -445,6 +457,10 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     expect(pagina.get_by_text("L'assistente è acceso.")).to_be_visible()
     pagina.get_by_label("decreto.txt", exact=False).check()
     pagina.get_by_role("button", name="Prepara messaggio").click()
+    # G3-08 (audit giro 3): anche il ponte mostra l'avviso privacy prima del primo messaggio
+    dlg = pagina.get_by_role("dialog")
+    expect(dlg).to_contain_text("lo invii tu a quel servizio")
+    dlg.get_by_role("button", name="Ho capito, continua").click()
     expect(pagina.locator("#messaggio-ponte")).to_have_value(re.compile("SCHEMA JSON"))
     pagina.get_by_role("button", name="Copia", exact=True).click()
     expect(pagina.get_by_text("Messaggio copiato negli appunti.")).to_be_visible()
@@ -496,7 +512,7 @@ def test_assistente_servizio_in_rete_avviso_privacy(pagina):
     pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca le scadenze")
     pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
     dlg = pagina.get_by_role("dialog")
-    expect(dlg).to_contain_text("Il testo dei documenti scelti viene inviato a OpenAI")
+    expect(dlg).to_contain_text("Vengono inviati a OpenAI")
     foto(pagina, "10_avviso_privacy")
     dlg.get_by_role("button", name="Annulla").click()
     expect(dlg).to_have_count(0)
@@ -524,8 +540,11 @@ def test_tutte_le_sezioni_senza_errori(pagina, tmp_path):
     # condivisione: il pulsante lavora e l'esito si vede
     pagina.get_by_role("button", name="Condivisione", exact=True).click()
     pagina.get_by_role("button", name="Sincronizza ora").click()
-    expect(pagina.get_by_text("Il file del neoassunto non c'e' ancora nella cartella di scambio")).to_be_visible()
-    expect(pagina.locator("#indicatore-sync")).to_contain_text("sincronizzata")
+    expect(pagina.get_by_text("Il file del neoassunto non c'è ancora nella cartella di scambio")).to_be_visible()
+    # G3-11 (audit giro 3): senza il file del collega né l'intestazione né «ultima lettura» dicono che c'è stata
+    expect(pagina.locator("#indicatore-sync")).to_contain_text("il file del collega non c'è ancora")
+    expect(pagina.locator("#indicatore-sync")).not_to_contain_text("sincronizzata")
+    expect(pagina.get_by_text("mai (da quando il programma è aperto)")).to_be_visible()
     # impostazioni: chiusura del programma (in questo avvio è disponibile)
     pagina.get_by_role("button", name="Impostazioni", exact=True).click()
     expect(pagina.get_by_role("link", name="Esporta in Excel")).to_have_attribute("href", re.compile(r"/esporta/xlsx$"))
@@ -571,3 +590,37 @@ def test_g2_05_campo_deroga_solo_per_l_anno_pieno(pagina):
     expect(deroga).to_be_visible()
     anno.fill("2027/28")
     expect(deroga).to_be_hidden()
+
+
+def test_g3_06_ripristino_dal_primo_avvio(pagina, tmp_path):
+    """G3-06 (audit giro 3): il ripristino si fa dal primo avvio, l'unico stato in cui è consentito; in
+    Impostazioni non c'è un pulsante destinato a essere rifiutato."""
+    from tutorprova import dominio, esporta
+    from tutorprova.db import Archivio
+    altro = Archivio(tmp_path / "altro.sqlite3")          # l'archivio di "un altro computer"
+    dominio.imposta_profilo(altro, "tutor", "Maria Rossi")
+    p = dominio.crea_percorso(altro, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                               "nome_neoassunto": "Luca Bianchi"})
+    for tipo in OBBLIGATORI:
+        dominio.imposta_checklist(altro, p["id"], tipo, "non_disponibile", "da richiedere")
+    dominio.completa_avvio(altro, p["id"])
+    f = tmp_path / "backup.json"
+    f.write_text(json.dumps(esporta.backup_json(altro), ensure_ascii=False), encoding="utf-8")
+    altro.chiudi()
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="1. Chi sei?")).to_be_visible()
+    scheda = pagina.locator(".scheda", has_text="Oppure: ripristina un backup")
+    scheda.locator("input[type=file]").set_input_files(str(f))
+    scheda.get_by_role("button", name="Ripristina").click()
+    expect(pagina.get_by_text("Tutor: Maria Rossi")).to_be_visible()     # fuori dal primo avvio, dati ripristinati
+    pagina.get_by_role("button", name="Impostazioni").click()
+    expect(pagina.get_by_text("trovi «Oppure: ripristina un backup»")).to_be_visible()
+    expect(pagina.get_by_role("button", name="Ripristina")).to_have_count(0)
+
+
+def test_g3_13_anno_corrente_da_settembre(pagina):
+    """G3-13 (audit giro 3): ad agosto l'anno proposto è ancora quello in corso; da settembre il successivo."""
+    for quando, atteso in (("2027-08-15T10:00:00", "2026/27"), ("2027-09-01T10:00:00", "2027/28")):
+        pagina.clock.set_fixed_time(quando)
+        pagina.goto(pagina.url_base + "/")
+        assert pagina.evaluate("annoCorrente()") == atteso, quando

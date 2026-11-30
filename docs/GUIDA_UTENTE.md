@@ -29,13 +29,15 @@ Ogni persona usa la **propria** installazione: il tutor sul suo computer, il neo
 ## 2. Primo avvio
 
 1. **Chi sei?** Scegli *tutor* o *neoassunto* e scrivi il tuo nome. Il ruolo non si cambia più.
+   Se invece hai un backup di questo programma (per esempio dal computer vecchio), usa **Oppure:
+   ripristina un backup** nella stessa pagina: il programma riparte con i tuoi dati.
 2. **Da dove si parte?**
    - *Nuovo percorso*: lo crea chi comincia per primo (di solito il tutor).
    - *Ho ricevuto un percorso dal collega*: se il collega ha già creato il percorso e condiviso la
      cartella di scambio, indichi la stessa cartella e il programma importa tutto.
 3. **Dati del percorso**: anno scolastico (es. `2026/27`), scuola, nomi, tipo di posto (comune o
    sostegno), classe di concorso, data di presa di servizio, percentuale d'orario (100 se a tempo
-   pieno; 0 non è ammesso). Dalla data di presa di servizio il programma **stima** la scadenza del
+   pieno; 0 non è ammesso). Le date si scrivono sempre come gg/mm/aaaa (per esempio 01/09/2026). Dalla data di presa di servizio il programma **stima** la scadenza del
    bilancio iniziale; la segna come «stimata». Un tutor può seguire fino a tre neoassunti; per un
    quarto il programma chiede la motivazione (il DM ammette la deroga «salvo motivata impossibilità»).
 4. **Cartella di scambio con il collega**: incolla il percorso di una cartella condivisa con il
@@ -52,6 +54,9 @@ Ogni persona usa la **propria** installazione: il tutor sul suo computer, il neo
    è l'elenco dei documenti richiesti dal DM, che non ne prescrive uno.
    **Concludi** si attiva quando tutte le voci obbligatorie sono risolte; sotto vedi l'elenco di
    ciò che manca. I tuoi file originali non vengono toccati: il programma ne tiene una copia.
+   Dopo il primo avvio, per sostituire il file di un documento obbligatorio carica prima il nuovo e poi
+   elimina il vecchio: l'unico file di un documento obbligatorio non si elimina finché la voce non è
+   risolta in un altro modo (non disponibile o non pertinente, con la nota).
 
 ## 3. Scadenzario
 
@@ -78,7 +83,10 @@ dirigente; li aggiorna il tutor).
   ore» (un tetto, non un minimo). Il tutor registra le ore di peer to peer, il neoassunto le altre.
 - **Giorni di servizio**: il neoassunto inserisce mese per mese (da settembre ad agosto dell'anno del
   percorso) i giorni di servizio e di attività didattica; il programma confronta il totale con 180 e 120, ridotti in proporzione se l'orario è
-  ridotto (arrotondando per eccesso).
+  ridotto (arrotondando per eccesso). Il mese si sceglie da un elenco che contiene solo i mesi dell'anno del
+  percorso; un mese registrato per errore si toglie con **Elimina** (l'eliminazione arriva anche al tutor).
+  L'anno scolastico di un percorso non si può cambiare finché ci sono giorni di mesi che non appartengono al
+  nuovo anno: il programma li elenca e il neoassunto li corregge o li elimina prima.
 - **Punti aperti**: le domande da fare alla scuola (es. «chi osserva chi nelle osservazioni?»). Si
   chiudono con la risposta; li modifica chi li ha aperti.
 
@@ -95,7 +103,8 @@ lo rifiuta e te lo dice. I documenti caricati **non** passano dalla cartella di 
 
 - **Ponte copia-incolla** (gratuito, con qualunque chat: ChatGPT, Claude, Gemini…): scegli cosa far
   fare (es. «estrattore scadenze») e i documenti, premi **Prepara messaggio**, copialo nella tua
-  chat, poi incolla la risposta e premi **Importa la risposta**. Il programma non invia nulla.
+  chat, poi incolla la risposta e premi **Importa la risposta**. Il programma non invia nulla; prima del primo
+  messaggio compare comunque un avviso, perché incollando il messaggio in una chat esterna lo invii tu.
 - **Servizio con chiave API** (OpenAI, Anthropic, Gemini; Gemini ha un piano gratuito): inserisci la
   chiave e **Salva la chiave**. La chiave va nel portachiavi di Windows o del Mac, mai in un file.
   Prima del primo invio compare un avviso: il testo dei documenti scelti viene inviato a quel
@@ -121,9 +130,9 @@ scritta nel brano citato»; in ogni altro caso la data la confermi tu approvando
   comincia con «=» resta testo, non diventa una formula.
 - **Esporta il calendario (.ics)**: un evento per ogni compito con data, da importare in Google
   Calendar o Outlook.
-- **Scarica il backup** / **Ripristina un backup**: il backup contiene i dati e il testo estratto
-  dei documenti, ma non i file dei documenti caricati. Il ripristino si fa solo su un'installazione
-  vuota.
+- **Scarica il backup**: il backup contiene i dati e il testo estratto dei documenti, ma non i file dei
+  documenti caricati. Il ripristino si fa solo su un'installazione vuota, cioè al primo avvio («Oppure:
+  ripristina un backup»), per non sovrascrivere nulla.
 
 ## 8. Dove sono i dati
 

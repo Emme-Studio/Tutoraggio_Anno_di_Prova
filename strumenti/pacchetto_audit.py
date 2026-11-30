@@ -25,6 +25,16 @@ def sha(p: Path) -> str:
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
 
+def stato_git(radice: Path) -> str:
+    """G3-12 (audit giro 3): il controllo copre l'intero ambito del pacchetto (cartelle incluse e LAVORI), non solo
+    i file che esistono sul disco: così un file tracciato ma eliminato senza commit blocca la generazione.
+    Restituisce l'elenco delle modifiche non registrate (vuoto = pulito)."""
+    ambito = [x for x in [*INCLUSI, "LAVORI"] if (radice / x).exists() or subprocess.run(
+        ["git", "ls-files", "--", x], cwd=radice, capture_output=True, text=True).stdout.strip()]
+    return subprocess.run(["git", "status", "--porcelain", "--untracked-files=all", "--", *ambito],
+                          cwd=radice, capture_output=True, text=True, check=True).stdout.strip()
+
+
 def file_inclusi() -> list[Path]:
     out = []
     # R15 (audit giro 1): le evidenze di sviluppo citate dalla documentazione (incarichi, esiti, bivi dei
@@ -63,13 +73,8 @@ def main() -> int:
     dest.mkdir(parents=True, exist_ok=True)
     commit = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=RADICE, capture_output=True,
                             text=True).stdout.strip()
-    # G2-11 (audit giro 2): stesso insieme per il controllo e per l'archivio (LAVORI compresa)
+    sporco = stato_git(RADICE)
     files = file_inclusi()
-    sporco = subprocess.run(["git", "status", "--porcelain", "--", *[str(f.relative_to(RADICE)) for f in files]],
-                            cwd=RADICE, capture_output=True, text=True, check=True).stdout.strip()
-    non_tracciati = subprocess.run(["git", "ls-files", "--others", "--exclude-standard", "--", *INCLUSI, "LAVORI"],
-                                   cwd=RADICE, capture_output=True, text=True, check=True).stdout.strip()
-    sporco = "\n".join(x for x in (sporco, non_tracciati) if x)
     if sporco:
         print("Ci sono modifiche non registrate nei file inclusi: registra prima un commit.\n" + sporco)
         return 3

@@ -40,7 +40,7 @@ def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tupl
     if not isinstance(citazione, dict) or not str(citazione.get("testo") or "").strip():
         return "assente", ""
     did, pagina = citazione.get("documento_id"), citazione.get("pagina")
-    doc = a.riga("SELECT id FROM documento WHERE id = ? AND percorso_id = ?", (did, percorso_id)) \
+    doc = a.riga("SELECT id, pagine FROM documento WHERE id = ? AND percorso_id = ?", (did, percorso_id)) \
         if isinstance(did, str) else None
     if not doc or isinstance(pagina, bool) or not isinstance(pagina, int):
         return "non_trovata", ""
@@ -50,7 +50,9 @@ def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tupl
     for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina <> ? ORDER BY pagina",
                      (did, pagina)):
         if _contiene(r["testo"], citazione["testo"]):
-            return "non_trovata", f"testo presente a pagina {r['pagina']}"
+            # residuo G2-07 (audit giro 3): un documento senza pagine non ha una "pagina 1" da mostrare
+            dove = f"a pagina {r['pagina']}" if doc["pagine"] else "nel testo unico del documento"
+            return "non_trovata", f"testo presente {dove}"
     return "non_trovata", ""
 
 
@@ -182,10 +184,17 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
         p = _in_attesa(a, proposta_id)
         # R13 (audit giro 1): la citazione si riverifica al momento della decisione (il documento può essere
         # stato eliminato o sostituito dopo la creazione della proposta).
-        esito_ora, _ = verifica_complessiva(a, p["percorso_id"], p["tipo"], p["contenuto"], p["citazione"])
-        if esito_ora != p["verifica_citazione"]:
-            a.esegui("UPDATE proposta_ai SET verifica_citazione = ? WHERE id = ?", (esito_ora, proposta_id))
-            p["verifica_citazione"] = esito_ora
+        esito_ora, nota_ora = verifica_complessiva(a, p["percorso_id"], p["tipo"], p["contenuto"], p["citazione"])
+        # G3-09 (audit giro 3): esito e nota si aggiornano insieme, così la nota non descrive una verifica superata
+        rivisto = dict(p["contenuto"])
+        if nota_ora:
+            rivisto["nota_verifica"] = nota_ora
+        else:
+            rivisto.pop("nota_verifica", None)
+        if esito_ora != p["verifica_citazione"] or rivisto != p["contenuto"]:
+            a.esegui("UPDATE proposta_ai SET verifica_citazione = ?, contenuto = ? WHERE id = ?",
+                     (esito_ora, json.dumps(rivisto, ensure_ascii=False), proposta_id))
+            p["verifica_citazione"], p["contenuto"] = esito_ora, rivisto
         contenuto = dict(p["contenuto"])
         modifiche = dict(modifiche or {})
         conferma_data = modifiche.pop("conferma_data_documentale", False) is True

@@ -820,3 +820,21 @@ def test_g2_10_eliminazione_chiave_verificata():
             chiavi.elimina_chiave("openai")
     finally:
         keyring.set_keyring(originale)
+
+
+def test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico(archivio, percorso_tutor, doc):
+    """G3-09 e residuo G2-07 (audit giro 3): all'approvazione nota ed esito si aggiornano insieme; per un documento
+    senza pagine la nota non parla di "pagina 1"."""
+    pid = percorso_tutor["id"]
+    cit = {"documento_id": doc, "pagina": 1, "testo": "va consegnato entro il 31 ottobre 2026"}  # è a pagina 2
+    p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [cit]}, None)
+    assert p["contenuto"]["nota_verifica"] == "testo presente a pagina 2"
+    archivio.esegui("DELETE FROM documento WHERE id = ?", (doc,))  # il documento sparisce prima della decisione
+    r = proposte.approva(archivio, "tutor", p["id"], None)["proposta"]
+    assert r["verifica_citazione"] == "non_trovata" and "nota_verifica" not in r["contenuto"]
+    did = _documento(archivio, pid, ["Testo del decreto in Word, va consegnato entro il 31 ottobre 2026."],
+                     nome="Decreto.docx")
+    archivio.esegui("UPDATE documento SET pagine = NULL WHERE id = ?", (did,))
+    cit = {"documento_id": did, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
+    p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [cit]}, None)
+    assert p["contenuto"]["nota_verifica"] == "testo presente nel testo unico del documento"

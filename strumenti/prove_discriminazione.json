@@ -162,7 +162,7 @@
  {
   "id": "C09",
   "file": "tutorprova/dominio.py",
-  "da": "    if categoria not in CATEGORIE_DEL_RUOLO[ruolo]:",
+  "da": "    if registrata_da not in RUOLI or categoria not in CATEGORIE_DEL_RUOLO[registrata_da]:",
   "a": "    if False:",
   "test": "tests/test_api.py::test_ore_altrui",
   "atteso": "201 == 403"
@@ -170,7 +170,7 @@
  {
   "id": "C09-tutor",
   "file": "tutorprova/dominio.py",
-  "da": "    if categoria not in CATEGORIE_DEL_RUOLO[ruolo]:",
+  "da": "    if registrata_da not in RUOLI or categoria not in CATEGORIE_DEL_RUOLO[registrata_da]:",
   "a": "    if False:",
   "test": "tests/test_api.py::test_ore_altrui_lato_tutor",
   "atteso": "201 == 403"
@@ -285,16 +285,16 @@
  {
   "id": "R03",
   "file": "tutorprova/dominio.py",
-  "da": "    if \"anno_scolastico\" in condivisi and condivisi[\"anno_scolastico\"] != p[\"anno_scolastico\"]:\n        _ricalcola_scadenze_norma(a, ruolo, pid)",
-  "a": "    pass",
+  "da": "        if cambia_anno:\n            _ricalcola_scadenze_norma(a, ruolo, pid)",
+  "a": "        pass",
   "test": "tests/test_dominio.py::test_r03_cambio_anno_aggiorna_scadenza_di_norma",
   "atteso": "assert"
  },
  {
   "id": "R04",
   "file": "tutorprova/dominio.py",
-  "da": "        if n >= mn.TUTOR_MAX_NEOASSUNTI and not (dati.get(\"motivazione_deroga\") or \"\").strip():",
-  "a": "        if n >= mn.TUTOR_MAX_NEOASSUNTI:",
+  "da": "    if n >= mn.TUTOR_MAX_NEOASSUNTI and not (motivazione or \"\").strip():",
+  "a": "    if n >= mn.TUTOR_MAX_NEOASSUNTI:",
   "test": "tests/test_dominio.py::test_r04_quarto_neoassunto_con_motivazione",
   "atteso": "salvo motivata"
  },
@@ -357,7 +357,7 @@
  {
   "id": "R13",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        if esito_ora != p[\"verifica_citazione\"]:",
+  "da": "        if esito_ora != p[\"verifica_citazione\"] or rivisto != p[\"contenuto\"]:",
   "a": "        if False:",
   "test": "tests/test_ai.py::test_citazione_riverificata_all_approvazione",
   "atteso": "assert"
@@ -390,25 +390,17 @@
   ]
  },
  {
-  "id": "G2-01-riepilogo",
-  "file": "tutorprova/dominio.py",
-  "da": "    mesi = [m for m in tutti if mese_nell_anno(m[\"mese\"], p[\"anno_scolastico\"])]",
-  "a": "    mesi = list(tutti)",
-  "test": "tests/test_dominio.py::test_g2_01_giorni_di_un_altro_anno_esclusi_dal_riepilogo",
-  "atteso": "assert"
- },
- {
   "id": "G2-01-regola",
   "file": "tutorprova/dominio.py",
   "da": "    da, a = finestra_anno(anno_scolastico)\n    return da <= mese <= a",
   "a": "    da, a = finestra_anno(anno_scolastico)\n    return True",
-  "test": "tests/test_dominio.py::test_g2_01_giorni_di_un_altro_anno_esclusi_dal_riepilogo",
-  "atteso": "assert"
+  "test": "tests/test_dominio.py::test_g3_01_cambio_anno_rifiutato_con_mesi_estranei",
+  "atteso": "DID NOT RAISE"
  },
  {
   "id": "G2-01-scambio",
   "file": "tutorprova/scambio.py",
-  "da": "            if not dominio.mese_nell_anno(valori[\"mese\"], anno):",
+  "da": "            if not valori[\"eliminato\"] and not dominio.mese_nell_anno(valori[\"mese\"], anno):",
   "a": "            if False:",
   "test": "tests/test_scambio.py::test_g2_01_giorni_fuori_anno_dal_collega_ignorati",
   "atteso": "assert"
@@ -448,8 +440,8 @@
  {
   "id": "G2-03-approva",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        esito_ora, _ = verifica_complessiva(a, p[\"percorso_id\"], p[\"tipo\"], p[\"contenuto\"], p[\"citazione\"])",
-  "a": "        esito_ora, _ = verifica_citazione(a, p[\"percorso_id\"], p[\"citazione\"])",
+  "da": "        esito_ora, nota_ora = verifica_complessiva(a, p[\"percorso_id\"], p[\"tipo\"], p[\"contenuto\"], p[\"citazione\"])",
+  "a": "        esito_ora, nota_ora = verifica_citazione(a, p[\"percorso_id\"], p[\"citazione\"])",
   "test": "tests/test_ai.py::test_g2_03_riverifica_di_tutte_le_citazioni",
   "atteso": "assert"
  },
@@ -464,16 +456,16 @@
  {
   "id": "G2-05-crea",
   "file": "tutorprova/dominio.py",
-  "da": "        n = a.riga(\"SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ?\", (anno,))[\"n\"]",
-  "a": "        n = a.riga(\"SELECT COUNT(*) AS n FROM percorso\")[\"n\"]",
+  "da": "    n = a.riga(\"SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ? AND id IS NOT ?\", (anno, escluso))[\"n\"]",
+  "a": "    n = a.riga(\"SELECT COUNT(*) AS n FROM percorso WHERE id IS NOT ?\", (escluso,))[\"n\"]",
   "test": "tests/test_dominio.py::test_g2_05_limite_tutor_per_anno",
   "atteso": "ErroreDominio"
  },
  {
   "id": "G2-05-aggiorna",
   "file": "tutorprova/dominio.py",
-  "da": "            if altri >= mn.TUTOR_MAX_NEOASSUNTI:  # G2-05",
-  "a": "            if False:  # G2-05",
+  "da": "            controlla_limite_percorsi(a, ruolo, condivisi[\"anno_scolastico\"], pid, p[\"motivazione_deroga\"])",
+  "a": "            pass",
   "test": "tests/test_dominio.py::test_g2_05_limite_tutor_per_anno",
   "atteso": "DID NOT RAISE"
  },
@@ -534,14 +526,6 @@
   "atteso": "visible"
  },
  {
-  "id": "G2-01-ui",
-  "file": "tutorprova/static/app.js",
-  "da": "(g.mesi_esclusi || []).length ?",
-  "a": "false ?",
-  "test": "tests/test_ui.py::test_g2_01_mesi_esclusi_dichiarati",
-  "atteso": "visible"
- },
- {
   "id": "G2-intero",
   "file": "tutorprova/dominio.py",
   "da": "    if isinstance(valore, float) and math.isfinite(valore) and valore.is_integer():\n        return int(valore)",
@@ -556,5 +540,231 @@
   "a": "    return x",
   "test": "tests/test_dominio.py::test_g2_numeri_esatti_niente_troncamenti",
   "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-01-cambio",
+  "file": "tutorprova/dominio.py",
+  "da": "    estranei = mesi_estranei(a, pid, nuovo_anno)\n    if estranei:",
+  "a": "    estranei = mesi_estranei(a, pid, nuovo_anno)\n    if False:",
+  "test": "tests/test_dominio.py::test_g3_01_cambio_anno_rifiutato_con_mesi_estranei",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-01-propagazione",
+  "file": "tutorprova/scambio.py",
+  "da": "            g[\"eliminato\"] = r[\"eliminato\"]  # D-030: anche l'eliminazione di un mese si propaga\n",
+  "a": "",
+  "test": "tests/test_scambio.py::test_g3_01_mese_eliminato_si_propaga_e_sblocca_il_cambio",
+  "atteso": "ErroreDominio"
+ },
+ {
+  "id": "G3-01-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "g.puo_modificare ? h(\"button\", { class: \"secondario\", \"aria-label\"",
+  "a": "false ? h(\"button\", { class: \"secondario\", \"aria-label\"",
+  "test": "tests/test_ui.py::test_g3_01_elimina_mese_e_anno_rifiutato",
+  "atteso": [
+   "Timeout",
+   "timeout"
+  ]
+ },
+ {
+  "id": "G3-composizione",
+  "file": "tutorprova/dominio.py",
+  "da": "            if not g[\"eliminato\"] and not mese_nell_anno(g[\"mese\"], p[\"anno_scolastico\"]):",
+  "a": "            if not mese_nell_anno(g[\"mese\"], p[\"anno_scolastico\"]):",
+  "test": "tests/test_scambio.py::test_g3_composizione_ogni_stato_raggiungibile_si_ripristina",
+  "atteso": [
+   "assert",
+   "ErroreDominio"
+  ]
+ },
+ {
+  "id": "G3-02",
+  "file": "tutorprova/scambio.py",
+  "da": "            dominio.controlla_limite_percorsi(a, locale, nuovi[\"anno_scolastico\"], pid, loc[\"motivazione_deroga\"])",
+  "a": "            pass",
+  "test": "tests/test_scambio.py::test_g3_02_cambio_anno_dallo_scambio_rispetta_le_regole",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-03-giorni",
+  "file": "tutorprova/scambio.py",
+  "da": "dominio.valida_giorni(\n                valori[\"mese\"], valori[\"giorni_servizio\"], valori[\"giorni_didattici\"])",
+  "a": "(valori[\"giorni_servizio\"], valori[\"giorni_didattici\"])",
+  "test": "tests/test_scambio.py::test_g3_03_valori_impossibili_dallo_scambio_rifiutati",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-03-percorso",
+  "file": "tutorprova/scambio.py",
+  "da": "    nuovi = dominio.normalizza_percorso({k: doc_perc[k] for k in dominio.CAMPI_PERCORSO_CONDIVISI if k in doc_perc})",
+  "a": "    nuovi = {k: doc_perc[k] for k in dominio.CAMPI_PERCORSO_CONDIVISI if k in doc_perc}",
+  "test": "tests/test_scambio.py::test_g3_03_valori_impossibili_dallo_scambio_rifiutati",
+  "atteso": [
+   "Regex pattern did not match",
+   "DID NOT RAISE",
+   "assert"
+  ]
+ },
+ {
+  "id": "G3-04-tipi",
+  "file": "tutorprova/esporta.py",
+  "da": "                    _controlla_tipi(t, r, info)  # G3-04: tipi JSON prima che SQLite li converta\n",
+  "a": "",
+  "test": "tests/test_esporta.py::test_g3_04_ripristino_rifiuta_cio_che_il_programma_non_scriverebbe",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-04-neoassunto",
+  "file": "tutorprova/dominio.py",
+  "da": "        if prof[\"ruolo\"] == \"neoassunto\" and len(percorsi) > 1:",
+  "a": "        if False:",
+  "test": "tests/test_esporta.py::test_g3_04_ripristino_rifiuta_cio_che_il_programma_non_scriverebbe",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-05-uuid",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, str) or not _RE_UUID4.match(valore):",
+  "a": "    if not isinstance(valore, str):",
+  "test": "tests/test_scambio.py::test_g3_05_identificativo_non_uuid_rifiutato",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-05-cartella",
+  "file": "tutorprova/scambio.py",
+  "da": "    if finale.parent != base:",
+  "a": "    if False:",
+  "test": "tests/test_scambio.py::test_g3_05_identificativo_non_uuid_rifiutato",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-06",
+  "file": "tutorprova/static/app.js",
+  "da": "  return h(\"div\", {}, form, schedaRipristino());",
+  "a": "  return form;",
+  "test": "tests/test_ui.py::test_g3_06_ripristino_dal_primo_avvio",
+  "atteso": [
+   "Timeout",
+   "timeout"
+  ]
+ },
+ {
+  "id": "G3-07",
+  "file": "tutorprova/documenti.py",
+  "da": "            and not gia_segnata:",
+  "a": "            and False:",
+  "test": "tests/test_documenti.py::test_g3_07_ultimo_file_obbligatorio_dopo_l_avvio",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G3-08-booleano",
+  "file": "tutorprova/rotte.py",
+  "da": "            if serv not in ids_servizi or type(v) is not bool:",
+  "a": "            if serv not in ids_servizi:",
+  "test": "tests/test_api.py::test_ai_spento_e_ponte",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-08-ponte",
+  "file": "tutorprova/rotte.py",
+  "da": "        if imp.get(\"ai_attiva\") and not _consenso(imp, \"ponte\"):",
+  "a": "        if False:",
+  "test": "tests/test_api.py::test_ai_spento_e_ponte",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-08-consenso",
+  "file": "tutorprova/rotte.py",
+  "da": "    return isinstance(consensi, dict) and consensi.get(servizio) is True",
+  "a": "    return isinstance(consensi, dict) and bool(consensi.get(servizio))",
+  "test": "tests/test_api.py::test_g2_04_ollama_richiede_l_avviso_privacy",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-08-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (!info || !(info.in_rete || info.avviso_copia) ||",
+  "a": "  if (!info || !(info.in_rete) ||",
+  "test": "tests/test_ui.py::test_assistente_ponte_fino_all_approvazione",
+  "atteso": [
+   "Timeout",
+   "timeout",
+   "lo invii tu"
+  ]
+ },
+ {
+  "id": "G3-09",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "            rivisto.pop(\"nota_verifica\", None)",
+  "a": "            pass",
+  "test": "tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico",
+  "atteso": "assert"
+ },
+ {
+  "id": "G2-07-residuo",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "            dove = f\"a pagina {r['pagina']}\" if doc[\"pagine\"] else \"nel testo unico del documento\"",
+  "a": "            dove = f\"a pagina {r['pagina']}\"",
+  "test": "tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-10",
+  "file": "tutorprova/static/app.js",
+  "da": "placeholder: \"gg/mm/aaaa\", autocomplete",
+  "a": "placeholder: \"dd/mm/yyyy\", autocomplete",
+  "test": "tests/test_ui.py::test_filtri_scadenzario_e_modifica",
+  "atteso": [
+   "gg/mm/aaaa",
+   "Timeout"
+  ]
+ },
+ {
+  "id": "G3-11-lettura",
+  "file": "tutorprova/rotte.py",
+  "da": "        if ris.get(\"esito\") == \"applicato\":",
+  "a": "        if True:",
+  "test": "tests/test_ui.py::test_tutte_le_sezioni_senza_errori",
+  "atteso": [
+   "mai (da quando",
+   "Timeout"
+  ]
+ },
+ {
+  "id": "G3-11-intestazione",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (S.sync.esito === \"assente\") return",
+  "a": "  if (false) return",
+  "test": "tests/test_ui.py::test_tutte_le_sezioni_senza_errori",
+  "atteso": [
+   "non c'è ancora",
+   "Timeout"
+  ]
+ },
+ {
+  "id": "G3-12",
+  "file": "strumenti/pacchetto_audit.py",
+  "da": "\"--porcelain\", \"--untracked-files=all\", \"--\", *ambito]",
+  "a": "\"--porcelain\", \"--untracked-files=no\", \"--\", *ambito]",
+  "test": "tests/test_strumenti.py::test_g3_12_file_tracciato_eliminato_blocca_il_pacchetto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-13",
+  "file": "tutorprova/static/app.js",
+  "da": "  const a = d.getMonth() >= 8 ?",
+  "a": "  const a = d.getMonth() >= 7 ?",
+  "test": "tests/test_ui.py::test_g3_13_anno_corrente_da_settembre",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-14",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "\"Colloquio e test finale davanti al Comitato di valutazione\"",
+  "a": "\"Colloquio davanti al Comitato di valutazione (test finale)\"",
+  "test": "tests/test_modello.py::test_g3_14_colloquio_e_test_finale_distinti",
+  "atteso": "assert"
  }
 ]

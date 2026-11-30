@@ -26,7 +26,8 @@ log = logging.getLogger("tutorprova")
 
 LICENZA = "Licenza proprietaria Emme Studio (tutti i diritti riservati)."
 SERVIZI_AI = [
-    {"id": "ponte", "nome": "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)", "in_rete": False},
+    {"id": "ponte", "nome": "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)", "in_rete": False,
+     "avviso_copia": True},
     {"id": "openai", "nome": "OpenAI", "in_rete": True},
     {"id": "anthropic", "nome": "Anthropic", "in_rete": True},
     {"id": "gemini", "nome": "Google Gemini (piano gratuito)", "in_rete": True},
@@ -36,6 +37,12 @@ SERVIZI_AI = [
      "in_rete": True},
 ]
 # Impostazioni modificabili dall'interfaccia e pubbliche. Le chiavi API non ci sono mai (C29).
+def _consenso(imp: dict, servizio: str) -> bool:
+    """G3-08: vale solo il booleano True salvato per quel servizio."""
+    consensi = imp.get("ai_privacy_ok")
+    return isinstance(consensi, dict) and consensi.get(servizio) is True
+
+
 IMPOSTAZIONI_PUBBLICHE = ("ai_attiva", "ai_servizio", "ai_modello", "ollama_url", "ai_privacy_ok")
 
 
@@ -203,6 +210,11 @@ def registra(app) -> None:
         return jsonify(dominio.imposta_giorni_mese(arch(), ruolo(), pid, mese, d.get("giorni_servizio"),
                                                     d.get("giorni_didattici")))
 
+    @app.delete("/api/percorsi/<pid>/giorni/<mese>")
+    def api_giorni_elimina(pid, mese):
+        # D-030: eliminare un mese serve anche a poter correggere l'anno scolastico del percorso
+        return jsonify(dominio.elimina_giorni_mese(arch(), ruolo(), pid, mese))
+
     # ------------------------------------------------------------ punti aperti
 
     @app.get("/api/percorsi/<pid>/punti")
@@ -354,7 +366,8 @@ def registra(app) -> None:
         except ErroreDominio as e:
             reg["ultima"] = {"ok": False, "ora": _ora(), "messaggio": e.messaggio}
             raise
-        reg["ultima_lettura"] = _ora()
+        if ris.get("esito") == "applicato":  # G3-11 (audit giro 3): solo se il file del collega è stato letto
+            reg["ultima_lettura"] = _ora()
         reg["ultima"] = {"ok": True, "ora": _ora(), "esito": ris.get("esito"), "messaggio": ris.get("messaggio", ""),
                          "inseriti": ris.get("inseriti", 0), "aggiornati": ris.get("aggiornati", 0),
                          "ignorati": ris.get("ignorati", 0), "avvisi": ris.get("avvisi", [])}
@@ -448,9 +461,18 @@ def registra(app) -> None:
             raise ErroreDominio("L'interruttore dell'assistente deve essere acceso o spento.")
         if "ai_servizio" in d and d["ai_servizio"] not in [s["id"] for s in SERVIZI_AI]:
             raise ErroreDominio("Servizio AI non valido.")
+        ids_servizi = {s["id"] for s in SERVIZI_AI}
         for k in ("ai_modello", "ai_privacy_ok"):
             if k in d and not isinstance(d[k], dict):
                 raise ErroreDominio(f"Il valore di '{k}' non è valido.")
+        # G3-08 (audit giro 3): un consenso è solo il valore booleano true/false di un servizio esistente
+        # (la stringa "false" non deve valere come consenso dato)
+        for serv, v in (d.get("ai_privacy_ok") or {}).items():
+            if serv not in ids_servizi or type(v) is not bool:
+                raise ErroreDominio("La conferma dell'avviso privacy deve essere sì/no per un servizio esistente.")
+        for serv, v in (d.get("ai_modello") or {}).items():
+            if serv not in ids_servizi or not isinstance(v, str) or not v.strip():
+                raise ErroreDominio("Il nome del modello deve essere un testo, per un servizio esistente.")
         if "ollama_url" in d and not servizi.url_locale(d["ollama_url"]):
             raise ErroreDominio("Per Ollama indica un indirizzo sul tuo computer, per esempio http://127.0.0.1:11434 "
                                 "(un indirizzo di rete invierebbe i documenti fuori dal computer).")
@@ -480,7 +502,7 @@ def registra(app) -> None:
         imp = config.leggi_impostazioni()
         serv = imp.get("ai_servizio")
         info = next((x for x in SERVIZI_AI if x["id"] == serv), None)
-        if info and info["in_rete"] and not (imp.get("ai_privacy_ok") or {}).get(serv):
+        if info and info["in_rete"] and not _consenso(imp, serv):
             # difesa lato server: l'avviso privacy non dipende solo dall'interfaccia
             raise ErroreDominio("Prima del primo invio a questo servizio conferma l'avviso sulla privacy "
                                 "nella sezione Assistente AI.", 409)
@@ -489,6 +511,11 @@ def registra(app) -> None:
     @app.post("/api/percorsi/<pid>/ai/ponte/prepara")
     def api_ai_prepara(pid):
         d = corpo()
+        imp = config.leggi_impostazioni()
+        if imp.get("ai_attiva") and not _consenso(imp, "ponte"):  # assistente spento: lo dice ponte.prepara
+            # G3-08: il ponte non invia nulla, ma il messaggio è fatto per essere incollato in una chat esterna
+            raise ErroreDominio("Prima di preparare il primo messaggio conferma l'avviso sulla privacy nella "
+                                "sezione Assistente AI.", 409)
         return jsonify(ponte.prepara(arch(), pid, d.get("subagente"), d.get("istruzione", ""),
                                      d.get("documenti_ids")))
 

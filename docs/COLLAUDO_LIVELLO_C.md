@@ -80,5 +80,11 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | G7 | Servizio Ollama: indirizzo `http://192.168.1.10:11434` | rifiutato: "indica un indirizzo sul tuo computer" | | |
 | G8 | Approvare una proposta la cui citazione non contiene la data proposta | il compito ha natura "utente" e la fonte termina con "[data non presente nella citazione]" | | |
 | H1 | Tutor con tre percorsi: "Nuovo percorso" | compare il campo "Motivazione della deroga"; senza motivazione il percorso non si crea e il messaggio lo spiega | | |
+| H2 | (audit giro 3) Su una installazione appena creata, al primo avvio: "Oppure: ripristina un backup" con il backup scaricato dall'altra installazione | il programma esce dal primo avvio con il profilo e i percorsi del backup; in Impostazioni c'è solo la spiegazione, nessun pulsante "Ripristina" | | |
+| H3 | (audit giro 3) In qualunque campo data scrivere `31/02/2026`, poi `15/12/2026` | la prima è rifiutata con "scrivila come gg/mm/aaaa"; la seconda è accettata e mostrata come 15/12/2026; nessun testo inglese nel campo | | |
+| H4 | (audit giro 3) Neoassunto: Giorni di servizio → registrare settembre, poi "Elimina settembre …"; sincronizzare | il mese sparisce anche dall'installazione del tutor dopo la sincronizzazione | | |
+| H5 | (audit giro 3) Dopo il primo avvio, eliminare l'unico file del PTOF | rifiutato: "carica prima il nuovo file, oppure segna il documento…"; caricato un secondo file, il primo si elimina | | |
+| H6 | (audit giro 3) Ponte copia-incolla, primo "Prepara messaggio" | compare l'avviso sulla privacy ("lo invii tu a quel servizio") prima del messaggio | | |
+| H7 | (audit giro 3) Condivisione con la cartella impostata ma senza il file del collega: "Sincronizza ora" | in alto: "il file del collega non c'è ancora"; "Ultima lettura del file del collega": mai | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

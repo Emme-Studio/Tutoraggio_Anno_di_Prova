@@ -1,5 +1,6 @@
-# Contratto dei dati — versione 2
+# Contratto dei dati — versione 3
 
+> v3 (30/11/2026): allineato alle correzioni del giro di audit 3 (D-030, D-031). Modifiche marcate «(v3)».
 > v2 (30/11/2026): allineato alle correzioni dei giri di audit 1 e 2 (D-022…D-028). Le modifiche rispetto alla
 > v1 sono marcate «(v2)».
 
@@ -31,7 +32,7 @@ dai documenti caricati dall'utente o da lui inserito.
 ### 1.2 Percorso
 | campo | tipo | vincoli |
 |---|---|---|
-| id | uuid4 | condiviso fra le due installazioni (lo crea chi avvia, l'altro lo importa dal file di scambio) |
+| id | uuid4 | condiviso fra le due installazioni (lo crea chi avvia, l'altro lo importa dal file di scambio). (v3) Sempre in forma canonica (minuscolo, con trattini), verificata su creazione, importazione, file di scambio e ripristino: entra nel nome dei file di scambio |
 | anno_scolastico | testo `AAAA/AA` | es. `2026/27`; regex `^\d{4}/\d{2}$`, secondo = (primo+1) mod 100 |
 | scuola | testo | libero |
 | nome_tutor, nome_neoassunto | testo | almeno quello del proprio ruolo |
@@ -74,10 +75,13 @@ altrimenti `in_corso`.
 `id, percorso_id, categoria (incontri|laboratori|peer_to_peer|online), data, ore (decimale >0, ≤ 12), descrizione, registrata_da`.
 
 ### 1.5 Giorni di servizio
-`id, percorso_id, mese (AAAA-MM), giorni_servizio (0..31), giorni_didattici (0..giorni_servizio), registrata_da = neoassunto`.
-(v2) Il mese deve appartenere all'anno scolastico del percorso (settembre AAAA – agosto AAAA+1): regola unica
-(`dominio.mese_nell_anno`) per inserimento, riepilogo (i mesi fuori anno restano registrati ma non contano e sono
-dichiarati), scambio (ignorati con avviso) e ripristino (rifiutato). Soglie: 180 e 120 × percentuale_orario/100, arrotondate per eccesso (scelta dichiarata: D-012).
+`id, percorso_id, mese (AAAA-MM), giorni_servizio (interi, 0..giorni del mese), giorni_didattici (interi, 0..giorni_servizio), eliminato (0/1, v3), registrata_da = neoassunto`.
+(v2/v3) Il mese di un giorno non eliminato appartiene all'anno scolastico del percorso (settembre AAAA – agosto
+AAAA+1). Regole uniche (`dominio.valida_giorni`, `dominio.mese_nell_anno`) per inserimento, scambio e ripristino.
+(v3, D-030 — sostituisce D-029) L'anno scolastico di un percorso **non cambia** finché esistono giorni non
+eliminati di mesi estranei al nuovo anno, sia nella modifica locale sia nel cambio ricevuto dallo scambio (che resta
+in sospeso con un avviso). Il neoassunto può eliminare un mese: l'eliminazione è un contrassegno con revisione e
+arriva anche al tutor. Soglie: 180 e 120 × percentuale_orario/100, arrotondate per eccesso (scelta dichiarata: D-012).
 
 ### 1.6 Documento
 `id, percorso_id, tipo, nome_originale, sha256, byte, pagine (nulla per Word, testo e Markdown: niente pagine fisse — v2), caricato_il, caricato_da, file_interno (v2: sempre dentro `documenti/`, senza `..`)` (copia nella cartella dati del programma; l'originale dell'utente non viene mai modificato). Testo estratto in cache con `pagine_estratte / pagine_totali` (copertura dichiarata).
@@ -103,7 +107,9 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
 - **I2 — Fonte obbligatoria.** `fonte` non vuota per ogni compito.
 - **I3 — Proprietà degli stati.** Un'installazione con ruolo R modifica solo `stato_R`, e solo se
   il proprietario del compito lo consente (tabella §3). Ogni altro tentativo è rifiutato **con
-  messaggio** (§4.5 della disciplina), mai ignorato.
+  messaggio** (§4.5 della disciplina), mai ignorato. (v3) I3 riguarda chi può *cambiare* uno stato: lo stato
+  conservato di un ruolo che non è (più) proprietario — per esempio dopo un cambio di proprietario — resta com'era
+  ed è ignorato dai calcoli (`stato_complessivo`); il ripristino verifica che sia uno stato ammesso.
 - **I4 — Proprietà delle definizioni.** I campi di definizione (titolo, descrizione, fase,
   proprietario, scadenza, natura_scadenza, fonte, consegna_a, note, documento_tipo, ore) li
   modifica solo l'installazione `creato_da`. I compiti del modello nazionale hanno
@@ -121,6 +127,14 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
 - **I10 — (v2) Stesse regole su ogni canale.** Interfaccia, API, file di scambio, ripristino di backup, approvazione
   delle proposte AI e aggiornamento del percorso applicano le stesse regole; il ripristino si conferma solo se
   `dominio.valida_integrita` non trova violazioni. Dove possibile le regole sono vincoli CHECK (schema v2).
+  (v3) Ogni regola esiste una volta sola in `dominio` (`normalizza_percorso`, `controlla_limite_percorsi`,
+  `controlla_cambio_anno`, `valida_giorni`, `valida_attivita`, `valida_uuid4`) ed è chiamata da tutti i canali.
+  Vale anche l'inverso: **ogni archivio raggiungibile con operazioni ammesse supera `valida_integrita` e il suo
+  backup si ripristina identico** (test di composizione). Nel ripristino i tipi dei valori JSON si controllano
+  prima dell'inserimento (niente booleani al posto di interi, niente decimali dove servono interi).
+- **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
+  obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
+  chiederlo, non pertinente con il motivo).
 - **I11 — (v2) Provenienza delle date AI.** Natura `documento` solo se: citazione verificata (riverificata
   all'approvazione su **tutte** le citazioni), data invariata, data presente nel brano e conferma esplicita
   dell'utente che è la scadenza del compito. Altrimenti `utente`.
@@ -151,12 +165,18 @@ Ogni installazione scrive **solo** i dati di cui è autorevole (§2 I3–I5) e l
 dell'altro ruolo. Regola di fusione per ogni gruppo di campi: vince la revisione più alta del
 **solo** ruolo autorevole; i dati del proprio ruolo non vengono mai sovrascritti dal file altrui.
 Scrittura atomica (file temporaneo + rinomina). Lettura: verifica hash prima di applicare.
+(v3) L'impronta prova solo che il contenuto non è stato alterato: identificativo (UUID4 canonico) e valori sono
+comunque validati con le regole del dominio; un valore impossibile rifiuta l'intero file; un conflitto con i dati
+locali (cambio d'anno con mesi estranei, limite dei tre neoassunti) lascia in sospeso solo l'aggiornamento del
+percorso, con avviso. Lettura e scrittura avvengono solo dentro la cartella di scambio.
 
 ## 5. Vietato
 
 - Inviare dati in rete senza un'azione esplicita dell'utente (solo assistente AI con servizio
   scelto da lui, e controllo aggiornamenti: **non presente** nella v1). (v2) Ollama richiede l'avviso privacy
-  come gli altri servizi (può usare modelli cloud) ed è ammesso solo su indirizzo di loopback.
+  come gli altri servizi (può usare modelli cloud) ed è ammesso solo su indirizzo di loopback. (v3) Anche il ponte
+  copia-incolla mostra l'avviso prima del primo messaggio (il messaggio è fatto per essere incollato in una chat
+  esterna); il consenso vale solo come valore booleano `true` per quel servizio.
 - Salvare chiavi API in chiaro: si usa il portachiavi del sistema (Gestione credenziali di
   Windows, Portachiavi di macOS); se non disponibile la chiave vale solo per la sessione.
 - Ascoltare su interfacce diverse da `127.0.0.1`.

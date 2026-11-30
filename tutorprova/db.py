@@ -42,10 +42,11 @@ CREATE TABLE IF NOT EXISTS percorso (
     tipo_posto TEXT NOT NULL CHECK (tipo_posto IN ('comune','sostegno')),
     classe_concorso TEXT NOT NULL DEFAULT '',
     data_presa_servizio TEXT,
-    percentuale_orario INTEGER NOT NULL DEFAULT 100 CHECK (percentuale_orario BETWEEN 1 AND 100),
+    percentuale_orario INTEGER NOT NULL DEFAULT 100 CHECK (typeof(percentuale_orario) = 'integer'
+        AND percentuale_orario BETWEEN 1 AND 100),
     cartella_scambio TEXT,
     creato_da TEXT NOT NULL CHECK (creato_da IN ('tutor','neoassunto')),
-    avvio_completato INTEGER NOT NULL DEFAULT 0,
+    avvio_completato INTEGER NOT NULL DEFAULT 0 CHECK (avvio_completato IN (0, 1)),
     motivazione_deroga TEXT NOT NULL DEFAULT '',
     rev INTEGER NOT NULL DEFAULT 1,
     aggiornato_il TEXT NOT NULL
@@ -96,8 +97,10 @@ CREATE TABLE IF NOT EXISTS giorni_servizio (
     id TEXT PRIMARY KEY,
     percorso_id TEXT NOT NULL REFERENCES percorso(id) ON DELETE CASCADE,
     mese TEXT NOT NULL,
-    giorni_servizio INTEGER NOT NULL CHECK (giorni_servizio BETWEEN 0 AND 31),
-    giorni_didattici INTEGER NOT NULL CHECK (giorni_didattici >= 0 AND giorni_didattici <= giorni_servizio),
+    giorni_servizio INTEGER NOT NULL CHECK (typeof(giorni_servizio) = 'integer' AND giorni_servizio BETWEEN 0 AND 31),
+    giorni_didattici INTEGER NOT NULL CHECK (typeof(giorni_didattici) = 'integer'
+        AND giorni_didattici >= 0 AND giorni_didattici <= giorni_servizio),
+    eliminato INTEGER NOT NULL DEFAULT 0 CHECK (eliminato IN (0, 1)),  -- D-030: un mese eliminato si propaga
     rev INTEGER NOT NULL DEFAULT 1,
     aggiornato_il TEXT NOT NULL,
     UNIQUE (percorso_id, mese)
@@ -202,7 +205,7 @@ class Archivio:
                 # Procedura raccomandata da SQLite (https://www.sqlite.org/lang_altertable.html, "Making Other
                 # Kinds Of Table Schema Changes"): tabella nuova, copia, eliminazione della vecchia, rinomina
                 # della nuova. Rinominare la vecchia sposterebbe i riferimenti delle altre tabelle verso di lei.
-                for t in ("percorso", "compito", "documento", "checklist"):
+                for t in ("percorso", "compito", "giorni_servizio", "documento", "checklist"):
                     istruzione = next(i for i in SCHEMA.split(";") if f"CREATE TABLE IF NOT EXISTS {t} (" in i)
                     c.execute(istruzione.replace(f"CREATE TABLE IF NOT EXISTS {t} (", f"CREATE TABLE {t}_nuova ("))
                     cols = [r[1] for r in c.execute(f"PRAGMA table_info({t})")]
@@ -243,17 +246,36 @@ class Archivio:
 
 
 class _Transazione:
+    """Transazione rientrante: al primo livello BEGIN IMMEDIATE / COMMIT / ROLLBACK; ai livelli interni un
+    SAVEPOINT, così una funzione di dominio transazionale si può chiamare dentro un'altra transazione
+    (scambio, importazione, approvazione delle proposte) e un suo errore annulla solo la sua parte."""
+
     def __init__(self, archivio: Archivio):
         self.a = archivio
+        self.nome = None
 
     def __enter__(self):
         self.a._lock.acquire()
-        self.a._con.execute("BEGIN IMMEDIATE")
+        try:
+            if self.a._con.in_transaction:
+                self.a._livello = getattr(self.a, "_livello", 0) + 1
+                self.nome = f"sp{self.a._livello}"
+                self.a._con.execute(f"SAVEPOINT {self.nome}")
+            else:
+                self.a._con.execute("BEGIN IMMEDIATE")
+        except BaseException:
+            self.a._lock.release()
+            raise
         return self.a
 
     def __exit__(self, tipo, valore, tb):
         try:
-            if tipo is None:
+            if self.nome:
+                if tipo is not None:
+                    self.a._con.execute(f"ROLLBACK TO {self.nome}")
+                self.a._con.execute(f"RELEASE {self.nome}")
+                self.a._livello -= 1
+            elif tipo is None:
                 self.a._con.execute("COMMIT")
             else:
                 self.a._con.execute("ROLLBACK")

@@ -110,3 +110,26 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   collaudo di Livello C.
 - **CI rev08 (f87e696): verde su tutto.** 219/219 su ubuntu, windows, macos; eseguibili Windows e macOS con
   `AUTOTEST OK 0.1.0`. Dettaglio in `LAVORI/CI_EVIDENZE.md`. Audit giro 3 preparato su questo codice.
+- **Audit giro 3 inviato** a ChatGPT (sforzo High) alle ~12:50 sul commit b5ea5d3 (codice f87e696 + evidenze CI).
+  Pacchetto `LAVORI/AUDIT/giro3/` (codice.zip 1 426 069 byte, sha256 f9209d98…; CONTESTO.md sha256 964740ab…);
+  impronte ricontrollate sui file effettivamente caricati (E3). Al prompt standard è aggiunta un'indicazione
+  per la verifica della rimediazione (tabella §6, controllo dei canali, D-029, G2-08).
+
+## Audit giro 3 (ChatGPT, commit b5ea5d3) — esito
+
+- Verdetto 6/10, **non idoneo**, giro 4 necessario. 14 rilievi nuovi (4 Critici, 4 Alti, 4 Medi, 2 Bassi);
+  G2-01 in **regressione**. Sintesi: `LAVORI/AUDIT/giro3/RISPOSTA_CHATGPT_SINTESI.md`.
+- Arbitrato iniziale (E10): G3-01 e G3-05 **riprodotti dall'autore** con script indipendente. G3-01 è un errore
+  dell'autore: D-029 è stata applicata al riepilogo ma non a `valida_integrita`, che è la regola usata dal
+  ripristino — cioè proprio la forma di difetto (una regola, due implementazioni) che I10 doveva eliminare.
+- Il revisore raccomanda una revisione architetturale delle invarianti prima delle correzioni puntuali.
+  La scelta su D-029 (bloccare il cambio d'anno o marcare i mesi storici) spetta al committente.
+- **Rimediazione del giro 3:** decisioni del committente D-030 (cambio d'anno rifiutato con mesi estranei;
+  sostituisce D-029) e D-031 (ultimo file di un obbligatorio non eliminabile dopo l'avvio); decisioni tecniche
+  D-032…D-034. Revisione architetturale come chiesto dal revisore: regole uniche in `dominio` chiamate da tutti i
+  canali, `valida_integrita` estesa, controllo dei tipi nel ripristino, test di composizione (ogni stato
+  raggiungibile valida e si ripristina identico). Contratto dei dati v3 (I12). Tabella in
+  `LAVORI/AUDIT/giro3/RIMEDIAZIONE.md`. Suite: 231 test verdi su Linux; prove di discriminazione 92.
+- Stessa forma cercata altrove (§4.2): intestazione «sincronizzata» senza file del collega (come G3-11); test UI
+  che fissava «sincronizzata» (test che consolida il difetto, terza volta in questo progetto); accenti scritti come
+  apostrofi nei messaggi dello scambio.

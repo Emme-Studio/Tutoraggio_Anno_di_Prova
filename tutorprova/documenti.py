@@ -266,6 +266,20 @@ def elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
         raise ErroreDominio("Documento non trovato.", 404)
     if doc["caricato_da"] != ruolo:
         raise ErroreDominio(f"Questo documento l'ha caricato il {doc['caricato_da']}: solo lui può eliminarlo.", 403)
+    # D-031 (audit giro 3, G3-07): dopo il primo avvio un documento obbligatorio resta sempre risolto
+    perc = a.riga("SELECT avvio_completato FROM percorso WHERE id = ?", (doc["percorso_id"],))
+    altri = a.riga("SELECT COUNT(*) AS n FROM documento WHERE percorso_id = ? AND tipo = ? AND id <> ?",
+                   (doc["percorso_id"], doc["tipo"], documento_id))["n"]
+    voce = a.riga("SELECT esito, nota FROM checklist WHERE percorso_id = ? AND tipo = ?",
+                  (doc["percorso_id"], doc["tipo"]))
+    gia_segnata = bool(voce) and voce["esito"] != "caricato" and dominio.voce_risolta(
+        {"esito": voce["esito"], "nota": voce["nota"], "obbligatorio": True})
+    if perc and perc["avvio_completato"] and mn.TIPI_DOCUMENTO[doc["tipo"]]["obbligatorio"] and not altri \
+            and not gia_segnata:
+        raise ErroreDominio(f"«{mn.TIPI_DOCUMENTO[doc['tipo']]['nome']}» è un documento obbligatorio e questo è "
+                            "l'unico file caricato: carica prima il nuovo file, oppure segna il documento come non "
+                            "disponibile (a chi richiederlo) o non pertinente (il motivo); poi potrai eliminare "
+                            "questo.", 409)
     base = config.cartella_dati()
     origine = percorso_interno(doc["file_interno"])
     quarantena = base / "quarantena"

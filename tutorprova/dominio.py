@@ -158,38 +158,133 @@ def _valida_anno(anno: str) -> str:
     return anno.strip()
 
 
+# ---------------------------------------------------------------- regole uniche (audit giro 3, I10)
+# Ogni regola sui dati persistenti esiste UNA volta, qui, ed è chiamata da tutti i canali: interfaccia/API,
+# file di scambio, ripristino di un backup (valida_integrita) e approvazione delle proposte AI.
+
+_RE_UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+_RE_MESE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+TIPI_POSTO = ("comune", "sostegno")
+_TESTI_PERCORSO = ("scuola", "nome_tutor", "nome_neoassunto", "classe_concorso")
+
+
+def valida_uuid4(valore, cosa: str = "percorso") -> str:
+    """G3-05 (audit giro 3): l'identificativo del percorso entra nel nome dei file di scambio, quindi deve essere
+    un UUID4 canonico (minuscolo, con trattini): niente '/', '..' o altri caratteri."""
+    if not isinstance(valore, str) or not _RE_UUID4.match(valore):
+        raise ErroreDominio(f"Identificativo del {cosa} non valido.")
+    return valore
+
+
+def normalizza_percorso(dati: dict, completo: bool = False) -> dict:
+    """Campi condivisi del percorso, validati e in forma canonica. Con completo=True li esige tutti."""
+    out = {}
+    if completo or "anno_scolastico" in dati:
+        out["anno_scolastico"] = _valida_anno(dati.get("anno_scolastico"))
+    if completo or "tipo_posto" in dati:
+        if dati.get("tipo_posto") not in TIPI_POSTO:
+            raise ErroreDominio("Indicare il tipo di posto: 'comune' oppure 'sostegno'.")
+        out["tipo_posto"] = dati["tipo_posto"]
+    if completo or "percentuale_orario" in dati:
+        perc = _percentuale(dati.get("percentuale_orario"))
+        if not 1 <= perc <= 100:
+            raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
+        out["percentuale_orario"] = perc
+    if completo or "data_presa_servizio" in dati:
+        out["data_presa_servizio"] = _data(dati.get("data_presa_servizio"), "data_presa_servizio")
+    for k in _TESTI_PERCORSO:
+        if completo or k in dati:
+            v = dati.get(k)
+            if v is None:
+                v = ""
+            if not isinstance(v, str):
+                raise ErroreDominio(f"Il campo «{k}» del percorso deve essere un testo.")
+            out[k] = v.strip()
+    return out
+
+
+def controlla_limite_percorsi(a: Archivio, ruolo: str, anno: str, escluso: str | None = None,
+                              motivazione: str = "") -> None:
+    """Limite unico per creazione, cambio d'anno (locale o dallo scambio), importazione e ripristino.
+    Tutor: al massimo tre neoassunti per anno scolastico salvo motivazione (DM 226/2022 art. 12 c. 1; R04, G2-05,
+    G3-02). Neoassunto: un solo percorso per installazione."""
+    if ruolo == "neoassunto":
+        n = a.riga("SELECT COUNT(*) AS n FROM percorso WHERE id IS NOT ?", (escluso,))["n"]
+        if n >= 1:
+            raise ErroreDominio("L'installazione del neoassunto contiene un solo percorso.", 409)
+        return
+    n = a.riga("SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ? AND id IS NOT ?", (anno, escluso))["n"]
+    if n >= mn.TUTOR_MAX_NEOASSUNTI and not (motivazione or "").strip():
+        raise ErroreDominio(f"Il DM 226/2022 (art. 12 c. 1) prevede al massimo {mn.TUTOR_MAX_NEOASSUNTI} "
+                            f"neoassunti per tutor, salvo motivata impossibilità: per il {anno} ne segui già "
+                            f"{n}. Se la scuola ti ha assegnato un altro neoassunto, scrivi la motivazione nel "
+                            "campo «Motivazione della deroga».", 409)
+
+
+def mesi_estranei(a: Archivio, pid: str, anno: str) -> list[str]:
+    """Mesi con giorni registrati (non eliminati) che non appartengono all'anno scolastico indicato."""
+    return [r["mese"] for r in a.righe("SELECT mese FROM giorni_servizio WHERE percorso_id = ? AND eliminato = 0 "
+                                       "ORDER BY mese", (pid,)) if not mese_nell_anno(r["mese"], anno)]
+
+
+def controlla_cambio_anno(a: Archivio, pid: str, nuovo_anno: str) -> None:
+    """D-030 (sostituisce D-029; G3-01): l'anno scolastico non cambia finché ci sono giorni di mesi che non
+    appartengono al nuovo anno. Così ogni archivio raggiungibile resta valido e ripristinabile."""
+    estranei = mesi_estranei(a, pid, nuovo_anno)
+    if estranei:
+        raise ErroreDominio(f"Non posso portare il percorso al {nuovo_anno}: ci sono giorni di servizio registrati "
+                            f"per mesi che non appartengono a quell'anno ({', '.join(estranei)}). Il neoassunto "
+                            "deve prima correggerli o eliminarli nella sezione Giorni di servizio; poi si può "
+                            "cambiare l'anno.", 409)
+
+
+def valida_giorni(mese, servizio, didattici) -> tuple[int, int]:
+    """Un mese di giorni di servizio: formato AAAA-MM, interi, servizio entro la durata del mese, didattici entro
+    il servizio (G3-03: la stessa regola per inserimento, scambio e ripristino)."""
+    if not isinstance(mese, str) or not _RE_MESE.match(mese):
+        raise ErroreDominio("Il mese va scritto come AAAA-MM.")
+    s = _intero(servizio, "I giorni devono essere numeri interi.")
+    d = _intero(didattici, "I giorni devono essere numeri interi.")
+    giorni_mese = calendar.monthrange(int(mese[:4]), int(mese[5:]))[1]
+    if not 0 <= s <= giorni_mese:
+        raise ErroreDominio(f"I giorni di servizio di {mese} devono essere tra 0 e {giorni_mese}.")
+    if not 0 <= d <= s:
+        raise ErroreDominio("I giorni di attività didattica non possono superare i giorni di servizio.")
+    return s, d
+
+
+def valida_attivita(categoria, registrata_da, data_att, ore) -> tuple[str, float]:
+    """Una registrazione di ore di formazione, da qualunque canale arrivi."""
+    if categoria not in CATEGORIE_ORE:
+        raise ErroreDominio("Categoria oraria non valida.")
+    if registrata_da not in RUOLI or categoria not in CATEGORIE_DEL_RUOLO[registrata_da]:
+        chi = "il tutor (nel registro peer to peer)" if categoria == "peer_to_peer" else "il neoassunto"
+        raise ErroreDominio(f"Le ore di '{categoria}' le registra {chi}.", 403)
+    ore = _numero(ore, "Le ore devono essere un numero.")
+    if not 0 < ore <= 12:  # limite interno del programma per una singola registrazione, non una soglia del DM
+        raise ErroreDominio("Le ore di una singola attività devono essere maggiori di 0 e al massimo 12.")
+    d = _data(data_att, "data")
+    if d is None:
+        raise ErroreDominio("Indicare la data dell'attività.")
+    return d, ore
+
+
 def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None = None,
                   con_modello: bool = True) -> dict:
-    anno = _valida_anno(dati.get("anno_scolastico", ""))
-    tipo_posto = dati.get("tipo_posto")
-    if tipo_posto not in ("comune", "sostegno"):
-        raise ErroreDominio("Indicare il tipo di posto: 'comune' oppure 'sostegno'.")
-    perc = _percentuale(dati.get("percentuale_orario"))
-    if not 1 <= perc <= 100:
-        raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
-    presa = _data(dati.get("data_presa_servizio"), "data_presa_servizio")
-    if ruolo == "tutor":
-        # G2-05 (audit giro 2): il limite riguarda i neoassunti seguiti nello stesso anno scolastico
-        n = a.riga("SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ?", (anno,))["n"]
-        if n >= mn.TUTOR_MAX_NEOASSUNTI and not (dati.get("motivazione_deroga") or "").strip():
-            # R04 (audit giro 1): il DM dice "al massimo tre, salvo motivata impossibilità": non è un divieto assoluto.
-            raise ErroreDominio(f"Il DM 226/2022 (art. 12 c. 1) prevede al massimo {mn.TUTOR_MAX_NEOASSUNTI} "
-                                f"neoassunti per tutor, salvo motivata impossibilità: per il {anno} ne segui già "
-                                f"{n}. Se la scuola ti ha assegnato un altro neoassunto, scrivi la motivazione nel "
-                                "campo «Motivazione della deroga».", 409)
-    elif a.riga("SELECT COUNT(*) AS n FROM percorso")["n"] >= 1:
-        raise ErroreDominio("L'installazione del neoassunto contiene un solo percorso.", 409)
-    pid = id_percorso or nuovo_id()
+    campi = normalizza_percorso(dati, completo=True)
+    anno, presa = campi["anno_scolastico"], campi["data_presa_servizio"]
+    motivazione = (dati.get("motivazione_deroga") or "").strip()
+    pid = valida_uuid4(id_percorso) if id_percorso is not None else nuovo_id()
     with a.transazione():
+        controlla_limite_percorsi(a, ruolo, anno, None, motivazione)
         a.esegui(
             """INSERT INTO percorso (id, anno_scolastico, scuola, nome_tutor, nome_neoassunto, tipo_posto,
                classe_concorso, data_presa_servizio, percentuale_orario, cartella_scambio, creato_da, aggiornato_il,
                motivazione_deroga)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (pid, anno, dati.get("scuola", "").strip(), dati.get("nome_tutor", "").strip(),
-             dati.get("nome_neoassunto", "").strip(), tipo_posto, dati.get("classe_concorso", "").strip(),
-             presa, perc, dati.get("cartella_scambio") or None, ruolo, adesso(),
-             (dati.get("motivazione_deroga") or "").strip()),
+            (pid, anno, campi["scuola"], campi["nome_tutor"], campi["nome_neoassunto"], campi["tipo_posto"],
+             campi["classe_concorso"], presa, campi["percentuale_orario"], dati.get("cartella_scambio") or None,
+             ruolo, adesso(), motivazione),
         )
         if con_modello:
             _istanzia_modello(a, pid, ruolo, anno, presa)
@@ -233,38 +328,27 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
     nuovi = {}
     if "cartella_scambio" in dati:  # locale, mai scambiata
         nuovi["cartella_scambio"] = dati["cartella_scambio"] or None
-    condivisi = {k: v for k, v in dati.items() if k in CAMPI_PERCORSO_CONDIVISI}
-    if condivisi and p["creato_da"] != ruolo:
+    grezzi = {k: v for k, v in dati.items() if k in CAMPI_PERCORSO_CONDIVISI}
+    if grezzi and p["creato_da"] != ruolo:
         raise ErroreDominio(f"I dati del percorso li modifica chi lo ha creato ({p['creato_da']}). "
                             "Chiedi a lui la modifica: arriverà con la condivisione.", 403)
-    if "anno_scolastico" in condivisi:
-        condivisi["anno_scolastico"] = _valida_anno(condivisi["anno_scolastico"])
-        if ruolo == "tutor" and condivisi["anno_scolastico"] != p["anno_scolastico"] \
-                and not (p.get("motivazione_deroga") or "").strip():
-            altri = a.riga("SELECT COUNT(*) AS n FROM percorso WHERE anno_scolastico = ? AND id <> ?",
-                           (condivisi["anno_scolastico"], pid))["n"]
-            if altri >= mn.TUTOR_MAX_NEOASSUNTI:  # G2-05: il limite annuale vale anche cambiando anno
-                raise ErroreDominio(f"Per il {condivisi['anno_scolastico']} segui già {altri} neoassunti: il DM "
-                                    "226/2022 (art. 12 c. 1) ne prevede al massimo tre, salvo motivata impossibilità.", 409)
-    if "tipo_posto" in condivisi and condivisi["tipo_posto"] not in ("comune", "sostegno"):
-        raise ErroreDominio("Tipo di posto non valido.")
-    if "data_presa_servizio" in condivisi:
-        condivisi["data_presa_servizio"] = _data(condivisi["data_presa_servizio"], "data_presa_servizio")
-    if "percentuale_orario" in condivisi:
-        condivisi["percentuale_orario"] = _percentuale(condivisi["percentuale_orario"])
-        if not 1 <= condivisi["percentuale_orario"] <= 100:
-            raise ErroreDominio("La percentuale di orario deve essere tra 1 e 100.")
+    condivisi = normalizza_percorso(grezzi)
     nuovi.update(condivisi)
     if not nuovi:
         return p
-    sets = ", ".join(f"{k} = ?" for k in nuovi)
-    rev = p["rev"] + (1 if condivisi else 0)
-    a.esegui(f"UPDATE percorso SET {sets}, rev = ?, aggiornato_il = ? WHERE id = ?",
-             (*nuovi.values(), rev, adesso(), pid))
-    if "data_presa_servizio" in condivisi:
-        _ricalcola_scadenze_stimate(a, ruolo, pid)
-    if "anno_scolastico" in condivisi and condivisi["anno_scolastico"] != p["anno_scolastico"]:
-        _ricalcola_scadenze_norma(a, ruolo, pid)
+    with a.transazione():
+        cambia_anno = "anno_scolastico" in condivisi and condivisi["anno_scolastico"] != p["anno_scolastico"]
+        if cambia_anno:
+            controlla_cambio_anno(a, pid, condivisi["anno_scolastico"])
+            controlla_limite_percorsi(a, ruolo, condivisi["anno_scolastico"], pid, p["motivazione_deroga"])
+        sets = ", ".join(f"{k} = ?" for k in nuovi)
+        rev = p["rev"] + (1 if condivisi else 0)
+        a.esegui(f"UPDATE percorso SET {sets}, rev = ?, aggiornato_il = ? WHERE id = ?",
+                 (*nuovi.values(), rev, adesso(), pid))
+        if "data_presa_servizio" in condivisi:
+            _ricalcola_scadenze_stimate(a, ruolo, pid)
+        if cambia_anno:
+            _ricalcola_scadenze_norma(a, ruolo, pid)
     return leggi_percorso(a, pid)
 
 
@@ -442,17 +526,7 @@ def elenco_compiti(a: Archivio, ruolo: str, percorso_id: str, oggi: date | None 
 def aggiungi_attivita(a: Archivio, ruolo: str, percorso_id: str, categoria: str, data_att: str, ore,
                       descrizione: str = "") -> dict:
     leggi_percorso(a, percorso_id)
-    if categoria not in CATEGORIE_ORE:
-        raise ErroreDominio("Categoria oraria non valida.")
-    if categoria not in CATEGORIE_DEL_RUOLO[ruolo]:
-        chi = "il tutor (nel registro peer to peer)" if categoria == "peer_to_peer" else "il neoassunto"
-        raise ErroreDominio(f"Le ore di '{categoria}' le registra {chi}.", 403)
-    ore = _numero(ore, "Le ore devono essere un numero.")
-    if not 0 < ore <= 12:
-        raise ErroreDominio("Le ore di una singola attività devono essere maggiori di 0 e al massimo 12.")
-    d = _data(data_att, "data")
-    if d is None:
-        raise ErroreDominio("Indicare la data dell'attività.")
+    d, ore = valida_attivita(categoria, ruolo, data_att, ore)
     aid = nuovo_id()
     a.esegui("INSERT INTO attivita_oraria (id, percorso_id, categoria, data, ore, descrizione, registrata_da, "
              "aggiornato_il) VALUES (?,?,?,?,?,?,?,?)",
@@ -494,28 +568,35 @@ def imposta_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str, se
     leggi_percorso(a, percorso_id)
     if ruolo != "neoassunto":
         raise ErroreDominio("I giorni di servizio li registra il neoassunto.", 403)
-    if not re.match(r"^\d{4}-(0[1-9]|1[0-2])$", mese or ""):
-        raise ErroreDominio("Il mese va scritto come AAAA-MM.")
-    s = _intero(servizio, "I giorni devono essere numeri interi.")
-    d = _intero(didattici, "I giorni devono essere numeri interi.")
+    s, d = valida_giorni(mese, servizio, didattici)
     p = leggi_percorso(a, percorso_id)
     inizio = int(p["anno_scolastico"][:4])
     if not mese_nell_anno(mese, p["anno_scolastico"]):
         # R01 (audit giro 1): i giorni di un altro anno non contano per questo percorso.
         raise ErroreDominio(f"Il mese {mese} non appartiene all'anno scolastico {p['anno_scolastico']} "
                             f"(da settembre {inizio} ad agosto {inizio + 1}).")
-    giorni_mese = calendar.monthrange(int(mese[:4]), int(mese[5:]))[1]
-    if not 0 <= s <= giorni_mese:
-        raise ErroreDominio(f"I giorni di servizio di {mese} devono essere tra 0 e {giorni_mese}.")
-    if not 0 <= d <= s:
-        raise ErroreDominio("I giorni di attività didattica non possono superare i giorni di servizio.")
     esistente = a.riga("SELECT * FROM giorni_servizio WHERE percorso_id = ? AND mese = ?", (percorso_id, mese))
     if esistente:
-        a.esegui("UPDATE giorni_servizio SET giorni_servizio=?, giorni_didattici=?, rev=rev+1, aggiornato_il=? "
-                 "WHERE id=?", (s, d, adesso(), esistente["id"]))
+        a.esegui("UPDATE giorni_servizio SET giorni_servizio=?, giorni_didattici=?, eliminato=0, rev=rev+1, "
+                 "aggiornato_il=? WHERE id=?", (s, d, adesso(), esistente["id"]))
     else:
         a.esegui("INSERT INTO giorni_servizio (id, percorso_id, mese, giorni_servizio, giorni_didattici, "
                  "aggiornato_il) VALUES (?,?,?,?,?,?)", (nuovo_id(), percorso_id, mese, s, d, adesso()))
+    return riepilogo_giorni(a, percorso_id)
+
+
+def elimina_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str) -> dict:
+    """D-030: il neoassunto può eliminare un mese (per esempio per poter correggere l'anno scolastico).
+    L'eliminazione è un contrassegno con revisione, così arriva anche al tutor con la condivisione."""
+    leggi_percorso(a, percorso_id)
+    if ruolo != "neoassunto":
+        raise ErroreDominio("I giorni di servizio li registra e li elimina il neoassunto.", 403)
+    r = a.riga("SELECT * FROM giorni_servizio WHERE percorso_id = ? AND mese = ? AND eliminato = 0",
+               (percorso_id, mese))
+    if not r:
+        raise ErroreDominio(f"Nessun giorno registrato per {mese}.", 404)
+    a.esegui("UPDATE giorni_servizio SET eliminato = 1, rev = rev + 1, aggiornato_il = ? WHERE id = ?",
+             (adesso(), r["id"]))
     return riepilogo_giorni(a, percorso_id)
 
 
@@ -526,15 +607,15 @@ def soglie_giorni(percentuale: int) -> tuple[int, int]:
 
 def riepilogo_giorni(a: Archivio, percorso_id: str) -> dict:
     p = leggi_percorso(a, percorso_id)
-    tutti = a.righe("SELECT mese, giorni_servizio, giorni_didattici FROM giorni_servizio WHERE percorso_id = ? "
-                    "ORDER BY mese", (percorso_id,))
-    # G2-01 (audit giro 2): contano solo i mesi dell'anno del percorso; gli altri restano registrati ma esclusi
-    mesi = [m for m in tutti if mese_nell_anno(m["mese"], p["anno_scolastico"])]
-    esclusi = [m["mese"] for m in tutti if not mese_nell_anno(m["mese"], p["anno_scolastico"])]
+    mesi = a.righe("SELECT mese, giorni_servizio, giorni_didattici FROM giorni_servizio WHERE percorso_id = ? "
+                   "AND eliminato = 0 ORDER BY mese", (percorso_id,))
+    # D-030 (audit giro 3, G3-01): un mese fuori dall'anno non può esistere (il cambio d'anno è rifiutato e lo
+    # scambio lo ignora); la difesa resta: se ci fosse non conterebbe.
+    mesi = [m for m in mesi if mese_nell_anno(m["mese"], p["anno_scolastico"])]
     s = sum(m["giorni_servizio"] for m in mesi)
     d = sum(m["giorni_didattici"] for m in mesi)
     soglia_s, soglia_d = soglie_giorni(p["percentuale_orario"])
-    return {"mesi": mesi, "mesi_esclusi": esclusi, "servizio": s, "didattici": d,
+    return {"mesi": mesi, "servizio": s, "didattici": d,
             "soglia_servizio": soglia_s, "soglia_didattici": soglia_d,
             "raggiunte": s >= soglia_s and d >= soglia_d, "fonte": "DM 226/2022 art. 3 (soglie ridotte: D-012)"}
 
@@ -639,39 +720,74 @@ def completa_avvio(a: Archivio, percorso_id: str) -> dict:
 # ---------------------------------------------------------------- integrità complessiva (G2-02)
 
 def valida_integrita(a: Archivio) -> list[str]:
-    """Riapplica le regole di dominio a tutto l'archivio. Usata dal ripristino di un backup prima della conferma:
-    un dato vietato nei flussi ordinari non deve entrare da un altro canale (audit giro 2, problema strutturale)."""
+    """Riapplica a tutto l'archivio le stesse regole dei flussi ordinari (I10). Il ripristino di un backup si
+    conferma solo se non trova violazioni. Vale anche l'inverso (audit giro 3, G3-01): ogni archivio che il
+    programma può produrre con operazioni ammesse deve superare questo controllo (test di composizione)."""
     errori: list[str] = []
     prof = leggi_profilo(a)
-    for p in a.righe("SELECT * FROM percorso"):
+    if prof is not None and (prof["ruolo"] not in RUOLI or not str(prof["nome"] or "").strip()):
+        errori.append("profilo non valido")
+    percorsi = a.righe("SELECT * FROM percorso ORDER BY id")
+    if prof is None and percorsi:
+        errori.append("percorsi presenti senza profilo")
+    for p in percorsi:
+        etichetta = f"percorso {p['id']}"
         try:
-            _valida_anno(p["anno_scolastico"])
-        except ErroreDominio:
-            errori.append(f"percorso {p['id']}: anno scolastico non valido ({p['anno_scolastico']!r})")
+            valida_uuid4(p["id"])
+            campi = normalizza_percorso(p, completo=True)
+            diversi = [k for k, v in campi.items() if p[k] != v]
+            if diversi:  # un valore che il programma non scriverebbe mai così (per esempio 50.5 o una data non ISO)
+                raise ErroreDominio("valori non canonici in " + ", ".join(diversi))
+        except ErroreDominio as e:
+            errori.append(f"{etichetta}: {e.messaggio}")
             continue
-        for g in a.righe("SELECT mese FROM giorni_servizio WHERE percorso_id = ?", (p["id"],)):
-            if not mese_nell_anno(g["mese"], p["anno_scolastico"]):
-                errori.append(f"percorso {p['id']}: mese {g['mese']} fuori dall'anno {p['anno_scolastico']}")
-        for c in stato_checklist(a, p["id"]):
+        if p["creato_da"] not in RUOLI or p["avvio_completato"] not in (0, 1):
+            errori.append(f"{etichetta}: autore o stato dell'avvio non validi")
+        for g in a.righe("SELECT * FROM giorni_servizio WHERE percorso_id = ?", (p["id"],)):
+            try:
+                valida_giorni(g["mese"], g["giorni_servizio"], g["giorni_didattici"])
+                if g["eliminato"] not in (0, 1):
+                    raise ErroreDominio("contrassegno di eliminazione non valido")
+            except ErroreDominio as e:
+                errori.append(f"{etichetta}, giorni {g['mese']}: {e.messaggio}")
+                continue
+            if not g["eliminato"] and not mese_nell_anno(g["mese"], p["anno_scolastico"]):
+                errori.append(f"{etichetta}: mese {g['mese']} fuori dall'anno {p['anno_scolastico']}")
+        voci = stato_checklist(a, p["id"])
+        for c in voci:
             if c["esito"] is not None and not voce_risolta(c):
-                errori.append(f"percorso {p['id']}: voce «{c['nome']}» segnata {c['esito']} senza nota")
-        if p["avvio_completato"] and any(c["obbligatorio"] and not voce_risolta(c)
-                                         for c in stato_checklist(a, p["id"])):
-            errori.append(f"percorso {p['id']}: primo avvio dichiarato concluso con documenti obbligatori irrisolti")
+                errori.append(f"{etichetta}: voce «{c['nome']}» segnata {c['esito']} senza nota")
+        if p["avvio_completato"] and any(c["obbligatorio"] and not voce_risolta(c) for c in voci):
+            errori.append(f"{etichetta}: primo avvio dichiarato concluso con documenti obbligatori irrisolti")
     for c in a.righe("SELECT * FROM compito"):
         try:
             valida_definizione({k: c[k] for k in CAMPI_DEFINIZIONE if k != "eliminato"})
         except ErroreDominio as e:
             errori.append(f"compito {c['id']}: {e.messaggio}")
+            continue
+        if c["origine"] not in ORIGINI or c["creato_da"] not in RUOLI:
+            errori.append(f"compito {c['id']}: origine o autore non validi")
+        for r in RUOLI:
+            # I3 riguarda chi può CAMBIARE uno stato (cambia_stato, scambio). Lo stato conservato di un ruolo che
+            # non è proprietario può restare da prima di un cambio di proprietario ed è ignorato dai calcoli
+            # (stato_complessivo): qui si verifica solo che sia uno stato ammesso.
+            if c[f"stato_{r}"] not in STATI:
+                errori.append(f"compito {c['id']}: stato del {r} non valido")
     for r in a.righe("SELECT * FROM attivita_oraria"):
-        if r["categoria"] not in CATEGORIE_DEL_RUOLO[r["registrata_da"]]:
-            errori.append(f"attività {r['id']}: categoria {r['categoria']} non registrabile dal {r['registrata_da']}")
-    if prof is None and a.riga("SELECT 1 AS x FROM percorso LIMIT 1"):
-        errori.append("percorsi presenti senza profilo")
-    if prof and prof["ruolo"] == "tutor":
-        for r in a.righe("SELECT anno_scolastico, COUNT(*) AS n, SUM(motivazione_deroga = '') AS senza "
-                         "FROM percorso GROUP BY anno_scolastico"):
-            if r["n"] > mn.TUTOR_MAX_NEOASSUNTI and r["senza"] > mn.TUTOR_MAX_NEOASSUNTI:
-                errori.append(f"anno {r['anno_scolastico']}: più di {mn.TUTOR_MAX_NEOASSUNTI} percorsi senza "
-                              "motivazione della deroga")
+        try:
+            d, ore = valida_attivita(r["categoria"], r["registrata_da"], r["data"], r["ore"])
+            if d != r["data"] or r["eliminata"] not in (0, 1):
+                raise ErroreDominio("valori non canonici")
+        except ErroreDominio as e:
+            errori.append(f"attività {r['id']}: {e.messaggio}")
+    if prof and percorsi:
+        if prof["ruolo"] == "neoassunto" and len(percorsi) > 1:
+            errori.append("l'installazione del neoassunto contiene più di un percorso")
+        if prof["ruolo"] == "tutor":
+            for r in a.righe("SELECT anno_scolastico, COUNT(*) AS n, SUM(trim(motivazione_deroga) = '') AS senza "
+                             "FROM percorso GROUP BY anno_scolastico"):
+                # oltre i tre, ogni percorso in più deve avere la motivazione della deroga
+                if r["n"] > mn.TUTOR_MAX_NEOASSUNTI and r["senza"] > mn.TUTOR_MAX_NEOASSUNTI:
+                    errori.append(f"anno {r['anno_scolastico']}: più di {mn.TUTOR_MAX_NEOASSUNTI} percorsi senza "
+                                  "motivazione della deroga")
     return errori
