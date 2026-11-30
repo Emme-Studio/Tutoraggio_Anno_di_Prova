@@ -16,7 +16,9 @@ La suite gira con `-W error::pytest.PytestUnhandledThreadExceptionWarning`. In C
 | artefatto | TutorProva-0.1.0-7d3bcf1-windows (22271048 byte) |
 | artefatto | TutorProva-0.1.0-7d3bcf1-macos (20973962 byte) |
 
-Il commit del pacchetto di audit differisce da 7d3bcf1 **solo per file di evidenza** (`LAVORI/CI_EVIDENZE.md`,
-`docs/STATO.md`); nessun file in `tutorprova/`, `tests/`, `packaging/`, `.github/` o `strumenti/`.
-Verificabile con `git diff --stat 7d3bcf1 -- tutorprova tests packaging .github strumenti` (uscita vuota).
-Il pacchetto include anche la tabella di ancoraggio con l'impronta di ogni file, confrontabile con il commit.
+Il commit del pacchetto di audit differisce da 7d3bcf1 **solo per questi file**: `LAVORI/CI_EVIDENZE.md`,
+`docs/STATO.md` (evidenze) e i due modelli testuali del pacchetto di audit `strumenti/audit_contesto_modello.md`,
+`strumenti/audit_prompt_modello.md` (intervallo delle invarianti portato a I1–I12; non sono eseguiti dai test né dal
+programma). Nessun file in `tutorprova/`, `tests/`, `packaging/`, `.github/` e nessuno script in `strumenti/`.
+Verificabile con `git diff --name-only 7d3bcf1 -- tutorprova tests packaging .github strumenti/*.py strumenti/*.json`
+(uscita vuota). Il pacchetto include anche la tabella di ancoraggio con l'impronta di ogni file.
