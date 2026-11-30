@@ -240,3 +240,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   perché due difese si coprivano a vicenda). Esito in `LAVORI/DISCRIMINAZIONE.md`. Modelli di audit al contratto v7.
 - **CI rev13 (6c66ce8): verde su tutto al primo tentativo.** 363/363 su ubuntu, windows, macos; eseguibili con
   `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 8 preparato su questo codice.
+- **Audit giro 8 inviato** a ChatGPT (sforzo Alto) alle ~22:05 sul commit 9a46942 (codice 6c66ce8 + evidenze CI).
+  Pacchetto `LAVORI/AUDIT/giro8/` (codice.zip 1 730 503 byte, sha256 f6106ca0…; CONTESTO.md d310d047…).
+  Conversazione https://chatgpt.com/c/6b0de3d0-d4b4-83ed-a772-2b6e850754fa. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 8», contratto v7) e allegati presenti prima dell'invio.
