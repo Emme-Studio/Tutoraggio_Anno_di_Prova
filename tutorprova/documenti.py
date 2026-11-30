@@ -73,10 +73,15 @@ def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
         elif el.tag.endswith("}tbl"):
             for riga in Table(el, d).rows:
                 celle = []
+                precedente = None
                 for c in riga.cells:
-                    t = c.text.strip().replace("\n", " ")
-                    if not celle or celle[-1] != t:  # celle unite compaiono ripetute
-                        celle.append(t)
+                    # G5-04 (audit giro 5): una cella unita su più colonne compare ripetuta con lo stesso elemento
+                    # XML; si salta per identità dell'elemento, non per uguaglianza del testo (due celle distinte
+                    # con lo stesso contenuto restano due)
+                    if c._tc is precedente:
+                        continue
+                    precedente = c._tc
+                    celle.append(c.text.strip().replace("\n", " "))
                 if any(celle):
                     righe.append(" | ".join(celle))
     return ["\n".join(righe)], None, []
@@ -171,6 +176,10 @@ def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, perco
                             "caricamento annullato, riprova.")
 
     testi, pagine, avvisi = estrai_testo(destinazione)
+    if pagine == 0:
+        # G5-03 (audit giro 5): un PDF leggibile ma senza pagine non è un documento (e pagine = 0 viola I10)
+        destinazione.unlink(missing_ok=True)
+        raise ErroreDominio("Il PDF non contiene pagine: carica un documento PDF con almeno una pagina.")
     try:
         with a.transazione():
             a.esegui("INSERT INTO documento (id, percorso_id, tipo, nome_originale, sha256, byte, pagine, "

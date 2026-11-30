@@ -518,14 +518,15 @@ def test_record_nuovo_attribuito_al_ruolo_locale_ignorato(coppia):
     t, n, pid, cart = coppia["t"], coppia["n"], coppia["pid"], coppia["cart"]
     doc = scambio.esporta(n, pid)
     d = doc["dati"]
-    d["punti_aperti"].append({"id": "falso-punto-0001", "domanda": "INSERITO DAL FALSO", "cosa_dicono_documenti": "",
+    falso = "0f0f0f0f-0000-4000-8000-000000000001"  # G5-02: un id valido, così il test sorveglia l'autore
+    d["punti_aperti"].append({"id": falso, "domanda": "INSERITO DAL FALSO", "cosa_dicono_documenti": "",
                               "a_chi_chiedere": "", "risposta": "", "stato": "aperto", "creato_da": "tutor",
                               "rev": 1})
     doc["sha256"] = scambio.hash_dati(d)
     (cart / scambio.nome_file(pid, "neoassunto")).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     r = scambio.leggi_e_applica(t, pid, cart)
-    assert t.riga("SELECT 1 FROM punto_aperto WHERE id = 'falso-punto-0001'") is None
-    assert any("falso-punto-0001" in av for av in r["avvisi"])
+    assert t.riga("SELECT 1 FROM punto_aperto WHERE id = ?", (falso,)) is None
+    assert any(falso in av for av in r["avvisi"])
 
 
 def test_stato_da_ruolo_non_autorizzato_ignorato(coppia):
@@ -552,11 +553,12 @@ def test_g2_01_giorni_fuori_anno_dal_collega_ignorati(coppia):
     scambio.sincronizza(t, pid)
     scambio.sincronizza(n, pid)
     doc = scambio.esporta(n, pid)
-    doc["dati"]["giorni"] = [{"id": "gx", "mese": "2019-05", "giorni_servizio": 20, "giorni_didattici": 10, "rev": 1}]
+    gx = "0f0f0f0f-0000-4000-8000-000000000002"  # G5-02: un id valido, così il test sorveglia il mese
+    doc["dati"]["giorni"] = [{"id": gx, "mese": "2019-05", "giorni_servizio": 20, "giorni_didattici": 10, "rev": 1}]
     doc["sha256"] = scambio.hash_dati(doc["dati"])
     (cart / scambio.nome_file(pid, "neoassunto")).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     r = scambio.leggi_e_applica(t, pid, cart)
-    assert t.riga("SELECT 1 FROM giorni_servizio WHERE id = 'gx'") is None
+    assert t.riga("SELECT 1 FROM giorni_servizio WHERE id = ?", (gx,)) is None
     assert any("2019-05" in av and "non appartiene" in av for av in r["avvisi"])
 
 
@@ -589,8 +591,10 @@ def test_g3_03_valori_impossibili_dallo_scambio_rifiutati(coppia):
     for nome, guasta in casi.items():
         (cart / scambio.nome_file(pid, "neoassunto")).write_text(originale, encoding="utf-8")
         _riscrivi_g3(cart, pid, "neoassunto", guasta)
-        with pytest.raises(ErroreDominio):
+        with pytest.raises(ErroreDominio) as e:
             scambio.leggi_e_applica(t, pid, cart)
+        # audit giro 5: il rifiuto deve venire dal controllo dello scambio, non solo dalla barriera finale (D-037)
+        assert "annullata" not in e.value.messaggio, (nome, e.value.messaggio)
         assert t.riga("SELECT 1 FROM giorni_servizio WHERE percorso_id = ?", (pid,)) is None, nome
     # percentuale frazionaria dal creatore del percorso
     dominio.aggiorna_percorso(t, "tutor", pid, {"scuola": "Scuola Y"})

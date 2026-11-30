@@ -635,3 +635,28 @@ def test_g4_03_intestazione_sincronizzazione_parziale(pagina):
                                        return testoSync(); }""")
     assert "parziale" in testo and "in sospeso" in testo and "sincronizzata" not in testo
     assert pid
+
+
+def test_g5_07_messaggio_sincronizzazione_parziale(pagina, tmp_path):
+    """G5-07 (audit giro 5): dal pulsante «Sincronizza ora», con aggiornamenti in sospeso il messaggio transitorio dice
+    «parziale» e non «Sincronizzato». Sul commit a45a825 diceva «Sincronizzato: 0 nuovi, 0 aggiornati.»."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    pid = prepara(pagina, "tutor", cartella_scambio=str(cart))
+    post(pagina, f"/api/percorsi/{pid}/sincronizza")                    # scrive il file del tutor
+    n = Archivio(tmp_path / "neo_remoto.sqlite3")
+    dominio.imposta_profilo(n, "neoassunto", "Neo")
+    scambio.importa_percorso(n, cart, scambio.nome_file(pid, "tutor"))
+    dominio.imposta_giorni_mese(n, "neoassunto", pid, "2026-09", 20, 10)
+    scambio.scrivi(n, pid)
+    n.chiudi()
+    r = pagina.request.patch(pagina.url_base + f"/api/percorsi/{pid}", data={"anno_scolastico": "2027/28"}, headers=H)
+    assert r.ok, r.text()
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Condivisione", exact=True).click()
+    pagina.get_by_role("button", name="Sincronizza ora").click()
+    msg = pagina.locator("#messaggi .msg").last
+    expect(msg).to_contain_text("Sincronizzazione parziale: 1 aggiornamento del collega è in sospeso")
+    expect(msg).to_have_class(re.compile(r"\bavviso\b"))
+    expect(pagina.locator("#messaggi")).not_to_contain_text("Sincronizzato:")
+    expect(pagina.get_by_text("in sospeso: il mese non appartiene").first).to_be_visible()

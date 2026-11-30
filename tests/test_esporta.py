@@ -249,16 +249,19 @@ def test_g2_02_ripristino_anno_e_checklist_non_validi(pieno, tmp_path):
         "checklist": lambda d: d["tabelle"]["checklist"].append(
             {"percorso_id": d["tabelle"]["percorso"][0]["id"], "tipo": "registro_peer", "esito": "non_pertinente", "nota": ""}),
         "giorni": lambda d: d["tabelle"]["giorni_servizio"].append(
-            {"id": "g1", "percorso_id": d["tabelle"]["percorso"][0]["id"], "mese": "2019-05", "giorni_servizio": 20,
-             "giorni_didattici": 10, "rev": 1, "aggiornato_il": "x"}),
+            {"id": "0f0f0f0f-0000-4000-8000-0000000000a1", "percorso_id": d["tabelle"]["percorso"][0]["id"],
+             "mese": "2019-05", "giorni_servizio": 20, "giorni_didattici": 10, "rev": 1,
+             "aggiornato_il": "2026-10-01T10:00:00+00:00"}),  # audit giro 5: solo il mese è sbagliato
         "avvio": lambda d: d["tabelle"]["percorso"][0].update(avvio_completato=1),
     }
     for nome, guasta in casi.items():
         d = copy.deepcopy(b)
         guasta(d)
         vuoto = Archivio(tmp_path / f"v_{nome}.sqlite3")
-        with pytest.raises(dominio.ErroreDominio):
+        with pytest.raises(dominio.ErroreDominio) as e:
             esporta.ripristina_json(vuoto, d)
+        if nome == "giorni":  # audit giro 5: il rifiuto deve venire dal mese, non da un altro campo guasto
+            assert "2019-05" in e.value.messaggio, e.value.messaggio
         assert vuoto.righe("SELECT * FROM percorso") == [], nome
         vuoto.chiudi()
 
@@ -291,15 +294,18 @@ def test_g3_04_ripristino_rifiuta_cio_che_il_programma_non_scriverebbe(pieno, tm
         "booleano": lambda d: d["tabelle"]["percorso"][0].update(avvio_completato=True),
         "id non uuid": id_non_uuid,
         "febbraio 30": lambda d: d["tabelle"]["giorni_servizio"].append(
-            {"id": "g2", "percorso_id": p0["id"], "mese": "2027-02", "giorni_servizio": 30, "giorni_didattici": 10,
-             "eliminato": 0, "rev": 1, "aggiornato_il": "x"}),
+            {"id": "0f0f0f0f-0000-4000-8000-0000000000a2", "percorso_id": p0["id"], "mese": "2027-02",
+             "giorni_servizio": 30, "giorni_didattici": 10, "eliminato": 0, "rev": 1,
+             "aggiornato_il": "2026-10-01T10:00:00+00:00"}),  # audit giro 5: solo i 30 giorni sono sbagliati
         "ore booleane": lambda d: d["tabelle"]["attivita_oraria"][0].update(ore=True),
     }
     for nome, guasta in casi.items():
         d = copy.deepcopy(b)
         guasta(d)
         vuoto = Archivio(tmp_path / f"v3_{len(nome)}_{nome[:4]}.sqlite3")
-        with pytest.raises(dominio.ErroreDominio):
+        with pytest.raises(dominio.ErroreDominio) as e:
             esporta.ripristina_json(vuoto, d)
+        if nome == "febbraio 30":  # audit giro 5: il rifiuto deve venire dai giorni del mese
+            assert "2027-02" in e.value.messaggio, e.value.messaggio
         assert vuoto.righe("SELECT * FROM percorso") == [], nome
         vuoto.chiudi()

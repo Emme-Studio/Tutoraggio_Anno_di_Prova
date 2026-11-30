@@ -77,8 +77,11 @@ def _cartella(a: Archivio, percorso_id: str, cartella) -> Path:
 
 # ---------------------------------------------------------------- esportazione
 
+@dominio.atomica
 def esporta(a: Archivio, percorso_id: str) -> dict:
-    """Documento di scambio con i soli dati di cui il ruolo di questa installazione è autorevole."""
+    """Documento di scambio con i soli dati di cui il ruolo di questa installazione è autorevole.
+    G5-01 (audit giro 5): tutte le letture in una transazione, così il documento è un'istantanea coerente (un cambio
+    d'anno non può inserirsi fra la lettura del percorso e quella dei compiti)."""
     p = dominio.leggi_percorso(a, percorso_id)
     profilo = dominio.leggi_profilo(a)
     if not profilo:
@@ -207,6 +210,11 @@ def _leggi_documento(file: Path, percorso_id: str | None, ruolo_atteso: str) -> 
     except ErroreDominio:
         raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: percorso): l'identificativo del "
                             "percorso non è valido. Nessuna modifica applicata.")
+    try:
+        dominio.valida_uuid4(doc.get("id_installazione"), "installazione")  # G5-02: ogni identificativo ricevuto
+    except ErroreDominio:
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: installazione): l'identificativo "
+                            "dell'installazione che l'ha scritto non è valido. Nessuna modifica applicata.")
     if percorso_id is not None and doc.get("percorso_id") != percorso_id:
         raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: percorso): appartiene a un altro "
                             f"percorso ({doc.get('percorso_id')!r}). Nessuna modifica applicata.")
@@ -243,6 +251,15 @@ def _req(r, k):
     if not isinstance(r, dict) or k not in r:
         raise ErroreDominio(f"Un record del file di scambio non ha il campo obbligatorio '{k}'.")
     return r[k]
+
+
+def _id(r, cosa: str) -> str:
+    """G5-02 (audit giro 5): ogni identificativo ricevuto è un UUID4 canonico, come quelli che il programma crea."""
+    v = _req(r, "id")
+    if not isinstance(v, str) or not dominio._RE_UUID4.fullmatch(v):
+        raise ErroreDominio(f"Il file di scambio contiene un identificativo non valido ({cosa}: {str(v)[:40]!r}). "
+                            "Nessuna modifica applicata.")
+    return v
 
 
 def _rev(r, k) -> int:
@@ -292,14 +309,13 @@ def _storia(r: dict, rev: int, proprietario: str) -> list[tuple[int, str]]:
         raise ErroreDominio("Un compito del file non ha la storia dei proprietari.")
     storia = []
     for voce in grezza:
-        if not isinstance(voce, list) or len(voce) != 2 or voce[1] not in dominio.PROPRIETARI:
+        if not isinstance(voce, list) or len(voce) != 2:
             raise ErroreDominio("Un compito del file ha una storia dei proprietari non valida.")
-        x = dominio._intero(voce[0], "Revisione non valida nella storia dei proprietari.")
-        if not 1 <= x <= rev:
-            raise ErroreDominio("Un compito del file ha una storia dei proprietari non valida.")
-        storia.append((x, voce[1]))
-    storia.sort()
-    if storia[0][0] != 1 or storia[-1][1] != proprietario or len({x for x, _ in storia}) != len(storia):
+        storia.append((dominio._intero(voce[0], "Revisione non valida nella storia dei proprietari."), voce[1]))
+    storia.sort(key=lambda v: v[0])
+    try:
+        dominio.valida_storia_proprietario(storia, rev, proprietario)  # G5-06: la stessa regola del ripristino
+    except ErroreDominio:
         raise ErroreDominio("Un compito del file ha una storia dei proprietari incoerente con la definizione.")
     return storia
 
@@ -314,7 +330,7 @@ def _scrivi_storia(a, cid: str, storia: list[tuple[int, str]]) -> None:
 
 def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
     for r in lista:
-        cid = _req(r, "id")
+        cid = _id(r, "compito")
         if _req(r, "creato_da") != remoto:
             cnt.ignorati += 1
             cnt.avvisi.append(f"Compito {cid} ignorato: nel file del {remoto} ma definito dal {r['creato_da']}.")
@@ -370,7 +386,7 @@ def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
 def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
     campo, campo_rev = f"stato_{remoto}", f"rev_stato_{remoto}"
     for r in lista:
-        cid = _req(r, "id")
+        cid = _id(r, "stato di un compito")
         stato = _req(r, campo)  # solo lo stato del ruolo remoto: quello del ruolo locale non si legge mai (C17)
         rev = _rev(r, campo_rev)
         rifdef = _rev(r, f"rifdef_stato_{remoto}")
@@ -378,10 +394,16 @@ def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
             raise ErroreDominio(f"Il file contiene uno stato non valido ({stato!r}) per il compito {cid}.")
         loc = a.riga("SELECT id, percorso_id, proprietario, rev_definizione, rev_stato_tutor, rev_stato_neoassunto "
                      "FROM compito WHERE id = ?", (cid,))
-        if loc is None or loc["percorso_id"] != pid:
+        if loc is None:
+            # G5-07 (audit giro 5): non è un dato scartato ma un aggiornamento che resta da applicare
             cnt.ignorati += 1
-            cnt.avvisi.append(f"Stato del compito {cid} ignorato: il compito non esiste in questo archivio "
+            cnt.sospesi += 1
+            cnt.avvisi.append(f"Stato del compito {cid} in sospeso: il compito non esiste ancora in questo archivio "
                               "(sarà applicato quando arriverà la sua definizione).")
+            continue
+        if loc["percorso_id"] != pid:
+            cnt.ignorati += 1
+            cnt.avvisi.append(f"Stato del compito {cid} ignorato: il compito appartiene a un altro percorso.")
             continue
         if rev <= loc[campo_rev]:
             cnt.ignorati += 1
@@ -409,7 +431,7 @@ def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
 def _applica_gruppo(a, pid, remoto, lista, cnt: _Conteggi, tabella, campi, campo_autore, nome):
     """Attività, giorni, punti aperti: stessa regola con `rev`, solo record del ruolo remoto."""
     for r in lista:
-        rid = _req(r, "id")
+        rid = _id(r, nome.lower())
         autore = remoto if campo_autore is None else _req(r, campo_autore)
         if autore != remoto:
             cnt.ignorati += 1
@@ -454,10 +476,13 @@ def _applica_gruppo(a, pid, remoto, lista, cnt: _Conteggi, tabella, campi, campo
             valori["eliminato"] = 1 if el else 0
             anno = a.riga("SELECT anno_scolastico FROM percorso WHERE id = ?", (pid,))["anno_scolastico"]
             if not valori["eliminato"] and not dominio.mese_nell_anno(valori["mese"], anno):
-                # G2-01 (audit giro 2): stessa regola dell'inserimento anche per i dati che arrivano dal collega
+                # G2-01 (audit giro 2): stessa regola dell'inserimento anche per i dati che arrivano dal collega.
+                # G5-07 (audit giro 5): il record non si scarta, resta in sospeso (la revisione locale non avanza e si
+                # riprova alla prossima lettura, per esempio dopo che il neoassunto ha eliminato il mese)
                 cnt.ignorati += 1
-                cnt.avvisi.append(f"Giorni di servizio di {valori['mese']} ignorati: il mese non appartiene "
-                                  f"all'anno scolastico {anno}.")
+                cnt.sospesi += 1
+                cnt.avvisi.append(f"Giorni di servizio di {valori['mese']} in sospeso: il mese non appartiene "
+                                  f"all'anno scolastico {anno} di questo archivio.")
                 continue
             doppio = a.riga("SELECT id FROM giorni_servizio WHERE percorso_id = ? AND mese = ? AND id <> ?",
                             (pid, valori["mese"], rid))
@@ -499,7 +524,9 @@ def _applica_dati(a: Archivio, pid: str, locale: str, remoto: str, doc: dict) ->
 def _applica_atomico(a: Archivio, pid: str, locale: str, remoto: str, doc: dict, prima=None) -> dict:
     """Una sola transazione: o tutto o niente (I8). Errori imprevisti diventano messaggi leggibili."""
     try:
-        with a.transazione():
+        # G5-01 (audit giro 5): barriera di consolidamento: se il file (per esempio incoerente) lasciasse l'archivio
+        # in uno stato non valido, non si applica nulla
+        with dominio.transazione_verificata(a, "Sincronizzazione"):
             if prima is not None:
                 prima()
             return _applica_dati(a, pid, locale, remoto, doc)
@@ -528,9 +555,11 @@ def leggi_e_applica(a: Archivio, percorso_id: str, cartella: Path | None = None)
     return _applica_atomico(a, percorso_id, locale, remoto, doc)
 
 
+@dominio.atomica
 def importa_percorso(a: Archivio, cartella: Path, file, motivazione_deroga: str = "") -> dict:
     """Crea il percorso locale dal file dell'altro ruolo (stesso id, creato_da dell'altro, senza modello
-    nazionale) e poi applica il file."""
+    nazionale) e poi applica il file. G5-05 (audit giro 5): tutto in una sola transazione: nessun'altra richiesta
+    vede il percorso a metà, e un errore annulla anche la sua creazione (niente cancellazione compensativa)."""
     locale = dominio.ruolo_corrente(a)
     remoto = altro_ruolo(locale)
     cartella = Path(cartella)
@@ -568,11 +597,7 @@ def importa_percorso(a: Archivio, cartella: Path, file, motivazione_deroga: str 
         # crea_percorso mette creato_da = ruolo locale: lo correggo; rev = 0 cosi' il file viene applicato
         a.esegui("UPDATE percorso SET creato_da = ?, rev = 0 WHERE id = ?", (remoto, pid))
 
-    try:
-        riepilogo = _applica_atomico(a, pid, locale, remoto, doc, prima=imposta_autore)
-    except Exception:
-        a.esegui("DELETE FROM percorso WHERE id = ?", (pid,))  # nessun percorso a metà
-        raise
+    riepilogo = _applica_atomico(a, pid, locale, remoto, doc, prima=imposta_autore)
     riepilogo["percorso_id"] = pid
     riepilogo["importato"] = True
     return riepilogo

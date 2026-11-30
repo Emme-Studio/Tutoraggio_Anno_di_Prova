@@ -6,6 +6,7 @@ Ogni rifiuto solleva ErroreDominio con un messaggio leggibile (disciplina §4.5)
 from __future__ import annotations
 
 import calendar
+import contextlib
 import functools
 import math
 import re
@@ -44,6 +45,21 @@ def atomica(funzione):
         with a.transazione():
             return funzione(a, *args, **kwargs)
     return esegui
+
+
+@contextlib.contextmanager
+def transazione_verificata(a, cosa: str = "Operazione"):
+    """G5-01/G5-05 (audit giro 5): barriera di consolidamento per le operazioni composte (scambio, importazione).
+    Tutto avviene in una transazione; prima del commit si riapplica valida_integrita e, se l'operazione ha introdotto
+    violazioni nuove, si annulla tutto. Le violazioni già presenti prima (introdotte da altro) non bloccano
+    l'operazione: si confrontano gli elenchi prima e dopo."""
+    with a.transazione():
+        prima = set(valida_integrita(a))
+        yield
+        nuove = [e for e in valida_integrita(a) if e not in prima]
+        if nuove:
+            raise ErroreDominio(f"{cosa} annullata: porterebbe l'archivio in uno stato non valido "
+                                f"({'; '.join(nuove[:3])}{' …' if len(nuove) > 3 else ''}). Nessuna modifica applicata.")
 
 
 def adesso() -> str:
@@ -487,6 +503,25 @@ def registra_proprietario(a: Archivio, cid: str, rev: int, proprietario: str) ->
                  "VALUES (?,?,?)", (cid, rev, proprietario))
 
 
+def valida_storia_proprietario(storia, rev: int, proprietario: str) -> None:
+    """G5-06 (audit giro 5): regola unica della storia dei proprietari (D-035), usata dallo scambio e da
+    valida_integrita (quindi dal ripristino). La storia comincia dalla revisione 1, ha revisioni crescenti e non
+    ripetute, nessuna oltre la revisione attuale della definizione, proprietari validi, e l'ultimo proprietario è
+    quello della definizione attuale."""
+    revisioni = [x for x, _ in storia]
+    if (not storia or isinstance(rev, bool) or not isinstance(rev, int) or rev < 1
+            or any(isinstance(x, bool) or not isinstance(x, int) for x in revisioni)
+            or revisioni[0] != 1 or revisioni != sorted(set(revisioni)) or revisioni[-1] > rev
+            or any(p not in PROPRIETARI for _, p in storia) or storia[-1][1] != proprietario):
+        raise ErroreDominio("Storia dei proprietari incoerente con la definizione del compito.")
+
+
+def leggi_storia(a: Archivio, cid: str) -> list[tuple[int, str]]:
+    return [(r["rev_definizione"], r["proprietario"]) for r in a.righe(
+        "SELECT rev_definizione, proprietario FROM storia_proprietario WHERE compito_id = ? ORDER BY rev_definizione",
+        (cid,))]
+
+
 def proprietario_a(a: Archivio, cid: str, rev: int) -> str | None:
     """D-035: proprietario del compito valido alla revisione `rev` della definizione (None se non noto)."""
     r = a.riga("SELECT proprietario FROM storia_proprietario WHERE compito_id = ? AND rev_definizione <= ? "
@@ -897,8 +932,10 @@ def valida_integrita(a: Archivio) -> list[str]:
             valida_uuid4(c["id"], "compito")
         except ErroreDominio as e:
             errori.append(e.messaggio)
-        # D-035: storia dei proprietari coerente con la definizione attuale
-        if proprietario_a(a, c["id"], c["rev_definizione"]) != c["proprietario"]:
+        # D-035 / G5-06: storia dei proprietari con la stessa regola dello scambio
+        try:
+            valida_storia_proprietario(leggi_storia(a, c["id"]), c["rev_definizione"], c["proprietario"])
+        except ErroreDominio:
             errori.append(f"compito {c['id']}: storia dei proprietari incoerente con la definizione")
         for r in RUOLI:
             # I3 / D-032 / D-035: uno stato impostato (revisione > 0) deve venire da una revisione della definizione
@@ -906,6 +943,11 @@ def valida_integrita(a: Archivio) -> list[str]:
             # dai calcoli (stato_complessivo).
             if c[f"stato_{r}"] not in STATI:
                 errori.append(f"compito {c['id']}: stato del {r} non valido")
+            elif c[f"rev_stato_{r}"] == 0:
+                # G5-06: uno stato mai impostato è quello iniziale, senza origine (lo scambio non propaga mai la
+                # revisione 0: uno stato diverso resterebbe solo in questa copia)
+                if c[f"stato_{r}"] != "da_fare" or c[f"rifdef_stato_{r}"] != 0:
+                    errori.append(f"compito {c['id']}: stato del {r} mai impostato ma diverso da quello iniziale")
             elif c[f"rev_stato_{r}"] > 0:
                 x = c[f"rifdef_stato_{r}"]
                 prop = proprietario_a(a, c["id"], x) if 1 <= x <= c["rev_definizione"] else None

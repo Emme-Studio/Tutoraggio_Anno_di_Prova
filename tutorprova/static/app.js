@@ -56,6 +56,14 @@ function avvisa(testo, tipo) {
   setTimeout(() => m.remove(), tipo === "errore" ? 12000 : 5000);
 }
 
+// G5-07 (audit giro 5): il messaggio transitorio distingue la sincronizzazione parziale da quella completa
+function testoSospesi(n) { return n === 1 ? "1 aggiornamento del collega è in sospeso" : `${n} aggiornamenti del collega sono in sospeso`; }
+function avvisaSync(r) {
+  if (r.esito === "assente") avvisa(r.messaggio);
+  else if (r.esito === "parziale") avvisa(`Sincronizzazione parziale: ${testoSospesi(r.sospesi)} (motivi qui sotto). ${r.inseriti} nuovi, ${r.aggiornati} aggiornati.`, "avviso");
+  else avvisa(`Sincronizzato: ${r.inseriti} nuovi, ${r.aggiornati} aggiornati.`);
+}
+
 function fmt(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
 function fmtData(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
 function fmtOra(iso) { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("it-IT"); }
@@ -318,7 +326,7 @@ function vistaPasso2() {
         try {
           const r = await api("POST", "/api/scambio/importa", { cartella: cart.value, file: file.value || undefined, motivazione_deroga: derogaImp.value });
           await ricarica(); S.pid = r.percorso_id; S.forzaWizard = false; S.wizard.passo = 5;
-          avvisa("Percorso importato dal collega.");
+          avvisa(r.esito === "parziale" ? `Percorso importato dal collega, ma ${testoSospesi(r.sospesi)}: vedi Condivisione.` : "Percorso importato dal collega.", r.esito === "parziale" ? "avviso" : "ok");
           disegna();
         } catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Importa il percorso")),
@@ -747,7 +755,7 @@ async function vistaCondivisione() {
     h("div", { class: "scheda" }, stato,
       h("button", { disabled: !c.attiva, onclick: () => carica(async () => {
         const r = await sincronizza(true).catch(e => { avvisa(e.message, "errore"); return null; });
-        if (r) { avvisa(r.esito === "assente" ? r.messaggio : `Sincronizzato: ${r.inseriti} nuovi, ${r.aggiornati} aggiornati.`); }
+        if (r) { avvisaSync(r); }
         mostraVista();
       }) }, "Sincronizza ora"),
       c.attiva ? null : h("p", { class: "piccolo" }, "Il pulsante si attiva quando indichi una cartella di scambio qui sotto."),

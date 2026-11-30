@@ -312,7 +312,8 @@
   "da": "        if proprietario is None or not dominio.puo_cambiare_stato(remoto, proprietario)[0]:",
   "a": "        if False:",
   "test": "tests/test_scambio.py::test_stato_da_ruolo_non_autorizzato_ignorato",
-  "atteso": "assert"
+  "atteso": "Sincronizzazione annullata",
+  "nota": "giro 5 (D-037): senza il controllo puntuale il file non è più applicato con il record ignorato o sospeso, ma rifiutato per intero dalla barriera di consolidamento; il test diventa rosso per questo"
  },
  {
   "id": "R08-percorso",
@@ -403,7 +404,8 @@
   "da": "            if not valori[\"eliminato\"] and not dominio.mese_nell_anno(valori[\"mese\"], anno):",
   "a": "            if False:",
   "test": "tests/test_scambio.py::test_g2_01_giorni_fuori_anno_dal_collega_ignorati",
-  "atteso": "assert"
+  "atteso": "Sincronizzazione annullata",
+  "nota": "giro 5 (D-037): senza il controllo puntuale il file non è più applicato con il record ignorato o sospeso, ma rifiutato per intero dalla barriera di consolidamento; il test diventa rosso per questo"
  },
  {
   "id": "G2-02-ripristino",
@@ -585,7 +587,8 @@
   "da": "            dominio.controlla_limite_percorsi(a, locale, nuovi[\"anno_scolastico\"], pid, loc[\"motivazione_deroga\"])",
   "a": "            pass",
   "test": "tests/test_scambio.py::test_g3_02_cambio_anno_dallo_scambio_rispetta_le_regole",
-  "atteso": "assert"
+  "atteso": "Sincronizzazione annullata",
+  "nota": "giro 5 (D-037): senza il controllo puntuale il file non è più applicato con il record ignorato o sospeso, ma rifiutato per intero dalla barriera di consolidamento; il test diventa rosso per questo"
  },
  {
   "id": "G3-03-giorni",
@@ -593,7 +596,8 @@
   "da": "dominio.valida_giorni(\n                valori[\"mese\"], valori[\"giorni_servizio\"], valori[\"giorni_didattici\"])",
   "a": "(valori[\"giorni_servizio\"], valori[\"giorni_didattici\"])",
   "test": "tests/test_scambio.py::test_g3_03_valori_impossibili_dallo_scambio_rifiutati",
-  "atteso": "DID NOT RAISE"
+  "atteso": "annullata",
+  "nota": "giro 5: il test esige che il rifiuto venga dal controllo dello scambio, non dalla barriera"
  },
  {
   "id": "G3-03-percorso",
@@ -789,7 +793,8 @@
   "da": "        if not eliminato and not dominio.scadenza_derivata_coerente(",
   "a": "        if False and not dominio.scadenza_derivata_coerente(",
   "test": "tests/test_giro4.py::test_g4_03_scadenza_di_norma_resta_con_l_anno_in_sospeso",
-  "atteso": "assert"
+  "atteso": "Sincronizzazione annullata",
+  "nota": "giro 5 (D-037): senza il controllo puntuale il file non è più applicato con il record ignorato o sospeso, ma rifiutato per intero dalla barriera di consolidamento; il test diventa rosso per questo"
  },
  {
   "id": "G4-03-modifica",
@@ -888,7 +893,8 @@
   "da": "        if not eliminato and not dominio.scadenza_derivata_coerente(",
   "a": "        if False and not dominio.scadenza_derivata_coerente(",
   "test": "tests/test_giro4.py::test_g4_sequenze_multiple_valide_ripristinabili_e_convergenti",
-  "atteso": "assert"
+  "atteso": "Sincronizzazione annullata",
+  "nota": "giro 5 (D-037): senza il controllo puntuale il file non è più applicato con il record ignorato o sospeso, ma rifiutato per intero dalla barriera di consolidamento; il test diventa rosso per questo"
  },
  {
   "id": "G3-01-sequenze",
@@ -900,5 +906,133 @@
    "assert",
    "ErroreDominio"
   ]
+ },
+ {
+  "id": "G5-01-esporta",
+  "file": "tutorprova/scambio.py",
+  "da": "@dominio.atomica\ndef esporta(",
+  "a": "def esporta(",
+  "test": "tests/test_giro5.py::test_g5_01_esportazione_istantanea",
+  "atteso": "nel mezzo dell'esportazione"
+ },
+ {
+  "id": "G5-01-barriera",
+  "file": "tutorprova/scambio.py",
+  "da": "with dominio.transazione_verificata(a, \"Sincronizzazione\"):",
+  "a": "with a.transazione():",
+  "test": "tests/test_giro5.py::test_g5_01_fusione_non_lascia_scadenze_invalide",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G5-01-preesistenti",
+  "file": "tutorprova/dominio.py",
+  "da": "nuove = [e for e in valida_integrita(a) if e not in prima]",
+  "a": "nuove = valida_integrita(a)",
+  "test": "tests/test_giro5.py::test_g5_01_barriera_non_blocca_per_errori_preesistenti",
+  "atteso": "annullata"
+ },
+ {
+  "id": "G5-02-id",
+  "file": "tutorprova/scambio.py",
+  "da": "if not isinstance(v, str) or not dominio._RE_UUID4.fullmatch(v):",
+  "a": "if False:",
+  "test": "tests/test_giro5.py::test_g5_02_uuid_tutor_nello_scambio",
+  "atteso": "Regex pattern did not match"
+ },
+ {
+  "id": "G5-02-giorni",
+  "file": "tutorprova/scambio.py",
+  "da": "if not isinstance(v, str) or not dominio._RE_UUID4.fullmatch(v):",
+  "a": "if False:",
+  "test": "tests/test_giro5.py::test_g5_02_uuid_giorni_nello_scambio",
+  "atteso": "Regex pattern did not match"
+ },
+ {
+  "id": "G5-02-installazione",
+  "file": "tutorprova/scambio.py",
+  "da": "dominio.valida_uuid4(doc.get(\"id_installazione\"), \"installazione\")",
+  "a": "(doc.get(\"id_installazione\"), \"installazione\")",
+  "test": "tests/test_giro5.py::test_g5_02_installazione_mittente",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G5-03",
+  "file": "tutorprova/documenti.py",
+  "da": "    if pagine == 0:",
+  "a": "    if False:",
+  "test": "tests/test_giro5.py::test_g5_03_pdf_senza_pagine",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G5-04",
+  "file": "tutorprova/documenti.py",
+  "da": "if c._tc is precedente:",
+  "a": "if celle and celle[-1] == c.text.strip().replace(\"\\n\", \" \"):",
+  "test": "tests/test_giro5.py::test_g5_04_docx_celle_distinte_identiche",
+  "atteso": "A | B"
+ },
+ {
+  "id": "G5-05",
+  "file": "tutorprova/scambio.py",
+  "da": "@dominio.atomica\ndef importa_percorso(",
+  "a": "def importa_percorso(",
+  "test": "tests/test_giro5.py::test_g5_05_importazione_atomica",
+  "atteso": "a metà importazione"
+ },
+ {
+  "id": "G5-06-regola",
+  "file": "tutorprova/dominio.py",
+  "da": "or revisioni[0] != 1 or",
+  "a": "or revisioni[0] < 1 or",
+  "test": "tests/test_giro5.py::test_g5_06_storia_senza_revisione_uno",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G5-06-integrita",
+  "file": "tutorprova/dominio.py",
+  "da": "valida_storia_proprietario(leggi_storia(a, c[\"id\"]), c[\"rev_definizione\"], c[\"proprietario\"])",
+  "a": "None",
+  "test": "tests/test_giro5.py::test_g5_06_storia_incoerente_in_altri_modi",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G5-06-scambio",
+  "file": "tutorprova/scambio.py",
+  "da": "dominio.valida_storia_proprietario(storia, rev, proprietario)",
+  "a": "None",
+  "test": "tests/test_giro5.py::test_g5_06_scambio_rifiuta_storia_senza_revisione_uno",
+  "atteso": "Regex pattern did not match"
+ },
+ {
+  "id": "G5-06-stato0",
+  "file": "tutorprova/dominio.py",
+  "da": "if c[f\"stato_{r}\"] != \"da_fare\" or c[f\"rifdef_stato_{r}\"] != 0:",
+  "a": "if False:",
+  "test": "tests/test_giro5.py::test_g5_06_stato_mai_impostato_canonico",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G5-07-giorni",
+  "file": "tutorprova/scambio.py",
+  "da": "cnt.sospesi += 1\n                cnt.avvisi.append(f\"Giorni di servizio di {valori",
+  "a": "cnt.avvisi.append(f\"Giorni di servizio di {valori",
+  "test": "tests/test_giro5.py::test_g5_07_giorni_in_sospeso",
+  "atteso": "applicato"
+ },
+ {
+  "id": "G5-07-stati",
+  "file": "tutorprova/scambio.py",
+  "da": "cnt.sospesi += 1\n            cnt.avvisi.append(f\"Stato del compito {cid} in sospeso: il compito non esiste",
+  "a": "cnt.avvisi.append(f\"Stato del compito {cid} in sospeso: il compito non esiste",
+  "test": "tests/test_giro5.py::test_g5_07_stato_di_compito_non_ancora_arrivato_e_in_sospeso",
+  "atteso": "applicato"
+ },
+ {
+  "id": "G5-07-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "else if (r.esito === \"parziale\") avvisa(`Sincronizzazione parziale",
+  "a": "else if (false) avvisa(`Sincronizzazione parziale",
+  "test": "tests/test_ui.py::test_g5_07_messaggio_sincronizzazione_parziale",
+  "atteso": "Sincronizzazione parziale"
  }
 ]

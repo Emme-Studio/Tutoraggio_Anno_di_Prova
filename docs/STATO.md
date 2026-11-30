@@ -159,3 +159,31 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev10 (04460e1): verde su tutto.** 255/255 su ubuntu, windows, macos; eseguibili con `AUTOTEST OK 0.1.0`
   (job macOS rilanciato: il primo tentativo era stato annullato in coda da GitHub senza partire). Audit giro 5
   preparato su questo codice.
+- **Audit giro 5 inviato** a ChatGPT (sforzo Alto) alle ~19:10 sul commit a45a825 (codice 04460e1 + evidenze e
+  modelli di audit). Pacchetto `LAVORI/AUDIT/giro5/` (codice.zip 1 475 578 byte, sha256 673c7f86…; CONTESTO.md
+  9546576b…), impronte ricontrollate sui file caricati (E3). Una bozza precedente del pacchetto in
+  `_quarantena_audit/` (citava ancora «contratto v3»), non inviata.
+
+## Audit giro 5 (ChatGPT, commit a45a825) — esito
+
+- Verdetto 5,5/10, **non idoneo**, giro 6 necessario. 7 rilievi (2 Critici, 3 Alti, 2 Medi). Tema: le singole
+  operazioni sono atomiche, le **composizioni** no (esportazione, importazione, fusione), e i validatori dei canali
+  non coincidevano ancora (UUID, storia dei proprietari, PDF senza pagine). Sintesi:
+  `LAVORI/AUDIT/giro5/RISPOSTA_CHATGPT_SINTESI.md`. Il revisore ha eseguito 112 dei 255 test (Flask non installabile
+  nel suo ambiente: limite suo, non rilievo).
+- Arbitrato: E2 superato (90/90 impronte); ogni rilievo riprodotto dall'autore con un test scritto prima della
+  correzione, rosso su a45a825 per la ragione attesa; G5-05 (dichiarato da analisi statica) riprodotto in modo
+  deterministico.
+- **Rimediazione del giro 5:** decisione tecnica D-037 (composizioni consolidate: esportazione e importazione in una
+  transazione; barriera di consolidamento che confronta le violazioni prima e dopo; UUID di ogni record ricevuto;
+  validatore unico della storia; stato con revisione 0 canonico; PDF senza pagine rifiutato; celle Word per identità;
+  sospesi contati anche per giorni e stati; messaggi transitori che distinguono `parziale`). Contratto dei dati v5.
+  Nessuna decisione del committente necessaria. Tabella in `LAVORI/AUDIT/giro5/RIMEDIAZIONE.md`.
+- Trovati dall'autore (§4.2): nessun test sorvegliava il controllo della storia nello scambio; la barriera mascherava
+  i controlli puntuali nelle prove (test resi specifici); due casi del test di ripristino non isolavano la causa
+  (rifiutati per tre motivi insieme); due test con id non validi come dati di prova.
+- Suite: 278 test verdi su Linux (23 nuovi: 22 in `tests/test_giro5.py`, 1 dell'interfaccia). Sequenze multiple con
+  80 semi: verdi. Prove di discriminazione: 124/124 (16 nuove; 6 dei giri precedenti con ragione attesa aggiornata
+  per effetto della barriera, una delle quali — G3-03-giorni — restava verde e ha richiesto un test più specifico).
+  Esito in `LAVORI/DISCRIMINAZIONE.md`.
+- Modelli di audit aggiornati al contratto dei dati v5.

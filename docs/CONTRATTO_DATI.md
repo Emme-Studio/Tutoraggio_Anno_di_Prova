@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 4
+# Contratto dei dati — versione 5
 
+> v5 (30/11/2026): allineato alle correzioni del giro di audit 5 (D-037: composizioni consolidate). Modifiche
+> marcate «(v5)».
 > v4 (30/11/2026): allineato alle correzioni del giro di audit 4 (D-035 e atomicità). Modifiche marcate «(v4)».
 > v3 (30/11/2026): allineato alle correzioni del giro di audit 3 (D-030, D-031). Modifiche marcate «(v3)».
 > v2 (30/11/2026): allineato alle correzioni dei giri di audit 1 e 2 (D-022…D-028). Le modifiche rispetto alla
@@ -143,6 +145,16 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   programma calcola dal percorso (31 agosto «di norma», secondo mese «stimata») corrispondono sempre al percorso:
   nello scambio una definizione che non corrisponde resta in sospeso con il cambio d'anno. Ogni entità persistente
   ha il suo controllo nel ripristino (identificativi UUID4, istanti ISO, JSON delle proposte, documenti, punti).
+  (v5, D-037) **Composizioni:** anche le operazioni composte sono una sola transazione: l'esportazione del file di
+  scambio (istantanea coerente) e l'importazione iniziale (creazione del percorso e fusione insieme). Scambio e
+  importazione passano da una barriera di consolidamento: se il file lascerebbe l'archivio con violazioni nuove di
+  `valida_integrita`, non si applica nulla. Le regole uniche comprendono gli identificativi di ogni record ricevuto
+  e la storia dei proprietari (`valida_storia_proprietario`: comincia dalla revisione 1, revisioni crescenti fino a
+  quella attuale, ultimo proprietario = proprietario della definizione), usata da scambio e ripristino. Uno stato
+  con revisione 0 è `da_fare` senza origine. Un documento ha almeno una pagina o pagine non note (PDF senza pagine
+  rifiutato). Un aggiornamento che non si può ancora applicare (cambio d'anno, definizione con scadenza calcolata,
+  giorni di un mese fuori dall'anno locale, stato di un compito non ancora arrivato) resta **in sospeso** ed è
+  contato: l'esito della lettura è `parziale`, mai `applicato`.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
