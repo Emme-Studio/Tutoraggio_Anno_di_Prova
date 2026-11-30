@@ -133,3 +133,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Stessa forma cercata altrove (§4.2): intestazione «sincronizzata» senza file del collega (come G3-11); test UI
   che fissava «sincronizzata» (test che consolida il difetto, terza volta in questo progetto); accenti scritti come
   apostrofi nei messaggi dello scambio.
+- **CI rev09 (7d3bcf1): verde su tutto.** 231/231 su ubuntu, windows, macos; eseguibili con `AUTOTEST OK 0.1.0`.
+  Audit giro 4 preparato su questo codice.
