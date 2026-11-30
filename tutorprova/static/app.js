@@ -63,7 +63,7 @@ function ruolo() { return S.stato.profilo.ruolo; }
 function percorso() { return S.stato.percorsi.find(p => p.id === S.pid) || null; }
 const NOME_RUOLO = { tutor: "Tutor", neoassunto: "Neoassunto", entrambi: "Entrambi", scuola: "Scuola" };
 const NOME_STATO = { da_fare: "Da fare", in_corso: "In corso", fatto: "Fatto", non_applicabile: "Non applicabile" };
-const NOME_CATEGORIA = { incontri: "Incontri informativi", laboratori: "Laboratori formativi", peer_to_peer: "Peer to peer", online: "Formazione online" };
+const NOME_CATEGORIA = { incontri: "Incontri propedeutici e di restituzione finale", laboratori: "Laboratori formativi", peer_to_peer: "Peer to peer", online: "Formazione online" };
 const NATURA = {
   documento: ["letta in un documento", "Questa data è scritta in un documento che hai caricato (vedi Fonte)."],
   norma: ["dalla norma", "Questa data deriva direttamente dal DM 226/2022."],
