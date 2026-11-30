@@ -261,3 +261,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 403 test verdi su Linux. Prove di discriminazione: 177/177 (13 nuove). Modelli di audit al contratto v8.
 - **CI rev14 (2c57023): verde su tutto.** 403/403 su ubuntu, windows, macos (macOS rilanciato: il primo tentativo era
   stato annullato in coda senza partire); eseguibili con `AUTOTEST OK 0.1.0`. Audit giro 9 preparato su questo codice.
+- **Audit giro 9 inviato** a ChatGPT (sforzo Alto) alle ~23:20 sul commit dec1457 (codice 2c57023 + evidenze CI).
+  Pacchetto `LAVORI/AUDIT/giro9/` (codice.zip 1 743 676 byte, sha256 4d5d150c…; CONTESTO.md 8746d683…).
+  Conversazione https://chatgpt.com/c/6b0df656-02b4-83eb-97be-6b741081ebe7. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 9», contratto v8) e allegati presenti prima dell'invio.
