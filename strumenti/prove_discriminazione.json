@@ -257,5 +257,13 @@
   "a": "} }, \"Copia\"), r.copertura",
   "test": "tests/test_ui.py::test_assistente_ponte_fino_all_approvazione",
   "atteso": "residui di programmazione"
+ },
+ {
+  "id": "W-file-aperto",
+  "file": "tutorprova/documenti.py",
+  "da": "        except OSError:\n            # Su Windows",
+  "a": "        except ZeroDivisionError:\n            # Su Windows",
+  "test": "tests/test_api.py::test_elimina_documento_con_file_aperto",
+  "atteso": "where 500 = "
  }
 ]

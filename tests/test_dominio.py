@@ -154,3 +154,16 @@ def test_checklist_bloccante(archivio, percorso_tutor):
         if c["obbligatorio"]:
             dominio.imposta_checklist(archivio, pid, c["tipo"], "non_disponibile", "segreteria")
     assert dominio.completa_avvio(archivio, pid)["avvio_completato"] == 1
+
+
+def test_impostazioni_file_bloccato(cartella_dati, monkeypatch):
+    """§4.2 dopo il difetto Windows del documento aperto: anche il salvataggio delle impostazioni deve dare
+    un errore leggibile, non un'eccezione imprevista."""
+    import os
+    from tutorprova import config
+    monkeypatch.setattr(config.time, "sleep", lambda s: None)
+    def bloccato(*a, **k):
+        raise PermissionError(32, "in uso")
+    monkeypatch.setattr(config.os, "replace", bloccato)
+    with pytest.raises(ErroreDominio, match="bloccato da un altro programma"):
+        config.scrivi_impostazioni({"ai_attiva": False})

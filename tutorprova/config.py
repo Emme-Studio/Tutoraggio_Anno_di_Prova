@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+import time
 from pathlib import Path
 
 from . import APP_SLUG
@@ -87,5 +88,12 @@ def scrivi_impostazioni(nuove: dict) -> dict:
     p = percorso_impostazioni()
     tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
-    os.replace(tmp, p)
-    return dati
+    for tentativo in range(5):
+        try:
+            os.replace(tmp, p)
+            return dati
+        except OSError:  # su Windows un antivirus o l'indicizzazione possono tenere il file aperto un istante
+            time.sleep(0.2 * (tentativo + 1))
+    from .dominio import ErroreDominio  # import locale: dominio non dipende da config
+    raise ErroreDominio("Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. "
+                        "Riprova tra qualche secondo.", 503)

@@ -226,6 +226,7 @@ def test_documenti_upload_download_elimina(ctx):
     f = c.get(f"/api/documenti/{d['id']}/file")
     assert f.status_code == 200 and f.data == contenuto
     assert "attachment" in f.headers["Content-Disposition"] and "decreto.txt" in f.headers["Content-Disposition"]
+    f.close()  # come fa il browser a download finito; un file ancora aperto su Windows non si può spostare
     # errori leggibili
     assert _carica(c, pid, "tipo_inventato").status_code == 400
     r = _carica(c, pid, "ptof", "malware.exe")
@@ -487,3 +488,20 @@ def test_pagina_iniziale_servita(ctx):
     assert r.status_code == 200 and b"<html" in r.data.lower()
     assert c.get("/static/app.js").status_code == 200
     assert c.get("/static/stile.css").status_code == 200
+
+
+
+def test_elimina_documento_con_file_aperto(ctx, monkeypatch):
+    """Trovato dalla CI su Windows (rev03): file aperto da un altro programma -> errore leggibile, nessun 500,
+    documento NON eliminato."""
+    c, _, _ = ctx
+    pid = _avvia(c, "tutor")
+    d = _carica(c, pid, "decreto_nomina").get_json()
+    from tutorprova import documenti
+
+    def bloccato(*a, **k):
+        raise PermissionError(32, "The process cannot access the file because it is being used by another process")
+    monkeypatch.setattr(documenti.shutil, "move", bloccato)
+    r = c.delete(f"/api/documenti/{d['id']}", headers=H)
+    assert r.status_code == 409 and "aperto in un altro programma" in r.get_json()["errore"]
+    assert [x["id"] for x in c.get(f"/api/percorsi/{pid}/documenti").get_json()] == [d["id"]]

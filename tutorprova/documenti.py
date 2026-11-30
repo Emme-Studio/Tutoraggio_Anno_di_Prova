@@ -263,7 +263,12 @@ def elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
     spostato = None
     if origine.exists():
         spostato = quarantena / origine.name
-        shutil.move(str(origine), str(spostato))  # nessuna cancellazione: il file resta in quarantena
+        try:
+            shutil.move(str(origine), str(spostato))  # nessuna cancellazione: il file resta in quarantena
+        except OSError:
+            # Su Windows un file aperto (da Word, da un'anteprima, da un download in corso) non si può spostare.
+            raise ErroreDominio("Non riesco a spostare il file del documento: probabilmente è aperto in un altro "
+                                "programma. Chiudilo e riprova. Il documento non è stato eliminato.", 409)
     try:
         with a.transazione():
             a.esegui("DELETE FROM documento WHERE id = ?", (documento_id,))  # testo_pagina in cascata

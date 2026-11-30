@@ -52,3 +52,12 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Strumento di discriminazione: 32 prove; C31-cambio dava due ragioni di rosso entrambe corrette ma alternate secondo i
   tempi di aggiornamento della pagina (misurato su 5 esecuzioni: 2/3): lo strumento ora accetta più ragioni **solo se
   dichiarate** nel JSON. Lo strumento riporta anche le righe d'errore quando una prova non discrimina.
+- **CI rev03:** Linux e macOS verdi; **Windows: 1 difetto reale.** Eliminare un documento il cui file è ancora aperto
+  (nel test: risposta di download non chiusa; nella realtà: Word, anteprima) → `PermissionError [WinError 32]` → 500
+  "errore imprevisto". Correzione: errore leggibile 409 ("aperto in un altro programma… non è stato eliminato"),
+  nessuna riga cancellata (lo spostamento avviene prima della transazione). Test nuovo con `shutil.move` che fallisce:
+  discrimina (W-file-aperto). §4.2: stessa forma in `config.scrivi_impostazioni` (`os.replace` senza gestione) →
+  5 tentativi e poi errore leggibile, con test. `scambio.scrivi` aveva già i tentativi; `avvio` già gestisce OSError.
+- Audit giro 1 inviato a ChatGPT (sforzo di ragionamento "High") alle ~10:40 sul commit 405ffc7 (rev03).
+  Nota piattaforma: lo strumento Chrome carica solo file presi dalla cartella collegata e messi in
+  `/mnt/user-data/uploads/...` (non accetta percorsi Windows né `/mnt/user-data/outputs`).
