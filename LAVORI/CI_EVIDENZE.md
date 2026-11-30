@@ -1,22 +1,22 @@
-# Evidenze della CI (GitHub Actions) — commit 0b2d0cf
+# Evidenze della CI (GitHub Actions) — commit f87e696 (rev08)
 
-Commit del codice verificato dalla CI: `0b2d0cfb42ef9b06193b9b115de39c0de6acd122` (ramo `sviluppo`).
-Esecuzioni: Test automatici run 46399925130, Eseguibili run 46399925110 (repository privato
+Commit del codice verificato dalla CI: `f87e696b2e13c1f2216ed7c86eabd22c038b3197` (ramo `sviluppo`).
+Esecuzioni: Test automatici run 46411756312, Eseguibili run 46411756339 (repository privato
 Emme-Studio/Tutoraggio_Anno_di_Prova). Valori copiati dai log delle esecuzioni il 30/11/2026.
+La suite gira con `-W error::pytest.PytestUnhandledThreadExceptionWarning`: un'eccezione non gestita in un
+thread la farebbe fallire.
 
 | Job | Esito |
 |---|---|
-| Test (ubuntu-latest) | 204 passed in 39.20s |
-| Test (windows-latest) | 204 passed in 69.73s (0:01:09)
- |
-| Test (macos-latest) | 204 passed in 86.07s (0:01:26) |
-| Windows (.exe) | 2026-11-30T10:27:03 AUTOTEST OK 0.1.0
- |
-| macOS (.app) | 2026-11-30T10:32:57 AUTOTEST OK 0.1.0 |
-| artefatto | TutorProva-0.1.0-0b2d0cf-macos (20958884 byte) |
-| artefatto | TutorProva-0.1.0-0b2d0cf-windows (22256574 byte) |
+| Test (ubuntu-latest) | 219 passed in 40.35s |
+| Test (windows-latest) | 219 passed in 75.89s (0:01:15) |
+| Test (macos-latest) | 219 passed in 86.77s (0:01:26) |
+| Windows (.exe) | 2026-11-30T11:43:27 AUTOTEST OK 0.1.0 |
+| macOS (.app) | 2026-11-30T11:44:18 AUTOTEST OK 0.1.0 |
+| artefatto | TutorProva-0.1.0-f87e696-windows (22262227 byte) |
+| artefatto | TutorProva-0.1.0-f87e696-macos (20966775 byte) |
 
-Il commit del pacchetto di audit differisce da 0b2d0cf **solo per file di documentazione e di evidenza**
-(`LAVORI/CI_EVIDENZE.md`, `LAVORI/DISCRIMINAZIONE.md`, `docs/GUIDA_UTENTE.md`,
-`strumenti/audit_contesto_modello.md`); nessun file in `tutorprova/`, `tests/`, `packaging/` o `.github/`.
-Verificabile con `git diff --stat 0b2d0cf -- tutorprova tests packaging .github` (uscita vuota).
+Il commit del pacchetto di audit differisce da f87e696 **solo per file di evidenza**
+(`LAVORI/CI_EVIDENZE.md`, eventualmente `docs/STATO.md`); nessun file in `tutorprova/`, `tests/`,
+`packaging/`, `.github/` o `strumenti/`. Verificabile con
+`git diff --stat f87e696 -- tutorprova tests packaging .github strumenti` (uscita vuota).

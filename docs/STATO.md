@@ -108,3 +108,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   non come verde).
 - Non eseguito: verifica letterale del DM (art. 5, 9, 12); CI del commit rev08 (sezione successiva);
   collaudo di Livello C.
+- **CI rev08 (f87e696): verde su tutto.** 219/219 su ubuntu, windows, macos; eseguibili Windows e macOS con
+  `AUTOTEST OK 0.1.0`. Dettaglio in `LAVORI/CI_EVIDENZE.md`. Audit giro 3 preparato su questo codice.
