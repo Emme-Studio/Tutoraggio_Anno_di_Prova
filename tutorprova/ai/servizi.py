@@ -1,0 +1,211 @@
+"""Chiamate HTTP ai servizi AI con la sola libreria standard (D-011).
+
+Formati verificati sulle pagine ufficiali dei produttori (vedi LAVORI/W1C_ai/ESITO.md).
+Nessuna chiamata parte se l'assistente è spento (C28). Nessun messaggio d'errore contiene la chiave.
+"""
+
+from __future__ import annotations
+
+import json
+import socket
+import urllib.error
+import urllib.request
+from urllib.parse import urlsplit
+
+from .. import APP_SLUG, APP_VERSION, config
+from ..dominio import ErroreDominio
+
+SERVIZI_CON_CHIAVE = ("openai", "anthropic", "gemini")
+SERVIZI = SERVIZI_CON_CHIAVE + ("ollama",)
+ETICHETTE = {"openai": "OpenAI", "anthropic": "Anthropic", "gemini": "Google Gemini", "ollama": "Ollama"}
+
+# Sostituibile nei test con un server finto locale. Per ollama None = usa "ollama_url" delle impostazioni.
+URL_BASE: dict[str, str | None] = {
+    "openai": "https://api.openai.com/v1",
+    "anthropic": "https://api.anthropic.com",
+    "gemini": "https://generativelanguage.googleapis.com/v1beta",
+    "ollama": None,
+}
+TIMEOUT = 120
+ANTHROPIC_VERSION = "2023-06-01"
+MAX_TOKEN_RISPOSTA = 8192
+
+
+def ai_attiva() -> bool:
+    return config.leggi_impostazioni().get("ai_attiva") is True
+
+
+def richiedi_ai_attiva() -> dict:
+    """Restituisce le impostazioni se l'assistente è acceso, altrimenti rifiuta con messaggio (C28)."""
+    imp = config.leggi_impostazioni()
+    if imp.get("ai_attiva") is not True:
+        raise ErroreDominio("L'assistente AI è spento. Accendilo nelle impostazioni se vuoi usarlo: "
+                            "il programma funziona pienamente anche senza.", 409)
+    return imp
+
+
+def _pulisci(testo: str, chiave: str | None) -> str:
+    testo = str(testo)
+    if chiave:
+        testo = testo.replace(chiave, "***")
+    return " ".join(testo.split())[:300]
+
+
+def _apri(req: urllib.request.Request, timeout: float):
+    """Apre la richiesta. Per indirizzi locali ignora i proxy di sistema (Ollama in locale)."""
+    host = urlsplit(req.full_url).hostname or ""
+    if host in ("127.0.0.1", "localhost", "::1"):
+        return urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req, timeout=timeout)
+    return urllib.request.urlopen(req, timeout=timeout)
+
+
+def _base(servizio: str) -> str:
+    base = URL_BASE.get(servizio)
+    if servizio == "ollama" and not base:
+        base = config.leggi_impostazioni().get("ollama_url") or "http://127.0.0.1:11434"
+    return base.rstrip("/")
+
+
+def _dettaglio_errore(corpo: bytes, chiave: str | None) -> str:
+    try:
+        dati = json.loads(corpo.decode("utf-8", "replace"))
+        err = dati.get("error") if isinstance(dati, dict) else None
+        if isinstance(err, dict):
+            err = err.get("message")
+        if isinstance(err, str) and err.strip():
+            return _pulisci(err, chiave)
+    except (ValueError, AttributeError):
+        pass
+    return ""
+
+
+def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str | None) -> dict:
+    nome = ETICHETTE[servizio]
+    testata = {"Content-Type": "application/json", "User-Agent": f"{APP_SLUG}/{APP_VERSION}"}
+    testata.update(intestazioni)
+    req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), headers=testata, method="POST")
+    try:
+        with _apri(req, TIMEOUT) as r:
+            grezzo = r.read()
+    except urllib.error.HTTPError as e:
+        try:
+            detto = _dettaglio_errore(e.read(), chiave)
+        except Exception:
+            detto = ""
+        extra = f" Dettaglio: {detto}" if detto else ""
+        if e.code in (401, 403):
+            raise ErroreDominio(f"{nome}: chiave non valida o senza permessi (errore {e.code}). "
+                                f"Controlla la chiave nelle impostazioni dell'assistente.{extra}", 502)
+        if e.code == 429:
+            raise ErroreDominio(f"{nome}: quota esaurita o limite di richieste raggiunto (errore 429). "
+                                f"Riprova fra qualche minuto o controlla il piano del servizio.{extra}", 502)
+        if e.code == 404:
+            if servizio == "ollama":
+                raise ErroreDominio("Ollama: modello non trovato. Scaricalo con 'ollama pull <nome del modello>' "
+                                    f"oppure correggi il nome nelle impostazioni.{extra}", 502)
+            raise ErroreDominio(f"{nome}: modello o indirizzo non trovato (errore 404). "
+                                f"Controlla il nome del modello nelle impostazioni.{extra}", 502)
+        raise ErroreDominio(f"{nome}: il servizio ha risposto con errore {e.code}.{extra}", 502)
+    except (TimeoutError, socket.timeout):
+        raise ErroreDominio(f"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.", 504)
+    except urllib.error.URLError as e:
+        if isinstance(e.reason, (TimeoutError, socket.timeout)):
+            raise ErroreDominio(f"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.", 504)
+        _non_raggiungibile(servizio)
+    except OSError:
+        _non_raggiungibile(servizio)
+    try:
+        dati = json.loads(grezzo.decode("utf-8"))
+    except (ValueError, UnicodeDecodeError):
+        raise ErroreDominio(f"{nome}: la risposta del servizio non è in un formato leggibile.", 502)
+    if not isinstance(dati, dict):
+        raise ErroreDominio(f"{nome}: la risposta del servizio non è in un formato atteso.", 502)
+    return dati
+
+
+def _non_raggiungibile(servizio: str):
+    if servizio == "ollama":
+        raise ErroreDominio(f"Ollama non risulta avviato su {_base('ollama')}. Avvialo e riprova.", 502)
+    raise ErroreDominio(f"{ETICHETTE[servizio]}: servizio non raggiungibile. Controlla la connessione a internet.", 502)
+
+
+def _inatteso(servizio: str, cosa: str):
+    raise ErroreDominio(f"{ETICHETTE[servizio]}: risposta inattesa ({cosa}).", 502)
+
+
+# ------------------------------------------------------------------ adattatori
+
+def _openai(sistema, utente, modello, chiave):
+    dati = _post("openai", _base("openai") + "/chat/completions",
+                 {"Authorization": f"Bearer {chiave}"},
+                 {"model": modello,
+                  "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": utente}],
+                  "response_format": {"type": "json_object"}}, chiave)
+    try:
+        testo = dati["choices"][0]["message"]["content"]
+    except (KeyError, IndexError, TypeError):
+        _inatteso("openai", "manca choices[0].message.content")
+    if not isinstance(testo, str) or not testo.strip():
+        _inatteso("openai", "testo vuoto")
+    return testo
+
+
+def _anthropic(sistema, utente, modello, chiave):
+    dati = _post("anthropic", _base("anthropic") + "/v1/messages",
+                 {"x-api-key": chiave, "anthropic-version": ANTHROPIC_VERSION},
+                 {"model": modello, "max_tokens": MAX_TOKEN_RISPOSTA, "system": sistema,
+                  "messages": [{"role": "user", "content": utente}]}, chiave)
+    blocchi = dati.get("content")
+    if not isinstance(blocchi, list):
+        _inatteso("anthropic", "manca content")
+    testo = "".join(b.get("text", "") for b in blocchi if isinstance(b, dict) and b.get("type") == "text")
+    if not testo.strip():
+        _inatteso("anthropic", "nessun blocco di testo")
+    return testo
+
+
+def _gemini(sistema, utente, modello, chiave):
+    dati = _post("gemini", f"{_base('gemini')}/models/{modello}:generateContent",
+                 {"x-goog-api-key": chiave},
+                 {"systemInstruction": {"parts": [{"text": sistema}]},
+                  "contents": [{"role": "user", "parts": [{"text": utente}]}],
+                  "generationConfig": {"responseMimeType": "application/json"}}, chiave)
+    try:
+        parti = dati["candidates"][0]["content"]["parts"]
+    except (KeyError, IndexError, TypeError):
+        blocco = (dati.get("promptFeedback") or {}).get("blockReason") if isinstance(dati, dict) else None
+        _inatteso("gemini", f"richiesta bloccata: {blocco}" if blocco else "mancano candidates[0].content.parts")
+    testo = "".join(p.get("text", "") for p in parti if isinstance(p, dict) and not p.get("thought"))
+    if not testo.strip():
+        _inatteso("gemini", "testo vuoto")
+    return testo
+
+
+def _ollama(sistema, utente, modello, chiave):
+    dati = _post("ollama", _base("ollama") + "/api/chat", {},
+                 {"model": modello, "stream": False, "format": "json",
+                  "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": utente}]}, None)
+    try:
+        testo = dati["message"]["content"]
+    except (KeyError, TypeError):
+        _inatteso("ollama", "manca message.content")
+    if not isinstance(testo, str) or not testo.strip():
+        _inatteso("ollama", "testo vuoto")
+    return testo
+
+
+_ADATTATORI = {"openai": _openai, "anthropic": _anthropic, "gemini": _gemini, "ollama": _ollama}
+
+
+def chiama(servizio: str, sistema: str, utente: str, modello: str, chiave: str | None) -> str:
+    """Una richiesta al servizio; restituisce il testo della risposta."""
+    if servizio == "ponte":
+        raise ErroreDominio("Con il ponte copia-incolla non ci sono chiamate dirette: usa ponte.prepara.")
+    if servizio not in _ADATTATORI:
+        raise ErroreDominio(f"Servizio AI sconosciuto: '{servizio}'. Valori ammessi: {', '.join(SERVIZI)}, ponte.")
+    richiedi_ai_attiva()
+    if servizio in SERVIZI_CON_CHIAVE and not (chiave or "").strip():
+        raise ErroreDominio(f"Manca la chiave per {ETICHETTE[servizio]}: inseriscila nelle impostazioni dell'assistente.")
+    if not (modello or "").strip():
+        raise ErroreDominio("Manca il nome del modello: impostalo nelle impostazioni dell'assistente.")
+    return _ADATTATORI[servizio](sistema, utente, modello.strip(), chiave)

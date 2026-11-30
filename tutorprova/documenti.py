@@ -1,0 +1,278 @@
+"""Documenti caricati dall'utente: copia verificata, estrazione del testo, copertura dichiarata.
+
+I7: l'originale scelto dall'utente viene solo letto; si lavora su una copia con sha256 verificato.
+Nessuna cancellazione: un documento eliminato viene spostato in quarantena (regola di progetto).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import re
+import shutil
+import tempfile
+from pathlib import Path
+
+from . import config, dominio
+from . import modello_nazionale as mn
+from .db import Archivio
+from .dominio import ErroreDominio
+
+ESTENSIONI_AMMESSE = (".pdf", ".docx", ".txt", ".md", ".xlsx", ".pptx", ".zip", ".png", ".jpg", ".jpeg")
+_SENZA_PAGINE_FISSE = (".docx", ".txt", ".md")  # testo estratto come pagina 1
+
+
+def _sha256(percorso: Path) -> str:
+    h = hashlib.sha256()
+    with open(percorso, "rb") as f:
+        for blocco in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(blocco)
+    return h.hexdigest()
+
+
+def _nome_sanificato(nome: str) -> str:
+    base = Path(nome.replace("\\", "/")).name
+    stem, ext = Path(base).stem, Path(base).suffix.lower()
+    stem = re.sub(r"[^A-Za-z0-9._-]+", "_", stem).strip("._") or "documento"
+    return stem[:80] + ext
+
+
+# ---------------------------------------------------------------- estrazione del testo
+
+def _estrai_pdf(percorso: Path) -> tuple[list[str], int | None, list[str]]:
+    """Ritorna (testi per pagina, numero pagine, avvisi)."""
+    from pypdf import PdfReader
+    avvisi: list[str] = []
+    lettore = PdfReader(str(percorso))
+    if lettore.is_encrypted:
+        try:
+            if not lettore.decrypt(""):
+                return [], None, ["PDF protetto da password: testo non estratto."]
+        except Exception as e:  # noqa: BLE001 - qualunque errore di decifratura diventa un avviso
+            return [], None, [f"PDF cifrato, testo non estratto ({e})."]
+    testi: list[str] = []
+    for i, pagina in enumerate(lettore.pages, start=1):
+        try:
+            testi.append((pagina.extract_text() or "").strip())
+        except Exception as e:  # noqa: BLE001
+            testi.append("")
+            avvisi.append(f"errore nell'estrazione della pagina {i}: {e}")
+    return testi, len(testi), avvisi
+
+
+def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
+    import docx
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+    d = docx.Document(str(percorso))
+    righe: list[str] = []
+    for el in d.element.body.iterchildren():
+        if el.tag.endswith("}p"):
+            t = Paragraph(el, d).text.strip()
+            if t:
+                righe.append(t)
+        elif el.tag.endswith("}tbl"):
+            for riga in Table(el, d).rows:
+                celle = []
+                for c in riga.cells:
+                    t = c.text.strip().replace("\n", " ")
+                    if not celle or celle[-1] != t:  # celle unite compaiono ripetute
+                        celle.append(t)
+                if any(celle):
+                    righe.append(" | ".join(celle))
+    return ["\n".join(righe)], None, []
+
+
+def _estrai_testo_semplice(percorso: Path) -> tuple[list[str], int | None, list[str]]:
+    grezzo = percorso.read_bytes()
+    avvisi: list[str] = []
+    try:
+        testo = grezzo.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        testo = grezzo.decode("cp1252", errors="replace")
+        avvisi.append("il file non è in UTF-8: letto come Windows-1252, alcuni caratteri potrebbero essere errati.")
+    return [testo.strip()], 1, avvisi
+
+
+def estrai_testo(percorso: Path) -> tuple[list[str], int | None, list[str]]:
+    """Ritorna (testi per pagina, valore per documento.pagine, avvisi). Non solleva: gli errori sono avvisi."""
+    ext = percorso.suffix.lower()
+    try:
+        if ext == ".pdf":
+            testi, pagine, avvisi = _estrai_pdf(percorso)
+        elif ext == ".docx":
+            testi, pagine, avvisi = _estrai_docx(percorso)
+        elif ext in (".txt", ".md"):
+            testi, pagine, avvisi = _estrai_testo_semplice(percorso)
+        else:
+            return [], None, ["formato senza estrazione del testo: il documento è conservato ma l'assistente "
+                              "non potrà leggerlo."]
+    except Exception as e:  # noqa: BLE001 - l'estrazione non deve mai impedire il caricamento
+        return [], None, [f"estrazione del testo non riuscita ({type(e).__name__}: {e}): il documento è conservato "
+                          "ma il suo testo non è disponibile."]
+    if ext == ".pdf":
+        vuote = [str(i) for i, t in enumerate(testi, start=1) if not t]
+        if vuote and len(vuote) == len(testi) and testi:
+            avvisi.append("nessuna pagina con testo estraibile — probabilmente una scansione: serve un OCR.")
+        elif vuote:
+            avvisi.append("pagine senza testo estraibile: " + ", ".join(vuote) + " — probabilmente scansioni")
+    elif testi and not testi[0]:
+        avvisi.append("nessun testo trovato nel documento.")
+    return testi, pagine, avvisi
+
+
+# ---------------------------------------------------------------- caricamento
+
+def _copertura_da_righe(doc: dict, righe: list[dict]) -> dict:
+    ext = Path(doc["nome_originale"]).suffix.lower()
+    if doc["pagine"] is not None:
+        totali = doc["pagine"]
+    elif ext in _SENZA_PAGINE_FISSE:
+        totali = 1
+    else:
+        totali = 0
+    con_testo = [r for r in righe if r["testo"].strip()]
+    return {"pagine_totali": totali, "pagine_con_testo": len(con_testo),
+            "caratteri": sum(len(r["testo"]) for r in con_testo)}
+
+
+def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, percorso_file: str | Path) -> dict:
+    dominio.leggi_percorso(a, percorso_id)
+    if ruolo not in dominio.RUOLI:
+        raise ErroreDominio("Ruolo non valido.")
+    if tipo not in mn.TIPI_DOCUMENTO:
+        raise ErroreDominio("Tipo di documento non valido: scegli uno dei tipi proposti nella checklist.")
+    sorgente = Path(percorso_file)
+    if not sorgente.is_file():
+        raise ErroreDominio(f"Il file indicato non esiste o non è un file: {sorgente}")
+    ext = sorgente.suffix.lower()
+    if ext not in ESTENSIONI_AMMESSE:
+        raise ErroreDominio(f"Formato '{ext or '(nessuna estensione)'}' non ammesso. Formati ammessi: "
+                            + ", ".join(ESTENSIONI_AMMESSE) + ".")
+    try:
+        sha_origine = _sha256(sorgente)
+    except OSError as e:
+        raise ErroreDominio(f"Impossibile leggere il file indicato ({e.strerror or e}).")
+    dimensione = sorgente.stat().st_size
+    if dimensione == 0:
+        raise ErroreDominio("Il file indicato è vuoto.")
+
+    did = dominio.nuovo_id()
+    nome = _nome_sanificato(sorgente.name)
+    relativo = f"documenti/{did}_{nome}"
+    destinazione = config.cartella_dati() / relativo
+    try:
+        shutil.copyfile(sorgente, destinazione)  # la sorgente è aperta solo in lettura (I7)
+    except OSError as e:
+        destinazione.unlink(missing_ok=True)
+        raise ErroreDominio(f"Copia del documento non riuscita ({e.strerror or e}).")
+    if _sha256(destinazione) != sha_origine:
+        destinazione.unlink(missing_ok=True)
+        raise ErroreDominio("La copia del documento non è identica all'originale (impronta sha256 diversa): "
+                            "caricamento annullato, riprova.")
+
+    testi, pagine, avvisi = estrai_testo(destinazione)
+    try:
+        with a.transazione():
+            a.esegui("INSERT INTO documento (id, percorso_id, tipo, nome_originale, sha256, byte, pagine, "
+                     "file_interno, caricato_il, caricato_da) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     (did, percorso_id, tipo, sorgente.name, sha_origine, dimensione, pagine, relativo,
+                      dominio.adesso(), ruolo))
+            for n, t in enumerate(testi, start=1):
+                a.esegui("INSERT INTO testo_pagina (documento_id, pagina, testo) VALUES (?,?,?)", (did, n, t))
+            dominio.imposta_checklist(a, percorso_id, tipo, "caricato")
+    except Exception:
+        destinazione.unlink(missing_ok=True)  # la copia appena creata da questa chiamata, non un dato dell'utente
+        raise
+    return leggi_documento(a, did, avvisi)
+
+
+def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_file: str,
+                    contenuto: bytes) -> dict:
+    nome = _nome_sanificato(nome_file or "")
+    if not Path(nome).suffix:
+        raise ErroreDominio("Il nome del file non ha estensione: impossibile riconoscere il formato.")
+    if not contenuto:
+        raise ErroreDominio("Il file ricevuto è vuoto.")
+    with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
+        provvisorio = Path(tmp) / nome
+        provvisorio.write_bytes(contenuto)
+        return carica_documento(a, ruolo, percorso_id, tipo, provvisorio)
+
+
+def leggi_documento(a: Archivio, documento_id: str, avvisi: list[str] | None = None) -> dict:
+    doc = a.riga("SELECT * FROM documento WHERE id = ?", (documento_id,))
+    if not doc:
+        raise ErroreDominio("Documento non trovato.", 404)
+    cop = _copertura_da_righe(doc, a.righe(
+        "SELECT pagina, testo FROM testo_pagina WHERE documento_id = ?", (documento_id,)))
+    doc["pagine_totali"] = cop["pagine_totali"]
+    doc["pagine_estratte"] = cop["pagine_con_testo"]
+    doc["avvisi"] = list(avvisi or [])
+    return doc
+
+
+# ---------------------------------------------------------------- lettura
+
+def copertura(a: Archivio, documento_id: str) -> dict:
+    doc = a.riga("SELECT * FROM documento WHERE id = ?", (documento_id,))
+    if not doc:
+        raise ErroreDominio("Documento non trovato.", 404)
+    return _copertura_da_righe(doc, a.righe(
+        "SELECT pagina, testo FROM testo_pagina WHERE documento_id = ?", (documento_id,)))
+
+
+def testo(a: Archivio, documento_id: str, max_caratteri: int | None = None) -> dict:
+    """Testo con intestazioni '[pagina N]'. Se supera max_caratteri tronca a confine di pagina e lo dichiara."""
+    cop = copertura(a, documento_id)
+    righe = a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? ORDER BY pagina",
+                    (documento_id,))
+    blocchi, incluse, usati, troncato = [], [], 0, False
+    for r in righe:
+        if not r["testo"].strip():
+            continue
+        blocco = f"[pagina {r['pagina']}]\n{r['testo']}"
+        costo = len(blocco) + (2 if blocchi else 0)
+        if max_caratteri is not None and usati + costo > max_caratteri:
+            troncato = True
+            break
+        blocchi.append(blocco)
+        incluse.append(r["pagina"])
+        usati += costo
+    return {"testo": "\n\n".join(blocchi), "pagine_incluse": incluse,
+            "pagine_totali": cop["pagine_totali"], "troncato": troncato}
+
+
+def elenco_documenti(a: Archivio, percorso_id: str) -> list[dict]:
+    dominio.leggi_percorso(a, percorso_id)
+    ids = a.righe("SELECT id FROM documento WHERE percorso_id = ? ORDER BY caricato_il, id", (percorso_id,))
+    return [leggi_documento(a, r["id"]) for r in ids]
+
+
+# ---------------------------------------------------------------- eliminazione (quarantena)
+
+def elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
+    doc = a.riga("SELECT * FROM documento WHERE id = ?", (documento_id,))
+    if not doc:
+        raise ErroreDominio("Documento non trovato.", 404)
+    if doc["caricato_da"] != ruolo:
+        raise ErroreDominio(f"Questo documento l'ha caricato il {doc['caricato_da']}: solo lui può eliminarlo.", 403)
+    base = config.cartella_dati()
+    origine = base / doc["file_interno"]
+    quarantena = base / "quarantena"
+    quarantena.mkdir(exist_ok=True)
+    spostato = None
+    if origine.exists():
+        spostato = quarantena / origine.name
+        shutil.move(str(origine), str(spostato))  # nessuna cancellazione: il file resta in quarantena
+    try:
+        with a.transazione():
+            a.esegui("DELETE FROM documento WHERE id = ?", (documento_id,))  # testo_pagina in cascata
+            resta = a.riga("SELECT 1 FROM documento WHERE percorso_id = ? AND tipo = ?",
+                           (doc["percorso_id"], doc["tipo"]))
+            if not resta:
+                a.esegui("DELETE FROM checklist WHERE percorso_id = ? AND tipo = ? AND esito = 'caricato'",
+                         (doc["percorso_id"], doc["tipo"]))
+    except Exception:
+        if spostato is not None and spostato.exists():
+            shutil.move(str(spostato), str(origine))
+        raise

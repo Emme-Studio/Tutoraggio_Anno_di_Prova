@@ -1,0 +1,39 @@
+name: Test automatici
+
+on:
+  push:
+    branches: [sviluppo, main]
+  pull_request:
+    branches: [sviluppo, main]
+
+jobs:
+  test:
+    name: Test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Installa le dipendenze
+        run: python -m pip install -r requirements-dev.txt
+      - name: Installa Chromium di Playwright (Linux)
+        if: runner.os == 'Linux'
+        run: python -m playwright install --with-deps chromium
+      - name: Installa Chromium di Playwright (Windows e macOS)
+        if: runner.os != 'Linux'
+        run: python -m playwright install chromium
+      - name: Esegui la suite
+        run: python -m pytest -q --junitxml=rapporto-junit.xml
+      - name: Carica il rapporto JUnit
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapporto-junit-${{ matrix.os }}
+          path: rapporto-junit.xml

@@ -1,0 +1,464 @@
+"""Condivisione dello stato fra due installazioni tramite file di scambio (contratto §4, D-004, D-017).
+
+Ogni installazione scrive SOLO il proprio file `<percorso_id>__<ruolo>.tpx.json` e legge quello
+dell'altro ruolo. Nel file ci sono soltanto i dati di cui il ruolo e' autorevole. La fusione e'
+idempotente e commutativa perche' per ogni gruppo di dati vince la revisione piu' alta del solo
+ruolo autorevole, e i dati del proprio ruolo non vengono mai toccati (I8, I9, C14-C18).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+import time
+import uuid
+from pathlib import Path
+
+from . import APP_VERSION
+from . import dominio
+from .db import Archivio
+from .dominio import ErroreDominio
+
+SCHEMA_SCAMBIO = "tutorprova.scambio/1"
+TENTATIVI_SOSTITUZIONE = 5
+ATTESA_SOSTITUZIONE = 0.2  # secondi, moltiplicata per il numero del tentativo
+
+CAMPI_COMPITO = ("codice_modello", "fase", "titolo", "descrizione", "proprietario", "scadenza", "natura_scadenza",
+                 "fonte", "origine", "creato_da", "consegna_a", "note", "documento_tipo", "ore", "ordine",
+                 "eliminato", "rev_definizione")
+CAMPI_ATTIVITA = ("categoria", "data", "ore", "descrizione", "registrata_da", "rev", "eliminata")
+CAMPI_GIORNI = ("mese", "giorni_servizio", "giorni_didattici", "rev")
+CAMPI_PUNTO = ("domanda", "cosa_dicono_documenti", "a_chi_chiedere", "risposta", "stato", "creato_da", "rev")
+GRUPPI = ("percorso", "compiti_definiti", "stati", "attivita", "giorni", "punti_aperti")
+
+
+# ---------------------------------------------------------------- utilita'
+
+def altro_ruolo(ruolo: str) -> str:
+    return "neoassunto" if ruolo == "tutor" else "tutor"
+
+
+def nome_file(percorso_id: str, ruolo: str) -> str:
+    return f"{percorso_id}__{ruolo}.tpx.json"
+
+
+def hash_dati(dati) -> str:
+    canonico = json.dumps(dati, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(canonico.encode("utf-8")).hexdigest()
+
+
+def _cartella(a: Archivio, percorso_id: str, cartella) -> Path:
+    if cartella is None:
+        p = dominio.leggi_percorso(a, percorso_id)
+        if not p["cartella_scambio"]:
+            raise ErroreDominio("La cartella di scambio di questo percorso non e' impostata: la condivisione e' "
+                                "spenta. Scegli la cartella condivisa nelle impostazioni del percorso.", 409)
+        cartella = p["cartella_scambio"]
+    cartella = Path(cartella)
+    if not cartella.is_dir():
+        raise ErroreDominio(f"La cartella di scambio '{cartella}' non esiste o non e' raggiungibile "
+                            "(la cartella condivisa e' sincronizzata e disponibile sul computer?).", 409)
+    return cartella
+
+
+# ---------------------------------------------------------------- esportazione
+
+def esporta(a: Archivio, percorso_id: str) -> dict:
+    """Documento di scambio con i soli dati di cui il ruolo di questa installazione e' autorevole."""
+    p = dominio.leggi_percorso(a, percorso_id)
+    profilo = dominio.leggi_profilo(a)
+    if not profilo:
+        raise ErroreDominio("Profilo non ancora impostato: completare il primo avvio.", 409)
+    ruolo = profilo["ruolo"]
+
+    if p["creato_da"] == ruolo:
+        perc = {k: p[k] for k in dominio.CAMPI_PERCORSO_CONDIVISI}
+        perc.update({"id": p["id"], "creato_da": p["creato_da"], "rev": p["rev"]})  # cartella_scambio: mai (locale)
+    else:
+        perc = {}
+
+    compiti = a.righe("SELECT * FROM compito WHERE percorso_id = ? ORDER BY ordine, id", (percorso_id,))
+    definiti = []
+    stati = []
+    for c in compiti:
+        if c["creato_da"] == ruolo:
+            r = {k: c[k] for k in CAMPI_COMPITO}
+            r["id"] = c["id"]
+            r["eliminato"] = int(c["eliminato"])
+            definiti.append(r)
+        stati.append({"id": c["id"], f"stato_{ruolo}": c[f"stato_{ruolo}"],
+                      f"rev_stato_{ruolo}": c[f"rev_stato_{ruolo}"]})
+
+    attivita = []
+    for r in a.righe("SELECT * FROM attivita_oraria WHERE percorso_id = ? AND registrata_da = ? ORDER BY id",
+                     (percorso_id, ruolo)):
+        o = {k: r[k] for k in CAMPI_ATTIVITA}
+        o["id"] = r["id"]
+        attivita.append(o)
+
+    giorni = []
+    if ruolo == "neoassunto":
+        for r in a.righe("SELECT * FROM giorni_servizio WHERE percorso_id = ? ORDER BY mese", (percorso_id,)):
+            g = {k: r[k] for k in CAMPI_GIORNI}
+            g["id"] = r["id"]
+            giorni.append(g)
+
+    punti = []
+    for r in a.righe("SELECT * FROM punto_aperto WHERE percorso_id = ? AND creato_da = ? ORDER BY id",
+                     (percorso_id, ruolo)):
+        o = {k: r[k] for k in CAMPI_PUNTO}
+        o["id"] = r["id"]
+        punti.append(o)
+
+    dati = {"percorso": perc, "compiti_definiti": definiti, "stati": stati, "attivita": attivita,
+            "giorni": giorni, "punti_aperti": punti}
+    return {"schema": SCHEMA_SCAMBIO, "app_versione": APP_VERSION, "percorso_id": percorso_id, "ruolo": ruolo,
+            "id_installazione": profilo["id_installazione"], "scritto_il": dominio.adesso(),
+            "sha256": hash_dati(dati), "dati": dati}
+
+
+# ---------------------------------------------------------------- scrittura atomica (C18)
+
+def scrivi(a: Archivio, percorso_id: str, cartella: Path | None = None) -> Path:
+    """Scrive il proprio file di scambio: file temporaneo nella stessa cartella e poi os.replace."""
+    cart = _cartella(a, percorso_id, cartella)
+    doc = esporta(a, percorso_id)
+    finale = cart / nome_file(percorso_id, doc["ruolo"])
+    contenuto = json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8")
+    temporaneo = cart / f".{finale.name}.{uuid.uuid4().hex}.tmp"
+    try:
+        with open(temporaneo, "wb") as f:
+            f.write(contenuto)
+            f.flush()
+            os.fsync(f.fileno())
+        ultimo = None
+        for tentativo in range(1, TENTATIVI_SOSTITUZIONE + 1):
+            try:
+                os.replace(temporaneo, finale)
+                ultimo = None
+                break
+            except OSError as e:  # su Windows: file aperto dal sincronizzatore
+                ultimo = e
+                if tentativo < TENTATIVI_SOSTITUZIONE:
+                    time.sleep(ATTESA_SOSTITUZIONE * tentativo)
+        if ultimo is not None:
+            raise ErroreDominio(
+                f"Non riesco a scrivere il file di scambio '{finale.name}': il file e' usato da un altro "
+                f"programma (forse il sincronizzatore della cartella). Riprova fra qualche istante. "
+                f"Dettaglio: {ultimo}", 503)
+    except ErroreDominio:
+        raise
+    except OSError as e:
+        raise ErroreDominio(f"Non riesco a scrivere nella cartella di scambio '{cart}': {e}", 500)
+    finally:
+        try:
+            temporaneo.unlink()
+        except FileNotFoundError:
+            pass
+        except OSError:
+            pass
+    return finale
+
+
+# ---------------------------------------------------------------- lettura e verifiche (I8, C14)
+
+def _leggi_documento(file: Path, percorso_id: str | None, ruolo_atteso: str) -> dict:
+    """Legge e verifica il file. Qualunque violazione -> ErroreDominio che dice quale controllo e' fallito."""
+    nome = file.name
+    try:
+        testo = file.read_bytes().decode("utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: lettura): non si legge come testo "
+                            f"UTF-8 ({e}). Nessuna modifica applicata.")
+    try:
+        doc = json.loads(testo)
+    except ValueError as e:
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: JSON valido): il contenuto e' "
+                            f"danneggiato o incompleto ({e}). Nessuna modifica applicata.")
+    if not isinstance(doc, dict):
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: JSON valido): non e' un documento "
+                            "di scambio. Nessuna modifica applicata.")
+    if doc.get("schema") != SCHEMA_SCAMBIO:
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: schema): schema "
+                            f"{doc.get('schema')!r} sconosciuto, atteso {SCHEMA_SCAMBIO!r}. Forse e' stato scritto "
+                            "da una versione diversa del programma. Nessuna modifica applicata.")
+    if percorso_id is not None and doc.get("percorso_id") != percorso_id:
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: percorso): appartiene a un altro "
+                            f"percorso ({doc.get('percorso_id')!r}). Nessuna modifica applicata.")
+    if doc.get("ruolo") != ruolo_atteso:
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: ruolo): contiene dati del ruolo "
+                            f"{doc.get('ruolo')!r}, ma qui si attende il file del {ruolo_atteso}. "
+                            "Nessuna modifica applicata.")
+    if "dati" not in doc or not isinstance(doc.get("sha256"), str):
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: sha256): mancano i dati o l'impronta. "
+                            "Nessuna modifica applicata.")
+    if hash_dati(doc["dati"]) != doc["sha256"]:
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: sha256): l'impronta non corrisponde, "
+                            "il file e' stato alterato o copiato a meta'. Nessuna modifica applicata.")
+    dati = doc["dati"]
+    if not isinstance(dati, dict) or any(not isinstance(dati.get(g, [] if g != "percorso" else {}),
+                                                         dict if g == "percorso" else list) for g in GRUPPI):
+        raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: struttura): i gruppi di dati non hanno "
+                            "la forma prevista. Nessuna modifica applicata.")
+    return doc
+
+
+# ---------------------------------------------------------------- fusione (C15, C16, C17)
+
+class _Conteggi:
+    def __init__(self):
+        self.inseriti = 0
+        self.aggiornati = 0
+        self.ignorati = 0
+        self.avvisi: list[str] = []
+
+
+def _req(r, k):
+    if not isinstance(r, dict) or k not in r:
+        raise ErroreDominio(f"Un record del file di scambio non ha il campo obbligatorio '{k}'.")
+    return r[k]
+
+
+def _applica_percorso(a, pid, locale, remoto, doc_perc, cnt: _Conteggi):
+    if not doc_perc:
+        return
+    loc = dominio.leggi_percorso(a, pid)
+    if doc_perc.get("creato_da") != remoto or loc["creato_da"] != remoto:
+        cnt.ignorati += 1
+        cnt.avvisi.append("Dati del percorso ignorati: il file non e' del creatore del percorso, "
+                          "oppure il percorso e' stato creato da questa installazione.")
+        return
+    rev = int(_req(doc_perc, "rev"))
+    if rev <= loc["rev"]:
+        cnt.ignorati += 1
+        return
+    nuovi = {k: doc_perc[k] for k in dominio.CAMPI_PERCORSO_CONDIVISI if k in doc_perc}
+    if "anno_scolastico" in nuovi:
+        nuovi["anno_scolastico"] = dominio._valida_anno(nuovi["anno_scolastico"])
+    if "data_presa_servizio" in nuovi:
+        nuovi["data_presa_servizio"] = dominio._data(nuovi["data_presa_servizio"], "data_presa_servizio")
+    if "percentuale_orario" in nuovi:
+        nuovi["percentuale_orario"] = int(nuovi["percentuale_orario"])
+    sets = ", ".join(f"{k} = ?" for k in nuovi)
+    a.esegui(f"UPDATE percorso SET {sets}{', ' if sets else ''}rev = ?, aggiornato_il = ? WHERE id = ?",
+             (*nuovi.values(), rev, dominio.adesso(), pid))
+    cnt.aggiornati += 1
+
+
+def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
+    for r in lista:
+        cid = _req(r, "id")
+        if _req(r, "creato_da") != remoto:
+            cnt.ignorati += 1
+            cnt.avvisi.append(f"Compito {cid} ignorato: nel file del {remoto} ma definito dal {r['creato_da']}.")
+            continue
+        rev = int(_req(r, "rev_definizione"))
+        loc = a.riga("SELECT * FROM compito WHERE id = ?", (cid,))
+        if loc is not None and (loc["percorso_id"] != pid or loc["creato_da"] != remoto):
+            cnt.ignorati += 1
+            cnt.avvisi.append(f"Compito {cid} ignorato: esiste gia' in questo archivio con un altro autore o "
+                              "un altro percorso.")
+            continue
+        if loc is not None and rev <= loc["rev_definizione"]:
+            cnt.ignorati += 1
+            continue
+        d = dominio.valida_definizione(r)
+        if _req(r, "origine") not in dominio.ORIGINI:
+            raise ErroreDominio("Un compito del file ha un'origine non valida.")
+        eliminato = 1 if r.get("eliminato") else 0
+        if loc is None:
+            a.esegui(
+                """INSERT INTO compito (id, percorso_id, codice_modello, fase, titolo, descrizione, proprietario,
+                   scadenza, natura_scadenza, fonte, origine, creato_da, consegna_a, note, documento_tipo, ore,
+                   ordine, eliminato, rev_definizione, aggiornato_il)
+                   VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (cid, pid, r.get("codice_modello"), d["fase"], d["titolo"], d["descrizione"], d["proprietario"],
+                 d["scadenza"], d["natura_scadenza"], d["fonte"], r["origine"], remoto, d["consegna_a"], d["note"],
+                 d["documento_tipo"], d["ore"], int(r.get("ordine") or 0), eliminato, rev, dominio.adesso()))
+            cnt.inseriti += 1
+        else:
+            a.esegui(
+                """UPDATE compito SET codice_modello=?, fase=?, titolo=?, descrizione=?, proprietario=?, scadenza=?,
+                   natura_scadenza=?, fonte=?, origine=?, consegna_a=?, note=?, documento_tipo=?, ore=?, ordine=?,
+                   eliminato=?, rev_definizione=?, aggiornato_il=? WHERE id=?""",
+                (r.get("codice_modello"), d["fase"], d["titolo"], d["descrizione"], d["proprietario"], d["scadenza"],
+                 d["natura_scadenza"], d["fonte"], r["origine"], d["consegna_a"], d["note"], d["documento_tipo"],
+                 d["ore"], int(r.get("ordine") or 0), eliminato, rev, dominio.adesso(), cid))
+            cnt.aggiornati += 1
+
+
+def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
+    campo, campo_rev = f"stato_{remoto}", f"rev_stato_{remoto}"
+    for r in lista:
+        cid = _req(r, "id")
+        stato = _req(r, campo)  # solo lo stato del ruolo remoto: quello del ruolo locale non si legge mai (C17)
+        rev = int(_req(r, campo_rev))
+        if stato not in dominio.STATI:
+            raise ErroreDominio(f"Il file contiene uno stato non valido ({stato!r}) per il compito {cid}.")
+        loc = a.riga("SELECT id, percorso_id, rev_stato_tutor, rev_stato_neoassunto FROM compito WHERE id = ?",
+                     (cid,))
+        if loc is None or loc["percorso_id"] != pid:
+            cnt.ignorati += 1
+            cnt.avvisi.append(f"Stato del compito {cid} ignorato: il compito non esiste in questo archivio "
+                              "(sara' applicato quando arrivera' la sua definizione).")
+            continue
+        if rev <= loc[campo_rev]:
+            cnt.ignorati += 1
+            continue
+        a.esegui(f"UPDATE compito SET {campo} = ?, {campo_rev} = ?, aggiornato_il = ? WHERE id = ?",
+                 (stato, rev, dominio.adesso(), cid))
+        cnt.aggiornati += 1
+
+
+def _applica_gruppo(a, pid, remoto, lista, cnt: _Conteggi, tabella, campi, campo_autore, nome):
+    """Attivita', giorni, punti aperti: stessa regola con `rev`, solo record del ruolo remoto."""
+    for r in lista:
+        rid = _req(r, "id")
+        autore = remoto if campo_autore is None else _req(r, campo_autore)
+        if autore != remoto:
+            cnt.ignorati += 1
+            cnt.avvisi.append(f"{nome} {rid} ignorato: nel file del {remoto} ma di un altro autore.")
+            continue
+        rev = int(_req(r, "rev"))
+        loc = a.riga(f"SELECT * FROM {tabella} WHERE id = ?", (rid,))
+        if loc is not None:
+            sbagliato = loc["percorso_id"] != pid or (campo_autore is not None and loc[campo_autore] != remoto)
+            if sbagliato:
+                cnt.ignorati += 1
+                cnt.avvisi.append(f"{nome} {rid} ignorato: esiste gia' in questo archivio con un altro autore "
+                                  "o un altro percorso.")
+                continue
+            if rev <= loc["rev"]:
+                cnt.ignorati += 1
+                continue
+        valori = {k: _req(r, k) for k in campi}
+        if tabella == "attivita_oraria":
+            valori["data"] = dominio._data(valori["data"], "data")
+            valori["ore"] = float(valori["ore"])
+            valori["eliminata"] = 1 if valori["eliminata"] else 0
+            if valori["categoria"] not in dominio.CATEGORIE_DEL_RUOLO[remoto]:
+                cnt.ignorati += 1
+                cnt.avvisi.append(f"Attivita' {rid} ignorata: la categoria '{valori['categoria']}' non e' "
+                                  f"registrabile dal {remoto}.")
+                continue
+        if tabella == "giorni_servizio":
+            if remoto != "neoassunto":
+                cnt.ignorati += 1
+                cnt.avvisi.append(f"Giorni di servizio {rid} ignorati: li registra solo il neoassunto.")
+                continue
+            doppio = a.riga("SELECT id FROM giorni_servizio WHERE percorso_id = ? AND mese = ? AND id <> ?",
+                            (pid, valori["mese"], rid))
+            if doppio:
+                cnt.ignorati += 1
+                cnt.avvisi.append(f"Giorni di servizio {rid} ignorati: il mese {valori['mese']} e' gia' presente.")
+                continue
+        valori["rev"] = rev
+        if loc is None:
+            cols = ["id", "percorso_id", *valori, "aggiornato_il"]
+            a.esegui(f"INSERT INTO {tabella} ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})",
+                     (rid, pid, *valori.values(), dominio.adesso()))
+            cnt.inseriti += 1
+        else:
+            sets = ", ".join(f"{k} = ?" for k in valori)
+            a.esegui(f"UPDATE {tabella} SET {sets}, aggiornato_il = ? WHERE id = ?",
+                     (*valori.values(), dominio.adesso(), rid))
+            cnt.aggiornati += 1
+
+
+def _applica_dati(a: Archivio, pid: str, locale: str, remoto: str, doc: dict) -> dict:
+    """Applica il documento gia' verificato. Va chiamata dentro una transazione."""
+    dati = doc["dati"]
+    cnt = _Conteggi()
+    _applica_percorso(a, pid, locale, remoto, dati.get("percorso") or {}, cnt)
+    _applica_compiti(a, pid, locale, remoto, dati.get("compiti_definiti", []), cnt)
+    _applica_stati(a, pid, locale, remoto, dati.get("stati", []), cnt)
+    _applica_gruppo(a, pid, remoto, dati.get("attivita", []), cnt, "attivita_oraria", CAMPI_ATTIVITA,
+                    "registrata_da", "Attivita'")
+    _applica_gruppo(a, pid, remoto, dati.get("giorni", []), cnt, "giorni_servizio", CAMPI_GIORNI, None,
+                    "Giorni")
+    _applica_gruppo(a, pid, remoto, dati.get("punti_aperti", []), cnt, "punto_aperto", CAMPI_PUNTO, "creato_da",
+                    "Punto aperto")
+    return {"esito": "applicato", "inseriti": cnt.inseriti, "aggiornati": cnt.aggiornati,
+            "ignorati": cnt.ignorati, "avvisi": cnt.avvisi, "scritto_il": doc.get("scritto_il")}
+
+
+def _applica_atomico(a: Archivio, pid: str, locale: str, remoto: str, doc: dict, prima=None) -> dict:
+    """Una sola transazione: o tutto o niente (I8). Errori imprevisti diventano messaggi leggibili."""
+    try:
+        with a.transazione():
+            if prima is not None:
+                prima()
+            return _applica_dati(a, pid, locale, remoto, doc)
+    except ErroreDominio:
+        raise
+    except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError) as e:
+        raise ErroreDominio(f"Il file di scambio contiene dati non applicabili ({type(e).__name__}: {e}). "
+                            "Nessuna modifica applicata.")
+
+
+# ---------------------------------------------------------------- operazioni pubbliche
+
+def leggi_e_applica(a: Archivio, percorso_id: str, cartella: Path | None = None) -> dict:
+    locale = dominio.ruolo_corrente(a)
+    remoto = altro_ruolo(locale)
+    if a.riga("SELECT 1 FROM percorso WHERE id = ?", (percorso_id,)) is None:
+        raise ErroreDominio("Questo percorso non e' presente in questo archivio: per riceverlo dal file "
+                            "dell'altro ruolo usa l'importazione del percorso.", 404)
+    cart = _cartella(a, percorso_id, cartella)
+    file = cart / nome_file(percorso_id, remoto)
+    if not file.exists():
+        return {"esito": "assente", "inseriti": 0, "aggiornati": 0, "ignorati": 0, "avvisi": [],
+                "scritto_il": None,
+                "messaggio": f"Il file del {remoto} non c'e' ancora nella cartella di scambio: nulla da applicare."}
+    doc = _leggi_documento(file, percorso_id, remoto)
+    return _applica_atomico(a, percorso_id, locale, remoto, doc)
+
+
+def importa_percorso(a: Archivio, cartella: Path, file) -> dict:
+    """Crea il percorso locale dal file dell'altro ruolo (stesso id, creato_da dell'altro, senza modello
+    nazionale) e poi applica il file."""
+    locale = dominio.ruolo_corrente(a)
+    remoto = altro_ruolo(locale)
+    cartella = Path(cartella)
+    file = Path(file)
+    if not file.is_absolute() and not file.exists():
+        file = cartella / file
+    if not file.exists():
+        raise ErroreDominio(f"Il file di scambio '{file.name}' non c'e' nella cartella '{cartella}'.", 404)
+    doc = _leggi_documento(file, None, remoto)
+    pid = doc.get("percorso_id")
+    if not isinstance(pid, str) or not pid:
+        raise ErroreDominio(f"File di scambio '{file.name}' rifiutato (controllo: percorso): manca l'id.")
+    if a.riga("SELECT 1 FROM percorso WHERE id = ?", (pid,)):
+        raise ErroreDominio("Questo percorso e' gia' presente in questo archivio: usa la sincronizzazione.", 409)
+    perc = doc["dati"].get("percorso") or {}
+    if not perc or perc.get("creato_da") != remoto:
+        raise ErroreDominio(f"Il file di scambio '{file.name}' non contiene i dati del percorso (li scrive solo "
+                            "chi l'ha creato): impossibile importarlo.")
+    dati_perc = {k: perc.get(k) for k in dominio.CAMPI_PERCORSO_CONDIVISI}
+    for k in ("scuola", "nome_tutor", "nome_neoassunto", "classe_concorso"):
+        dati_perc[k] = dati_perc[k] or ""
+    dati_perc["cartella_scambio"] = str(cartella)
+    dominio.crea_percorso(a, locale, dati_perc, id_percorso=pid, con_modello=False)
+
+    def imposta_autore():
+        # crea_percorso mette creato_da = ruolo locale: lo correggo; rev = 0 cosi' il file viene applicato
+        a.esegui("UPDATE percorso SET creato_da = ?, rev = 0 WHERE id = ?", (remoto, pid))
+
+    try:
+        riepilogo = _applica_atomico(a, pid, locale, remoto, doc, prima=imposta_autore)
+    except Exception:
+        a.esegui("DELETE FROM percorso WHERE id = ?", (pid,))  # nessun percorso a meta'
+        raise
+    riepilogo["percorso_id"] = pid
+    riepilogo["importato"] = True
+    return riepilogo
+
+
+def sincronizza(a: Archivio, percorso_id: str) -> dict:
+    """leggi_e_applica e poi scrivi."""
+    riepilogo = leggi_e_applica(a, percorso_id)
+    riepilogo["file_scritto"] = str(scrivi(a, percorso_id))
+    return riepilogo

@@ -1,0 +1,146 @@
+[
+ {
+  "id": "C01",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "\"online\": {\"ore\": 20,",
+  "a": "\"online\": {\"ore\": 15,",
+  "test": "tests/test_modello.py::test_ore_nazionali",
+  "atteso": "assert"
+ },
+ {
+  "id": "C02",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "\"Primo incontro di accoglienza tra tutor e neoassunto\", \"entrambi\", f\"{FONTE_DM} art. 12 c. 4\"",
+  "a": "\"Primo incontro di accoglienza tra tutor e neoassunto\", \"entrambi\", \" \"",
+  "test": "tests/test_modello.py::test_fonti",
+  "atteso": "assert"
+ },
+ {
+  "id": "C03",
+  "file": "tutorprova/dominio.py",
+  "da": "    if out[\"scadenza\"] is not None and natura == \"nessuna\":\n        raise",
+  "a": "    if False:\n        raise",
+  "test": "tests/test_dominio.py::test_i1_scadenza_senza_natura_rifiutata",
+  "atteso": "IntegrityError"
+ },
+ {
+  "id": "C04",
+  "file": "tutorprova/dominio.py",
+  "da": "    mese = d.month + 2\n",
+  "a": "    mese = d.month + 1\n",
+  "test": "tests/test_dominio.py::test_scadenza_bilancio",
+  "atteso": "assert"
+ },
+ {
+  "id": "C07",
+  "file": "tutorprova/dominio.py",
+  "da": "    if t == n:\n        return t\n    return \"in_corso\"",
+  "a": "    if \"fatto\" in (t, n):\n        return \"fatto\"\n    if t == n:\n        return t\n    return \"in_corso\"",
+  "test": "tests/test_dominio.py::test_stato_complessivo",
+  "atteso": "assert"
+ },
+ {
+  "id": "C08",
+  "file": "tutorprova/dominio.py",
+  "da": "    somme = {r[\"categoria\"]: float(r[\"ore\"] or 0) for r in righe}",
+  "a": "    somme = {r[\"categoria\"]: float(r[\"ore\"] or 0) * (2 if r[\"categoria\"] == \"peer_to_peer\" else 1) for r in righe}",
+  "test": "tests/test_dominio.py::test_contatore_ore",
+  "atteso": "assert"
+ },
+ {
+  "id": "C10",
+  "file": "tutorprova/dominio.py",
+  "da": "return (math.ceil(mn.GIORNI_SERVIZIO * percentuale / 100), math.ceil(mn.GIORNI_DIDATTICI * percentuale / 100))",
+  "a": "return (math.floor(mn.GIORNI_SERVIZIO * percentuale / 100), math.floor(mn.GIORNI_DIDATTICI * percentuale / 100))",
+  "test": "tests/test_dominio.py::test_soglie_giorni",
+  "atteso": "assert"
+ },
+ {
+  "id": "I3-dominio",
+  "file": "tutorprova/dominio.py",
+  "da": "    ok, motivo = puo_cambiare_stato(ruolo, c[\"proprietario\"])\n    if not ok:\n        raise ErroreDominio(motivo, 403)",
+  "a": "    ok, motivo = True, \"\"",
+  "test": "tests/test_dominio.py::test_cambio_stato_proprieta",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "I4-dominio",
+  "file": "tutorprova/dominio.py",
+  "da": "    if c[\"creato_da\"] != ruolo:\n        raise ErroreDominio(f\"Questo compito",
+  "a": "    if False:\n        raise ErroreDominio(f\"Questo compito",
+  "test": "tests/test_dominio.py::test_definizione_altrui",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "C13-dominio",
+  "file": "tutorprova/dominio.py",
+  "da": "    if mancanti:\n        raise ErroreDominio(\"Prima di chiudere",
+  "a": "    if False:\n        raise ErroreDominio(\"Prima di chiudere",
+  "test": "tests/test_dominio.py::test_checklist_bloccante",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "C11",
+  "file": "tutorprova/documenti.py",
+  "da": "    if _sha256(destinazione) != sha_origine:",
+  "a": "    if False:",
+  "test": "tests/test_documenti.py::test_copia_diversa_rifiutata_e_ripulita",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "C14",
+  "file": "tutorprova/scambio.py",
+  "da": "    if hash_dati(doc[\"dati\"]) != doc[\"sha256\"]:",
+  "a": "    if False:",
+  "test": "tests/test_scambio.py::test_hash_alterato",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "C15",
+  "file": "tutorprova/scambio.py",
+  "da": "        if loc is not None and rev <= loc[\"rev_definizione\"]:",
+  "a": "        if loc is not None and rev < loc[\"rev_definizione\"]:",
+  "test": "tests/test_scambio.py::test_idempotenza",
+  "atteso": "assert"
+ },
+ {
+  "id": "C16",
+  "file": "tutorprova/scambio.py",
+  "da": "        if rev <= loc[campo_rev]:",
+  "a": "        if False:",
+  "test": "tests/test_scambio.py::test_convergenza",
+  "atteso": "assert"
+ },
+ {
+  "id": "C17",
+  "file": "tutorprova/scambio.py",
+  "da": "        if autore != remoto:",
+  "a": "        if False:",
+  "test": "tests/test_scambio.py::test_record_nuovo_attribuito_al_ruolo_locale_ignorato",
+  "atteso": "assert"
+ },
+ {
+  "id": "C23",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if riga and _contiene(riga[\"testo\"], citazione[\"testo\"]):\n        return \"trovata\", \"\"",
+  "a": "    if True:\n        return \"trovata\", \"\"",
+  "test": "tests/test_ai.py::test_verifica_citazione_non_trovata_e_assente",
+  "atteso": "assert"
+ },
+ {
+  "id": "C24",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        fonte += \" \" + MARCATORE_NON_VERIFICATA",
+  "a": "        fonte += \"\"",
+  "test": "tests/test_ai.py::test_contrassegno",
+  "atteso": "assert"
+ },
+ {
+  "id": "C21",
+  "file": "tutorprova/esporta.py",
+  "da": "\"testo_pagina\", \"checklist\", \"punto_aperto\", \"proposta_ai\")",
+  "a": "\"testo_pagina\", \"checklist\", \"proposta_ai\")",
+  "test": "tests/test_esporta.py::test_backup_copre_tutte_le_tabelle_dello_schema",
+  "atteso": "assert"
+ }
+]

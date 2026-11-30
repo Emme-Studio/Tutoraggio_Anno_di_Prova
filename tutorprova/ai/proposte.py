@@ -1,0 +1,188 @@
+"""Proposte dell'AI: creazione con verifica della citazione, approvazione una per volta (I6, C22-C24)."""
+
+from __future__ import annotations
+
+import json
+import re
+import unicodedata
+
+from .. import dominio
+from ..db import Archivio
+from ..dominio import ErroreDominio, adesso, nuovo_id
+
+TIPI = ("nuovo_compito", "punto_aperto", "risposta")
+MARCATORE_NON_VERIFICATA = "[citazione non verificata]"
+MIN_CARATTERI_CITAZIONE = 10  # una citazione più corta non prova nulla
+
+_VIRGOLETTE = str.maketrans({"“": '"', "”": '"', "„": '"', "«": '"', "»": '"', "‘": "'", "’": "'", "‚": "'",
+                             "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "­": ""})
+
+
+def _normalizza(testo: str, senza_trattini: bool = False) -> str:
+    t = unicodedata.normalize("NFKC", testo or "").translate(_VIRGOLETTE).lower()
+    t = re.sub(r"(\w)-[ \t]*\r?\n[ \t]*(?=\w)", r"\1", t)  # sillabazione a fine riga
+    if senza_trattini:
+        t = t.replace("-", "")
+    return " ".join(t.split())
+
+
+def _contiene(pagina: str, citato: str) -> bool:
+    c = _normalizza(citato)
+    if len(c) < MIN_CARATTERI_CITAZIONE:
+        return False
+    if c in _normalizza(pagina):
+        return True
+    return _normalizza(citato, True) in _normalizza(pagina, True)
+
+
+def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:
+    """(esito, nota). Esito: trovata | non_trovata | assente."""
+    if not isinstance(citazione, dict) or not str(citazione.get("testo") or "").strip():
+        return "assente", ""
+    did, pagina = citazione.get("documento_id"), citazione.get("pagina")
+    doc = a.riga("SELECT id FROM documento WHERE id = ? AND percorso_id = ?", (did, percorso_id)) \
+        if isinstance(did, str) else None
+    if not doc or isinstance(pagina, bool) or not isinstance(pagina, int):
+        return "non_trovata", ""
+    riga = a.riga("SELECT testo FROM testo_pagina WHERE documento_id = ? AND pagina = ?", (did, pagina))
+    if riga and _contiene(riga["testo"], citazione["testo"]):
+        return "trovata", ""
+    for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina <> ? ORDER BY pagina",
+                     (did, pagina)):
+        if _contiene(r["testo"], citazione["testo"]):
+            return "non_trovata", f"testo presente a pagina {r['pagina']}"
+    return "non_trovata", ""
+
+
+def verifica_citazione(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:
+    return _verifica_una(a, percorso_id, citazione)
+
+
+def _riga_proposta(r: dict) -> dict:
+    r = dict(r)
+    r["contenuto"] = json.loads(r["contenuto"])
+    r["citazione"] = json.loads(r["citazione"]) if r["citazione"] else None
+    return r
+
+
+def crea(a: Archivio, percorso_id: str, subagente: str, tipo: str, contenuto: dict, citazione: dict | None) -> dict:
+    dominio.leggi_percorso(a, percorso_id)
+    if tipo not in TIPI:
+        raise ErroreDominio(f"Tipo di proposta non valido: '{tipo}'.")
+    contenuto = json.loads(json.dumps(contenuto))  # copia: non si modifica l'oggetto del chiamante
+    esito, nota = _verifica_una(a, percorso_id, citazione)
+    if tipo == "risposta" and isinstance(contenuto.get("citazioni"), list) and contenuto["citazioni"]:
+        # una risposta può avere più citazioni: "trovata" solo se lo sono tutte
+        esiti = [_verifica_una(a, percorso_id, c) for c in contenuto["citazioni"]]
+        if citazione is None:
+            citazione = contenuto["citazioni"][0]
+        if all(e == "trovata" for e, _ in esiti):
+            esito = "trovata"
+        elif all(e == "assente" for e, _ in esiti):
+            esito = "assente"
+        else:
+            esito = "non_trovata"
+        note = [n for _, n in esiti if n]
+        nota = "; ".join(note)
+    if nota:
+        contenuto["nota_verifica"] = nota
+    pid = nuovo_id()
+    a.esegui("INSERT INTO proposta_ai (id, percorso_id, subagente, tipo, contenuto, citazione, verifica_citazione, "
+             "stato, creata_il) VALUES (?,?,?,?,?,?,?,'in_attesa',?)",
+             (pid, percorso_id, subagente, tipo, json.dumps(contenuto, ensure_ascii=False),
+              json.dumps(citazione, ensure_ascii=False) if citazione else None, esito, adesso()))
+    return leggi(a, pid)
+
+
+def leggi(a: Archivio, proposta_id: str) -> dict:
+    r = a.riga("SELECT * FROM proposta_ai WHERE id = ?", (proposta_id,))
+    if not r:
+        raise ErroreDominio("Proposta non trovata.", 404)
+    return _riga_proposta(r)
+
+
+def elenco(a: Archivio, percorso_id: str, stato: str | None = None) -> list[dict]:
+    if stato is not None and stato not in ("in_attesa", "approvata", "rifiutata"):
+        raise ErroreDominio("Stato di proposta non valido.")
+    sql, par = "SELECT * FROM proposta_ai WHERE percorso_id = ?", [percorso_id]
+    if stato:
+        sql += " AND stato = ?"
+        par.append(stato)
+    return [_riga_proposta(r) for r in a.righe(sql + " ORDER BY creata_il, rowid", tuple(par))]
+
+
+def _in_attesa(a: Archivio, proposta_id: str) -> dict:
+    p = leggi(a, proposta_id)
+    if p["stato"] != "in_attesa":
+        raise ErroreDominio(f"Questa proposta è già stata {'approvata' if p['stato'] == 'approvata' else 'rifiutata'}: "
+                            "una proposta si decide una volta sola.", 409)
+    return p
+
+
+def _fonte(a: Archivio, p: dict) -> str:
+    cit = p["citazione"]
+    if not isinstance(cit, dict) or not str(cit.get("testo") or "").strip():
+        fonte = "proposta dell'assistente AI, senza citazione"
+    else:
+        doc = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (cit.get("documento_id"),))
+        nome = doc["nome_originale"] if doc else "documento non identificato"
+        fonte = f"{nome} p. {cit.get('pagina')}: «{str(cit['testo']).strip()}»"
+    if p["verifica_citazione"] != "trovata":
+        fonte += " " + MARCATORE_NON_VERIFICATA
+    return fonte
+
+
+def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = None) -> dict:
+    """Approva UNA proposta. Le modifiche dell'utente si applicano al contenuto prima della creazione."""
+    if ruolo not in dominio.RUOLI:
+        raise ErroreDominio("Ruolo non valido.")
+    if modifiche is not None and not isinstance(modifiche, dict):
+        raise ErroreDominio("Le modifiche devono essere un insieme di campi.")
+    with a.transazione():
+        p = _in_attesa(a, proposta_id)
+        contenuto = dict(p["contenuto"])
+        contenuto.update(modifiche or {})
+        creato = None
+        if p["tipo"] == "nuovo_compito":
+            scadenza = contenuto.get("scadenza") or None
+            natura = "nessuna"
+            if scadenza:
+                # letta nel documento, salvo che l'utente l'abbia cambiata: allora è sua
+                natura = "utente" if scadenza != (p["contenuto"].get("scadenza") or None) else "documento"
+            dati = {k: contenuto.get(k) for k in ("fase", "titolo", "descrizione", "proprietario", "consegna_a")}
+            dati.update(scadenza=scadenza, natura_scadenza=natura, fonte=_fonte(a, p))
+            creato = dominio.crea_compito(a, ruolo, p["percorso_id"], dati, origine="ai_approvato")
+        elif p["tipo"] == "punto_aperto":
+            creato = dominio.crea_punto(a, ruolo, p["percorso_id"], {
+                k: contenuto.get(k) for k in ("domanda", "cosa_dicono_documenti", "a_chi_chiedere")})
+        a.esegui("UPDATE proposta_ai SET stato = 'approvata', decisa_il = ?, contenuto = ? WHERE id = ?",
+                 (adesso(), json.dumps(contenuto, ensure_ascii=False), proposta_id))
+    return {"proposta": leggi(a, proposta_id), "creato": creato}
+
+
+def rifiuta(a: Archivio, proposta_id: str) -> dict:
+    with a.transazione():
+        _in_attesa(a, proposta_id)
+        a.esegui("UPDATE proposta_ai SET stato = 'rifiutata', decisa_il = ? WHERE id = ?", (adesso(), proposta_id))
+    return leggi(a, proposta_id)
+
+
+def proposte_da_uscita(a: Archivio, percorso_id: str, subagente: str, dati: dict) -> list[dict]:
+    """Trasforma l'uscita VALIDA di un subagente in proposte (mai in dati definitivi)."""
+    out = []
+    if subagente == "estrattore_scadenze":
+        for c in dati["compiti"]:
+            contenuto = {k: c[k] for k in ("titolo", "descrizione", "proprietario", "fase", "scadenza", "consegna_a")}
+            out.append(crea(a, percorso_id, subagente, "nuovo_compito", contenuto, c.get("citazione")))
+    elif subagente == "lettore_documenti":
+        contenuto = {"risposta": dati["risposta"], "citazioni": dati["citazioni"],
+                     "non_riscontrato": dati["non_riscontrato"]}
+        out.append(crea(a, percorso_id, subagente, "risposta", contenuto, None))
+    elif subagente == "pianificatore":
+        for pa in dati["punti_aperti"]:
+            out.append(crea(a, percorso_id, subagente, "punto_aperto", pa, None))
+        if dati["piano"]:
+            out.append(crea(a, percorso_id, subagente, "risposta", {"piano": dati["piano"]}, None))
+    else:
+        raise ErroreDominio(f"Subagente sconosciuto: '{subagente}'.")
+    return out

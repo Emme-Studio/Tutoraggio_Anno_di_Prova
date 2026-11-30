@@ -1,0 +1,304 @@
+"""Registro dei subagenti specializzati, validazione delle uscite e lettura del testo dei documenti."""
+
+from __future__ import annotations
+
+import json
+import re
+from datetime import date
+
+from .. import modello_nazionale as mn
+from ..db import Archivio
+from ..dominio import ErroreDominio
+
+FASI = list(mn.FASI)
+PROPRIETARI = ["tutor", "neoassunto", "entrambi", "scuola"]
+
+_CITAZIONE = {
+    "type": "object",
+    "required": ["documento_id", "pagina", "testo"],
+    "properties": {"documento_id": {"type": "string"}, "pagina": {"type": "integer"}, "testo": {"type": "string"}},
+}
+
+_REGOLE_COMUNI = (
+    "Rispondi solo con un oggetto JSON conforme allo schema, senza testo prima o dopo. "
+    "Scrivi in italiano. Non inventare nulla che non sia nel testo fornito."
+)
+
+SUBAGENTI: dict[str, dict] = {
+    "estrattore_scadenze": {
+        "descrizione": "Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano.",
+        "usa_documenti": True,
+        "prompt_sistema": (
+            "Sei un assistente che aiuta un docente a leggere i documenti della propria scuola per l'anno di "
+            "formazione e prova. Estrai i compiti (cose da fare, consegnare, compilare) con l'eventuale scadenza.\n"
+            "Regole:\n"
+            "- NON inventare date. Se il documento non indica una data, 'scadenza' = null.\n"
+            "- 'scadenza' va scritta come AAAA-MM-GG. Se il documento dà solo un mese o un periodo vago, usa null "
+            "e scrivi l'indicazione nella descrizione.\n"
+            "- 'citazione.testo' è un brano breve (massimo 200 caratteri) COPIATO ESATTAMENTE dal testo fornito, "
+            "senza riassumere né correggere; 'citazione.pagina' è il numero della pagina in cui compare "
+            "(le pagine sono marcate '[pagina N]') e 'citazione.documento_id' l'identificativo del documento.\n"
+            "- Dichiara in 'pagine_lette' le pagine che hai effettivamente letto fra quelle fornite.\n"
+            "- Ciò che cercavi e non hai trovato va in 'non_trovato'. Se il testo non copre tutto il documento, "
+            "non dire che manca: di' che non è riscontrato nelle pagine fornite.\n"
+            "- 'fase' è una fra: " + ", ".join(FASI) + ". 'proprietario' è una fra: " + ", ".join(PROPRIETARI) + ".\n"
+            + _REGOLE_COMUNI),
+        "schema": {
+            "type": "object",
+            "required": ["compiti", "non_trovato", "pagine_lette"],
+            "properties": {
+                "compiti": {"type": "array", "items": {
+                    "type": "object",
+                    "required": ["titolo", "descrizione", "proprietario", "fase", "scadenza", "consegna_a", "citazione"],
+                    "properties": {
+                        "titolo": {"type": "string", "minLength": 1},
+                        "descrizione": {"type": "string"},
+                        "proprietario": {"type": "string", "enum": PROPRIETARI},
+                        "fase": {"type": "string", "enum": FASI},
+                        "scadenza": {"type": ["string", "null"], "format": "data"},
+                        "consegna_a": {"type": "string"},
+                        "citazione": {**_CITAZIONE, "type": ["object", "null"]},
+                    }}},
+                "non_trovato": {"type": "array", "items": {"type": "string"}},
+                "pagine_lette": {"type": "array", "items": {"type": "integer"}},
+            },
+        },
+        "esempio": {
+            "compiti": [{
+                "titolo": "Consegnare il bilancio iniziale delle competenze",
+                "descrizione": "Compilare il modulo e consegnarlo in segreteria.",
+                "proprietario": "neoassunto", "fase": "bilancio_patto", "scadenza": "2026-10-31",
+                "consegna_a": "segreteria",
+                "citazione": {"documento_id": "<id del documento>", "pagina": 2,
+                              "testo": "il bilancio iniziale va consegnato entro il 31 ottobre"}}],
+            "non_trovato": ["scadenza della relazione finale"],
+            "pagine_lette": [1, 2],
+        },
+    },
+    "lettore_documenti": {
+        "descrizione": "Risponde a una domanda usando i documenti caricati, con citazioni.",
+        "usa_documenti": True,
+        "prompt_sistema": (
+            "Sei un assistente che risponde a una domanda di un docente usando SOLO i documenti forniti.\n"
+            "Regole:\n"
+            "- Ogni affermazione importante ha una citazione: brano breve (massimo 200 caratteri) COPIATO "
+            "ESATTAMENTE dal testo, con 'pagina' (marcata '[pagina N]') e 'documento_id'.\n"
+            "- Se il testo fornito non copre tutto il documento NON dire 'non c'è': scrivi in 'non_riscontrato' "
+            "'non riscontrato nelle pagine X su Y' con le pagine realmente fornite. Se la risposta non c'è nel "
+            "testo fornito, dillo in 'non_riscontrato' e lascia 'risposta' prudente.\n"
+            + _REGOLE_COMUNI),
+        "schema": {
+            "type": "object",
+            "required": ["risposta", "citazioni", "non_riscontrato"],
+            "properties": {
+                "risposta": {"type": "string", "minLength": 1},
+                "citazioni": {"type": "array", "items": _CITAZIONE},
+                "non_riscontrato": {"type": "string"},
+            },
+        },
+        "esempio": {
+            "risposta": "Il peer to peer si registra sul registro apposito.",
+            "citazioni": [{"documento_id": "<id del documento>", "pagina": 3,
+                           "testo": "le attivita di peer to peer sono riportate nel registro"}],
+            "non_riscontrato": "",
+        },
+    },
+    "pianificatore": {
+        "descrizione": "Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni.",
+        "usa_documenti": False,
+        "prompt_sistema": (
+            "Sei un assistente che aiuta un docente a organizzare i prossimi 14 giorni dell'anno di formazione e "
+            "prova. Ricevi l'elenco dei compiti (con identificativo, scadenza e stato) e la data di oggi. NON hai "
+            "i documenti.\n"
+            "Regole:\n"
+            "- 'piano': per ciascun compito utile nei prossimi 14 giorni, 'compito_id' (uno di quelli dati) e una "
+            "'nota' breve e concreta. Non cambiare né inventare scadenze.\n"
+            "- 'punti_aperti': domande che il docente dovrebbe porre (es. scadenze mancanti), con "
+            "'cosa_dicono_documenti' (scrivi che non hai letto i documenti, se è così) e 'a_chi_chiedere'.\n"
+            + _REGOLE_COMUNI),
+        "schema": {
+            "type": "object",
+            "required": ["piano", "punti_aperti"],
+            "properties": {
+                "piano": {"type": "array", "items": {
+                    "type": "object", "required": ["compito_id", "nota"],
+                    "properties": {"compito_id": {"type": "string"}, "nota": {"type": "string"}}}},
+                "punti_aperti": {"type": "array", "items": {
+                    "type": "object", "required": ["domanda", "cosa_dicono_documenti", "a_chi_chiedere"],
+                    "properties": {"domanda": {"type": "string", "minLength": 1},
+                                   "cosa_dicono_documenti": {"type": "string"},
+                                   "a_chi_chiedere": {"type": "string"}}}},
+            },
+        },
+        "esempio": {
+            "piano": [{"compito_id": "<id del compito>", "nota": "Preparare il modulo prima dell'incontro."}],
+            "punti_aperti": [{"domanda": "Entro quando va consegnato il registro peer to peer?",
+                              "cosa_dicono_documenti": "Non ho letto i documenti.", "a_chi_chiedere": "il dirigente"}],
+        },
+    },
+}
+
+
+# ------------------------------------------------------------------ validazione a mano
+
+_TIPI = {"object": dict, "array": list, "string": str, "integer": int, "null": type(None)}
+
+
+def _tipo_ok(valore, nome: str) -> bool:
+    if nome == "integer":
+        return isinstance(valore, int) and not isinstance(valore, bool)
+    return isinstance(valore, _TIPI[nome])
+
+
+def _controlla(valore, schema: dict, percorso: str, errori: list[str]) -> None:
+    tipi = schema.get("type")
+    tipi = [tipi] if isinstance(tipi, str) else (tipi or [])
+    if tipi and not any(_tipo_ok(valore, t) for t in tipi):
+        previsto = " oppure ".join({"object": "un oggetto", "array": "un elenco", "string": "un testo",
+                                    "integer": "un numero intero", "null": "vuoto (null)"}[t] for t in tipi)
+        errori.append(f"{percorso}: deve essere {previsto}.")
+        return
+    if valore is None:
+        return
+    if "enum" in schema and valore not in schema["enum"]:
+        errori.append(f"{percorso}: valore {valore!r} non ammesso (ammessi: {', '.join(schema['enum'])}).")
+    if isinstance(valore, str):
+        if schema.get("minLength") and not valore.strip():
+            errori.append(f"{percorso}: non può essere vuoto.")
+        if schema.get("format") == "data":
+            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", valore):
+                errori.append(f"{percorso}: la data va scritta AAAA-MM-GG (ricevuto {valore!r}).")
+            else:
+                try:
+                    date.fromisoformat(valore)
+                except ValueError:
+                    errori.append(f"{percorso}: {valore!r} non è una data esistente.")
+    if isinstance(valore, dict):
+        for k in schema.get("required", []):
+            if k not in valore:
+                errori.append(f"{percorso}: manca il campo obbligatorio '{k}'.")
+        for k, sub in schema.get("properties", {}).items():
+            if k in valore:
+                _controlla(valore[k], sub, f"{percorso}.{k}", errori)
+    if isinstance(valore, list) and "items" in schema:
+        for i, el in enumerate(valore):
+            _controlla(el, schema["items"], f"{percorso}[{i}]", errori)
+
+
+def valida_uscita(nome: str, dati) -> list[str]:
+    """Errori leggibili (lista vuota se l'uscita è valida)."""
+    if nome not in SUBAGENTI:
+        return [f"Subagente sconosciuto: '{nome}'."]
+    errori: list[str] = []
+    _controlla(dati, SUBAGENTI[nome]["schema"], "risposta", errori)
+    return errori
+
+
+# ------------------------------------------------------------------ JSON dalla risposta di una chat
+
+_RE_RECINTO = re.compile(r"```[a-zA-Z]*\s*\n?(.*?)```", re.S)
+
+
+def estrai_json(testo: str):
+    """Primo oggetto JSON del testo, anche in un recinto ```json o preceduto da altro testo.
+    Solleva ErroreDominio se non c'è un oggetto JSON valido."""
+    testo = testo or ""
+    candidati = [m.group(1) for m in _RE_RECINTO.finditer(testo)] + [testo]
+    dec = json.JSONDecoder()
+    ultimo = ""
+    for c in candidati:
+        pos = c.find("{")
+        while pos != -1:
+            try:
+                oggetto, _ = dec.raw_decode(c[pos:])
+                if isinstance(oggetto, dict):
+                    return oggetto
+            except ValueError as e:
+                ultimo = str(e)
+            pos = c.find("{", pos + 1)
+    if "{" not in testo:
+        raise ErroreDominio("Nella risposta non c'è nessun oggetto JSON (non trovo una '{').")
+    raise ErroreDominio("Nella risposta c'è del testo tra graffe ma non è JSON valido (" + (ultimo or "formato errato")
+                        + "). Controlla che non siano state sostituite le virgolette o tagliata la fine.")
+
+
+# ------------------------------------------------------------------ documenti
+
+def elenco_documenti(a: Archivio, percorso_id: str) -> list[dict]:
+    return a.righe(
+        "SELECT d.id, d.tipo, d.nome_originale AS nome, COALESCE(d.pagine, (SELECT COUNT(*) FROM testo_pagina t "
+        "WHERE t.documento_id = d.id)) AS pagine FROM documento d WHERE d.percorso_id = ? ORDER BY d.caricato_il, d.id",
+        (percorso_id,))
+
+
+def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict:
+    """Testo del documento con intestazioni '[pagina N]', troncato a confine di pagina.
+    Se già la prima pagina supera il limite viene inclusa tagliata ('ultima_pagina_parziale')."""
+    doc = a.riga("SELECT id, nome_originale, pagine FROM documento WHERE id = ?", (documento_id,))
+    if not doc:
+        raise ErroreDominio("Documento non trovato.", 404)
+    righe = a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? ORDER BY pagina", (documento_id,))
+    totali = doc["pagine"] if doc["pagine"] is not None else len(righe)
+    blocchi, incluse, usati, parziale = [], [], 0, False
+    troncato = False
+    if max_caratteri <= 0:
+        righe = []
+    for r in righe:
+        blocco = f"[pagina {r['pagina']}]\n{r['testo']}\n"
+        if usati + len(blocco) > max_caratteri:
+            troncato = True
+            if not incluse:
+                blocchi.append(blocco[:max_caratteri])
+                incluse.append(r["pagina"])
+                parziale = True
+            break
+        blocchi.append(blocco)
+        incluse.append(r["pagina"])
+        usati += len(blocco)
+    if len(incluse) < totali:
+        troncato = True
+    return {"testo": "\n".join(blocchi), "pagine_incluse": incluse, "pagine_totali": totali,
+            "troncato": troncato, "ultima_pagina_parziale": parziale}
+
+
+def _intervalli(pagine: list[int]) -> str:
+    out, i = [], 0
+    p = sorted(pagine)
+    while i < len(p):
+        j = i
+        while j + 1 < len(p) and p[j + 1] == p[j] + 1:
+            j += 1
+        out.append(str(p[i]) if i == j else f"{p[i]}–{p[j]}")
+        i = j + 1
+    return ", ".join(out) if out else "nessuna"
+
+
+def dichiarazione_copertura(nome: str, cop: dict) -> str:
+    frase = f"{nome}: incluse le pagine {_intervalli(cop['pagine_incluse'])} su {cop['pagine_totali']}"
+    if cop["troncato"]:
+        frase += " (il testo è stato TRONCATO: il resto del documento non è stato fornito"
+        frase += "; l'ultima pagina è tagliata)" if cop.get("ultima_pagina_parziale") else ")"
+    return frase + "."
+
+
+def blocco_documenti(a: Archivio, percorso_id: str, documenti_ids: list[str], max_caratteri: int) -> tuple[str, list[dict]]:
+    """Testo dei documenti per il prompt (con dichiarazione di copertura) e la copertura per documento.
+    Il limite (max_caratteri_documento) vale per ciascun documento."""
+    testo, copertura = [], []
+    for did in documenti_ids:
+        doc = a.riga("SELECT id, tipo, nome_originale FROM documento WHERE id = ? AND percorso_id = ?", (did, percorso_id))
+        if not doc:
+            raise ErroreDominio(f"Il documento {did} non appartiene a questo percorso.", 404)
+        t = _testo_documento(a, did, max_caratteri)
+        cop = {"documento_id": did, "pagine_incluse": t["pagine_incluse"], "pagine_totali": t["pagine_totali"],
+               "troncato": t["troncato"]}
+        copertura.append(cop)
+        testo.append(f"=== DOCUMENTO id={did} tipo={doc['tipo']} nome={doc['nome_originale']} ===\n"
+                     f"{dichiarazione_copertura(doc['nome_originale'], {**cop, 'ultima_pagina_parziale': t['ultima_pagina_parziale']})}\n\n"
+                     f"{t['testo']}")
+    return "\n\n".join(testo), copertura
+
+
+def compiti_per_prompt(a: Archivio, percorso_id: str) -> list[dict]:
+    return a.righe("SELECT id, titolo, fase, proprietario, scadenza, natura_scadenza, stato_tutor, stato_neoassunto "
+                   "FROM compito WHERE percorso_id = ? AND eliminato = 0 ORDER BY ordine", (percorso_id,))

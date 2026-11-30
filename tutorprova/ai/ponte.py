@@ -1,0 +1,63 @@
+"""Ponte copia-incolla: per chi ha solo un account gratuito di una chat e nessuna chiave API.
+Nessuna rete: il programma prepara un testo da incollare nella chat e importa la risposta incollata."""
+
+from __future__ import annotations
+
+import json
+from datetime import date
+
+from .. import dominio
+from ..db import Archivio
+from ..dominio import ErroreDominio
+from . import proposte, servizi, subagenti
+
+
+def _sub(nome: str) -> dict:
+    if nome not in subagenti.SUBAGENTI:
+        raise ErroreDominio(f"Subagente sconosciuto: '{nome}'. Disponibili: {', '.join(subagenti.SUBAGENTI)}.")
+    return subagenti.SUBAGENTI[nome]
+
+
+def prepara(a: Archivio, percorso_id: str, subagente: str, istruzione: str, documenti_ids: list[str] | None) -> dict:
+    imp = servizi.richiedi_ai_attiva()
+    sub = _sub(subagente)
+    dominio.leggi_percorso(a, percorso_id)
+    max_car = int(imp.get("max_caratteri_documento") or 60000)
+    parti = [sub["prompt_sistema"], f"RICHIESTA:\n{(istruzione or '').strip() or '(nessuna istruzione aggiuntiva)'}",
+             f"DATA DI OGGI: {date.today().isoformat()}",
+             "SCHEMA JSON DELLA RISPOSTA:\n" + json.dumps(sub["schema"], ensure_ascii=False, indent=2),
+             "ESEMPIO DI RISPOSTA (solo per mostrare la forma: i contenuti vanno ricavati dai testi forniti):\n"
+             + json.dumps(sub["esempio"], ensure_ascii=False, indent=2)]
+    copertura = []
+    if sub["usa_documenti"]:
+        if not documenti_ids:
+            raise ErroreDominio(f"Il subagente '{subagente}' ha bisogno di almeno un documento: scegline uno.")
+        testo, copertura = subagenti.blocco_documenti(a, percorso_id, list(dict.fromkeys(documenti_ids)), max_car)
+        dichiarazioni = []
+        for c in copertura:
+            nome = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (c["documento_id"],))["nome_originale"]
+            dichiarazioni.append(subagenti.dichiarazione_copertura(nome, c))
+        parti.append("COPERTURA DEI DOCUMENTI:\n" + "\n".join(dichiarazioni))
+        parti.append("DOCUMENTI:\n" + testo)
+    else:
+        parti.append("COMPITI DEL PERCORSO (json):\n" + json.dumps(
+            subagenti.compiti_per_prompt(a, percorso_id), ensure_ascii=False, indent=2))
+    parti.append("Rispondi solo con il JSON.")
+    return {"messaggio": "\n\n".join(parti), "copertura": copertura}
+
+
+def importa(a: Archivio, ruolo: str, percorso_id: str, subagente: str, testo_incollato: str) -> dict:
+    servizi.richiedi_ai_attiva()
+    if ruolo not in dominio.RUOLI:
+        raise ErroreDominio("Ruolo non valido.")
+    _sub(subagente)
+    dominio.leggi_percorso(a, percorso_id)
+    dati = subagenti.estrai_json(testo_incollato)
+    errori = subagenti.valida_uscita(subagente, dati)
+    if errori:
+        raise ErroreDominio("La risposta incollata non è conforme a quanto richiesto, quindi non è stata importata:\n- "
+                            + "\n- ".join(errori), 422)
+    if subagente == "pianificatore":
+        ids = {c["id"] for c in subagenti.compiti_per_prompt(a, percorso_id)}
+        dati["piano"] = [x for x in dati["piano"] if x["compito_id"] in ids]
+    return {"proposte": proposte.proposte_da_uscita(a, percorso_id, subagente, dati)}

@@ -1,0 +1,195 @@
+"""Esportazioni (xlsx, ics) e backup/ripristino JSON."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.styles import Alignment, Font, PatternFill
+
+from . import APP_VERSION, dominio
+from . import modello_nazionale as mn
+from .db import SCHEMA_VERSIONE, Archivio
+from .dominio import ErroreDominio
+
+COLONNE_SCADENZARIO = ["N.", "Fase", "Attività", "Chi", "Scadenza", "Natura scadenza", "Giorni mancanti", "Stato",
+                       "Stato tutor", "Stato neoassunto", "Modulo", "Consegna a", "Fonte", "Note"]
+COLORI_CHI = {"tutor": "C6EFCE", "neoassunto": "BDD7EE", "entrambi": "F8CBAD", "scuola": "D9D9D9"}
+NATURE_ETICHETTA = {"documento": "letta in un documento", "norma": "dalla norma", "stimata": "stimata dal programma",
+                    "utente": "inserita a mano", "nessuna": "non indicata"}
+RIGA_INTESTAZIONE = 2  # la riga 1 porta la data di esportazione
+PRIMA_RIGA_DATI = 3
+
+TABELLE_BACKUP = ("profilo", "percorso", "compito", "attivita_oraria", "giorni_servizio", "documento",
+                  "testo_pagina", "checklist", "punto_aperto", "proposta_ai")  # ordine compatibile con le chiavi esterne
+SCHEMA_BACKUP = f"tutorprova.backup/{SCHEMA_VERSIONE}"
+AVVERTENZA_BACKUP = ("Il backup contiene i dati e il testo estratto dei documenti, ma NON i file dei documenti "
+                     "caricati (copie interne): vanno conservati a parte o ricaricati.")
+
+
+# ---------------------------------------------------------------- xlsx
+
+def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Path,
+                     oggi: date | None = None) -> Path:
+    oggi = oggi or date.today()
+    percorso = dominio.leggi_percorso(a, percorso_id)
+    compiti = dominio.elenco_compiti(a, ruolo, percorso_id, oggi=oggi)
+    destinazione = Path(destinazione)
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Scadenzario"
+    ws.cell(1, 1, f"Esportato il {oggi.isoformat()}: giorni mancanti calcolati a quella data")
+    ws.cell(1, 1).font = Font(italic=True)
+    for j, nome in enumerate(COLONNE_SCADENZARIO, start=1):
+        c = ws.cell(RIGA_INTESTAZIONE, j, nome)
+        c.font = Font(bold=True)
+        c.fill = PatternFill("solid", fgColor="FFFFFF")
+    for i, t in enumerate(compiti, start=1):
+        r = PRIMA_RIGA_DATI + i - 1
+        prop = t["proprietario"]
+        sig_t = prop in ("tutor", "entrambi", "scuola")
+        sig_n = prop in ("neoassunto", "entrambi")
+        valori = [
+            i, mn.FASI.get(t["fase"], t["fase"]), t["titolo"], prop,
+            date.fromisoformat(t["scadenza"]) if t["scadenza"] else None,
+            NATURE_ETICHETTA[t["natura_scadenza"]], t["giorni_mancanti"], t["stato_complessivo"],
+            t["stato_tutor"] if sig_t else "", t["stato_neoassunto"] if sig_n else "",
+            mn.TIPI_DOCUMENTO[t["documento_tipo"]]["nome"] if t["documento_tipo"] else "",
+            t["consegna_a"], t["fonte"], t["note"],
+        ]
+        for j, v in enumerate(valori, start=1):
+            c = ws.cell(r, j, v)
+            if j == 5 and v is not None:
+                c.number_format = "YYYY-MM-DD"
+            if j in (3, 13, 14):
+                c.alignment = Alignment(wrap_text=True, vertical="top")
+        ws.cell(r, 4).fill = PatternFill("solid", fgColor=COLORI_CHI[prop])
+    for lettera, larghezza in zip("ABCDEFGHIJKLMN", (5, 18, 50, 12, 12, 22, 10, 13, 13, 15, 30, 18, 45, 30)):
+        ws.column_dimensions[lettera].width = larghezza
+    ws.freeze_panes = ws.cell(PRIMA_RIGA_DATI, 4)
+
+    wo = wb.create_sheet("Ore")
+    wo.append(["Categoria", "Ore registrate", "Soglia", "Regola", "Fonte", "Sotto soglia"])
+    cont = dominio.contatore_ore(a, percorso_id)
+    for c in cont["categorie"]:
+        wo.append([c["categoria"], c["ore"], c["soglia"], c["regola"], c["fonte"], "sì" if c["sotto_soglia"] else "no"])
+    wo.append(["TOTALE", cont["totale"], cont["soglia_totale"], "almeno 50 ore", "DM 226/2022 art. 1 c. 5",
+               "sì" if cont["sotto_soglia"] else "no"])
+    for c in wo[1]:
+        c.font = Font(bold=True)
+
+    wp = wb.create_sheet("Punti aperti")
+    wp.append(["Domanda", "Cosa dicono i documenti", "A chi chiedere", "Risposta", "Stato", "Aperto da"])
+    for p in dominio.elenco_punti(a, percorso_id):
+        wp.append([p["domanda"], p["cosa_dicono_documenti"], p["a_chi_chiedere"], p["risposta"], p["stato"],
+                   p["creato_da"]])
+    for c in wp[1]:
+        c.font = Font(bold=True)
+
+    wb.properties.title = f"Scadenzario {percorso['anno_scolastico']}"
+    destinazione.parent.mkdir(parents=True, exist_ok=True)
+    wb.save(destinazione)
+    return destinazione
+
+
+# ---------------------------------------------------------------- ics
+
+def _escape_ics(testo: str) -> str:
+    return (testo.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,")
+            .replace("\r\n", "\\n").replace("\n", "\\n").replace("\r", "\\n"))
+
+
+def _piega(riga: str) -> list[str]:
+    """RFC 5545 §3.1: righe di al più 75 ottetti (CRLF escluso); continuazione con uno spazio iniziale."""
+    out, corrente, ottetti = [], "", 0
+    limite = 75
+    for ch in riga:
+        n = len(ch.encode("utf-8"))
+        if ottetti + n > limite:
+            out.append(corrente)
+            corrente, ottetti, limite = " ", 1, 75
+        corrente += ch
+        ottetti += n
+    out.append(corrente)
+    return out
+
+
+def scadenze_ics(a: Archivio, percorso_id: str, destinazione: Path, adesso: datetime | None = None) -> Path:
+    dominio.leggi_percorso(a, percorso_id)
+    stampa = (adesso or datetime.now(timezone.utc)).strftime("%Y%m%dT%H%M%SZ")
+    righe = ["BEGIN:VCALENDAR", "VERSION:2.0", f"PRODID:-//Emme Studio//Tutor e Prova {APP_VERSION}//IT",
+             "CALSCALE:GREGORIAN", "METHOD:PUBLISH"]
+    for t in dominio.elenco_compiti(a, "tutor", percorso_id):
+        if not t["scadenza"]:
+            continue
+        inizio = date.fromisoformat(t["scadenza"])
+        fine = inizio + timedelta(days=1)  # DTEND di un evento tutto-il-giorno è esclusivo
+        descrizione = f"Fonte: {t['fonte']}\nNatura della scadenza: {NATURE_ETICHETTA[t['natura_scadenza']]}"
+        righe += ["BEGIN:VEVENT", f"UID:{t['id']}@tutorprova", f"DTSTAMP:{stampa}",
+                  f"DTSTART;VALUE=DATE:{inizio.strftime('%Y%m%d')}", f"DTEND;VALUE=DATE:{fine.strftime('%Y%m%d')}",
+                  f"SUMMARY:{_escape_ics(t['titolo'] + ' (' + dominio.ETICHETTE_RUOLO[t['proprietario']] + ')')}",
+                  f"DESCRIPTION:{_escape_ics(descrizione)}", "TRANSP:TRANSPARENT", "END:VEVENT"]
+    righe.append("END:VCALENDAR")
+    fisiche = [p for r in righe for p in _piega(r)]
+    destinazione = Path(destinazione)
+    destinazione.parent.mkdir(parents=True, exist_ok=True)
+    destinazione.write_bytes(("\r\n".join(fisiche) + "\r\n").encode("utf-8"))
+    return destinazione
+
+
+# ---------------------------------------------------------------- backup / ripristino
+
+def _righe_tabella(a: Archivio, tabella: str) -> list[dict]:
+    return a.righe(f"SELECT * FROM {tabella}")  # nome da elenco fisso interno
+
+
+def backup_json(a: Archivio) -> dict:
+    return {"schema": SCHEMA_BACKUP, "app_versione": APP_VERSION,
+            "creato_il": dominio.adesso(), "avvertenza": AVVERTENZA_BACKUP,
+            "tabelle": {t: _righe_tabella(a, t) for t in TABELLE_BACKUP}}
+
+
+def ripristina_json(a: Archivio, dati: dict) -> None:
+    if not isinstance(dati, dict) or dati.get("schema") != SCHEMA_BACKUP:
+        raise ErroreDominio("Il file non è un backup di questa versione del programma "
+                            f"(atteso schema '{SCHEMA_BACKUP}', trovato {dati.get('schema')!r}): ripristino annullato."
+                            if isinstance(dati, dict) else "Il file di backup non è valido: ripristino annullato.")
+    tabelle = dati.get("tabelle")
+    if not isinstance(tabelle, dict) or set(tabelle) != set(TABELLE_BACKUP):
+        raise ErroreDominio("Il backup è incompleto o ha tabelle sconosciute: ripristino annullato.")
+    pieni = [t for t in TABELLE_BACKUP if a.riga(f"SELECT 1 AS x FROM {t} LIMIT 1")]
+    if pieni:
+        raise ErroreDominio("L'archivio non è vuoto (contiene dati in: " + ", ".join(pieni) + "): il ripristino "
+                            "è consentito solo su un archivio vuoto, per non sovrascrivere nulla.", 409)
+    try:
+        with a.transazione():
+            for t in TABELLE_BACKUP:
+                colonne = {r["name"] for r in a.righe(f"PRAGMA table_info({t})")}
+                righe = tabelle[t]
+                if not isinstance(righe, list):
+                    raise ErroreDominio(f"Il backup è danneggiato nella tabella '{t}': ripristino annullato.")
+                for r in righe:
+                    if not isinstance(r, dict) or not r or not set(r) <= colonne:
+                        raise ErroreDominio(f"Il backup contiene colonne sconosciute nella tabella '{t}': "
+                                            "ripristino annullato.")
+                    nomi = list(r)
+                    a.esegui(f"INSERT INTO {t} ({', '.join(nomi)}) VALUES ({', '.join('?' * len(nomi))})",
+                             tuple(r[n] for n in nomi))
+    except ErroreDominio:
+        raise
+    except Exception as e:  # noqa: BLE001 - qualunque errore del database diventa un messaggio, dati intatti
+        raise ErroreDominio(f"Ripristino annullato, l'archivio è rimasto vuoto ({type(e).__name__}: {e}).")
+
+
+def confronto_canonico(a: Archivio) -> str:
+    """sha256 di una serializzazione canonica (tabelle in ordine fisso, righe ordinate) di tutte le tabelle."""
+    canone = {}
+    for t in TABELLE_BACKUP:
+        righe = [json.dumps(r, sort_keys=True, ensure_ascii=False) for r in _righe_tabella(a, t)]
+        canone[t] = sorted(righe)
+    blob = json.dumps(canone, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    return hashlib.sha256(blob).hexdigest()

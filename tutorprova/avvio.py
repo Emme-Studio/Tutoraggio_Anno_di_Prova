@@ -1,0 +1,297 @@
+"""Avvio del programma: istanza unica, server locale su 127.0.0.1, browser, registro, autotest."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import socket
+import sys
+import threading
+import time
+import traceback
+import urllib.request
+import webbrowser
+from datetime import datetime
+from pathlib import Path
+
+from . import APP_NAME, APP_VERSION
+from .dominio import ErroreDominio
+
+HOST = "127.0.0.1"  # C30: l'unico indirizzo ammesso
+NOME_BLOCCO = "istanza.lock"
+NOME_REGISTRO = "registro.log"
+MAX_REGISTRO = 1024 * 1024  # 1 MB
+
+
+# ----------------------------------------------------------------------------- registro
+
+def percorso_registro() -> Path:
+    from . import config
+    return config.cartella_dati() / NOME_REGISTRO
+
+
+def scrivi_registro(riga: str) -> None:
+    """Aggiunge una riga a registro.log; oltre 1 MB il file vecchio diventa registro.log.1."""
+    try:
+        p = percorso_registro()
+        if p.exists() and p.stat().st_size > MAX_REGISTRO:
+            vecchio = p.with_name(p.name + ".1")
+            os.replace(p, vecchio)
+        with open(p, "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now().isoformat(timespec='seconds')} {riga}\n")
+    except OSError:
+        pass  # il registro non deve mai far fallire l'avvio
+
+
+def _stampa(riga: str) -> None:
+    if sys.stdout is not None:  # con console=False su Windows stdout può essere None
+        try:
+            print(riga, flush=True)
+        except (OSError, ValueError):
+            pass
+
+
+def mostra_errore(messaggio: str) -> None:
+    """Finestra di messaggio tkinter se disponibile (nell'eseguibile senza console)."""
+    try:
+        import tkinter
+        from tkinter import messagebox
+        radice = tkinter.Tk()
+        radice.withdraw()
+        messagebox.showerror(APP_NAME, messaggio)
+        radice.destroy()
+    except Exception:
+        if sys.stderr is not None:
+            try:
+                print(messaggio, file=sys.stderr)
+            except (OSError, ValueError):
+                pass
+
+
+# ----------------------------------------------------------------------------- porta e blocco
+
+def scegli_porta(preferita: int | None = None, host: str = HOST) -> int:
+    """Porta libera su 127.0.0.1. Con `preferita` la usa se libera, altrimenti ne sceglie un'altra."""
+    _controlla_host(host)
+    if preferita:
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind((host, preferita))
+                return preferita
+            except OSError:
+                pass
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind((host, 0))
+        return s.getsockname()[1]
+
+
+def _controlla_host(host: str) -> None:
+    if host != HOST:
+        raise ErroreDominio(
+            f"Indirizzo '{host}' non consentito: il programma ascolta solo su {HOST}.", 400)
+
+
+def percorso_blocco() -> Path:
+    from . import config
+    return config.cartella_dati() / NOME_BLOCCO
+
+
+def risponde_salute(porta: int, timeout: float = 2.0) -> bool:
+    """Vero se su 127.0.0.1:porta c'è un'istanza che risponde ok a /api/salute."""
+    try:
+        with urllib.request.urlopen(f"http://{HOST}:{porta}/api/salute", timeout=timeout) as r:
+            return json.loads(r.read().decode("utf-8")).get("ok") is True
+    except Exception:
+        return False
+
+
+def leggi_blocco() -> int | None:
+    try:
+        return int(json.loads(percorso_blocco().read_text(encoding="utf-8"))["porta"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def istanza_attiva() -> int | None:
+    """Porta dell'altra istanza viva, o None. Un blocco orfano (porta muta) viene ignorato."""
+    porta = leggi_blocco()
+    if porta is not None and risponde_salute(porta):
+        return porta
+    return None
+
+
+def scrivi_blocco(porta: int) -> None:
+    p = percorso_blocco()
+    tmp = p.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"porta": porta, "pid": os.getpid()}), encoding="utf-8")
+    os.replace(tmp, p)
+
+
+def rimuovi_blocco(porta: int) -> None:
+    """Toglie il blocco solo se è nostro (non quello di un'altra istanza subentrata)."""
+    if leggi_blocco() == porta:
+        try:
+            percorso_blocco().unlink()
+        except OSError:
+            pass
+
+
+# ----------------------------------------------------------------------------- server
+
+class Istanza:
+    """Server waitress in un thread + archivio. Una sola per processo."""
+
+    def __init__(self, archivio, server, porta: int):
+        self.archivio = archivio
+        self.server = server
+        self.porta = porta
+        self.thread: threading.Thread | None = None
+        self.fermato = threading.Event()
+        self._chiusura = threading.Lock()
+        self._chiuso = False
+
+    def chiudi(self) -> None:
+        with self._chiusura:
+            if self._chiuso:
+                return
+            self._chiuso = True
+        try:
+            self.server.close()
+        except Exception:
+            pass
+        try:
+            self.archivio.chiudi()
+        except Exception:
+            pass
+        self.fermato.set()
+
+
+_corrente: Istanza | None = None
+
+
+def avvia_server(porta: int | None = None, host: str = HOST) -> Istanza:
+    """Apre l'archivio, crea l'app e la serve con waitress in un thread. Solo su 127.0.0.1."""
+    global _corrente
+    _controlla_host(host)
+    import waitress
+    from . import config
+    from .db import Archivio
+    from .server import create_app
+
+    porta = scegli_porta(porta, host)
+    archivio = Archivio(config.percorso_archivio())
+    app = create_app(archivio, porta)
+    server = waitress.create_server(app, host=host, port=porta, threads=8, ident=None)
+    istanza = Istanza(archivio, server, porta)
+    istanza.thread = threading.Thread(target=server.run, name="waitress", daemon=True)
+    istanza.thread.start()
+    app.config["ARRESTO"] = richiedi_arresto
+    _corrente = istanza
+    return istanza
+
+
+def richiedi_arresto() -> None:
+    """Chiude server e archivio. Ritorna subito: la chiusura avviene in un thread a parte,
+    così la risposta HTTP che l'ha chiesta può ancora partire."""
+    istanza = _corrente
+    if istanza is None:
+        return
+
+    def _chiudi():
+        time.sleep(0.2)
+        istanza.chiudi()
+
+    threading.Thread(target=_chiudi, name="arresto", daemon=True).start()
+
+
+def _attendi_salute(porta: int, secondi: float = 15.0) -> bool:
+    fine = time.monotonic() + secondi
+    while time.monotonic() < fine:
+        if risponde_salute(porta):
+            return True
+        time.sleep(0.1)
+    return False
+
+
+# ----------------------------------------------------------------------------- autotest
+
+def autotest() -> int:
+    """Avvia il server su porta libera, interroga /api/salute, stampa AUTOTEST OK <versione>."""
+    istanza = None
+    try:
+        istanza = avvia_server(None)
+        url = f"http://{HOST}:{istanza.porta}/api/salute"
+        if not _attendi_salute(istanza.porta):
+            raise RuntimeError(f"nessuna risposta da {url}")
+        with urllib.request.urlopen(url, timeout=5) as r:
+            dati = json.loads(r.read().decode("utf-8"))
+        if dati.get("ok") is not True:
+            raise RuntimeError(f"risposta inattesa da {url}: {dati}")
+        riga = f"AUTOTEST OK {dati.get('versione', APP_VERSION)}"
+        _stampa(riga)
+        scrivi_registro(riga)
+        return 0
+    except Exception as e:
+        riga = f"AUTOTEST FALLITO: {e}"
+        _stampa(riga)
+        scrivi_registro(riga + "\n" + traceback.format_exc())
+        return 1
+    finally:
+        if istanza is not None:
+            istanza.chiudi()
+
+
+# ----------------------------------------------------------------------------- principale
+
+def _argomenti(argv: list[str] | None) -> argparse.Namespace:
+    p = argparse.ArgumentParser(prog="tutorprova", description=APP_NAME)
+    p.add_argument("--autotest", action="store_true", help="prova di avvio: stampa AUTOTEST OK ed esce")
+    p.add_argument("--dati", metavar="CARTELLA", help="cartella dei dati (imposta TUTORPROVA_DATI)")
+    p.add_argument("--porta", type=int, metavar="N", help="porta preferita su 127.0.0.1")
+    p.add_argument("--senza-browser", action="store_true", help="non aprire il browser")
+    return p.parse_args(argv)
+
+
+def principale(argv: list[str] | None = None) -> int:
+    args = _argomenti(argv)
+    if args.dati:
+        os.environ["TUTORPROVA_DATI"] = str(Path(args.dati).expanduser())
+    try:
+        if args.autotest:
+            return autotest()
+        return _esegui(args)
+    except Exception as e:
+        testo = f"Errore di avvio: {e}"
+        scrivi_registro(testo + "\n" + traceback.format_exc())
+        mostra_errore(f"{testo}\n\nDettagli in {NOME_REGISTRO}.")
+        return 1
+
+
+def _esegui(args: argparse.Namespace) -> int:
+    esistente = istanza_attiva()
+    if esistente is not None:
+        scrivi_registro(f"Istanza già attiva sulla porta {esistente}: apro solo il browser.")
+        if not args.senza_browser:
+            webbrowser.open(f"http://{HOST}:{esistente}/")
+        return 0
+
+    istanza = avvia_server(args.porta)
+    scrivi_blocco(istanza.porta)
+    try:
+        if not _attendi_salute(istanza.porta):
+            raise RuntimeError("il server locale non risponde dopo l'avvio")
+        url = f"http://{HOST}:{istanza.porta}/"
+        scrivi_registro(f"Avviato {APP_NAME} {APP_VERSION} su {url}")
+        if not args.senza_browser:
+            webbrowser.open(url)
+        try:
+            while not istanza.fermato.wait(0.5):
+                pass
+        except KeyboardInterrupt:
+            pass
+    finally:
+        istanza.chiudi()
+        rimuovi_blocco(istanza.porta)
+    scrivi_registro("Arresto regolare.")
+    return 0

@@ -1,0 +1,86 @@
+name: Eseguibili
+
+# Solo artefatti: nessun rilascio pubblico, nessuna etichetta (D-009).
+on:
+  push:
+    branches: [sviluppo]
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa le dipendenze
+        run: python -m pip install -r requirements-dev.txt
+      - name: Compila con PyInstaller
+        run: python -m pyinstaller --noconfirm packaging/tutorprova.spec
+      - name: Autotest dell'eseguibile (C34)
+        shell: pwsh
+        run: |
+          $dati = Join-Path $env:RUNNER_TEMP "dati-autotest"
+          $p = Start-Process -FilePath "dist\TutorProva.exe" -ArgumentList @("--autotest", "--dati", $dati) -Wait -PassThru
+          if (Test-Path "$dati\registro.log") { Get-Content "$dati\registro.log" }
+          if ($p.ExitCode -ne 0) { throw "Autotest fallito, codice $($p.ExitCode)" }
+          if (-not (Select-String -Path "$dati\registro.log" -Pattern "AUTOTEST OK" -Quiet)) { throw "Riga AUTOTEST OK assente dal registro" }
+      - name: Nome dell'artefatto
+        id: nome
+        shell: pwsh
+        run: |
+          $v = python -c "from tutorprova import APP_VERSION; print(APP_VERSION)"
+          $s = "${{ github.sha }}".Substring(0, 7)
+          "etichetta=TutorProva-$v-$s-windows" >> $env:GITHUB_OUTPUT
+      - name: Somma di controllo
+        shell: pwsh
+        run: |
+          $h = (Get-FileHash "dist\TutorProva.exe" -Algorithm SHA256).Hash.ToLower()
+          "$h  TutorProva.exe" | Out-File -FilePath "dist\SHA256SUMS.txt" -Encoding ascii
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.nome.outputs.etichetta }}
+          path: |
+            dist/TutorProva.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+
+  macos:
+    name: macOS (.app)
+    needs: windows   # D-003: si compila dopo Windows
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Installa le dipendenze
+        run: python -m pip install -r requirements-dev.txt
+      - name: Compila con PyInstaller
+        run: python -m PyInstaller --noconfirm packaging/tutorprova.spec
+      - name: Autotest dell'eseguibile (C34)
+        run: |
+          DATI="$RUNNER_TEMP/dati-autotest"
+          dist/TutorProva.app/Contents/MacOS/TutorProva --autotest --dati "$DATI"
+          cat "$DATI/registro.log"
+          grep -q "AUTOTEST OK" "$DATI/registro.log"
+      - name: Nome dell'artefatto
+        id: nome
+        run: |
+          V=$(python -c "from tutorprova import APP_VERSION; print(APP_VERSION)")
+          S=$(echo "${{ github.sha }}" | cut -c1-7)
+          echo "etichetta=TutorProva-$V-$S-macos" >> "$GITHUB_OUTPUT"
+      - name: Comprimi l'app e somma di controllo
+        run: |
+          cd dist
+          ditto -c -k --keepParent TutorProva.app TutorProva-macos.zip
+          shasum -a 256 TutorProva-macos.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.nome.outputs.etichetta }}
+          path: |
+            dist/TutorProva-macos.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error

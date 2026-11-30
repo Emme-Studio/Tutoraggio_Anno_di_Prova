@@ -1,0 +1,78 @@
+# Collaudo a occhio (Livello C) — lista chiusa
+
+> Esito atteso scritto **prima** dell'esecuzione (§4.4). Si esegue riga per riga, prima su
+> **Windows**, poi su **macOS** (D-003), e si registra l'esito. Una riga non eseguita tiene aperto
+> il lavoro su quella riga. Servono due "utenti": il collaudo si fa con due installazioni (due PC,
+> oppure due cartelle dati sullo stesso PC con l'opzione `--dati`).
+
+Esecutore: ______________   Data: ____________   Versione (Impostazioni → Informazioni): ________
+
+## A. Installazione e avvio
+
+| N. | Azione | Esito atteso | Windows | macOS |
+|---|---|---|---|---|
+| A1 | Scaricare l'artefatto dalla pagina Actions del repository (job `windows` / `macos`) e verificare lo SHA-256 con `SHA256SUMS.txt` (`certutil -hashfile TutorProva.exe SHA256` / `shasum -a 256`) | gli hash coincidono | | |
+| A2 | Avviare `TutorProva.exe` / aprire `TutorProva.app` | può comparire l'avviso SmartScreen ("PC protetto": *Ulteriori informazioni → Esegui comunque*) / Gatekeeper (tasto destro → *Apri*). Dopo la conferma si apre il browser predefinito sulla pagina del programma | | |
+| A3 | Avviare una seconda volta il programma mentre è già aperto | non parte un secondo programma: si apre una scheda del browser sullo stesso | | |
+| A4 | Chiudere la scheda del browser e riaprire il programma | i dati inseriti sono ancora presenti | | |
+| A5 | Impostazioni → "Chiudi il programma" | il programma si chiude; ricaricando la pagina il browser segnala che non risponde | | |
+
+## B. Primo avvio (installazione "tutor")
+
+| N. | Azione | Esito atteso | Win | Mac |
+|---|---|---|---|---|
+| B1 | Scegliere ruolo Tutor, nome | si passa al passo successivo | | |
+| B2 | Nuovo percorso: anno `2026/27`, tipo posto comune, presa di servizio `01/09/2026` | accettato; un anno scritto `2026/28` viene rifiutato con un messaggio chiaro | | |
+| B3 | Cartella di scambio: incollare il percorso di una cartella Drive/OneDrive sincronizzata → Verifica | "Cartella scrivibile" | | |
+| B4 | Documenti: caricare il PTOF (PDF), il decreto, segnare un modulo come "Non disponibile — da richiedere alla segreteria" | il PDF risulta caricato con "testo estratto da N pagine su M"; "Concludi" resta disabilitato e dice cosa manca finché tutte le voci obbligatorie non sono risolte | | |
+| B5 | Verificare che il file originale del PTOF sulla propria cartella non sia stato modificato (data di modifica invariata) | invariato | | |
+
+## C. Scadenzario
+
+| N. | Azione | Esito atteso | Win | Mac |
+|---|---|---|---|---|
+| C1 | Aprire lo Scadenzario | 24 compiti del modello nazionale; "Bilancio iniziale" con scadenza 31/10/2026, natura "stimata"; "Provvedimento del dirigente" 31/08/2027, natura "norma"; gli altri senza data | | |
+| C2 | Cambiare lo stato di "Primo incontro di accoglienza" (entrambi) | il cambio si vede subito; il compito resta "in corso" finché anche il neoassunto non lo segna fatto | | |
+| C3 | Provare a cambiare lo stato di "Bilancio iniziale" (del neoassunto) | il selettore è disabilitato e accanto si legge perché | | |
+| C4 | Aggiungere un compito con la scadenza letta nel decreto (es. 14/12/2026, natura documento, fonte "Decreto p. 4") | compare con colore e giorni mancanti corretti | | |
+| C5 | Filtri "Solo i miei", "Da fare" | la tabella si riduce come atteso | | |
+
+## D. Condivisione (serve l'installazione "neoassunto")
+
+| N. | Azione | Esito atteso | Win | Mac |
+|---|---|---|---|---|
+| D1 | Sull'installazione neoassunto: primo avvio → "Ho ricevuto un percorso dal collega", stessa cartella di scambio | il percorso del tutor viene importato con i suoi compiti | | |
+| D2 | Il neoassunto segna "Bilancio iniziale" fatto e sincronizza; il tutor sincronizza | il tutor vede il bilancio fatto | | |
+| D3 | Entrambi segnano fatto "Primo incontro" e sincronizzano due volte | risulta "fatto" su entrambe le installazioni | | |
+| D4 | Il neoassunto prova a modificare il titolo di un compito creato dal tutor | rifiutato con spiegazione | | |
+| D5 | Modificare a mano il file `.tpx.json` del tutor nella cartella (cambiare una lettera) e sincronizzare dal neoassunto | errore "file di scambio alterato o incompleto"; nessun dato cambiato | | |
+
+## E. Ore, giorni, punti aperti
+
+| N. | Azione | Esito atteso | Win | Mac |
+|---|---|---|---|---|
+| E1 | Tutor: registrare 3 ore di peer to peer | contatore peer 3/12 | | |
+| E2 | Tutor: provare a registrare ore "online" | categoria non selezionabile, con spiegazione | | |
+| E3 | Neoassunto: giorni di settembre 26 servizio / 20 didattici | riepilogo 26/180 e 20/120 | | |
+| E4 | Aprire un punto aperto e chiuderlo con una risposta | stato "chiuso", visibile all'altro dopo la sincronizzazione | | |
+
+## F. Esportazioni
+
+| N. | Azione | Esito atteso | Win | Mac |
+|---|---|---|---|---|
+| F1 | Esporta Excel e aprirlo | si apre in Excel/Numbers; colonne e colori per "Chi" come nel programma | | |
+| F2 | Esporta calendario e importarlo in Google Calendar o Outlook | un evento per ogni compito con data; nessuno per i compiti senza data | | |
+| F3 | Backup; nuova installazione con `--dati` su cartella vuota; Ripristina | stessi dati | | |
+
+## G. Assistente AI
+
+| N. | Azione | Esito atteso | Win | Mac |
+|---|---|---|---|---|
+| G1 | Aprire Assistente senza attivarlo | spiegazione e interruttore; nessuna richiesta parte | | |
+| G2 | Attivare, servizio "Ponte copia-incolla", estrattore scadenze sul decreto → Prepara messaggio → incollarlo in ChatGPT gratuito → incollare la risposta | compaiono proposte con citazione e "citazione trovata a pagina N" (o "NON trovata") | | |
+| G3 | Approvare una proposta, rifiutarne un'altra | solo l'approvata diventa compito, con fonte che cita il documento | | |
+| G4 | Con una chiave API propria (OpenAI, Anthropic o Gemini gratuito): inserire la chiave, chiudere e riaprire il programma | la chiave è ancora presente (portachiavi del sistema) e non compare in nessun file della cartella dati | | |
+| G5 | Richiesta libera "Quali scadenze ci sono nel decreto?" | prima del primo invio compare l'avviso privacy; poi piano del Coordinatore e proposte da approvare | | |
+| G6 | Chiave errata | messaggio "chiave non valida", nessun blocco del programma | | |
+
+Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________
