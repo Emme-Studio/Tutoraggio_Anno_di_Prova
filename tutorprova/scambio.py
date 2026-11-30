@@ -99,9 +99,14 @@ def esporta(a: Archivio, percorso_id: str) -> dict:
             r = {k: c[k] for k in CAMPI_COMPITO}
             r["id"] = c["id"]
             r["eliminato"] = int(c["eliminato"])
+            # D-035: storia dei proprietari (solo il creatore la scrive; serve all'altro per valutare gli stati)
+            r["storia_proprietario"] = [[x["rev_definizione"], x["proprietario"]] for x in a.righe(
+                "SELECT rev_definizione, proprietario FROM storia_proprietario WHERE compito_id = ? "
+                "ORDER BY rev_definizione", (c["id"],))]
             definiti.append(r)
         stati.append({"id": c["id"], f"stato_{ruolo}": c[f"stato_{ruolo}"],
-                      f"rev_stato_{ruolo}": c[f"rev_stato_{ruolo}"]})
+                      f"rev_stato_{ruolo}": c[f"rev_stato_{ruolo}"],
+                      f"rifdef_stato_{ruolo}": c[f"rifdef_stato_{ruolo}"]})
 
     attivita = []
     for r in a.righe("SELECT * FROM attivita_oraria WHERE percorso_id = ? AND registrata_da = ? ORDER BY id",
@@ -230,6 +235,7 @@ class _Conteggi:
         self.inseriti = 0
         self.aggiornati = 0
         self.ignorati = 0
+        self.sospesi = 0  # G4-03: aggiornamenti che restano in sospeso (esito "parziale")
         self.avvisi: list[str] = []
 
 
@@ -269,6 +275,7 @@ def _applica_percorso(a, pid, locale, remoto, doc_perc, cnt: _Conteggi):
             # un conflitto con i dati di questa installazione non è un file guasto: l'aggiornamento resta in
             # sospeso (la revisione locale non cambia) e si riapplica alla prossima lettura, dopo la correzione
             cnt.ignorati += 1
+            cnt.sospesi += 1
             cnt.avvisi.append(f"Il {remoto} ha cambiato l'anno scolastico in {nuovi['anno_scolastico']}, ma qui non "
                               f"posso applicarlo: {e.messaggio}")
             return
@@ -276,6 +283,33 @@ def _applica_percorso(a, pid, locale, remoto, doc_perc, cnt: _Conteggi):
     a.esegui(f"UPDATE percorso SET {sets}{', ' if sets else ''}rev = ?, aggiornato_il = ? WHERE id = ?",
              (*nuovi.values(), rev, dominio.adesso(), pid))
     cnt.aggiornati += 1
+
+
+def _storia(r: dict, rev: int, proprietario: str) -> list[tuple[int, str]]:
+    """D-035: storia dei proprietari trasmessa con la definizione; deve essere coerente con la definizione stessa."""
+    grezza = r.get("storia_proprietario")
+    if not isinstance(grezza, list) or not grezza:
+        raise ErroreDominio("Un compito del file non ha la storia dei proprietari.")
+    storia = []
+    for voce in grezza:
+        if not isinstance(voce, list) or len(voce) != 2 or voce[1] not in dominio.PROPRIETARI:
+            raise ErroreDominio("Un compito del file ha una storia dei proprietari non valida.")
+        x = dominio._intero(voce[0], "Revisione non valida nella storia dei proprietari.")
+        if not 1 <= x <= rev:
+            raise ErroreDominio("Un compito del file ha una storia dei proprietari non valida.")
+        storia.append((x, voce[1]))
+    storia.sort()
+    if storia[0][0] != 1 or storia[-1][1] != proprietario or len({x for x, _ in storia}) != len(storia):
+        raise ErroreDominio("Un compito del file ha una storia dei proprietari incoerente con la definizione.")
+    return storia
+
+
+def _scrivi_storia(a, cid: str, storia: list[tuple[int, str]]) -> None:
+    """La storia del creatore sostituisce quella locale (è sua: solo lui definisce il compito)."""
+    a.esegui("DELETE FROM storia_proprietario WHERE compito_id = ?", (cid,))
+    for x, prop in storia:
+        a.esegui("INSERT INTO storia_proprietario (compito_id, rev_definizione, proprietario) VALUES (?,?,?)",
+                 (cid, x, prop))
 
 
 def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
@@ -298,7 +332,18 @@ def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
         d = dominio.valida_definizione(r)
         if _req(r, "origine") not in dominio.ORIGINI:
             raise ErroreDominio("Un compito del file ha un'origine non valida.")
+        storia = _storia(r, rev, d["proprietario"])
         eliminato = 1 if r.get("eliminato") else 0
+        perc = dominio.leggi_percorso(a, pid)
+        if not eliminato and not dominio.scadenza_derivata_coerente({**d, "codice_modello": r.get("codice_modello")},
+                                                                     perc):
+            # G4-03 (audit giro 4): una scadenza calcolata dal percorso che qui non corrisponde (per esempio perché il
+            # cambio d'anno è in sospeso) non si applica: resta in sospeso, la revisione locale non avanza
+            cnt.ignorati += 1
+            cnt.sospesi += 1
+            cnt.avvisi.append(f"Compito «{d['titolo']}» in sospeso: la sua scadenza dipende dai dati del percorso, "
+                              "che qui non sono ancora aggiornati.")
+            continue
         if loc is None:
             a.esegui(
                 """INSERT INTO compito (id, percorso_id, codice_modello, fase, titolo, descrizione, proprietario,
@@ -309,6 +354,7 @@ def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
                  d["scadenza"], d["natura_scadenza"], d["fonte"], r["origine"], remoto, d["consegna_a"], d["note"],
                  d["documento_tipo"], d["ore"], int(r.get("ordine") or 0), eliminato, rev, dominio.adesso()))
             cnt.inseriti += 1
+            _scrivi_storia(a, cid, storia)
         else:
             a.esegui(
                 """UPDATE compito SET codice_modello=?, fase=?, titolo=?, descrizione=?, proprietario=?, scadenza=?,
@@ -318,6 +364,7 @@ def _applica_compiti(a, pid, locale, remoto, lista, cnt: _Conteggi):
                  d["natura_scadenza"], d["fonte"], r["origine"], d["consegna_a"], d["note"], d["documento_tipo"],
                  d["ore"], int(r.get("ordine") or 0), eliminato, rev, dominio.adesso(), cid))
             cnt.aggiornati += 1
+            _scrivi_storia(a, cid, storia)
 
 
 def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
@@ -326,10 +373,11 @@ def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
         cid = _req(r, "id")
         stato = _req(r, campo)  # solo lo stato del ruolo remoto: quello del ruolo locale non si legge mai (C17)
         rev = _rev(r, campo_rev)
+        rifdef = _rev(r, f"rifdef_stato_{remoto}")
         if stato not in dominio.STATI:
             raise ErroreDominio(f"Il file contiene uno stato non valido ({stato!r}) per il compito {cid}.")
-        loc = a.riga("SELECT id, percorso_id, proprietario, rev_stato_tutor, rev_stato_neoassunto FROM compito "
-                     "WHERE id = ?", (cid,))
+        loc = a.riga("SELECT id, percorso_id, proprietario, rev_definizione, rev_stato_tutor, rev_stato_neoassunto "
+                     "FROM compito WHERE id = ?", (cid,))
         if loc is None or loc["percorso_id"] != pid:
             cnt.ignorati += 1
             cnt.avvisi.append(f"Stato del compito {cid} ignorato: il compito non esiste in questo archivio "
@@ -338,14 +386,23 @@ def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
         if rev <= loc[campo_rev]:
             cnt.ignorati += 1
             continue
-        if not dominio.puo_cambiare_stato(remoto, loc["proprietario"])[0]:
-            # R07 (audit giro 1): stessa regola di proprietà dell'interfaccia (I3), anche per i file di scambio
+        if rev > 0 and not 1 <= rifdef <= loc["rev_definizione"]:
+            # lo stato fa riferimento a una definizione che qui non è ancora arrivata: resta in sospeso
             cnt.ignorati += 1
-            cnt.avvisi.append(f"Stato del compito {cid} ignorato: il compito spetta al "
-                              f"{dominio.ETICHETTE_RUOLO[loc['proprietario']]}, non al {remoto}.")
+            cnt.sospesi += 1
+            cnt.avvisi.append(f"Stato del compito {cid} in sospeso: si riferisce a una versione del compito che qui "
+                              "non è ancora arrivata.")
             continue
-        a.esegui(f"UPDATE compito SET {campo} = ?, {campo_rev} = ?, aggiornato_il = ? WHERE id = ?",
-                 (stato, rev, dominio.adesso(), cid))
+        proprietario = dominio.proprietario_a(a, cid, rifdef) if rev > 0 else loc["proprietario"]
+        if proprietario is None or not dominio.puo_cambiare_stato(remoto, proprietario)[0]:
+            # R07 (audit giro 1) con D-035 (audit giro 4): la regola di proprietà si valuta con il proprietario valido
+            # quando lo stato è stato impostato, così le due copie convergono in qualunque ordine
+            cnt.ignorati += 1
+            cnt.avvisi.append(f"Stato del compito {cid} ignorato: quando è stato impostato il compito spettava al "
+                              f"{dominio.ETICHETTE_RUOLO.get(proprietario, '?')}, non al {remoto}.")
+            continue
+        a.esegui(f"UPDATE compito SET {campo} = ?, {campo_rev} = ?, rifdef_stato_{remoto} = ?, aggiornato_il = ? "
+                 "WHERE id = ?", (stato, rev, rifdef if rev > 0 else 0, dominio.adesso(), cid))
         cnt.aggiornati += 1
 
 
@@ -434,7 +491,8 @@ def _applica_dati(a: Archivio, pid: str, locale: str, remoto: str, doc: dict) ->
                     "Giorni")
     _applica_gruppo(a, pid, remoto, dati.get("punti_aperti", []), cnt, "punto_aperto", CAMPI_PUNTO, "creato_da",
                     "Punto aperto")
-    return {"esito": "applicato", "inseriti": cnt.inseriti, "aggiornati": cnt.aggiornati,
+    return {"esito": "parziale" if cnt.sospesi else "applicato", "sospesi": cnt.sospesi,
+            "inseriti": cnt.inseriti, "aggiornati": cnt.aggiornati,
             "ignorati": cnt.ignorati, "avvisi": cnt.avvisi, "scritto_il": doc.get("scritto_il")}
 
 
@@ -476,12 +534,20 @@ def importa_percorso(a: Archivio, cartella: Path, file, motivazione_deroga: str 
     locale = dominio.ruolo_corrente(a)
     remoto = altro_ruolo(locale)
     cartella = Path(cartella)
-    file = Path(file)
-    if not file.is_absolute() and not file.exists():
-        file = cartella / file
+    if not cartella.is_dir():
+        raise ErroreDominio(f"La cartella di scambio '{cartella}' non esiste o non è raggiungibile.", 404)
+    nome = Path(file).name
+    if Path(file).is_absolute() and Path(file).resolve().parent != cartella.resolve():
+        raise ErroreDominio("Il file di scambio deve stare nella cartella di scambio indicata.")
+    # G4-06 (audit giro 4): stessa difesa della sincronizzazione: il file letto (anche tramite collegamento
+    # simbolico) deve trovarsi dentro la cartella di scambio
+    file = _dentro(cartella, nome)
     if not file.exists():
-        raise ErroreDominio(f"Il file di scambio '{file.name}' non c'è nella cartella '{cartella}'.", 404)
+        raise ErroreDominio(f"Il file di scambio '{nome}' non c'è nella cartella '{cartella}'.", 404)
     doc = _leggi_documento(file, None, remoto)
+    if nome != nome_file(doc["percorso_id"], remoto):
+        raise ErroreDominio(f"Il file di scambio '{nome}' rifiutato (controllo: nome): il nome non corrisponde al "
+                            "percorso e al ruolo che contiene. Nessuna modifica applicata.")
     pid = doc.get("percorso_id")
     if not isinstance(pid, str) or not pid:
         raise ErroreDominio(f"File di scambio '{file.name}' rifiutato (controllo: percorso): manca l'id.")

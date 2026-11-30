@@ -309,7 +309,7 @@
  {
   "id": "R07",
   "file": "tutorprova/scambio.py",
-  "da": "        if not dominio.puo_cambiare_stato(remoto, loc[\"proprietario\"])[0]:",
+  "da": "        if proprietario is None or not dominio.puo_cambiare_stato(remoto, proprietario)[0]:",
   "a": "        if False:",
   "test": "tests/test_scambio.py::test_stato_da_ruolo_non_autorizzato_ignorato",
   "atteso": "assert"
@@ -349,8 +349,8 @@
  {
   "id": "R12",
   "file": "tutorprova/dominio.py",
-  "da": "                          \"sotto_soglia\": (not massimo) and fatte < info[\"ore\"],",
-  "a": "                          \"sotto_soglia\": fatte < info[\"ore\"],",
+  "da": "                          \"sotto_soglia\": (not massimo) and effettive < info[\"ore\"],",
+  "a": "                          \"sotto_soglia\": effettive < info[\"ore\"],",
   "test": "tests/test_dominio.py::test_r12_incontri_sono_un_tetto",
   "atteso": "assert"
  },
@@ -626,7 +626,7 @@
  {
   "id": "G3-05-uuid",
   "file": "tutorprova/dominio.py",
-  "da": "    if not isinstance(valore, str) or not _RE_UUID4.match(valore):",
+  "da": "    if not isinstance(valore, str) or not _RE_UUID4.fullmatch(valore):  # G4-06: fullmatch, niente \"a capo\" finale",
   "a": "    if not isinstance(valore, str):",
   "test": "tests/test_scambio.py::test_g3_05_identificativo_non_uuid_rifiutato",
   "atteso": "DID NOT RAISE"
@@ -679,7 +679,7 @@
   "file": "tutorprova/rotte.py",
   "da": "    return isinstance(consensi, dict) and consensi.get(servizio) is True",
   "a": "    return isinstance(consensi, dict) and bool(consensi.get(servizio))",
-  "test": "tests/test_api.py::test_g2_04_ollama_richiede_l_avviso_privacy",
+  "test": "tests/test_api.py::test_g3_08_consenso_scritto_come_testo_non_vale_per_il_ponte",
   "atteso": "assert"
  },
  {
@@ -724,7 +724,7 @@
  {
   "id": "G3-11-lettura",
   "file": "tutorprova/rotte.py",
-  "da": "        if ris.get(\"esito\") == \"applicato\":",
+  "da": "        if ris.get(\"esito\") in (\"applicato\", \"parziale\"):  # G3-11: solo se il file del collega è stato letto",
   "a": "        if True:",
   "test": "tests/test_ui.py::test_tutte_le_sezioni_senza_errori",
   "atteso": [
@@ -766,5 +766,139 @@
   "a": "\"Colloquio davanti al Comitato di valutazione (test finale)\"",
   "test": "tests/test_modello.py::test_g3_14_colloquio_e_test_finale_distinti",
   "atteso": "assert"
+ },
+ {
+  "id": "G4-01",
+  "file": "tutorprova/dominio.py",
+  "da": "\n@atomica\ndef imposta_giorni_mese(",
+  "a": "\ndef imposta_giorni_mese(",
+  "test": "tests/test_giro4.py::test_g4_01_giorni_e_cambio_anno_concorrenti",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-02",
+  "file": "tutorprova/documenti.py",
+  "da": "    with a.esclusiva():  # G4-02: controllo dell'ultimo file, spostamento e cancellazione senza interferenze\n",
+  "a": "    if True:\n",
+  "test": "tests/test_giro4.py::test_g4_02_eliminazioni_concorrenti_dell_ultimo_obbligatorio",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-03",
+  "file": "tutorprova/scambio.py",
+  "da": "        if not eliminato and not dominio.scadenza_derivata_coerente(",
+  "a": "        if False and not dominio.scadenza_derivata_coerente(",
+  "test": "tests/test_giro4.py::test_g4_03_scadenza_di_norma_resta_con_l_anno_in_sospeso",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-03-modifica",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not scadenza_derivata_coerente({**d, \"codice_modello\": c[\"codice_modello\"]}, leggi_percorso(a, c[\"percorso_id\"])):",
+  "a": "    if False:",
+  "test": "tests/test_giro4.py::test_g4_03_scadenza_di_norma_resta_con_l_anno_in_sospeso",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G4-03-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (S.sync.esito === \"parziale\") return",
+  "a": "  if (false) return",
+  "test": "tests/test_ui.py::test_g4_03_intestazione_sincronizzazione_parziale",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-04",
+  "file": "tutorprova/esporta.py",
+  "da": "    with a.transazione():\n        return {\"schema\": SCHEMA_BACKUP,",
+  "a": "    if True:\n        return {\"schema\": SCHEMA_BACKUP,",
+  "test": "tests/test_giro4.py::test_g4_04_backup_come_istantanea",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-05",
+  "file": "tutorprova/dominio.py",
+  "da": "    _valida_altre_entita(a, prof, errori)\n",
+  "a": "",
+  "test": "tests/test_giro4.py::test_g4_05_ripristino_verifica_tutte_le_entita",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G4-05-origine",
+  "file": "tutorprova/dominio.py",
+  "da": "                if prop is None or not puo_cambiare_stato(r, prop)[0]:",
+  "a": "                if False:",
+  "test": "tests/test_giro4.py::test_g4_05_ripristino_verifica_tutte_le_entita",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G4-06-uuid",
+  "file": "tutorprova/dominio.py",
+  "da": "not _RE_UUID4.fullmatch(valore):  # G4-06",
+  "a": "not _RE_UUID4.match(valore):  # G4-06",
+  "test": "tests/test_giro4.py::test_g4_06_importazione_dentro_la_cartella_e_uuid_esatto",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G4-06-importazione",
+  "file": "tutorprova/scambio.py",
+  "da": "    file = _dentro(cartella, nome)\n",
+  "a": "    file = cartella / nome\n",
+  "test": "tests/test_giro4.py::test_g4_06_importazione_dentro_la_cartella_e_uuid_esatto",
+  "atteso": [
+   "DID NOT RAISE",
+   "Regex pattern did not match"
+  ]
+ },
+ {
+  "id": "G4-07",
+  "file": "tutorprova/scambio.py",
+  "da": "        proprietario = dominio.proprietario_a(a, cid, rifdef) if rev > 0 else loc[\"proprietario\"]",
+  "a": "        proprietario = loc[\"proprietario\"]",
+  "test": "tests/test_giro4.py::test_g4_07_convergenza_in_ogni_ordine",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-07-sequenze",
+  "file": "tutorprova/scambio.py",
+  "da": "        proprietario = dominio.proprietario_a(a, cid, rifdef) if rev > 0 else loc[\"proprietario\"]",
+  "a": "        proprietario = loc[\"proprietario\"]",
+  "test": "tests/test_giro4.py::test_g4_sequenze_multiple_valide_ripristinabili_e_convergenti",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-08",
+  "file": "tutorprova/dominio.py",
+  "da": "                          \"sotto_soglia\": (not massimo) and effettive < info[\"ore\"],",
+  "a": "                          \"sotto_soglia\": (not massimo) and fatte < info[\"ore\"],",
+  "test": "tests/test_giro4.py::test_g4_08_soglie_confrontate_sul_valore_effettivo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G4-09",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    imp = richiedi_ai_attiva()\n    richiedi_consenso(servizio, imp)\n",
+  "a": "    imp = richiedi_ai_attiva()\n",
+  "test": "tests/test_ai.py::test_g4_09_consenso_verificato_per_il_servizio_chiamato",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G4-03-sequenze",
+  "file": "tutorprova/scambio.py",
+  "da": "        if not eliminato and not dominio.scadenza_derivata_coerente(",
+  "a": "        if False and not dominio.scadenza_derivata_coerente(",
+  "test": "tests/test_giro4.py::test_g4_sequenze_multiple_valide_ripristinabili_e_convergenti",
+  "atteso": "assert"
+ },
+ {
+  "id": "G3-01-sequenze",
+  "file": "tutorprova/dominio.py",
+  "da": "    estranei = mesi_estranei(a, pid, nuovo_anno)\n    if estranei:",
+  "a": "    estranei = mesi_estranei(a, pid, nuovo_anno)\n    if False:",
+  "test": "tests/test_giro4.py::test_g4_sequenze_multiple_valide_ripristinabili_e_convergenti",
+  "atteso": [
+   "assert",
+   "ErroreDominio"
+  ]
  }
 ]

@@ -1,5 +1,6 @@
-# Contratto dei dati — versione 3
+# Contratto dei dati — versione 4
 
+> v4 (30/11/2026): allineato alle correzioni del giro di audit 4 (D-035 e atomicità). Modifiche marcate «(v4)».
 > v3 (30/11/2026): allineato alle correzioni del giro di audit 3 (D-030, D-031). Modifiche marcate «(v3)».
 > v2 (30/11/2026): allineato alle correzioni dei giri di audit 1 e 2 (D-022…D-028). Le modifiche rispetto alla
 > v1 sono marcate «(v2)».
@@ -110,6 +111,10 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   messaggio** (§4.5 della disciplina), mai ignorato. (v3) I3 riguarda chi può *cambiare* uno stato: lo stato
   conservato di un ruolo che non è (più) proprietario — per esempio dopo un cambio di proprietario — resta com'era
   ed è ignorato dai calcoli (`stato_complessivo`); il ripristino verifica che sia uno stato ammesso.
+  (v4, D-035) Ogni stato impostato porta `rifdef_stato_R`, la revisione della definizione sotto cui è stato
+  impostato; `storia_proprietario` registra il proprietario per revisione (la scrive il creatore e la trasmette).
+  Nello scambio e nel ripristino uno stato vale se il ruolo poteva aggiornarlo **con il proprietario di quella
+  revisione**: così le copie convergono in qualunque ordine di sincronizzazione e il controllo resta.
 - **I4 — Proprietà delle definizioni.** I campi di definizione (titolo, descrizione, fase,
   proprietario, scadenza, natura_scadenza, fonte, consegna_a, note, documento_tipo, ore) li
   modifica solo l'installazione `creato_da`. I compiti del modello nazionale hanno
@@ -132,6 +137,12 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   Vale anche l'inverso: **ogni archivio raggiungibile con operazioni ammesse supera `valida_integrita` e il suo
   backup si ripristina identico** (test di composizione). Nel ripristino i tipi dei valori JSON si controllano
   prima dell'inserimento (niente booleani al posto di interi, niente decimali dove servono interi).
+  (v4) **Atomicità:** ogni operazione che controlla una precondizione e poi scrive si esegue tutta in una
+  transazione (decoratore `dominio.atomica`; l'eliminazione di un documento tiene il blocco dell'archivio anche
+  durante lo spostamento del file); il backup legge tutte le tabelle nella stessa transazione. Le scadenze che il
+  programma calcola dal percorso (31 agosto «di norma», secondo mese «stimata») corrispondono sempre al percorso:
+  nello scambio una definizione che non corrisponde resta in sospeso con il cambio d'anno. Ogni entità persistente
+  ha il suo controllo nel ripristino (identificativi UUID4, istanti ISO, JSON delle proposte, documenti, punti).
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
@@ -169,6 +180,10 @@ Scrittura atomica (file temporaneo + rinomina). Lettura: verifica hash prima di 
 comunque validati con le regole del dominio; un valore impossibile rifiuta l'intero file; un conflitto con i dati
 locali (cambio d'anno con mesi estranei, limite dei tre neoassunti) lascia in sospeso solo l'aggiornamento del
 percorso, con avviso. Lettura e scrittura avvengono solo dentro la cartella di scambio.
+(v4) Anche l'importazione iniziale legge solo dentro la cartella (collegamenti simbolici compresi) e controlla che
+il nome del file corrisponda a percorso e ruolo. Ogni definizione di compito porta la sua `storia_proprietario`,
+ogni stato il suo `rifdef_stato_R`. Una lettura con aggiornamenti in sospeso ha esito `parziale` (mai presentato
+come sincronizzazione riuscita).
 
 ## 5. Vietato
 

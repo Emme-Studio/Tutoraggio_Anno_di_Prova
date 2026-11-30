@@ -96,6 +96,10 @@ Ognuno scrive nella cartella di scambio un proprio file con i dati di cui è res
 quello dell'altro. Il programma sincronizza all'apertura, ogni 5 minuti e con **Sincronizza ora**.
 Nessuno può cambiare i dati dell'altro: se un file è stato alterato o è incompleto, il programma
 lo rifiuta e te lo dice. I documenti caricati **non** passano dalla cartella di scambio.
+In alto vedi lo stato della condivisione: «sincronizzata» se è arrivato tutto; «parziale» se una modifica del
+collega resta in sospeso (per esempio il cambio dell'anno scolastico mentre qui ci sono ancora giorni di mesi che
+non vi appartengono): in Condivisione trovi l'avviso con cosa fare; la modifica si applica da sola alla
+sincronizzazione successiva, quando il motivo è risolto.
 
 ## 6. Assistente AI (facoltativo)
 

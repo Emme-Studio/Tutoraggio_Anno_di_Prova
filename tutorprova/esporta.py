@@ -23,7 +23,7 @@ NATURE_ETICHETTA = {"documento": "letta in un documento", "norma": "dalla norma"
 RIGA_INTESTAZIONE = 2  # la riga 1 porta la data di esportazione
 PRIMA_RIGA_DATI = 3
 
-TABELLE_BACKUP = ("profilo", "percorso", "compito", "attivita_oraria", "giorni_servizio", "documento",
+TABELLE_BACKUP = ("profilo", "percorso", "compito", "storia_proprietario", "attivita_oraria", "giorni_servizio", "documento",
                   "testo_pagina", "checklist", "punto_aperto", "proposta_ai")  # ordine compatibile con le chiavi esterne
 SCHEMA_BACKUP = f"tutorprova.backup/{SCHEMA_VERSIONE}"
 AVVERTENZA_BACKUP = ("Il backup contiene i dati e il testo estratto dei documenti, ma NON i file dei documenti "
@@ -170,9 +170,12 @@ def _righe_tabella(a: Archivio, tabella: str) -> list[dict]:
 
 
 def backup_json(a: Archivio) -> dict:
-    return {"schema": SCHEMA_BACKUP, "app_versione": APP_VERSION,
-            "creato_il": dominio.adesso(), "avvertenza": AVVERTENZA_BACKUP,
-            "tabelle": {t: _righe_tabella(a, t) for t in TABELLE_BACKUP}}
+    """G4-04 (audit giro 4): tutte le tabelle si leggono nella stessa transazione, cioè nello stesso istante:
+    nessuna scrittura concorrente può produrre un backup con righe figlie senza la riga padre."""
+    with a.transazione():
+        return {"schema": SCHEMA_BACKUP, "app_versione": APP_VERSION,
+                "creato_il": dominio.adesso(), "avvertenza": AVVERTENZA_BACKUP,
+                "tabelle": {t: _righe_tabella(a, t) for t in TABELLE_BACKUP}}
 
 
 def _controlla_tipi(tabella: str, riga: dict, info: dict) -> None:
@@ -206,12 +209,14 @@ def ripristina_json(a: Archivio, dati: dict) -> None:
     tabelle = dati.get("tabelle")
     if not isinstance(tabelle, dict) or set(tabelle) != set(TABELLE_BACKUP):
         raise ErroreDominio("Il backup è incompleto o ha tabelle sconosciute: ripristino annullato.")
-    pieni = [t for t in TABELLE_BACKUP if a.riga(f"SELECT 1 AS x FROM {t} LIMIT 1")]
-    if pieni:
-        raise ErroreDominio("L'archivio non è vuoto (contiene dati in: " + ", ".join(pieni) + "): il ripristino "
-                            "è consentito solo su un archivio vuoto, per non sovrascrivere nulla.", 409)
     try:
         with a.transazione():
+            # G4-04: il controllo "archivio vuoto" sta nella stessa transazione delle scritture
+            pieni = [t for t in TABELLE_BACKUP if a.riga(f"SELECT 1 AS x FROM {t} LIMIT 1")]
+            if pieni:
+                raise ErroreDominio("L'archivio non è vuoto (contiene dati in: " + ", ".join(pieni) + "): il "
+                                    "ripristino è consentito solo su un archivio vuoto, per non sovrascrivere nulla.",
+                                    409)
             for t in TABELLE_BACKUP:
                 info = {r["name"]: (r["type"] or "").upper() for r in a.righe(f"PRAGMA table_info({t})")}
                 colonne = set(info)

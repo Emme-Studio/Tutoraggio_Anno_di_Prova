@@ -135,3 +135,24 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   apostrofi nei messaggi dello scambio.
 - **CI rev09 (7d3bcf1): verde su tutto.** 231/231 su ubuntu, windows, macos; eseguibili con `AUTOTEST OK 0.1.0`.
   Audit giro 4 preparato su questo codice.
+- **Audit giro 4 inviato** a ChatGPT (sforzo Alto) alle ~14:15 sul commit 3c6bc7c (codice 7d3bcf1 + evidenze e
+  modelli di audit). Pacchetto `LAVORI/AUDIT/giro4/` (codice.zip 1 457 581 byte, sha256 b5a59290…; CONTESTO.md
+  b561678c…), impronte ricontrollate sui file caricati (E3). Due bozze precedenti del pacchetto spostate in
+  `_quarantena_audit/` (non inviate): la prima aveva ancora «I1–I9» nel prompt, la seconda una dichiarazione
+  imprecisa in CI_EVIDENZE. Nota piattaforma: ChatGPT conservava nel compositore la bozza del prompt del giro 3;
+  rilevato contando le occorrenze prima dell'invio, compositore svuotato e prompt reincollato.
+
+## Audit giro 4 (ChatGPT, commit 3c6bc7c) — esito
+
+- Verdetto 6,5/10, **non idoneo**, giro 5 necessario. 9 rilievi (4 Critici, 4 Alti, 1 Medio). La centralizzazione
+  è riconosciuta; manca l'**atomicità** (controllo e scrittura separati, server a 8 thread) e la rappresentazione
+  delle dipendenze distribuite. Sintesi: `LAVORI/AUDIT/giro4/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 4:** scelta del committente D-035 (stati con revisione d'origine e storia dei
+  proprietari; G4-07) e decisione tecnica D-036 (atomicità per operazione, istantanea del backup, scadenze
+  derivate coerenti, esito `parziale`). Contratto dei dati v4. Test deterministici di concorrenza (un thread
+  fermato fra controllo e scrittura) e 12 sequenze multiple riproducibili (anche 80 semi: verdi); capacità
+  discriminante del generatore misurata (G4-07: 3 semi su 60). Tabella in `LAVORI/AUDIT/giro4/RIMEDIAZIONE.md`.
+  Suite: 255 test verdi su Linux; prove di discriminazione 108/108.
+- Trovati dall'autore: il generatore di sequenze non era riproducibile (ordinava per id casuali), corretto; una
+  prova (G3-08-consenso) non discriminava più perché il nuovo controllo nel punto della chiamata (G4-09) maschera
+  quello della rotta: riportata su un test in cui il controllo della rotta è l'unica difesa (ponte).

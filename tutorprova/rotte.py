@@ -366,7 +366,7 @@ def registra(app) -> None:
         except ErroreDominio as e:
             reg["ultima"] = {"ok": False, "ora": _ora(), "messaggio": e.messaggio}
             raise
-        if ris.get("esito") == "applicato":  # G3-11 (audit giro 3): solo se il file del collega è stato letto
+        if ris.get("esito") in ("applicato", "parziale"):  # G3-11: solo se il file del collega è stato letto
             reg["ultima_lettura"] = _ora()
         reg["ultima"] = {"ok": True, "ora": _ora(), "esito": ris.get("esito"), "messaggio": ris.get("messaggio", ""),
                          "inseriti": ris.get("inseriti", 0), "aggiornati": ris.get("aggiornati", 0),

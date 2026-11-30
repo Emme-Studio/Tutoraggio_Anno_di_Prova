@@ -31,7 +31,8 @@ def pieno(cartella_dati, archivio, percorso_tutor, tmp_path):
     documenti.carica_documento(a, "tutor", pid, "decreto_nomina", f)
     dominio.imposta_checklist(a, pid, "ptof", "non_disponibile", "chiedere al dirigente")
     a.esegui("INSERT INTO proposta_ai (id, percorso_id, subagente, tipo, contenuto, citazione, verifica_citazione, "
-             "stato, creata_il) VALUES ('p1', ?, 'x', 'punto_aperto', '{}', NULL, 'assente', 'in_attesa', '2026-10-01')",
+             "stato, creata_il) VALUES ('3f1d2c4b-5a6e-4f70-8a9b-0c1d2e3f4a5b', ?, 'x', 'punto_aperto', '{}', NULL, 'assente', 'in_attesa', "
+             "'2026-10-01T10:00:00')",
              (pid,))
     return a, pid
 

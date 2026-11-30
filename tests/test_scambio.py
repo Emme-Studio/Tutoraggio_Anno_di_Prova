@@ -128,8 +128,9 @@ def test_esporta_solo_dati_autorevoli(coppia):
     totale = t.riga("SELECT COUNT(*) AS n FROM compito")["n"]
     assert len(dt["dati"]["stati"]) == totale  # tutti i compiti, di chiunque
     assert len(dn["dati"]["stati"]) == n.riga("SELECT COUNT(*) AS n FROM compito")["n"]
-    assert all(set(s) == {"id", "stato_tutor", "rev_stato_tutor"} for s in dt["dati"]["stati"])
-    assert all(set(s) == {"id", "stato_neoassunto", "rev_stato_neoassunto"} for s in dn["dati"]["stati"])
+    assert all(set(s) == {"id", "stato_tutor", "rev_stato_tutor", "rifdef_stato_tutor"} for s in dt["dati"]["stati"])
+    assert all(set(s) == {"id", "stato_neoassunto", "rev_stato_neoassunto", "rifdef_stato_neoassunto"}
+               for s in dn["dati"]["stati"])
     # attivita', giorni, punti
     assert {x["registrata_da"] for x in dt["dati"]["attivita"]} == {"tutor"}
     assert {x["registrata_da"] for x in dn["dati"]["attivita"]} == {"neoassunto"}
@@ -387,6 +388,7 @@ def test_dati_propri_protetti(coppia):
     d["compiti_definiti"].append(falso)
     d["compiti_definiti"].append({**falso, "creato_da": "neoassunto"})  # stesso id, autore dichiarato falso
     d["stati"] = [{"id": ids["cond"], "stato_neoassunto": "da_fare", "rev_stato_neoassunto": 0,
+                   "rifdef_stato_neoassunto": 0,
                    "stato_tutor": "non_applicabile", "rev_stato_tutor": 999}]
     d["attivita"].append({"id": att_t, "categoria": "peer_to_peer", "data": "2026-01-01", "ore": 9.0,
                           "descrizione": "SOVRASCRITTA", "registrata_da": "tutor", "rev": 999, "eliminata": 1})
@@ -534,13 +536,14 @@ def test_stato_da_ruolo_non_autorizzato_ignorato(coppia):
     scambio.sincronizza(n, pid)
     cid = t.riga("SELECT id FROM compito WHERE percorso_id = ? AND proprietario = 'tutor' LIMIT 1", (pid,))["id"]
     doc = scambio.esporta(n, pid)
-    doc["dati"]["stati"] = [{"id": cid, "stato_neoassunto": "fatto", "rev_stato_neoassunto": 50}]
+    doc["dati"]["stati"] = [{"id": cid, "stato_neoassunto": "fatto", "rev_stato_neoassunto": 50,
+                             "rifdef_stato_neoassunto": 1}]
     doc["sha256"] = scambio.hash_dati(doc["dati"])
     (cart / scambio.nome_file(pid, "neoassunto")).write_text(json.dumps(doc, ensure_ascii=False), encoding="utf-8")
     r = scambio.leggi_e_applica(t, pid, cart)
     riga = t.riga("SELECT stato_neoassunto, rev_stato_neoassunto FROM compito WHERE id = ?", (cid,))
     assert (riga["stato_neoassunto"], riga["rev_stato_neoassunto"]) == ("da_fare", 0)
-    assert any(cid in av and "spetta al tutor" in av for av in r["avvisi"])
+    assert any(cid in av and "spettava al tutor" in av for av in r["avvisi"])
 
 
 def test_g2_01_giorni_fuori_anno_dal_collega_ignorati(coppia):

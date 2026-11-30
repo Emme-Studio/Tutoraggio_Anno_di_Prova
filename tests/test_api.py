@@ -602,3 +602,17 @@ def test_g2_05_importa_quarto_percorso_con_motivazione(ctx, tmp_path):
                headers=H)
     assert r.status_code == 201
     neo.chiudi()
+
+
+def test_g3_08_consenso_scritto_come_testo_non_vale_per_il_ponte(ctx):
+    """G3-08 (audit giro 3): un consenso scritto a mano come stringa nel file delle impostazioni non vale; per il
+    ponte questo controllo della rotta è l'unico (non c'è una chiamata diretta a un servizio)."""
+    from tutorprova import config
+    c, _, _ = ctx
+    pid = _avvia(c, "tutor")
+    c.post("/api/impostazioni", json={"ai_attiva": True, "ai_servizio": "ponte"}, headers=H)
+    imp = config.leggi_impostazioni()
+    imp["ai_privacy_ok"] = {"ponte": "false"}
+    config.percorso_impostazioni().write_text(json.dumps(imp), encoding="utf-8")
+    r = c.post(f"/api/percorsi/{pid}/ai/ponte/prepara", json={"subagente": "pianificatore"}, headers=H)
+    assert r.status_code == 409 and "privacy" in r.get_json()["errore"]

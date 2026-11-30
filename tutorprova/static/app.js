@@ -207,6 +207,8 @@ function testoSync() {
   if (!S.sync.ok) return `Condivisione: NON riuscita alle ${fmtOra(S.sync.ora)} — ${S.sync.messaggio}`;
   // G3-11 (audit giro 3, stessa forma nell'intestazione): senza il file del collega non si dice "sincronizzata"
   if (S.sync.esito === "assente") return `Condivisione: il file del collega non c'è ancora (ultimo controllo alle ${fmtOra(S.sync.ora)}).`;
+  // G4-03 (audit giro 4): un aggiornamento rimasto in sospeso non si annuncia come sincronizzazione riuscita
+  if (S.sync.esito === "parziale") return `Condivisione: parziale alle ${fmtOra(S.sync.ora)} — alcuni aggiornamenti del collega sono in sospeso (vedi Condivisione).`;
   return `Condivisione: sincronizzata alle ${fmtOra(S.sync.ora)}.`;
 }
 

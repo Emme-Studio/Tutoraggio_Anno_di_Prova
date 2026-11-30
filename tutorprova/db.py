@@ -76,8 +76,20 @@ CREATE TABLE IF NOT EXISTS compito (
     rev_definizione INTEGER NOT NULL DEFAULT 1,
     rev_stato_tutor INTEGER NOT NULL DEFAULT 0,
     rev_stato_neoassunto INTEGER NOT NULL DEFAULT 0,
+    -- D-035 (G4-07): revisione della definizione sotto cui ciascun ruolo ha impostato il proprio stato
+    rifdef_stato_tutor INTEGER NOT NULL DEFAULT 0 CHECK (rifdef_stato_tutor >= 0),
+    rifdef_stato_neoassunto INTEGER NOT NULL DEFAULT 0 CHECK (rifdef_stato_neoassunto >= 0),
     aggiornato_il TEXT NOT NULL,
     CHECK ((scadenza IS NULL AND natura_scadenza = 'nessuna') OR (scadenza IS NOT NULL AND natura_scadenza <> 'nessuna'))
+);
+
+-- D-035 (G4-07): proprietario del compito a partire da una revisione della definizione (si scrive solo quando
+-- cambia; il proprietario valido alla revisione X è quello della riga con la revisione più alta <= X)
+CREATE TABLE IF NOT EXISTS storia_proprietario (
+    compito_id TEXT NOT NULL REFERENCES compito(id) ON DELETE CASCADE,
+    rev_definizione INTEGER NOT NULL CHECK (typeof(rev_definizione) = 'integer' AND rev_definizione >= 1),
+    proprietario TEXT NOT NULL CHECK (proprietario IN ('tutor','neoassunto','entrambi','scuola')),
+    PRIMARY KEY (compito_id, rev_definizione)
 );
 
 CREATE TABLE IF NOT EXISTS attivita_oraria (
@@ -213,6 +225,16 @@ class Archivio:
                     c.execute(f"INSERT INTO {t}_nuova ({elenco}) SELECT {elenco} FROM {t}")
                     c.execute(f"DROP TABLE {t}")  # i dati sono già copiati in {t}_nuova, nella stessa transazione
                     c.execute(f"ALTER TABLE {t}_nuova RENAME TO {t}")
+                # D-035: storia dei proprietari e origine degli stati per i compiti esistenti
+                c.execute("""CREATE TABLE IF NOT EXISTS storia_proprietario (
+                    compito_id TEXT NOT NULL REFERENCES compito(id) ON DELETE CASCADE,
+                    rev_definizione INTEGER NOT NULL CHECK (typeof(rev_definizione) = 'integer' AND rev_definizione >= 1),
+                    proprietario TEXT NOT NULL CHECK (proprietario IN ('tutor','neoassunto','entrambi','scuola')),
+                    PRIMARY KEY (compito_id, rev_definizione))""")
+                c.execute("INSERT INTO storia_proprietario (compito_id, rev_definizione, proprietario) "
+                          "SELECT id, 1, proprietario FROM compito")
+                c.execute("UPDATE compito SET rifdef_stato_tutor = CASE WHEN rev_stato_tutor > 0 THEN 1 ELSE 0 END, "
+                          "rifdef_stato_neoassunto = CASE WHEN rev_stato_neoassunto > 0 THEN 1 ELSE 0 END")
                 c.execute("UPDATE meta SET valore = '2' WHERE chiave = 'schema_versione'")
                 violazioni = c.execute("PRAGMA foreign_key_check").fetchall()
                 if violazioni:
@@ -239,6 +261,11 @@ class Archivio:
 
     def transazione(self):
         return _Transazione(self)
+
+    def esclusiva(self):
+        """G4-02 (audit giro 4): blocco dell'archivio per un'operazione che, oltre al database, tocca file (sposta
+        un documento in quarantena): nessun'altra transazione del programma si inserisce finché non è conclusa."""
+        return self._lock
 
     def chiudi(self) -> None:
         with self._lock:

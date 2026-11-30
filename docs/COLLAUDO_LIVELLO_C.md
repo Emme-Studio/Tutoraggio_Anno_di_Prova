@@ -86,5 +86,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H5 | (audit giro 3) Dopo il primo avvio, eliminare l'unico file del PTOF | rifiutato: "carica prima il nuovo file, oppure segna il documento…"; caricato un secondo file, il primo si elimina | | |
 | H6 | (audit giro 3) Ponte copia-incolla, primo "Prepara messaggio" | compare l'avviso sulla privacy ("lo invii tu a quel servizio") prima del messaggio | | |
 | H7 | (audit giro 3) Condivisione con la cartella impostata ma senza il file del collega: "Sincronizza ora" | in alto: "il file del collega non c'è ancora"; "Ultima lettura del file del collega": mai | | |
+| H8 | (audit giro 4) Neoassunto con settembre registrato e non ancora sincronizzato; il tutor cambia l'anno del percorso (via API o seconda installazione) e sincronizza; poi sincronizza il neoassunto | in alto «Condivisione: parziale…»; l'anno resta quello vecchio e N24 mantiene il 31 agosto dell'anno vecchio; eliminato settembre e risincronizzato, anno e N24 passano al nuovo anno | | |
+| H9 | (audit giro 4) Due schede del browser sullo stesso programma: in una registrare un mese, nell'altra subito dopo cambiare l'anno | una delle due operazioni è rifiutata con messaggio; nessun dato incoerente (backup scaricato e ripristinato su un'installazione vuota senza errori) | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

@@ -81,6 +81,9 @@ def _isola(cartella_dati, monkeypatch):
     chiavi._SESSIONE.clear()
     for k in list(servizi.URL_BASE):
         monkeypatch.setitem(servizi.URL_BASE, k, "http://127.0.0.1:9")  # porta chiusa
+    # G4-09 (audit giro 4): il consenso privacy si verifica nel punto della chiamata; nei test dei server finti è
+    # dato esplicitamente per tutti i servizi (i test sul consenso mancante lo tolgono)
+    config.scrivi_impostazioni({"ai_privacy_ok": {s: True for s in servizi.SERVIZI}})
     yield
     chiavi._SESSIONE.clear()
 
@@ -838,3 +841,19 @@ def test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico(archivio, percorso_tuto
     cit = {"documento_id": did, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
     p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [cit]}, None)
     assert p["contenuto"]["nota_verifica"] == "testo presente nel testo unico del documento"
+
+
+
+def test_g4_09_consenso_verificato_per_il_servizio_chiamato(archivio, percorso_tutor, monkeypatch):
+    """G4-09 (audit giro 4): se il servizio cambia dopo il controllo della rotta, l'adattatore del nuovo servizio non
+    viene chiamato senza il suo consenso."""
+    chiamati = []
+    monkeypatch.setitem(servizi._ADATTATORI, "openai", lambda *a, **k: chiamati.append("openai") or "{}")
+    config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "openai",
+                                "ai_privacy_ok": {"ollama": True, "openai": False}})
+    chiavi.imposta_chiave("openai", "sk-prova")
+    with pytest.raises(ErroreDominio, match="avviso sulla privacy"):
+        servizi.chiama("openai", "s", "u", "gpt-6-luna", "sk-prova")
+    with pytest.raises(ErroreDominio, match="avviso sulla privacy"):
+        coordinatore.esegui(archivio, "tutor", percorso_tutor["id"], "Quali scadenze?", [])
+    assert chiamati == []

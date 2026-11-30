@@ -6,6 +6,7 @@ Ogni rifiuto solleva ErroreDominio con un messaggio leggibile (disciplina §4.5)
 from __future__ import annotations
 
 import calendar
+import functools
 import math
 import re
 import uuid
@@ -32,6 +33,17 @@ class ErroreDominio(Exception):
         super().__init__(messaggio)
         self.messaggio = messaggio
         self.codice = codice
+
+
+def atomica(funzione):
+    """G4-01/G4-02 (audit giro 4): un'operazione che legge le sue precondizioni e poi scrive si esegue tutta in una
+    transazione (BEGIN IMMEDIATE + blocco dell'archivio): nessun'altra richiesta del server, che ha più thread, può
+    inserirsi fra il controllo e la scrittura. Le transazioni sono rientranti (D-034)."""
+    @functools.wraps(funzione)
+    def esegui(a, *args, **kwargs):
+        with a.transazione():
+            return funzione(a, *args, **kwargs)
+    return esegui
 
 
 def adesso() -> str:
@@ -91,6 +103,7 @@ def leggi_profilo(a: Archivio) -> dict | None:
     return a.riga("SELECT ruolo, nome, id_installazione FROM profilo WHERE id = 1")
 
 
+@atomica
 def imposta_profilo(a: Archivio, ruolo: str, nome: str) -> dict:
     if ruolo not in RUOLI:
         raise ErroreDominio("Il ruolo deve essere 'tutor' oppure 'neoassunto'.")
@@ -146,6 +159,27 @@ def scadenza_31_agosto(anno_scolastico: str) -> str:
     return date(int(anno_scolastico[:4]) + 1, 8, 31).isoformat()
 
 
+_REGOLE_MODELLO = {m["codice_modello"]: m["scadenza_regola"] for m in mn.COMPITI}
+
+
+def scadenza_derivata_attesa(compito: dict, percorso: dict) -> tuple[bool, str | None]:
+    """G4-03 (audit giro 4): una scadenza che il programma calcola dal percorso (31 agosto dell'anno, «di norma»;
+    secondo mese dalla presa di servizio, «stimata») deve corrispondere al percorso. Restituisce (si_applica, attesa)."""
+    regola = _REGOLE_MODELLO.get(compito.get("codice_modello"))
+    natura = compito.get("natura_scadenza")
+    if regola == "31_agosto" and natura == "norma":
+        return True, scadenza_31_agosto(percorso["anno_scolastico"])
+    if regola == "secondo_mese" and natura == "stimata":
+        presa = percorso.get("data_presa_servizio")
+        return True, scadenza_secondo_mese(presa) if presa else None
+    return False, None
+
+
+def scadenza_derivata_coerente(compito: dict, percorso: dict) -> bool:
+    si, attesa = scadenza_derivata_attesa(compito, percorso)
+    return (not si) or (attesa is not None and compito.get("scadenza") == attesa)
+
+
 # ---------------------------------------------------------------- percorso
 
 _RE_ANNO = re.compile(r"^(\d{4})/(\d{2})$")
@@ -171,7 +205,7 @@ _TESTI_PERCORSO = ("scuola", "nome_tutor", "nome_neoassunto", "classe_concorso")
 def valida_uuid4(valore, cosa: str = "percorso") -> str:
     """G3-05 (audit giro 3): l'identificativo del percorso entra nel nome dei file di scambio, quindi deve essere
     un UUID4 canonico (minuscolo, con trattini): niente '/', '..' o altri caratteri."""
-    if not isinstance(valore, str) or not _RE_UUID4.match(valore):
+    if not isinstance(valore, str) or not _RE_UUID4.fullmatch(valore):  # G4-06: fullmatch, niente "a capo" finale
         raise ErroreDominio(f"Identificativo del {cosa} non valido.")
     return valore
 
@@ -293,6 +327,7 @@ def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None =
 
 def _istanzia_modello(a: Archivio, pid: str, ruolo: str, anno: str, presa: str | None) -> None:
     for i, m in enumerate(mn.COMPITI):
+        cid = nuovo_id()
         scadenza, natura, fonte = None, "nessuna", m["fonte"]
         if m["scadenza_regola"] == "secondo_mese" and presa:
             scadenza, natura = scadenza_secondo_mese(presa), "stimata"
@@ -303,9 +338,10 @@ def _istanzia_modello(a: Archivio, pid: str, ruolo: str, anno: str, presa: str |
             """INSERT INTO compito (id, percorso_id, codice_modello, fase, titolo, descrizione, proprietario,
                scadenza, natura_scadenza, fonte, origine, creato_da, documento_tipo, ore, ordine, aggiornato_il)
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (nuovo_id(), pid, m["codice_modello"], m["fase"], m["titolo"], m["descrizione"], m["proprietario"],
+            (cid, pid, m["codice_modello"], m["fase"], m["titolo"], m["descrizione"], m["proprietario"],
              scadenza, natura, fonte, "modello_nazionale", ruolo, m["documento_tipo"], m["ore"], i, adesso()),
         )
+        registra_proprietario(a, cid, 1, m["proprietario"])
 
 
 def leggi_percorso(a: Archivio, pid: str) -> dict:
@@ -323,6 +359,7 @@ CAMPI_PERCORSO_CONDIVISI = ("anno_scolastico", "scuola", "nome_tutor", "nome_neo
                             "classe_concorso", "data_presa_servizio", "percentuale_orario")
 
 
+@atomica
 def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
     p = leggi_percorso(a, pid)
     nuovi = {}
@@ -418,6 +455,7 @@ def valida_definizione(d: dict) -> dict:
     return out
 
 
+@atomica
 def crea_compito(a: Archivio, ruolo: str, percorso_id: str, dati: dict, origine: str = "utente") -> dict:
     leggi_percorso(a, percorso_id)
     if origine not in ORIGINI:
@@ -437,7 +475,23 @@ def crea_compito(a: Archivio, ruolo: str, percorso_id: str, dati: dict, origine:
          d["natura_scadenza"], d["fonte"], origine, ruolo, d["consegna_a"], d["note"], d["documento_tipo"],
          d["ore"], ordine, adesso()),
     )
+    registra_proprietario(a, cid, 1, d["proprietario"])
     return leggi_compito(a, cid)
+
+
+def registra_proprietario(a: Archivio, cid: str, rev: int, proprietario: str) -> None:
+    """D-035: annota il proprietario valido da questa revisione della definizione (solo se cambia)."""
+    attuale = proprietario_a(a, cid, rev)
+    if attuale != proprietario:
+        a.esegui("INSERT OR REPLACE INTO storia_proprietario (compito_id, rev_definizione, proprietario) "
+                 "VALUES (?,?,?)", (cid, rev, proprietario))
+
+
+def proprietario_a(a: Archivio, cid: str, rev: int) -> str | None:
+    """D-035: proprietario del compito valido alla revisione `rev` della definizione (None se non noto)."""
+    r = a.riga("SELECT proprietario FROM storia_proprietario WHERE compito_id = ? AND rev_definizione <= ? "
+               "ORDER BY rev_definizione DESC LIMIT 1", (cid, rev))
+    return r["proprietario"] if r else None
 
 
 def leggi_compito(a: Archivio, cid: str) -> dict:
@@ -447,6 +501,7 @@ def leggi_compito(a: Archivio, cid: str) -> dict:
     return c
 
 
+@atomica
 def modifica_compito(a: Archivio, ruolo: str, cid: str, dati: dict) -> dict:
     c = leggi_compito(a, cid)
     if c["creato_da"] != ruolo:
@@ -460,6 +515,9 @@ def modifica_compito(a: Archivio, ruolo: str, cid: str, dati: dict) -> dict:
         unito["natura_scadenza"] = "utente" if dati["scadenza"] else "nessuna"
     elimina = 1 if unito.get("eliminato") else 0
     d = valida_definizione(unito)
+    if not scadenza_derivata_coerente({**d, "codice_modello": c["codice_modello"]}, leggi_percorso(a, c["percorso_id"])):
+        raise ErroreDominio("Questa scadenza la calcola il programma dal percorso (natura «norma» o «stimata»): per "
+                            "una data diversa lascia che diventi «inserita a mano».")
     a.esegui(
         """UPDATE compito SET fase=?, titolo=?, descrizione=?, proprietario=?, scadenza=?, natura_scadenza=?, fonte=?,
            consegna_a=?, note=?, documento_tipo=?, ore=?, eliminato=?, rev_definizione=rev_definizione+1,
@@ -467,6 +525,7 @@ def modifica_compito(a: Archivio, ruolo: str, cid: str, dati: dict) -> dict:
         (d["fase"], d["titolo"], d["descrizione"], d["proprietario"], d["scadenza"], d["natura_scadenza"],
          d["fonte"], d["consegna_a"], d["note"], d["documento_tipo"], d["ore"], elimina, adesso(), cid),
     )
+    registra_proprietario(a, cid, c["rev_definizione"] + 1, d["proprietario"])
     return leggi_compito(a, cid)
 
 
@@ -479,6 +538,7 @@ def puo_cambiare_stato(ruolo: str, proprietario: str) -> tuple[bool, str]:
                    "lui e ti arriva con la condivisione.")
 
 
+@atomica
 def cambia_stato(a: Archivio, ruolo: str, cid: str, stato: str) -> dict:
     if stato not in STATI:
         raise ErroreDominio(f"Stato non valido. Valori ammessi: {', '.join(STATI)}.")
@@ -488,8 +548,9 @@ def cambia_stato(a: Archivio, ruolo: str, cid: str, stato: str) -> dict:
         raise ErroreDominio(motivo, 403)
     if c[f"stato_{ruolo}"] == stato:
         return c
-    a.esegui(f"UPDATE compito SET stato_{ruolo} = ?, rev_stato_{ruolo} = rev_stato_{ruolo} + 1, aggiornato_il = ? "
-             f"WHERE id = ?", (stato, adesso(), cid))
+    # D-035: lo stato porta la revisione della definizione sotto cui è stato impostato
+    a.esegui(f"UPDATE compito SET stato_{ruolo} = ?, rev_stato_{ruolo} = rev_stato_{ruolo} + 1, "
+             f"rifdef_stato_{ruolo} = rev_definizione, aggiornato_il = ? WHERE id = ?", (stato, adesso(), cid))
     return leggi_compito(a, cid)
 
 
@@ -523,6 +584,7 @@ def elenco_compiti(a: Archivio, ruolo: str, percorso_id: str, oggi: date | None 
 
 # ---------------------------------------------------------------- ore
 
+@atomica
 def aggiungi_attivita(a: Archivio, ruolo: str, percorso_id: str, categoria: str, data_att: str, ore,
                       descrizione: str = "") -> dict:
     leggi_percorso(a, percorso_id)
@@ -534,6 +596,7 @@ def aggiungi_attivita(a: Archivio, ruolo: str, percorso_id: str, categoria: str,
     return a.riga("SELECT * FROM attivita_oraria WHERE id = ?", (aid,))
 
 
+@atomica
 def elimina_attivita(a: Archivio, ruolo: str, aid: str) -> None:
     r = a.riga("SELECT * FROM attivita_oraria WHERE id = ?", (aid,))
     if not r:
@@ -550,20 +613,22 @@ def contatore_ore(a: Archivio, percorso_id: str) -> dict:
     somme = {r["categoria"]: float(r["ore"] or 0) for r in righe}
     categorie = []
     for cat, info in mn.ORE_NAZIONALI.items():
-        fatte = round(somme.get(cat, 0.0), 2)
+        effettive = somme.get(cat, 0.0)
+        fatte = round(effettive, 2)  # solo per mostrarle: i confronti usano il valore effettivo (G4-08)
         massimo = info.get("tipo_soglia") == "massimo"
         categorie.append({"categoria": cat, "ore": fatte, "soglia": info["ore"], "regola": info["regola"],
                           "fonte": info["fonte"], "tipo_soglia": info.get("tipo_soglia", "minimo"),
                           # R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma", non un minimo
-                          "sotto_soglia": (not massimo) and fatte < info["ore"],
-                          "oltre_soglia": massimo and fatte > info["ore"]})
-    totale = round(sum(c["ore"] for c in categorie), 2)
-    return {"categorie": categorie, "totale": totale, "soglia_totale": mn.ORE_TOTALI,
-            "sotto_soglia": totale < mn.ORE_TOTALI}
+                          "sotto_soglia": (not massimo) and effettive < info["ore"],
+                          "oltre_soglia": massimo and effettive > info["ore"]})
+    totale_effettivo = sum(somme.get(cat, 0.0) for cat in mn.ORE_NAZIONALI)
+    return {"categorie": categorie, "totale": round(totale_effettivo, 2), "soglia_totale": mn.ORE_TOTALI,
+            "sotto_soglia": totale_effettivo < mn.ORE_TOTALI}
 
 
 # ---------------------------------------------------------------- giorni
 
+@atomica
 def imposta_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str, servizio, didattici) -> dict:
     leggi_percorso(a, percorso_id)
     if ruolo != "neoassunto":
@@ -585,6 +650,7 @@ def imposta_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str, se
     return riepilogo_giorni(a, percorso_id)
 
 
+@atomica
 def elimina_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str) -> dict:
     """D-030: il neoassunto può eliminare un mese (per esempio per poter correggere l'anno scolastico).
     L'eliminazione è un contrassegno con revisione, così arriva anche al tutor con la condivisione."""
@@ -622,6 +688,7 @@ def riepilogo_giorni(a: Archivio, percorso_id: str) -> dict:
 
 # ---------------------------------------------------------------- punti aperti
 
+@atomica
 def crea_punto(a: Archivio, ruolo: str, percorso_id: str, dati: dict) -> dict:
     leggi_percorso(a, percorso_id)
     if not (dati.get("domanda") or "").strip():
@@ -634,6 +701,7 @@ def crea_punto(a: Archivio, ruolo: str, percorso_id: str, dati: dict) -> dict:
     return a.riga("SELECT * FROM punto_aperto WHERE id = ?", (pid,))
 
 
+@atomica
 def modifica_punto(a: Archivio, ruolo: str, punto_id: str, dati: dict) -> dict:
     p = a.riga("SELECT * FROM punto_aperto WHERE id = ?", (punto_id,))
     if not p:
@@ -661,6 +729,7 @@ def elenco_punti(a: Archivio, percorso_id: str) -> list[dict]:
 
 # ---------------------------------------------------------------- checklist di avvio
 
+@atomica
 def imposta_checklist(a: Archivio, percorso_id: str, tipo: str, esito: str, nota: str = "") -> None:
     leggi_percorso(a, percorso_id)
     if tipo not in mn.TIPI_DOCUMENTO:
@@ -708,6 +777,7 @@ def voce_risolta(c: dict) -> bool:
     return False
 
 
+@atomica
 def completa_avvio(a: Archivio, percorso_id: str) -> dict:
     mancanti = [c["nome"] for c in stato_checklist(a, percorso_id) if c["obbligatorio"] and not voce_risolta(c)]
     if mancanti:
@@ -719,6 +789,61 @@ def completa_avvio(a: Archivio, percorso_id: str) -> dict:
 
 # ---------------------------------------------------------------- integrità complessiva (G2-02)
 
+_RE_SHA256 = re.compile(r"^[0-9a-f]{64}$")
+
+
+def _istante(valore) -> bool:
+    try:
+        datetime.fromisoformat(str(valore))
+        return True
+    except ValueError:
+        return False
+
+
+def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> None:
+    """G4-05 (audit giro 4): ogni entità persistente ha il suo controllo, non solo quelle dei rilievi precedenti."""
+    import json as _json
+    if prof is not None:
+        try:
+            valida_uuid4(prof["id_installazione"], "installazione")
+        except ErroreDominio as e:
+            errori.append(e.messaggio)
+    for g in a.righe("SELECT id, aggiornato_il, rev FROM giorni_servizio"):
+        if not _RE_UUID4.fullmatch(str(g["id"])) or not _istante(g["aggiornato_il"]) or g["rev"] < 1:
+            errori.append(f"giorni {g['id']}: identificativo, istante o revisione non validi")
+    for r in a.righe("SELECT id, aggiornato_il, rev FROM attivita_oraria"):
+        if not _RE_UUID4.fullmatch(str(r["id"])) or not _istante(r["aggiornato_il"]) or r["rev"] < 1:
+            errori.append(f"attività {r['id']}: identificativo, istante o revisione non validi")
+    for p in a.righe("SELECT * FROM punto_aperto"):
+        if not _RE_UUID4.fullmatch(str(p["id"])) or p["creato_da"] not in RUOLI or p["stato"] not in ("aperto", "chiuso") \
+                or not str(p["domanda"]).strip() or p["rev"] < 1 or not _istante(p["aggiornato_il"]):
+            errori.append(f"punto aperto {p['id']}: dati non validi")
+    for d in a.righe("SELECT * FROM documento"):
+        if not _RE_UUID4.fullmatch(str(d["id"])) or d["tipo"] not in mn.TIPI_DOCUMENTO \
+                or not _RE_SHA256.match(str(d["sha256"])) or d["byte"] < 0 \
+                or (d["pagine"] is not None and d["pagine"] < 1) or d["caricato_da"] not in RUOLI \
+                or not _istante(d["caricato_il"]) or not str(d["nome_originale"]).strip():
+            errori.append(f"documento {d['id']}: dati non validi")
+    for r in a.righe("SELECT documento_id, pagina FROM testo_pagina WHERE pagina < 1"):
+        errori.append(f"documento {r['documento_id']}: pagina {r['pagina']} non valida")
+    for p in a.righe("SELECT * FROM proposta_ai"):
+        try:
+            valida_uuid4(p["id"], "proposta")
+            contenuto = _json.loads(p["contenuto"])
+            citazione = _json.loads(p["citazione"]) if p["citazione"] is not None else None
+            if not isinstance(contenuto, dict) or (citazione is not None and not isinstance(citazione, dict)):
+                raise ValueError("struttura")
+            if not _istante(p["creata_il"]) or (p["decisa_il"] is not None and not _istante(p["decisa_il"])):
+                raise ValueError("istante")
+            if (p["stato"] == "in_attesa") != (p["decisa_il"] is None):
+                raise ValueError("decisione")
+        except (ErroreDominio, ValueError, TypeError):
+            errori.append(f"proposta {p['id']}: dati persistenti non validi")
+    for s_ in a.righe("SELECT s.compito_id FROM storia_proprietario s LEFT JOIN compito c ON c.id = s.compito_id "
+                      "WHERE c.id IS NULL"):
+        errori.append(f"storia del compito {s_['compito_id']} senza compito")
+
+
 def valida_integrita(a: Archivio) -> list[str]:
     """Riapplica a tutto l'archivio le stesse regole dei flussi ordinari (I10). Il ripristino di un backup si
     conferma solo se non trova violazioni. Vale anche l'inverso (audit giro 3, G3-01): ogni archivio che il
@@ -728,6 +853,7 @@ def valida_integrita(a: Archivio) -> list[str]:
     if prof is not None and (prof["ruolo"] not in RUOLI or not str(prof["nome"] or "").strip()):
         errori.append("profilo non valido")
     percorsi = a.righe("SELECT * FROM percorso ORDER BY id")
+    percorsi_per_id = {p["id"]: p for p in percorsi}
     if prof is None and percorsi:
         errori.append("percorsi presenti senza profilo")
     for p in percorsi:
@@ -767,12 +893,27 @@ def valida_integrita(a: Archivio) -> list[str]:
             continue
         if c["origine"] not in ORIGINI or c["creato_da"] not in RUOLI:
             errori.append(f"compito {c['id']}: origine o autore non validi")
+        try:
+            valida_uuid4(c["id"], "compito")
+        except ErroreDominio as e:
+            errori.append(e.messaggio)
+        # D-035: storia dei proprietari coerente con la definizione attuale
+        if proprietario_a(a, c["id"], c["rev_definizione"]) != c["proprietario"]:
+            errori.append(f"compito {c['id']}: storia dei proprietari incoerente con la definizione")
         for r in RUOLI:
-            # I3 riguarda chi può CAMBIARE uno stato (cambia_stato, scambio). Lo stato conservato di un ruolo che
-            # non è proprietario può restare da prima di un cambio di proprietario ed è ignorato dai calcoli
-            # (stato_complessivo): qui si verifica solo che sia uno stato ammesso.
+            # I3 / D-032 / D-035: uno stato impostato (revisione > 0) deve venire da una revisione della definizione
+            # nota, sotto la quale quel ruolo poteva aggiornarlo; dopo un cambio di proprietario resta, ignorato
+            # dai calcoli (stato_complessivo).
             if c[f"stato_{r}"] not in STATI:
                 errori.append(f"compito {c['id']}: stato del {r} non valido")
+            elif c[f"rev_stato_{r}"] > 0:
+                x = c[f"rifdef_stato_{r}"]
+                prop = proprietario_a(a, c["id"], x) if 1 <= x <= c["rev_definizione"] else None
+                if prop is None or not puo_cambiare_stato(r, prop)[0]:
+                    errori.append(f"compito {c['id']}: stato del {r} senza un'origine valida")
+        p = percorsi_per_id.get(c["percorso_id"])
+        if p and not c["eliminato"] and not scadenza_derivata_coerente(c, p):
+            errori.append(f"compito {c['id']}: scadenza calcolata dal percorso non coerente con il percorso")
     for r in a.righe("SELECT * FROM attivita_oraria"):
         try:
             d, ore = valida_attivita(r["categoria"], r["registrata_da"], r["data"], r["ore"])
@@ -780,6 +921,7 @@ def valida_integrita(a: Archivio) -> list[str]:
                 raise ErroreDominio("valori non canonici")
         except ErroreDominio as e:
             errori.append(f"attività {r['id']}: {e.messaggio}")
+    _valida_altre_entita(a, prof, errori)
     if prof and percorsi:
         if prof["ruolo"] == "neoassunto" and len(percorsi) > 1:
             errori.append("l'installazione del neoassunto contiene più di un percorso")

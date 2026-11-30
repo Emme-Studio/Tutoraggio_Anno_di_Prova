@@ -35,6 +35,16 @@ def ai_attiva() -> bool:
     return config.leggi_impostazioni().get("ai_attiva") is True
 
 
+def richiedi_consenso(servizio: str, imp: dict) -> None:
+    """G4-09 (audit giro 4): il consenso privacy si verifica nel punto in cui i dati partono e per il servizio che
+    li riceve davvero, letto nello stesso momento: un cambio di servizio fra il controllo e l'invio non lo aggira.
+    Tutti i servizi con chiamata diretta (OpenAI, Anthropic, Gemini, Ollama) richiedono l'avviso (G2-04)."""
+    consensi = imp.get("ai_privacy_ok")
+    if not isinstance(consensi, dict) or consensi.get(servizio) is not True:
+        raise ErroreDominio(f"Prima del primo invio a {ETICHETTE.get(servizio, servizio)} conferma l'avviso sulla "
+                            "privacy nella sezione Assistente AI.", 409)
+
+
 def richiedi_ai_attiva() -> dict:
     """Restituisce le impostazioni se l'assistente è acceso, altrimenti rifiuta con messaggio (C28)."""
     imp = config.leggi_impostazioni()
@@ -219,7 +229,8 @@ def chiama(servizio: str, sistema: str, utente: str, modello: str, chiave: str |
         raise ErroreDominio("Con il ponte copia-incolla non ci sono chiamate dirette: usa ponte.prepara.")
     if servizio not in _ADATTATORI:
         raise ErroreDominio(f"Servizio AI sconosciuto: '{servizio}'. Valori ammessi: {', '.join(SERVIZI)}, ponte.")
-    richiedi_ai_attiva()
+    imp = richiedi_ai_attiva()
+    richiedi_consenso(servizio, imp)
     if servizio in SERVIZI_CON_CHIAVE and not (chiave or "").strip():
         raise ErroreDominio(f"Manca la chiave per {ETICHETTE[servizio]}: inseriscila nelle impostazioni dell'assistente.")
     if not (modello or "").strip():

@@ -624,3 +624,14 @@ def test_g3_13_anno_corrente_da_settembre(pagina):
         pagina.clock.set_fixed_time(quando)
         pagina.goto(pagina.url_base + "/")
         assert pagina.evaluate("annoCorrente()") == atteso, quando
+
+
+def test_g4_03_intestazione_sincronizzazione_parziale(pagina):
+    """G4-03 (audit giro 4): una sincronizzazione con aggiornamenti in sospeso non si annuncia come riuscita."""
+    pid = prepara(pagina, "tutor", cartella_scambio=str(Path(os.environ["TUTORPROVA_DATI"])))
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.locator("#indicatore-sync")).to_be_visible()
+    testo = pagina.evaluate("""() => { S.sync = { ok: true, esito: "parziale", ora: new Date().toISOString() };
+                                       return testoSync(); }""")
+    assert "parziale" in testo and "in sospeso" in testo and "sincronizzata" not in testo
+    assert pid

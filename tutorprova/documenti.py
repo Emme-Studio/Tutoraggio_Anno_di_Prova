@@ -261,6 +261,11 @@ def percorso_interno(file_interno: str) -> Path:
 
 
 def elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
+    with a.esclusiva():  # G4-02: controllo dell'ultimo file, spostamento e cancellazione senza interferenze
+        return _elimina_documento(a, ruolo, documento_id)
+
+
+def _elimina_documento(a: Archivio, ruolo: str, documento_id: str) -> None:
     doc = a.riga("SELECT * FROM documento WHERE id = ?", (documento_id,))
     if not doc:
         raise ErroreDominio("Documento non trovato.", 404)
