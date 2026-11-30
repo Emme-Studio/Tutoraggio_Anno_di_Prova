@@ -289,3 +289,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   regole uniche), esito in `LAVORI/DISCRIMINAZIONE.md`. Modelli di audit al contratto v9.
 - Non eseguito: verifica personale sul testo del DM 226/2022 dell'art. 5 (G8-08) e dell'art. 14 c. 6 (G9-10);
   collaudo di livello C (righe C1 e H15 corrette) a carico del committente.
+- **CI rev15 (c5fe807): verde su tutto al primo tentativo.** 437/437 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 10 preparato su questo codice.
