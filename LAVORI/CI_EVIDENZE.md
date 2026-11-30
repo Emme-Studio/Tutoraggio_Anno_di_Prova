@@ -1,21 +1,22 @@
-# Evidenze della CI (GitHub Actions) — commit 6c412d8 (rev11)
+# Evidenze della CI (GitHub Actions) — commit 5e2ef0b (rev12)
 
-Commit del codice verificato dalla CI: `6c412d8` (ramo `sviluppo`), hash completo con `git rev-parse 6c412d8`.
-Esecuzioni: Test automatici run 46487959542, Eseguibili run 46487959567 (repository privato
+Commit del codice verificato dalla CI: `5e2ef0b` (ramo `sviluppo`), hash completo con `git rev-parse 5e2ef0b`.
+Esecuzioni: Test automatici run 46497875743, Eseguibili run 46497875778 (repository privato
 Emme-Studio/Tutoraggio_Anno_di_Prova). Valori copiati dai log delle esecuzioni il 30/11/2026.
 La suite gira con `-W error::pytest.PytestUnhandledThreadExceptionWarning`; in CI `keyring`, `git` e Chromium
-sono installati. Tutti i job verdi al primo tentativo.
+sono installati. Tutti i job verdi al primo tentativo (circa 6 minuti in coda prima di partire).
 
 | Job | Esito |
 |---|---|
-| Test (ubuntu-latest) | 278 passed in 59.31s |
-| Test (windows-latest) | 278 passed in 198.43s (0:03:18) |
-| Test (macos-latest) | 278 passed in 105.25s (0:01:45) |
-| Windows (.exe) | 2026-11-30T18:47:34 AUTOTEST OK 0.1.0 |
-| macOS (.app) | 2026-11-30T18:48:33 AUTOTEST OK 0.1.0 |
-| artefatto | TutorProva-0.1.0-6c412d8-windows (22283014 byte) |
-| artefatto | TutorProva-0.1.0-6c412d8-macos (20985067 byte) |
+| Test (ubuntu-latest) | 301 passed in 52.97s |
+| Test (windows-latest) | 301 passed in 146.58s (0:02:26) |
+| Test (macos-latest) | 301 passed in 112.75s (0:01:52) |
+| Windows (.exe) | 2026-11-30T19:41:58 AUTOTEST OK 0.1.0 |
+| macOS (.app) | 2026-11-30T19:48:07 AUTOTEST OK 0.1.0 |
+| artefatto | TutorProva-0.1.0-5e2ef0b-windows (22285031 byte) |
+| artefatto | TutorProva-0.1.0-5e2ef0b-macos (20990002 byte) |
 
-Il commit del pacchetto di audit differisce da 6c412d8 **solo per** `LAVORI/CI_EVIDENZE.md` e `docs/STATO.md`
+Il commit del pacchetto di audit differisce da 5e2ef0b **solo per** `LAVORI/CI_EVIDENZE.md` e `docs/STATO.md`
 (evidenze, non eseguite né dai test né dal programma). Verificabile con
-`git diff --name-only 6c412d8 -- tutorprova tests packaging .github strumenti` (uscita vuota).
+`git diff --name-only 5e2ef0b -- tutorprova tests packaging .github strumenti` (uscita vuota). Il revisore non ha la
+storia git: per questo l'elenco dei file diversi è dichiarato qui e le loro impronte sono nell'inventario.

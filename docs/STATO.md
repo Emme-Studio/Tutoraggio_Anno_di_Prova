@@ -214,3 +214,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   cita «art. 13 c. 2-3»: coerente. Voce chiusa.
 - Suite: 301 test verdi su Linux (23 nuovi). Prove di discriminazione: 142/142 (18 nuove, tutte discriminanti al primo
   tentativo). Esito in `LAVORI/DISCRIMINAZIONE.md`. Modelli di audit aggiornati al contratto v6.
+- **CI rev12 (5e2ef0b): verde su tutto al primo tentativo.** 301/301 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 7 preparato su questo codice.
