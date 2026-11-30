@@ -189,3 +189,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Modelli di audit aggiornati al contratto dei dati v5.
 - **CI rev11 (6c412d8): verde su tutto al primo tentativo.** 278/278 su ubuntu, windows, macos; eseguibili con
   `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 6 preparato su questo codice.
+- **Audit giro 6 inviato** a ChatGPT (sforzo Alto) alle ~20:00 sul commit 96190be (codice 6c412d8 + evidenze CI).
+  Pacchetto `LAVORI/AUDIT/giro6/` (codice.zip 1 491 058 byte, sha256 d9665de5…; CONTESTO.md ea8866a9…).
+  Conversazione https://chatgpt.com/c/6b0dc6cc-0ad0-83eb-89b8-09604384618f. Il compositore conservava di nuovo la
+  bozza del prompt del giro 5: svuotato e prompt incollato, verificato (una sola occorrenza, «n. 6»).
