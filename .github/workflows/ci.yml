@@ -30,7 +30,7 @@ jobs:
         if: runner.os != 'Linux'
         run: python -m playwright install chromium
       - name: Esegui la suite
-        run: python -m pytest -q --junitxml=rapporto-junit.xml
+        run: python -m pytest -q -W error::pytest.PytestUnhandledThreadExceptionWarning --junitxml=rapporto-junit.xml
       - name: Carica il rapporto JUnit
         if: always()
         uses: actions/upload-artifact@v4

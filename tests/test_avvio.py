@@ -279,3 +279,22 @@ def test_avvio_concorrente_senza_seconda_istanza(cartella_dati, server_finto, mo
         assert aperti == [f"http://127.0.0.1:{server_finto}/"]
     finally:
         tenuto.rilascia()
+
+
+def test_chiusura_senza_eccezioni_nel_thread(cartella_dati):
+    """Trovato dalla CI su macOS (rev05): chiudere i socket con il ciclo di waitress ancora in select()
+    produceva EBADF nel thread. Ora il ciclo si ferma prima e nessuna eccezione esce dal thread."""
+    import threading
+    errori = []
+    vecchio = threading.excepthook
+    threading.excepthook = lambda a: errori.append(a.exc_value)
+    try:
+        ist = avvio.avvia_server(None)
+        assert avvio.risponde_salute(ist.porta)
+        ist.chiudi()
+        ist.thread.join(timeout=5)
+        assert not ist.thread.is_alive()
+        assert not avvio.risponde_salute(ist.porta, timeout=0.5)
+    finally:
+        threading.excepthook = vecchio
+    assert errori == []

@@ -196,12 +196,25 @@ class Istanza:
         self.fermato = threading.Event()
         self._chiusura = threading.Lock()
         self._chiuso = False
+        self._ferma_ciclo = threading.Event()
+
+    def ciclo(self) -> None:
+        """Ciclo di waitress interrompibile: prima di chiudere i socket si esce dal ciclo, così su macOS
+        `select()` non trova descrittori già chiusi (EBADF visto in CI, rev05)."""
+        from waitress import wasyncore
+        adj = getattr(self.server, "adj", None)
+        while not self._ferma_ciclo.is_set():
+            wasyncore.loop(timeout=0.2, map=self.server._map,
+                           use_poll=bool(getattr(adj, "asyncore_use_poll", False)), count=1)
 
     def chiudi(self) -> None:
         with self._chiusura:
             if self._chiuso:
                 return
             self._chiuso = True
+        self._ferma_ciclo.set()
+        if self.thread is not None and self.thread is not threading.current_thread():
+            self.thread.join(timeout=3)
         try:
             self.server.close()
         except Exception:
@@ -230,7 +243,7 @@ def avvia_server(porta: int | None = None, host: str = HOST) -> Istanza:
     app = create_app(archivio, porta)
     server = waitress.create_server(app, host=host, port=porta, threads=8, ident=None)
     istanza = Istanza(archivio, server, porta)
-    istanza.thread = threading.Thread(target=server.run, name="waitress", daemon=True)
+    istanza.thread = threading.Thread(target=istanza.ciclo, name="waitress", daemon=True)
     istanza.thread.start()
     app.config["ARRESTO"] = richiedi_arresto
     _corrente = istanza

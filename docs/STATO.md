@@ -77,3 +77,8 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Stessa forma cercata altrove (§4.2): `Number(...) || 100` lato interfaccia (R11 anche nel browser), TXT con
   `pagine = 1` incoerente col Word (R14).
 - Suite: 203 test verdi su Linux. CI del commit di rimediazione: vedi sezione successiva.
+- **CI rev05 (1b4a78c): verde su tutto.** Test 203/203 su ubuntu, windows, macos; eseguibili Windows e macOS con
+  `AUTOTEST OK 0.1.0`. Su macOS 5 avvisi: eccezione EBADF nel thread di waitress alla chiusura (socket chiusi con il
+  ciclo ancora in `select()`). Corretto: ciclo interrompibile, chiusura dei socket dopo l'uscita dal ciclo; la CI ora
+  fallisce su qualunque eccezione non gestita in un thread (`-W error::PytestUnhandledThreadExceptionWarning`).
+  Su Linux il difetto non si manifesta: la prova è di Livello B (macOS in CI).
