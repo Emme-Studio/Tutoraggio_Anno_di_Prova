@@ -2991,10 +2991,11 @@
  {
   "id": "G23-01-doppio",
   "file": "tutorprova/static/app.js",
-  "da": "    if (inviato) return;\n",
+  "da": "  if (chiave !== null && richiesteInCorso.has(chiave)) return richiesteInCorso.get(chiave);\n",
   "a": "",
   "test": "tests/test_ui.py::test_g23_01_doppio_invio_del_passo_3",
-  "atteso": "assert 2 == 1"
+  "atteso": "assert 2 == 1",
+  "nota": "Da G26-02 il doppio invio è bloccato in un punto solo (api()); la protezione propria del passo 3 è stata tolta."
  },
  {
   "id": "G23-02",
@@ -3156,10 +3157,11 @@
  {
   "id": "G25-02",
   "file": "tutorprova/static/app.js",
-  "da": "      if (mio !== numero || valore !== cart.value) return false;\n",
-  "a": "",
+  "da": "      if (mio !== numero || valore !== cart.value) return false;\n      esito.textContent = provvisorio.textContent; esito.className = provvisorio.className;\n      verificato = ok ? valore : null;\n      return ok;\n    },\n    valore() { return verificato !== null && verificato === cart.value ? verificato : null; },",
+  "a": "      esito.textContent = provvisorio.textContent; esito.className = provvisorio.className;\n      verificato = ok ? valore : null;\n      return ok;\n    },\n    valore() { return verificato; },",
   "test": "tests/test_ui.py::test_g25_02_avanti_solo_per_la_cartella_verificata",
-  "atteso": "Locator expected to be disabled"
+  "atteso": "Locator expected to be disabled",
+  "nota": "Da G26-01 due difese proteggono la proprietà del test (scarto della risposta superata e valore() uguale al campo): si perturbano insieme; G26-01-superata sorveglia la prima da sola."
  },
  {
   "id": "G25-03",
@@ -3188,5 +3190,54 @@
   "a": "    return a.riga(\"SELECT id, nome_originale, pagine FROM documento WHERE id = ?\",\n                  (citazione[\"documento_id\"],))",
   "test": "tests/test_giro25.py::test_g25_04_documento_di_un_altro_percorso",
   "atteso": "RISERVATO"
+ },
+ {
+  "id": "G26-01",
+  "file": "tutorprova/static/app.js",
+  "da": "onclick: async () => { avanti.disabled = true; await verifica.verifica(); avanti.disabled = verifica.valore() === null; }",
+  "a": "onclick: async () => { avanti.disabled = true; avanti.disabled = !(await verifica.verifica()); }",
+  "test": "tests/test_ui.py::test_g26_01_verifiche_in_ordine_inverso",
+  "atteso": "Locator expected to be enabled"
+ },
+ {
+  "id": "G26-02",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (chiave !== null && richiesteInCorso.has(chiave)) return richiesteInCorso.get(chiave);\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g26_02_doppio_invio_registra_una_sola_attivita",
+  "atteso": "AssertionError: ["
+ },
+ {
+  "id": "G26-03",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (main && main.dataset.bozza === \"1\") avvisa(",
+  "a": "      if (false) avvisa(",
+  "test": "tests/test_ui.py::test_g26_03_sincronizzazione_automatica_non_cancella_la_compilazione",
+  "atteso": "Descrizione non salvata"
+ },
+ {
+  "id": "G26-03-segno",
+  "file": "tutorprova/static/app.js",
+  "da": "ev.target.closest(\"form\")) main.dataset.bozza = \"1\";",
+  "a": "ev.target.closest(\"form\")) void 0;",
+  "test": "tests/test_ui.py::test_g26_03_sincronizzazione_automatica_non_cancella_la_compilazione",
+  "atteso": "Descrizione non salvata"
+ },
+ {
+  "id": "G26-04",
+  "file": "tutorprova/scambio.py",
+  "da": "    riepilogo[\"file_scritto\"] = str(scrivi(a, percorso_id, cartella))",
+  "a": "    riepilogo[\"file_scritto\"] = str(scrivi(a, percorso_id))",
+  "test": "tests/test_giro26.py::test_g26_04_una_sola_cartella_per_sincronizzazione",
+  "atteso": "AssertionError"
+ },
+ {
+  "id": "G26-01-superata",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (mio !== numero || valore !== cart.value) return false;\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g26_01_verifiche_in_ordine_inverso",
+  "atteso": "Locator expected to be enabled",
+  "nota": "Senza lo scarto della risposta superata, la verifica vecchia sovrascrive il valore verificato."
  }
 ]

@@ -649,6 +649,9 @@ def importa_percorso(a: Archivio, cartella: Path, file, motivazione_deroga: str 
 
 def sincronizza(a: Archivio, percorso_id: str) -> dict:
     """leggi_e_applica e poi scrivi."""
-    riepilogo = leggi_e_applica(a, percorso_id)
-    riepilogo["file_scritto"] = str(scrivi(a, percorso_id))
+    # G26-04 (audit giro 26): una sola cartella per tutta l'operazione: si legge e si scrive nella cartella valida
+    # all'inizio, anche se nel frattempo il percorso ne indica un'altra (varrà dalla sincronizzazione successiva)
+    cartella = _cartella(a, percorso_id, None)
+    riepilogo = leggi_e_applica(a, percorso_id, cartella)
+    riepilogo["file_scritto"] = str(scrivi(a, percorso_id, cartella))
     return riepilogo

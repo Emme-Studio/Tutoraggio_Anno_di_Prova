@@ -1,0 +1,42 @@
+# tests/test_giro26.py e tests/test_ui.py -k g26 (versione finale) sul codice di 9ea4f9c (8d740b5: 9ea4f9c differisce solo per pacchetto, evidenze CI, STATO.md e modello del contesto), prima di ogni correzione — 2026-12-01T17:25:15Z
+# Comando: python3 -m pytest tests/test_giro26.py tests/test_ui.py -k g26 -q -p no:cacheprovider -rfp --tb=line (worktree separato di 9ea4f9c, con la sola sezione «audit giro 26» aggiunta a test_ui.py)
+
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+E   AssertionError: /tmp/pytest-of-root/pytest-16923/test_g26_04_una_sola_cartella_0/B/89d164d1-bc43-46fc-84b6-32c72da61096__tutor.tpx.json
+    assert (False)
+     +  where False = exists()
+     +    where exists = (PosixPath('/tmp/pytest-of-root/pytest-16923/test_g26_04_una_sola_cartella_0/A') / '89d164d1-bc43-46fc-84b6-32c72da61096__tutor.tpx.json').exists
+/tmp/wt26/tests/test_giro26.py:32: AssertionError: /tmp/pytest-of-root/pytest-16923/test_g26_04_una_sola_cartella_0/B/89d164d1-bc43-46fc-84b6-32c72da61096__tutor.tpx.json
+E   AssertionError: Locator expected to be enabled
+    Actual value: disabled 
+    Call log:
+      - Expect "to_be_enabled" get_by_role("button", name="Avanti") with timeout 5000ms
+      - waiting for get_by_role("button", name="Avanti")
+        14 × locator resolved to <button disabled type="button">Avanti</button>
+           - unexpected value "disabled"
+    
+    Aria snapshot:
+    - button "Avanti" [disabled]
+/tmp/wt26/tests/test_ui.py:1110: AssertionError: Locator expected to be enabled
+E   AssertionError: [{'aggiornato_il': '2026-12-01T17:25:24+00:00', 'categoria': 'peer_to_peer', 'data': '2026-10-01', 'descrizione': 'Oss...': '2026-12-01T17:25:24+00:00', 'categoria': 'peer_to_peer', 'data': '2026-10-01', 'descrizione': 'Osservazione', ...}]
+    assert 2 == 1
+     +  where 2 = len([{'aggiornato_il': '2026-12-01T17:25:24+00:00', 'categoria': 'peer_to_peer', 'data': '2026-10-01', 'descrizione': 'Oss...': '2026-12-01T17:25:24+00:00', 'categoria': 'peer_to_peer', 'data': '2026-10-01', 'descrizione': 'Osservazione', ...}])
+/tmp/wt26/tests/test_ui.py:1125: AssertionError: [{'aggiornato_il': '2026-12-01T17:25:24+00:00', 'categoria': 'peer_to_peer', 'data': '2026-10-01', 'descrizione': 'Oss...': '2026-12-01T17:25:24+00:00', 'categoria': 'peer_to_peer', 'data': '2026-10-01', 'descrizione': 'Osservazione', ...}]
+E   AssertionError: Locator expected to have Value 'Descrizione non salvata'
+    Actual value:  
+    Call log:
+      - Expect "to_have_value" get_by_label("Descrizione") with timeout 5000ms
+      - waiting for get_by_label("Descrizione")
+        14 × locator resolved to <input type="text"/>
+           - unexpected value ""
+    
+    Aria snapshot:
+    - textbox "Descrizione"
+/tmp/wt26/tests/test_ui.py:1147: AssertionError: Locator expected to have Value 'Descrizione non salvata'
+=========================== short test summary info ============================
+FAILED tests/test_giro26.py::test_g26_04_una_sola_cartella_per_sincronizzazione
+FAILED tests/test_ui.py::test_g26_01_verifiche_in_ordine_inverso - AssertionE...
+FAILED tests/test_ui.py::test_g26_02_doppio_invio_registra_una_sola_attivita
+FAILED tests/test_ui.py::test_g26_03_sincronizzazione_automatica_non_cancella_la_compilazione
+4 failed, 46 deselected in 17.54s

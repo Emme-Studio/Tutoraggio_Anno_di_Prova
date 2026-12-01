@@ -35,7 +35,32 @@ function h(tag, attrs, ...figli) {
 
 class ErroreApi extends Error {}
 
-async function api(metodo, url, corpo) {
+// G26-02 (audit giro 26): una stessa operazione di scrittura (stesso metodo, indirizzo e contenuto) già in corso non
+// parte una seconda volta: un doppio clic o un doppio invio di un modulo riceve la risposta della prima richiesta e non
+// crea un secondo dato. Finita la prima, la stessa operazione si può ripetere (due attività uguali sono legittime).
+const richiesteInCorso = new Map();
+
+function chiaveRichiesta(metodo, url, corpo) {
+  if (metodo === "GET") return null;
+  let contenuto = "";
+  if (corpo instanceof FormData) {
+    contenuto = JSON.stringify([...corpo.entries()].map(([k, v]) => [k, v instanceof File ? ["file", v.name, v.size, v.lastModified] : v]));
+  } else if (corpo !== undefined) contenuto = JSON.stringify(corpo);
+  return `${metodo} ${url} ${contenuto}`;
+}
+
+function api(metodo, url, corpo) {
+  const chiave = chiaveRichiesta(metodo, url, corpo);
+  if (chiave !== null && richiesteInCorso.has(chiave)) return richiesteInCorso.get(chiave);
+  const promessa = apiDiretta(metodo, url, corpo);
+  if (chiave !== null) {
+    richiesteInCorso.set(chiave, promessa);
+    promessa.finally(() => richiesteInCorso.delete(chiave)).catch(() => {});
+  }
+  return promessa;
+}
+
+async function apiDiretta(metodo, url, corpo) {
   const opz = { method: metodo, headers: { "X-TutorProva": "1" } };
   if (corpo instanceof FormData) opz.body = corpo;
   else if (corpo !== undefined) { opz.headers["Content-Type"] = "application/json"; opz.body = JSON.stringify(corpo); }
@@ -183,6 +208,12 @@ function disegna() {
 
 let generazioneVista = 0;  // G24-01
 
+// G26-03 (audit giro 26): un campo di un modulo modificato dall'utente nella vista aperta la segna come «in compilazione»
+document.addEventListener("input", ev => {
+  const main = document.getElementById("contenuto");
+  if (main && ev.target instanceof Element && main.contains(ev.target) && ev.target.closest("form")) main.dataset.bozza = "1";  // solo moduli, non filtri
+});
+
 function mostraVista() {
   const main = document.getElementById("contenuto");
   if (!main) return;
@@ -197,6 +228,7 @@ function mostraVista() {
   const ancoraAttuale = () => generazione === generazioneVista && S.pid === pid && S.vista === vista
     && main === document.getElementById("contenuto");
   main.replaceChildren(h("p", {}, "Caricamento…"));
+  delete main.dataset.bozza;  // G26-03: la vista nuova non ha ancora modifiche dell'utente
   carica(async () => {
     try {
       const contenuto = await viste[vista]();
@@ -265,7 +297,13 @@ async function sincronizza(manuale) {
     const r = await api("POST", `/api/percorsi/${pid}/sincronizza`);
     if (ultima()) S.syncPer[pid] = r.ultima;
     aggiornaIndicatore();
-    if ((r.inseriti || r.aggiornati) && !manuale && S.pid === pid && ["scadenzario", "ore", "giorni", "punti"].includes(S.vista) && !inWizard()) mostraVista();
+    if ((r.inseriti || r.aggiornati) && !manuale && S.pid === pid && ["scadenzario", "ore", "giorni", "punti"].includes(S.vista) && !inWizard()) {
+      // G26-03 (audit giro 26): la sincronizzazione automatica non ricostruisce una vista in cui l'utente sta
+      // scrivendo (perderebbe ciò che ha digitato): avvisa e aggiorna alla prossima apertura della vista
+      const main = document.getElementById("contenuto");
+      if (main && main.dataset.bozza === "1") avvisa("Sono arrivati aggiornamenti del collega: li vedrai dopo aver salvato (o riaprendo la sezione). Quello che stai scrivendo non è stato toccato.");
+      else mostraVista();
+    }
     return r;
   } catch (e) {
     if (ultima()) S.syncPer[pid] = { ok: false, ora: new Date().toISOString(), messaggio: e.message };
@@ -439,11 +477,9 @@ function vistaPasso3() {
   const cambiaAnno = () => !esistente || esistente.anno_scolastico !== f.anno.value.trim();
   const aggiornaDeroga = () => { zonaDeroga.hidden = !(p.ruolo === "tutor" && cambiaAnno() && nellAnno(f.anno.value) >= 3); };
   f.anno.addEventListener("input", aggiornaDeroga);
-  let inviato = false;  // G23-01, stessa forma: un secondo clic durante l'invio non crea un secondo percorso
+  // G23-01, stessa forma: un secondo invio durante il primo non crea un secondo percorso (regola unica in api(), G26-02)
   return h("form", { class: "scheda", onsubmit: async ev => {
     ev.preventDefault(); errore.hidden = true;
-    if (inviato) return;
-    inviato = true;
     try {
       const dati = {
         anno_scolastico: f.anno.value, scuola: f.scuola.value, nome_tutor: f.tutor.value, nome_neoassunto: f.neo.value,
@@ -455,7 +491,7 @@ function vistaPasso3() {
         ? await api("PATCH", `/api/percorsi/${esistente.id}`, dati)
         : await api("POST", "/api/percorsi", { ...dati, motivazione_deroga: f.deroga.value });
       await ricarica(); S.pid = r.id; vaiAlPasso(4);
-    } catch (e) { inviato = false; errore.textContent = e.message; errore.hidden = false; }
+    } catch (e) { errore.textContent = e.message; errore.hidden = false; }
   } },
     h("h2", {}, "3. Dati del percorso"),
     esistente ? h("p", { class: "piccolo", id: "percorso-gia-creato" }, "Il percorso è già stato creato: qui ne correggi i dati.") : null,
@@ -499,7 +535,9 @@ function vistaPasso4() {
     istruzioniCartella(),
     campo("Cartella di scambio", cart),
     h("div", { class: "barra" },
-      h("button", { type: "button", class: "secondario", onclick: async () => { avanti.disabled = true; avanti.disabled = !(await verifica.verifica()); } }, "Verifica"),
+      // G26-01 (audit giro 26): lo stato di «Avanti» dipende dalla cartella verificata ora, non dall'esito della singola
+      // risposta (una risposta superata non disabilita il pulsante abilitato da una verifica più recente)
+      h("button", { type: "button", class: "secondario", onclick: async () => { avanti.disabled = true; await verifica.verifica(); avanti.disabled = verifica.valore() === null; } }, "Verifica"),
       avanti,
       h("button", { type: "button", class: "secondario", onclick: async () => {
         errore.hidden = true;

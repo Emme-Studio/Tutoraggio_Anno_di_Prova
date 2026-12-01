@@ -1066,3 +1066,84 @@ def test_g25_02_avanti_solo_per_la_cartella_verificata(pagina, tmp_path):
     pagina.evaluate("() => [...document.querySelectorAll('button')].find(b => b.textContent === 'Avanti').click()")
     pagina.wait_for_timeout(500)
     assert not _percorsi(pagina)[0]["cartella_scambio"]
+
+
+# ---------------------------------------------------------------- audit giro 26 (all'interfaccia, §4.1)
+
+def _vai_alle_ore(pagina, **extra):
+    pid = prepara(pagina, "tutor", **extra)
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore").click()
+    expect(pagina.get_by_role("heading", name="Ore di formazione")).to_be_visible()
+    return pid
+
+
+def test_g26_01_verifiche_in_ordine_inverso(pagina, tmp_path):
+    """G26-01 (audit giro 26): sul commit 9ea4f9c, al passo 4, la risposta tardiva della verifica di una cartella
+    precedente disabilitava «Avanti» già abilitato dalla verifica, più recente, della cartella attuale. Ora lo stato
+    del pulsante dipende dalla cartella verificata."""
+    prima, seconda = tmp_path / "prima", tmp_path / "seconda"
+    prima.mkdir()
+    seconda.mkdir()
+    post(pagina, "/api/profilo", {"ruolo": "tutor", "nome": "Maria Rossi"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    pagina.get_by_label("Nome del neoassunto").fill("Luca")
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => url === "/api/verifica-cartella"
+            ? new Promise(r => window.__sospese.push(() => originale(metodo, url, corpo).then(r)))
+            : originale(metodo, url, corpo);
+    }""")
+    pagina.get_by_label("Cartella di scambio").fill(str(prima))
+    pagina.get_by_role("button", name="Verifica").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(seconda))
+    pagina.get_by_role("button", name="Verifica").click()
+    pagina.evaluate("""async () => {
+        const attendi = ms => new Promise(r => setTimeout(r, ms));
+        window.__sospese[1](); await attendi(600);      // prima la risposta della verifica più recente
+        window.__sospese[0](); await attendi(600);      // poi quella superata
+        window.api = window.__originaleApi;
+    }""")
+    expect(pagina.get_by_role("button", name="Avanti")).to_be_enabled()
+
+
+def test_g26_02_doppio_invio_registra_una_sola_attivita(pagina):
+    """G26-02 (audit giro 26): sul commit 9ea4f9c un doppio invio del modulo delle ore registrava due attività: 6 ore
+    peer to peer diventavano 12 e la soglia risultava raggiunta. Ora la stessa scrittura già in corso non riparte."""
+    pid = _vai_alle_ore(pagina)
+    pagina.get_by_label("Categoria").select_option("peer_to_peer")
+    pagina.get_by_label("Data", exact=True).fill("01/10/2026")
+    pagina.get_by_label("Ore (massimo 12)").fill("6")
+    pagina.get_by_label("Descrizione").fill("Osservazione")
+    pagina.evaluate("() => { const f = document.querySelector('#contenuto form'); f.requestSubmit(); f.requestSubmit(); }")
+    expect(pagina.get_by_text("Attività registrata.").first).to_be_visible()
+    pagina.wait_for_load_state("networkidle")
+    d = pagina.request.get(f"{pagina.url_base}/api/percorsi/{pid}/ore").json()
+    assert len(d["attivita"]) == 1, d["attivita"]
+    peer = next(c for c in d["contatore"]["categorie"] if c["categoria"] == "peer_to_peer")
+    assert peer["ore"] == 6 and peer["sotto_soglia"] is True
+
+
+def test_g26_03_sincronizzazione_automatica_non_cancella_la_compilazione(pagina, tmp_path):
+    """G26-03 (audit giro 26): sul commit 9ea4f9c una sincronizzazione automatica con aggiornamenti del collega
+    ricostruiva la vista Ore e cancellava senza avviso i dati che l'utente stava scrivendo. Ora restano, e un
+    messaggio dice che gli aggiornamenti si vedranno dopo."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    _vai_alle_ore(pagina, cartella_scambio=str(cart))
+    pagina.get_by_label("Data", exact=True).fill("01/10/2026")
+    pagina.get_by_label("Ore (massimo 12)").fill("6")
+    pagina.get_by_label("Descrizione").fill("Descrizione non salvata")
+    pagina.evaluate("""async () => {
+        const originale = api;
+        window.api = (metodo, url, corpo) => url.endsWith("/sincronizza")
+            ? Promise.resolve({ inseriti: 1, aggiornati: 0, ultima: { ok: true, esito: "applicato", ora: new Date().toISOString() } })
+            : originale(metodo, url, corpo);
+        try { await sincronizza(false); await new Promise(r => setTimeout(r, 800)); } finally { window.api = originale; }
+    }""")
+    expect(pagina.get_by_label("Descrizione")).to_have_value("Descrizione non salvata")
+    expect(pagina.get_by_label("Ore (massimo 12)")).to_have_value("6")
+    expect(pagina.get_by_text("Sono arrivati aggiornamenti del collega")).to_be_visible()

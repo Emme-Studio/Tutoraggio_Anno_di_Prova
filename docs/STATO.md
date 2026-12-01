@@ -646,3 +646,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   CI + modello del contesto). Pacchetto `LAVORI/AUDIT/giro26/` (codice.zip 1 871 089 byte, sha256 4b083662…;
   CONTESTO.md 5e386413…). Conversazione https://chatgpt.com/c/6b0efd96-9d80-83eb-a33f-fd3f8820dab9. Prompt verificato
   nel compositore (una sola occorrenza, «n. 26», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 26 (ChatGPT, commit d29d32f) — esito
+
+- Verdetto 8/10 (giro 25: 7), **non idoneo**. 1 rilievo Critico (doppio invio del modulo delle ore: 6 ore contate
+  12, soglia falsamente raggiunta), 3 Alti (risposta superata che disabilita «Avanti»; sincronizzazione automatica che
+  cancella la compilazione; sincronizzazione che legge da una cartella e scrive in un'altra). Sintesi:
+  `LAVORI/AUDIT/giro26/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 26:** D-060, con protezioni trasversali (doppio invio bloccato per ogni scrittura in
+  `api()`, vista in compilazione protetta, cartella unica per sincronizzazione). Tabella in
+  `LAVORI/AUDIT/giro26/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro26/ROSSO_SU_9ea4f9c.txt`.
+- Suite: 1158 test verdi su Linux. Prove di discriminazione: 385 (6 nuove, 2 riposizionate).
