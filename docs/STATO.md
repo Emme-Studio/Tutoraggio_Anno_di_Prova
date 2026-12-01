@@ -425,3 +425,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro16/ROSSO_SU_2ace224.txt`.
 - Suite: 980 test verdi su Linux. Prove di discriminazione: 294 (7 nuove, 7 riposizionate). Modelli di audit al
   contratto v16.
+- **CI rev22 (51ace55): verde su tutto al primo tentativo.** 980/980 su ubuntu, windows, macos (nessun test
+  saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 17 preparato su
+  questo codice.
