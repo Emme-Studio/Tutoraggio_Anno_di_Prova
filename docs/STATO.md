@@ -619,3 +619,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev31 (c75e5d0): verde su tutto, macOS al secondo tentativo** (primo tentativo annullato da GitHub senza
   runner, come per rev30). 1144/1144 su ubuntu, windows, macos; eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in
   `LAVORI/CI_EVIDENZE.md`. Audit giro 25 preparato su questo codice.
+- **Audit giro 25 inviato** (primo dopo D-058) a ChatGPT (sforzo Alto) alle ~16:30 del 01/12 sul commit bb64fcf
+  (codice c75e5d0 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro25/` (codice.zip 1 859 600 byte, sha256 8e53e3c3…;
+  CONTESTO.md 2b414b25…). Conversazione https://chatgpt.com/c/6b0ee56e-7dc0-83ed-834d-9e7ae3d2e864. Prompt
+  verificato nel compositore (una sola occorrenza, «n. 25», contratto v25) e allegati presenti prima dell'invio.
