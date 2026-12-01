@@ -557,3 +557,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   v22; nuovo limite dichiarato sullo scambio. Tabella in `LAVORI/AUDIT/giro22/RIMEDIAZIONE.md`. Test rossi in
   `LAVORI/AUDIT/giro22/ROSSO_SU_9129961.txt`.
 - Suite: 1112 test verdi su Linux. Prove di discriminazione: 353 (10 nuove). Modelli di audit al contratto v22.
+- **CI rev28 (6d81526): verde su tutto al primo tentativo.** 1112/1112 su ubuntu, windows, macos (nessun test
+  saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 23 (verifica)
+  preparato su questo codice.
