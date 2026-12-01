@@ -453,3 +453,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   in attesa della decisione del committente (STOP §5.2).
 - **Decisione del committente (D-050):** si tiene il contratto e si continuano gli audit per altri 4 giri (18–21);
   senza convergenza al giro 21, si passa all'alternativa del revisore (testo estratto mai sufficiente da solo).
+- **Audit giro 18 inviato** (primo dei 4 giri di D-050) a ChatGPT (sforzo Alto) alle ~08:20 del 01/12 sul commit
+  eebc209 (codice 4091647 + evidenze CI e D-050). Pacchetto `LAVORI/AUDIT/giro18/` (codice.zip 1 768 728 byte,
+  sha256 7de3378e…; CONTESTO.md 5f2cb0e2…). Conversazione https://chatgpt.com/c/6b0e7368-66fc-83eb-9b4a-03a42e151b90.
+  Prompt verificato nel compositore (una sola occorrenza, «n. 18», contratto v17) e allegati presenti prima dell'invio.
