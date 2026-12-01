@@ -22,7 +22,7 @@ quella di rev31 (`c75e5d0`, 1144/1144).
 | artefatto | TutorProva-0.1.0-8d740b5-windows (22321020 byte) |
 | artefatto | TutorProva-0.1.0-8d740b5-macos (21023261 byte) |
 
-Il commit del pacchetto di audit differisce da 8d740b5 **solo per** `LAVORI/CI_EVIDENZE.md` e `docs/STATO.md`
-(evidenze, non eseguite né dai test né dal programma). Verificabile con
-`git diff --name-only 8d740b5 -- tutorprova tests packaging .github strumenti` (uscita vuota). Il revisore non ha la
+Il commit del pacchetto di audit differisce da 8d740b5 **solo per** `LAVORI/CI_EVIDENZE.md`, `docs/STATO.md` e
+`strumenti/audit_contesto_modello.md` (evidenze e modello del contesto d'audit, non eseguiti né dai test né dal
+programma). Verificabile con `git diff --name-only 8d740b5 -- tutorprova tests packaging .github` (uscita vuota). Il revisore non ha la
 storia git: per questo l'elenco dei file diversi è dichiarato qui e le loro impronte sono nell'inventario.
