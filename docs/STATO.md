@@ -657,3 +657,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `api()`, vista in compilazione protetta, cartella unica per sincronizzazione). Tabella in
   `LAVORI/AUDIT/giro26/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro26/ROSSO_SU_9ea4f9c.txt`.
 - Suite: 1158 test verdi su Linux. Prove di discriminazione: 385 (6 nuove, 2 riposizionate).
+- **CI rev33 (4a6b7ca):** 1158/1158 su ubuntu e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  **Test su macOS non eseguiti** (job in coda senza runner). Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 27
+  preparato su questo codice.
