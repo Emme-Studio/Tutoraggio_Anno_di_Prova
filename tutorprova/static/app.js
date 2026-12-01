@@ -112,9 +112,13 @@ function isoDaIt(testo) {
   const errore = new Error(`Data «${t}» non valida: scrivila come gg/mm/aaaa, per esempio 31/10/2026.`);
   if (!m) throw errore;
   const [g, me, a] = [Number(m[1]), Number(m[2]), Number(m[3])];
-  const d = new Date(Date.UTC(a, me - 1, g));
+  // G12-04 (audit giro 12): Date.UTC legge gli anni 0–99 come 1900–1999; setUTCFullYear no. Anno sempre a 4 cifre,
+  // come il dominio (AAAA-MM-GG, anni da 0001 a 9999).
+  if (a < 1 || a > 9999) throw errore;
+  const d = new Date(0);
+  d.setUTCFullYear(a, me - 1, g);
   if (d.getUTCFullYear() !== a || d.getUTCMonth() !== me - 1 || d.getUTCDate() !== g) throw errore;
-  return `${a}-${String(me).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
+  return `${String(a).padStart(4, "0")}-${String(me).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
 }
 function campoData(iso) {
   const el = h("input", { type: "text", inputmode: "numeric", placeholder: "gg/mm/aaaa", autocomplete: "off", value: itDaIso(iso || "") });

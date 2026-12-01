@@ -1,0 +1,18 @@
+# tests/test_giro12.py e test_ui.py::test_g12_04_* sul codice di b90d4bf (650e938), prima di ogni correzione.
+FAILED tests/test_giro12.py::test_g12_01_proposta_in_attesa_riverificata_quando_si_presenta
+FAILED tests/test_giro12.py::test_g12_01_anche_dopo_il_ripristino
+FAILED tests/test_giro12.py::test_g12_01_rotta_dell_elenco
+FAILED tests/test_giro12.py::test_g12_02_numero_troppo_grande[enorme]
+FAILED tests/test_giro12.py::test_g12_02_numero_troppo_grande[enorme_negativo]
+FAILED tests/test_giro12.py::test_g12_02_api_ore_e_compiti
+FAILED tests/test_giro12.py::test_g12_03_natura_di_tipo_non_valido[False]
+FAILED tests/test_giro12.py::test_g12_03_natura_di_tipo_non_valido[0]
+FAILED tests/test_giro12.py::test_g12_03_natura_di_tipo_non_valido[natura2]
+FAILED tests/test_giro12.py::test_g12_03_natura_di_tipo_non_valido[natura3]
+FAILED tests/test_giro12.py::test_g12_03_natura_di_tipo_non_valido[0.0]
+FAILED tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio[01/01/0001-0001-01-01]
+FAILED tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio[01/01/0099-0099-01-01]
+FAILED tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio[01/01/0100-0100-01-01]
+FAILED tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio[01/01/0999-0999-01-01]
+FAILED tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio[29/02/0400-0400-02-29]
+16 failed, 13 passed, 23 deselected in 3.60s

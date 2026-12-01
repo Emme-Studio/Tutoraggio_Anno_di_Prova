@@ -2018,5 +2018,73 @@
   "a": "        return jsonify(presente=True, persistente=ris[\"persistente\"],",
   "test": "tests/test_giro11.py::test_g11_05_chiave_per_servizio_senza_chiave_non_dichiarata_presente",
   "atteso": "assert"
+ },
+ {
+  "id": "G12-01",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if a is not None and corrente and r[\"stato\"] == \"in_attesa\":",
+  "a": "    if False:",
+  "test": "tests/test_giro12.py::test_g12_01_proposta_in_attesa_riverificata_quando_si_presenta",
+  "atteso": "assert"
+ },
+ {
+  "id": "G12-01-rotta",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if a is not None and corrente and r[\"stato\"] == \"in_attesa\":",
+  "a": "    if False:",
+  "test": "tests/test_giro12.py::test_g12_01_rotta_dell_elenco",
+  "atteso": "assert",
+  "nota": "stessa perturbazione osservata allo strato della rotta usata dall'interfaccia"
+ },
+ {
+  "id": "G12-01-decisione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    p = _riga_proposta(r, a, corrente=False)",
+  "a": "    p = _riga_proposta(r, a)",
+  "test": "tests/test_ai.py::test_citazione_riverificata_all_approvazione",
+  "atteso": "assert",
+  "nota": "se la decisione partisse dall'esito già riverificato, approva non aggiornerebbe l'esito salvato"
+ },
+ {
+  "id": "G12-02",
+  "file": "tutorprova/dominio.py",
+  "da": "    except (TypeError, ValueError, OverflowError):",
+  "a": "    except (TypeError, ValueError):",
+  "test": "tests/test_giro12.py::test_g12_02_numero_troppo_grande",
+  "atteso": "OverflowError"
+ },
+ {
+  "id": "G12-02-api",
+  "file": "tutorprova/dominio.py",
+  "da": "    except (TypeError, ValueError, OverflowError):",
+  "a": "    except (TypeError, ValueError):",
+  "test": "tests/test_giro12.py::test_g12_02_api_ore_e_compiti",
+  "atteso": "assert",
+  "nota": "stessa perturbazione allo strato API (risposta 500)"
+ },
+ {
+  "id": "G12-03",
+  "file": "tutorprova/dominio.py",
+  "da": "    natura = out.get(\"natura_scadenza\")\n    if natura is not None and not isinstance(natura, str):\n        raise ErroreDominio(\"Natura della scadenza non valida.\")\n    if natura is None or natura == \"\":",
+  "a": "    natura = out.get(\"natura_scadenza\")\n    if not natura:",
+  "test": "tests/test_giro12.py::test_g12_03_natura_di_tipo_non_valido",
+  "atteso": "DID NOT RAISE",
+  "nota": "ripristina la conversione per verità del giro 11 (il controllo finale dell'elenco da solo rifiuterebbe comunque False e [] se non fossero già stati sostituiti)"
+ },
+ {
+  "id": "G12-04-anno",
+  "file": "tutorprova/static/app.js",
+  "da": "return `${String(a).padStart(4, \"0\")}-",
+  "a": "return `${a}-",
+  "test": "tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio",
+  "atteso": "assert"
+ },
+ {
+  "id": "G12-04-utc",
+  "file": "tutorprova/static/app.js",
+  "da": "  const d = new Date(0);\n  d.setUTCFullYear(a, me - 1, g);",
+  "a": "  const d = new Date(Date.UTC(a, me - 1, g));",
+  "test": "tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio",
+  "atteso": "assert"
  }
 ]

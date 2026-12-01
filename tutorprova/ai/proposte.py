@@ -92,10 +92,20 @@ def verifica_complessiva(a: Archivio, percorso_id: str, tipo: str, contenuto: di
     return _verifica_una(a, percorso_id, citazione)
 
 
-def _riga_proposta(r: dict, a: Archivio | None = None) -> dict:
+def _riga_proposta(r: dict, a: Archivio | None = None, corrente: bool = True) -> dict:
     r = dict(r)
     r["contenuto"] = json.loads(r["contenuto"])
     r["citazione"] = json.loads(r["citazione"]) if r["citazione"] else None
+    if a is not None and corrente and r["stato"] == "in_attesa":
+        # G12-01 (audit giro 12): una proposta ancora da decidere si presenta con la verifica di ADESSO (il documento
+        # citato può essere stato eliminato o sostituito). L'esito salvato resta quello della creazione, aggiornato
+        # solo alla decisione (approva riverifica): la lettura non scrive.
+        esito, nota = verifica_complessiva(a, r["percorso_id"], r["tipo"], r["contenuto"], r["citazione"])
+        r["verifica_citazione"] = esito
+        if nota:
+            r["contenuto"]["nota_verifica"] = nota
+        else:
+            r["contenuto"].pop("nota_verifica", None)
     if a is not None and isinstance(r["citazione"], dict):
         # G2-07 (audit giro 2): per Word/testo l'interfaccia dice "nel testo unico", non "a pagina 1"
         doc = a.riga("SELECT nome_originale, pagine FROM documento WHERE id = ?", (r["citazione"].get("documento_id"),))
@@ -144,7 +154,11 @@ def elenco(a: Archivio, percorso_id: str, stato: str | None = None) -> list[dict
 
 
 def _in_attesa(a: Archivio, proposta_id: str) -> dict:
-    p = leggi(a, proposta_id)
+    # la decisione parte dall'esito SALVATO: approva lo riverifica e, se è cambiato, lo aggiorna nell'archivio
+    r = a.riga("SELECT * FROM proposta_ai WHERE id = ?", (proposta_id,))
+    if not r:
+        raise ErroreDominio("Proposta non trovata.", 404)
+    p = _riga_proposta(r, a, corrente=False)
     if p["stato"] != "in_attesa":
         raise ErroreDominio(f"Questa proposta è già stata {'approvata' if p['stato'] == 'approvata' else 'rifiutata'}: "
                             "una proposta si decide una volta sola.", 409)

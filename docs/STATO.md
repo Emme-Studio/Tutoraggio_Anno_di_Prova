@@ -340,3 +340,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro12/` (codice.zip 1 696 336 byte, sha256 81f7d599…; CONTESTO.md e59b6e5c…).
   Conversazione https://chatgpt.com/c/6b0e23d9-b954-83eb-9b98-8b10a66590cd. Prompt verificato nel compositore
   (una sola occorrenza, «n. 12», contratto v11) e allegati presenti prima dell'invio.
+
+## Audit giro 12 (ChatGPT, commit 278b060) — esito
+
+- Verdetto 8,7/10 (giro 11: 8,5), **non ancora idoneo** (idoneo al collaudo controllato secondo il revisore). 4 rilievi
+  oggettivi (0 Critici, 1 Alto, 2 Medi, 1 Basso): verifica delle citazioni presentata come attuale dopo
+  l'eliminazione del documento; numero troppo grande; natura della scadenza per «verità»; date con anni sotto il 1000
+  nell'interfaccia. Sintesi: `LAVORI/AUDIT/giro12/RISPOSTA_CHATGPT_SINTESI.md`.
+- Arbitrato: E2 superato (114/114); ogni rilievo riprodotto con un test rosso
+  (`LAVORI/AUDIT/giro12/ROSSO_SU_b90d4bf.txt`), G12-04 nel browser.
+- **Rimediazione del giro 12:** decisione tecnica D-044; contratto dei dati v12. Tabella in
+  `LAVORI/AUDIT/giro12/RIMEDIAZIONE.md`.
+- Suite: 584 test verdi su Linux. Prove di discriminazione: 248 (8 nuove). Modelli di audit al contratto v12.

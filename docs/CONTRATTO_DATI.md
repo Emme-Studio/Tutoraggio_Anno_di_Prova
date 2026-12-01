@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 11
+# Contratto dei dati — versione 12
 
+> v12 (01/12/2026): allineato alle correzioni del giro di audit 12 (D-044: verifica attuale delle proposte in attesa,
+> numeri e natura della scadenza, date dell'interfaccia). Modifiche marcate «(v12)».
 > v11 (01/12/2026): allineato alle correzioni del giro di audit 11 (D-043: proposte valide per tipo in creazione,
 > approvazione e ripristino; chiusura dell'archivio dopo le operazioni dell'assistente). Modifiche marcate «(v11)».
 > v10 (01/12/2026): allineato alle correzioni del giro di audit 10 (D-042: strutture annidate, revisioni e istanti,
@@ -205,6 +207,11 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   Ogni archivio prodotto dalle operazioni dell'assistente (importazione, approvazione con e senza modifiche,
   rifiuto, coordinatore) supera `valida_integrita` e il suo backup si ripristina identico. Il calendario esporta ogni
   data ammessa (anni a quattro cifre; per il 31/12/9999 evento senza DTEND, RFC 5545 §3.6.1).
+  (v12, D-044) Una proposta in attesa si presenta con l'esito della verifica della citazione calcolato al momento
+  della lettura (l'esito salvato resta quello della creazione e si aggiorna alla decisione; la lettura non scrive). Un
+  numero non rappresentabile (per esempio un intero di 400 cifre) si rifiuta con un messaggio. La natura della
+  scadenza è un testo dell'elenco oppure assente/vuota (allora vale il predefinito); nessun altro tipo. L'interfaccia
+  converte le date con la stessa regola del dominio (anni 0001–9999, quattro cifre).
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

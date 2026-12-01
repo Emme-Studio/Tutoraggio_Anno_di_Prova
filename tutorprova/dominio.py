@@ -90,8 +90,8 @@ def _numero(valore, messaggio: str) -> float:
         raise ErroreDominio(messaggio)
     try:
         x = float(valore)
-    except (TypeError, ValueError):
-        raise ErroreDominio(messaggio)
+    except (TypeError, ValueError, OverflowError):  # G12-02 (audit giro 12): anche un intero troppo grande
+        raise ErroreDominio(messaggio) from None
     if not math.isfinite(x):
         raise ErroreDominio(messaggio)
     return x
@@ -531,8 +531,13 @@ def valida_definizione(d: dict) -> dict:
     out["fonte"] = valida_testo(out.get("fonte"), "fonte", "Ogni compito deve indicare la fonte (norma, documento e "
                                                            "pagina, o 'inserito a mano').")
     out["scadenza"] = _data(out.get("scadenza"), "scadenza")
-    natura = out.get("natura_scadenza") or ("utente" if out["scadenza"] else "nessuna")
-    if not isinstance(natura, str) or natura not in NATURE:
+    # G12-03 (audit giro 12): il tipo si controlla PRIMA del valore predefinito (False, 0, [] non valgono «assente»)
+    natura = out.get("natura_scadenza")
+    if natura is not None and not isinstance(natura, str):
+        raise ErroreDominio("Natura della scadenza non valida.")
+    if natura is None or natura == "":
+        natura = "utente" if out["scadenza"] else "nessuna"
+    if natura not in NATURE:
         raise ErroreDominio("Natura della scadenza non valida.")
     if out["scadenza"] is None and natura != "nessuna":
         raise ErroreDominio("Una scadenza vuota deve avere natura 'nessuna': non si dichiara una data che non c'è.")

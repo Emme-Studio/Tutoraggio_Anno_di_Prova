@@ -710,3 +710,17 @@ def test_g8_07_copia_non_riuscita_dichiarata(pagina):
     msg = pagina.locator("#messaggi .msg").last
     expect(msg).to_contain_text("Copia automatica non riuscita")
     expect(pagina.locator("#messaggi")).not_to_contain_text("Messaggio copiato negli appunti.")
+
+
+@pytest.mark.parametrize("testo,atteso", [
+    ("01/01/0001", "0001-01-01"), ("01/01/0099", "0099-01-01"), ("01/01/0100", "0100-01-01"),
+    ("01/01/0999", "0999-01-01"), ("29/02/0400", "0400-02-29"), ("31/12/9999", "9999-12-31"),
+    ("01/01/2026", "2026-01-01"), ("29/02/0100", None), ("01/01/0000", None), ("31/02/2026", None)])
+def test_g12_04_date_dell_interfaccia_come_il_dominio(pagina, testo, atteso):
+    """G12-04 (audit giro 12): sul commit b90d4bf isoDaIt usava Date.UTC (anni 0–99 interpretati come 1900–1999) e non
+    completava l'anno a quattro cifre («0100-01-01» diventava «100-01-01»). Ora gli stessi valori del dominio Python."""
+    pagina.goto(pagina.url_base + "/")
+    esito = pagina.evaluate("t => { try { return isoDaIt(t); } catch (e) { return null; } }", testo)
+    assert esito == atteso
+    if atteso:
+        assert dominio._data(atteso, "data") == atteso
