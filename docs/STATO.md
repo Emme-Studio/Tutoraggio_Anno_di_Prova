@@ -448,3 +448,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **STOP (§5.2) prima del giro 18:** quesito al committente sull'alternativa di contratto del revisore (testo
   estratto mai sufficiente da solo per la natura «documento»). Cinque giri consecutivi (13–17) hanno trovato rilievi
   Critici nella stessa catena estrazione → citazione → natura «documento».
+- **CI rev23 (4091647): verde su tutto al primo tentativo.** 1003/1003 su ubuntu, windows, macos (nessun test
+  saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Giro 18 non ancora preparato:
+  in attesa della decisione del committente (STOP §5.2).
