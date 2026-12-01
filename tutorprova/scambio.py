@@ -56,6 +56,25 @@ def _dentro(cart: Path, nome: str) -> Path:
     return finale
 
 
+def _destinazione(cart: Path, nome: str) -> Path:
+    """G15-02 (audit giro 15): il percorso su cui il programma SCRIVE nella cartella di scambio. Diverso da
+    `_dentro`, che per la lettura risolve anche un collegamento simbolico interno: qui l'ultimo componente resta
+    quello nominale, perché il confinamento nella cartella non basta, serve l'identità del file (il proprio, mai
+    quello del collega). Un collegamento simbolico con il proprio nome si rifiuta (409), invece di seguirlo o di
+    sostituirlo in silenzio. os.replace sostituisce la voce della cartella e non segue un collegamento creato dopo
+    questo controllo."""
+    if not isinstance(nome, str) or not nome or nome in (".", "..") or Path(nome).name != nome:
+        raise ErroreDominio("Nome del file di scambio non valido: operazione rifiutata.")
+    finale = cart.resolve() / nome
+    if finale.is_symlink():
+        raise ErroreDominio(f"Il file di scambio '{nome}' nella cartella condivisa è un collegamento simbolico: il "
+                            "programma non scrive attraverso un collegamento (potrebbe essere il file del collega). "
+                            "Sostituiscilo con un file normale o eliminalo, poi riprova.", 409)
+    if finale.exists() and not finale.is_file():
+        raise ErroreDominio(f"Nella cartella di scambio '{nome}' non è un file: operazione rifiutata.", 409)
+    return finale
+
+
 def hash_dati(dati) -> str:
     canonico = json.dumps(dati, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
     # G9-06 (audit giro 9): un file alterato può contenere surrogati isolati («\\ud800»): l'impronta si calcola lo
@@ -156,11 +175,20 @@ def scrivi(a: Archivio, percorso_id: str, cartella: Path | None = None) -> Path:
 def _scrivi(a: Archivio, percorso_id: str, cartella: Path | None) -> Path:
     cart = _cartella(a, percorso_id, cartella)
     doc = esporta(a, percorso_id)
-    finale = _dentro(cart, nome_file(percorso_id, doc["ruolo"]))
+    finale = _destinazione(cart, nome_file(percorso_id, doc["ruolo"]))
     contenuto = json.dumps(doc, ensure_ascii=False, indent=1).encode("utf-8")
-    temporaneo = _dentro(cart, f".{finale.name}.{uuid.uuid4().hex}.tmp")
+    temporaneo = _destinazione(cart, f".{finale.name}.{uuid.uuid4().hex}.tmp")
+    creato = False  # si elimina solo il temporaneo creato qui, mai un elemento trovato con lo stesso nome
     try:
-        with open(temporaneo, "wb") as f:
+        # G15-02 (§4.2): il temporaneo si crea nuovo (O_EXCL: mai aprendo un file o un collegamento già presente)
+        try:
+            fd = os.open(temporaneo, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+                         | getattr(os, "O_NOFOLLOW", 0), 0o644)
+        except FileExistsError:
+            raise ErroreDominio(f"Nella cartella di scambio c'è già un elemento con il nome del file temporaneo "
+                                f"'{temporaneo.name}': operazione rifiutata, nessun file modificato.", 409) from None
+        creato = True
+        with os.fdopen(fd, "wb") as f:
             f.write(contenuto)
             f.flush()
             os.fsync(f.fileno())
@@ -184,12 +212,13 @@ def _scrivi(a: Archivio, percorso_id: str, cartella: Path | None) -> Path:
     except OSError as e:
         raise ErroreDominio(f"Non riesco a scrivere nella cartella di scambio '{cart}': {e}", 500)
     finally:
-        try:
-            temporaneo.unlink()
-        except FileNotFoundError:
-            pass
-        except OSError:
-            pass
+        if creato:
+            try:
+                temporaneo.unlink()
+            except FileNotFoundError:
+                pass
+            except OSError:
+                pass
     return finale
 
 

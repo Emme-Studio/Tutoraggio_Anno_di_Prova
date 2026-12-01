@@ -394,3 +394,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro15/` (codice.zip 1 731 128 byte, sha256 0ef9d369…; CONTESTO.md 3f23995e…).
   Conversazione https://chatgpt.com/c/6b0e4deb-d260-83eb-8295-02b5a79242e9. Prompt verificato nel compositore
   (una sola occorrenza, «n. 15», contratto v14) e allegati presenti prima dell'invio.
+
+## Audit giro 15 (ChatGPT, commit 602f027) — esito
+
+- Verdetto 7,5/10 (giro 14: 7,0), **non ancora idoneo**. 2 rilievi oggettivi (1 Critico, 1 Alto): confini della
+  citazione ancora per elenco («1 / 2 dicembre», «1⁄2»); pubblicazione attraverso un collegamento simbolico sul file
+  del collega. G14-02 e G14-03 risolti secondo il revisore. Sintesi: `LAVORI/AUDIT/giro15/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 15:** decisione tecnica D-047 (la regola dei confini diventa un'invariante: caratteri
+  neutri contro connettori); contratto dei dati v15. Tabella in `LAVORI/AUDIT/giro15/RIMEDIAZIONE.md`. Test rossi
+  in `LAVORI/AUDIT/giro15/ROSSO_SU_13facb0.txt`. Trovati dall'autore (§4.2): altri connettori, simboli attaccati
+  («12%», «€12»), il file temporaneo dello scambio.
+- Suite: 802 test verdi su Linux. Prove di discriminazione: 287 (9 nuove, 2 riposizionate). Modelli di audit al
+  contratto v15.

@@ -2178,7 +2178,7 @@
  {
   "id": "G14-01-prima",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        if c[0].isdigit() and _PRIMA_DI_UN_NUMERO.search(prima):",
+  "da": "        if c[0].isdigit() and _numero_legato(prima, True):",
   "a": "        if False:",
   "test": "tests/test_giro14.py::test_g14_01_citazione_come_unita_intera",
   "atteso": "assert not True",
@@ -2187,7 +2187,7 @@
  {
   "id": "G14-01-dopo",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        if c[-1].isdigit() and _DOPO_UN_NUMERO.match(dopo):",
+  "da": "        if c[-1].isdigit() and _numero_legato(dopo, False):",
   "a": "        if False:",
   "test": "tests/test_giro14.py::test_g14_01_citazione_come_unita_intera",
   "atteso": "assert not True",
@@ -2339,5 +2339,85 @@
   "a": "    return any(f in t for f in forme)",
   "test": "tests/test_giro14.py::test_g14_01_data_nella_citazione_come_unita_intera",
   "atteso": "assert not True"
+ },
+ {
+  "id": "G15-01-connettore",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        return True  # connettore fra due numeri, spazi o no",
+  "a": "        return False  # connettore fra due numeri, spazi o no",
+  "test": "tests/test_giro15.py::test_g15_01_numero_legato_prima",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "G15-01-connettore-dopo",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        return True  # connettore fra due numeri, spazi o no",
+  "a": "        return False  # connettore fra due numeri, spazi o no",
+  "test": "tests/test_giro15.py::test_g15_01_numero_legato_dopo",
+  "atteso": "assert not True",
+  "nota": "Stessa perturbazione, verificata anche dopo il numero («2026 / 2027»)."
+ },
+ {
+  "id": "G15-01-punteggiatura",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return c in _PUNTEGGIATURA and len(vicino) == len(lato) and len(resto) == len(vicino) - 1",
+  "a": "    return False",
+  "test": "tests/test_giro15.py::test_g15_01_numero_legato_prima",
+  "atteso": "assert not True",
+  "nota": "Rosso sui casi «1.2», «1,2», «1:2», «1;2» (i connettori restano fermati)."
+ },
+ {
+  "id": "G15-01-spazi",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return c in _PUNTEGGIATURA and len(vicino) == len(lato) and len(resto) == len(vicino) - 1",
+  "a": "    return c in _PUNTEGGIATURA",
+  "test": "tests/test_giro15.py::test_g15_01_separatori_di_frase_restano_trovati",
+  "atteso": "assert False",
+  "nota": "Discrimina nell'altra direzione: senza la condizione «senza spazi» la punteggiatura di frase («1. 2 dicembre», «2026, 2 copie») toglierebbe citazioni vere."
+ },
+ {
+  "id": "G15-01-attaccato",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return not (ch.isspace() or ch in _NEUTRI)",
+  "a": "    return ch.isalnum() or ch == \"_\" or ch in \"+-\\u2212\"",
+  "test": "tests/test_giro15.py::test_g15_01_simboli_attaccati_al_numero",
+  "atteso": "assert not True",
+  "nota": "Ripristina la regola per elenco del giro 14 sul carattere adiacente: «12%», «12°», «€12» tornano unità intere."
+ },
+ {
+  "id": "G15-01-approvazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        return True  # connettore fra due numeri, spazi o no",
+  "a": "        return False  # connettore fra due numeri, spazi o no",
+  "test": "tests/test_giro15.py::test_g15_01_approvazione_non_attribuisce_al_documento_una_data_falsa",
+  "atteso": "assert",
+  "nota": "Stessa perturbazione fino al compito approvato."
+ },
+ {
+  "id": "G15-02",
+  "file": "tutorprova/scambio.py",
+  "da": "    if finale.is_symlink():",
+  "a": "    if False:",
+  "test": "tests/test_giro15.py::test_g15_02_proprio_file_collegato_a_quello_del_collega",
+  "atteso": "DID NOT RAISE",
+  "nota": "Senza il rifiuto esplicito os.replace sostituirebbe il collegamento (il file del collega resta intatto perché il nome non è risolto): la prova sorveglia il rifiuto con messaggio (§4.5)."
+ },
+ {
+  "id": "G15-02-identita",
+  "file": "tutorprova/scambio.py",
+  "da": "    finale = cart.resolve() / nome\n    if finale.is_symlink():",
+  "a": "    finale = (cart.resolve() / nome).resolve()\n    if finale.is_symlink():",
+  "test": "tests/test_giro15.py::test_g15_02_proprio_file_collegato_a_quello_del_collega",
+  "atteso": "DID NOT RAISE",
+  "nota": "Ripristina la risoluzione dell'ultimo componente (il difetto del giro 15): la destinazione diventa il file del collega."
+ },
+ {
+  "id": "G15-02-temporaneo",
+  "file": "tutorprova/scambio.py",
+  "da": "    temporaneo = _destinazione(cart, f\".{finale.name}.{uuid.uuid4().hex}.tmp\")\n    creato = False  # si elimina solo il temporaneo creato qui, mai un elemento trovato con lo stesso nome\n    try:\n        # G15-02 (§4.2): il temporaneo si crea nuovo (O_EXCL: mai aprendo un file o un collegamento già presente)\n        try:\n            fd = os.open(temporaneo, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, \"O_BINARY\", 0)\n                         | getattr(os, \"O_NOFOLLOW\", 0), 0o644)",
+  "a": "    temporaneo = _dentro(cart, f\".{finale.name}.{uuid.uuid4().hex}.tmp\")\n    creato = False  # si elimina solo il temporaneo creato qui, mai un elemento trovato con lo stesso nome\n    try:\n        # G15-02 (§4.2): il temporaneo si crea nuovo (O_EXCL: mai aprendo un file o un collegamento già presente)\n        try:\n            fd = os.open(temporaneo, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, \"O_BINARY\", 0), 0o644)",
+  "test": "tests/test_giro15.py::test_g15_02_temporaneo_collegato_a_quello_del_collega",
+  "atteso": "DID NOT RAISE",
+  "nota": "Tre difese si coprono: il controllo del nome (_destinazione), O_EXCL e O_NOFOLLOW. La prova le toglie insieme (il temporaneo torna a _dentro, che risolve il collegamento, e si apre seguendolo)."
  }
 ]

@@ -54,25 +54,53 @@ def _probante(c: str) -> bool:
     return len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2
 
 
-_SEGNO = "+-\u2212"
-_PRIMA_DI_UN_NUMERO = re.compile(r"(?:\d\s*[+\-\u2212]\s*|\d[.,/])$")  # «1-2», «1 - 2», «1- 2», «1.2», «1,2», «1/2»
-_DOPO_UN_NUMERO = re.compile(r"(?:[.,/]\d|\s*[+\-\u2212]\s*\d)")   # «2,5», «2/3», «2026-2027»
+# G15-01 (audit giro 15): i confini della citazione come regola, non come elenco. Dopo la normalizzazione, un carattere
+# è «neutro» se separa senza legare: spazio, parentesi, virgolette, apostrofo, punteggiatura di frase. Ogni altro
+# carattere non alfanumerico (trattini, barre di ogni tipo, segni matematici, «~», «|», «*», «^», …) è un connettore:
+# lega ciò che ha accanto. La punteggiatura di frase lega due cifre solo se non ci sono spazi («1.2», «1,5», «10:30»).
+_NEUTRI = frozenset("()[]{}<>\"'.,;:!?…")
+_PUNTEGGIATURA = frozenset(".,;:")
+
+
+def _attaccato(ch: str) -> bool:
+    """Vero se ch, accanto a un estremo alfanumerico della citazione, lo lega a qualcos'altro (lettera, cifra,
+    «_» o connettore)."""
+    return not (ch.isspace() or ch in _NEUTRI)
+
+
+def _numero_legato(lato: str, verso_sinistra: bool) -> bool:
+    """Vero se `lato` (il testo da un lato di un estremo numerico della citazione) contiene, subito accanto, un altro
+    numero legato da un connettore (con o senza spazi) o da punteggiatura senza spazi: «1 / 2», «1⁄2», «1 × 2»,
+    «1.2», «2026-2027»."""
+    vicino = lato.rstrip() if verso_sinistra else lato.lstrip()
+    if not vicino:
+        return False
+    c = vicino[-1] if verso_sinistra else vicino[0]
+    if c.isalnum() or c == "_":
+        return False  # un'altra parola o un altro numero separati da spazi: confine di parola normale
+    resto = (vicino[:-1].rstrip() if verso_sinistra else vicino[1:].lstrip())
+    if not resto or not (resto[-1] if verso_sinistra else resto[0]).isdigit():
+        return False
+    if c not in _NEUTRI:
+        return True  # connettore fra due numeri, spazi o no
+    # punteggiatura di frase: lega solo se attaccata a entrambe le cifre
+    return c in _PUNTEGGIATURA and len(vicino) == len(lato) and len(resto) == len(vicino) - 1
 
 
 def _occorrenza_intera(p: str, c: str, i: int) -> bool:
-    """G14-01 (audit giro 14): la citazione trovata in posizione i è un'unità intera del testo, non un pezzo di una
-    parola o di un numero più grande: «2 dicembre» non è dentro «12 dicembre», «1-2 dicembre», «1.2 dicembre»;
-    «12» non è dentro «-12», «12,5» o «12²»."""
+    """G14-01/G15-01: la citazione trovata in posizione i è un'unità intera del testo, non un pezzo di una parola o
+    di un numero più grande: «2 dicembre» non è dentro «12 dicembre», «1-2 dicembre», «1 / 2 dicembre», «1⁄2
+    dicembre», «1.2 dicembre»; «12» non è dentro «-12», «12,5», «12²», «12 × 3»."""
     prima, dopo = p[:i], p[i + len(c):]
     if c[0].isalnum():
-        if prima and (prima[-1].isalnum() or prima[-1] == "_" or prima[-1] in _SEGNO):
+        if prima and _attaccato(prima[-1]):
             return False
-        if c[0].isdigit() and _PRIMA_DI_UN_NUMERO.search(prima):
+        if c[0].isdigit() and _numero_legato(prima, True):
             return False
     if c[-1].isalnum():
-        if dopo and (dopo[0].isalnum() or dopo[0] == "_" or dopo[0] in _SEGNO):
+        if dopo and _attaccato(dopo[0]):
             return False
-        if c[-1].isdigit() and _DOPO_UN_NUMERO.match(dopo):
+        if c[-1].isdigit() and _numero_legato(dopo, False):
             return False
     return True
 

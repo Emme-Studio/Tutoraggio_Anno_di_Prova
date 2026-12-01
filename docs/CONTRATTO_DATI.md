@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 14
+# Contratto dei dati — versione 15
 
+> v15 (01/12/2026): allineato alle correzioni del giro di audit 15 (D-047: confini della citazione come regola,
+> scrittura nella cartella di scambio solo sul proprio nome). Modifiche marcate «(v15)».
 > v14 (01/12/2026): allineato alle correzioni del giro di audit 14 (D-046: citazioni come unità intere, solo
 > equivalenze tipografiche, nessun incremento oltre il massimo delle revisioni e degli ordini). Modifiche marcate
 > «(v14)».
@@ -230,6 +232,12 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   larghezza piena), non apici, pedici, frazioni, cifre cerchiate. Nessuna operazione produce una revisione oltre
   2^62 né un ordine oltre il massimo SQLite: al limite l'operazione è rifiutata (409) e l'archivio resta invariato e
   ripristinabile; il controllo d'integrità applica lo stesso massimo a ogni entità con revisione.
+  (v15, D-047) Il confine della citazione è una regola, non un elenco: accanto a un estremo alfanumerico c'è solo
+  un carattere neutro (spazio, parentesi, virgolette, apostrofo, punteggiatura di frase); un estremo numerico non è
+  legato a un'altra cifra da un connettore (qualunque altro simbolo, con o senza spazi) o da punteggiatura senza
+  spazi. Vale anche per la data «nel brano». Nella cartella di scambio il programma scrive solo il proprio file, sul
+  suo nome nominale: mai attraverso un collegamento simbolico (rifiuto 409 con messaggio), mai aprendo un temporaneo
+  già esistente.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
