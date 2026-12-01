@@ -369,3 +369,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro13/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro13/ROSSO_SU_b7bf0e7.txt`.
 - Suite: 613 test verdi su Linux. Prove di discriminazione: 256 (10 nuove, 2 ritirate perché la forma che
   sorvegliavano non esiste più). Modelli di audit al contratto v13.
+- **CI rev19 (81d0b6b): verde su tutto al primo tentativo.** 613/613 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 14 preparato su questo codice.
