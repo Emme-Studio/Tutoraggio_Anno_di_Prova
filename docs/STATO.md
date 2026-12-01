@@ -316,3 +316,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Modelli di audit al contratto v10.
 - **CI rev16 (c683050): verde su tutto al primo tentativo.** 539/539 su ubuntu, windows, macos; eseguibili con
   `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 11 preparato su questo codice.
+- **Audit giro 11 inviato** a ChatGPT (sforzo Alto) alle ~01:35 del 01/12 sul commit e83585a (codice c683050 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro11/` (codice.zip 1 682 723 byte, sha256 5baeac11…; CONTESTO.md 259963a0…).
+  Conversazione https://chatgpt.com/c/6b0e15b9-5448-83eb-8f6a-d2abbc53626b. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 11», contratto v10) e allegati presenti prima dell'invio.
