@@ -119,6 +119,14 @@ def _compito_ai(doc_id, **kw):
     return c
 
 
+def _contenuto_ai(doc_id, **kw):
+    """Il contenuto di una proposta come lo scrive proposte_da_uscita: i campi del compito, senza la citazione (che
+    va nella colonna citazione). G11-02 (audit giro 11): crea rifiuta i campi non previsti per il tipo."""
+    c = _compito_ai(doc_id, **kw)
+    c.pop("citazione")
+    return c
+
+
 def _uscita_estrattore(doc_id, *compiti):
     return {"compiti": list(compiti) or [_compito_ai(doc_id)], "non_trovato": [], "pagine_lette": [1, 2, 3]}
 
@@ -431,7 +439,7 @@ def test_nessun_effetto_senza_approvazione(archivio, percorso_tutor, doc, accesa
 
 def test_proposta_gia_decisa(archivio, percorso_tutor, doc):
     pid = percorso_tutor["id"]
-    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), _compito_ai(doc)["citazione"])
+    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc), _compito_ai(doc)["citazione"])
     proposte.approva(archivio, "tutor", p["id"], None)
     n = _n_compiti(archivio, pid)
     with pytest.raises(ErroreDominio, match="già stata approvata"):
@@ -439,7 +447,7 @@ def test_proposta_gia_decisa(archivio, percorso_tutor, doc):
     with pytest.raises(ErroreDominio, match="già stata approvata"):
         proposte.rifiuta(archivio, p["id"])
     assert _n_compiti(archivio, pid) == n
-    q = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), None)
+    q = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc), None)
     r = proposte.rifiuta(archivio, q["id"])
     assert r["stato"] == "rifiutata" and r["decisa_il"]
     with pytest.raises(ErroreDominio, match="già stata rifiutata"):
@@ -453,23 +461,23 @@ def test_contrassegno(archivio, percorso_tutor, doc):
     pid = percorso_tutor["id"]
     # R02 (audit giro 1): "documento" solo se la citazione è trovata E contiene la data proposta
     cit_con_data = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
-    buona = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit_con_data)
+    buona = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc), cit_con_data)
     # G2-06 (audit giro 2): serve anche la conferma esplicita che la data sia la scadenza del compito
     c = proposte.approva(archivio, "tutor", buona["id"], {"conferma_data_documentale": True})["creato"]
     assert "[citazione non verificata]" not in c["fonte"] and "[data non presente" not in c["fonte"]
     assert c["fonte"].startswith("Decreto.pdf p. 2: «va consegnato entro il 31 ottobre 2026»")
     assert c["scadenza"] == "2026-10-31" and c["natura_scadenza"] == "documento"
     # citazione vera ma senza la data: la data non è "letta nel documento"
-    senza_data = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc),
+    senza_data = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc),
                                _compito_ai(doc)["citazione"])
     c = proposte.approva(archivio, "tutor", senza_data["id"], None)["creato"]
     assert c["natura_scadenza"] == "utente" and c["fonte"].endswith("[data non presente nella citazione]")
     falsa_cit = {"documento_id": doc, "pagina": 2, "testo": "frase che il documento non contiene proprio"}
-    falsa = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), falsa_cit)
+    falsa = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc), falsa_cit)
     c = proposte.approva(archivio, "tutor", falsa["id"], None)["creato"]
     assert c["fonte"].endswith("[citazione non verificata]")
     assert c["natura_scadenza"] == "utente"  # R02: data con citazione non verificata non è "documento"
-    assente = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc, scadenza=None), None)
+    assente = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc, scadenza=None), None)
     c = proposte.approva(archivio, "tutor", assente["id"], None)["creato"]
     assert "[citazione non verificata]" in c["fonte"]
     assert c["scadenza"] is None and c["natura_scadenza"] == "nessuna"  # nessuna data inventata (I1)
@@ -755,7 +763,7 @@ def test_citazione_riverificata_all_approvazione(archivio, percorso_tutor, doc):
     """R13 (audit giro 1): se il documento sparisce tra proposta e approvazione, la verifica decade."""
     pid = percorso_tutor["id"]
     cit = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
-    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit)
+    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc), cit)
     assert p["verifica_citazione"] == "trovata"
     archivio.esegui("DELETE FROM documento WHERE id = ?", (doc,))
     r = proposte.approva(archivio, "tutor", p["id"], None)
@@ -768,10 +776,10 @@ def test_g2_06_senza_conferma_la_data_e_dell_utente(archivio, percorso_tutor, do
     """G2-06 (audit giro 2): citazione verificata e data presente nel brano non bastano senza conferma."""
     pid = percorso_tutor["id"]
     cit = {"documento_id": doc, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
-    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit)
+    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc), cit)
     c = proposte.approva(archivio, "tutor", p["id"], None)["creato"]
     assert c["natura_scadenza"] == "utente"
-    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _compito_ai(doc), cit)
+    p = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc), cit)
     # la conferma non si può usare per sostituire la citazione verificata
     c = proposte.approva(archivio, "tutor", p["id"], {"conferma_data_documentale": True,
                                                      "citazione": {"documento_id": doc, "pagina": 9, "testo": "x"}})["creato"]

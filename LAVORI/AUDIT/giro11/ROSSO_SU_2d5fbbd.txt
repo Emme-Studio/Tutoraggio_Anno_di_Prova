@@ -1,0 +1,16 @@
+# tests/test_giro11.py sul codice di 2d5fbbd (c683050), prima di ogni correzione.
+FAILED tests/test_giro11.py::test_g11_01_approvazione_con_campi_non_modificabili[nuovo_compito-modifiche0]
+FAILED tests/test_giro11.py::test_g11_01_approvazione_con_campi_non_modificabili[nuovo_compito-modifiche1]
+FAILED tests/test_giro11.py::test_g11_01_approvazione_con_campi_non_modificabili[nuovo_compito-modifiche2]
+FAILED tests/test_giro11.py::test_g11_01_approvazione_con_campi_non_modificabili[punto_aperto-modifiche3]
+FAILED tests/test_giro11.py::test_g11_01_approvazione_con_campi_non_modificabili[risposta-modifiche4]
+FAILED tests/test_giro11.py::test_g11_01_approvazione_con_campi_non_modificabili[risposta-modifiche5]
+FAILED tests/test_giro11.py::test_g11_02_ripristino_rifiuta_proposte_che_l_interfaccia_non_sa_mostrare
+FAILED tests/test_giro11.py::test_g11_03_calendario_con_scadenza_al_31_12_9999
+FAILED tests/test_giro11.py::test_g11_04_campi_estranei_del_piano_non_salvati
+FAILED tests/test_giro11.py::test_g11_05_chiave_per_servizio_senza_chiave_non_dichiarata_presente
+10 failed, 4 passed in 1.61s
+# Aggiunto dopo (stessa forma, §4.2), eseguito con esporta.py di c683050 (git stash) e poi ripristinato:
+FAILED tests/test_giro11.py::test_g11_03_anni_sotto_il_mille_a_otto_cifre
+# Aggiunto dopo, eseguito con proposte.py di c683050 e poi ripristinato (sha256 verificato):
+FAILED tests/test_giro11.py::test_g11_02_crea_rifiuta_campi_non_previsti

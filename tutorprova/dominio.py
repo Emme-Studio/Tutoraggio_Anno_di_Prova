@@ -994,9 +994,22 @@ def valida_testi_annidati(valore, etichetta: str = "contenuto") -> None:
         raise ErroreDominio(f"Il campo «{etichetta}» contiene un valore non ammesso.")
 
 
-def valida_struttura_proposta(contenuto, citazione) -> None:
-    """G10-02 (audit giro 10): regola unica della struttura di una proposta AI, usata alla creazione e nel ripristino:
-    contenuto oggetto con testi ammessi a ogni livello; citazione e citazioni (se presenti) con la struttura valida."""
+# G11-02 (audit giro 11): campi ammessi nel contenuto di una proposta, per tipo. Sono quelli che il programma scrive
+# (schema dei subagenti, modifiche dell'approvazione, nota della verifica) e che l'interfaccia sa mostrare.
+CAMPI_PROPOSTA = {
+    "nuovo_compito": {"titolo", "descrizione", "proprietario", "fase", "scadenza", "consegna_a", "nota_verifica"},
+    "punto_aperto": {"domanda", "cosa_dicono_documenti", "a_chi_chiedere", "nota_verifica"},
+    "risposta": {"risposta", "citazioni", "non_riscontrato", "piano", "nota_verifica"},
+}
+_STRUTTURE_PROPOSTA = {"citazioni", "piano"}
+
+
+def valida_struttura_proposta(contenuto, citazione, tipo: str | None = None, esito: str | None = None) -> None:
+    """G10-02 (audit giro 10): regola unica della struttura di una proposta AI, usata alla creazione, all'approvazione
+    e nel ripristino: contenuto oggetto con testi ammessi a ogni livello; citazione e citazioni con la struttura valida.
+    G11-02 (audit giro 11): con il tipo, anche la forma che l'interfaccia usa: solo i campi del tipo, testi (o vuoti)
+    dove si aspetta un testo, piano come elenco di {compito_id (UUID4), nota (testo)}; un esito «trovata» richiede la
+    citazione."""
     if not isinstance(contenuto, dict):
         raise ErroreDominio("Proposta non valida: il contenuto deve essere un oggetto.")
     valida_testi_annidati(contenuto)
@@ -1006,6 +1019,28 @@ def valida_struttura_proposta(contenuto, citazione) -> None:
             raise ErroreDominio("Proposta non valida: le citazioni devono essere un elenco.")
         for c in contenuto["citazioni"]:
             valida_citazione(c, obbligatoria=True)
+    if tipo is None:
+        return
+    if tipo not in CAMPI_PROPOSTA:
+        raise ErroreDominio(f"Proposta non valida: tipo {tipo!r} sconosciuto.")
+    estranei = set(contenuto) - CAMPI_PROPOSTA[tipo]
+    if estranei:
+        raise ErroreDominio(f"Proposta non valida: campi non previsti per il tipo «{tipo}»: {', '.join(sorted(estranei))}.")
+    for k, v in contenuto.items():
+        if k not in _STRUTTURE_PROPOSTA and v is not None and not isinstance(v, str):
+            raise ErroreDominio(f"Proposta non valida: il campo «{k}» deve essere un testo.")
+    if "piano" in contenuto:
+        piano = contenuto["piano"]
+        if not isinstance(piano, list):
+            raise ErroreDominio("Proposta non valida: il piano deve essere un elenco.")
+        for i, el in enumerate(piano, 1):
+            if not isinstance(el, dict) or set(el) != {"compito_id", "nota"}:
+                raise ErroreDominio(f"Proposta non valida: l'elemento {i} del piano deve avere compito e nota.")
+            valida_uuid4(el["compito_id"], "compito del piano")
+            if not isinstance(el["nota"], str):
+                raise ErroreDominio(f"Proposta non valida: la nota dell'elemento {i} del piano deve essere un testo.")
+    if esito == "trovata" and citazione is None:
+        raise ErroreDominio("Proposta non valida: una citazione «trovata» deve esserci.")
 
 
 def valida_elenco_documenti(valore) -> list[str] | None:
@@ -1096,7 +1131,8 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
             valida_uuid4(p["id"], "proposta")
             contenuto = _json.loads(p["contenuto"])
             citazione = _json.loads(p["citazione"]) if p["citazione"] is not None else None
-            valida_struttura_proposta(contenuto, citazione)  # G10-02: la stessa regola della creazione
+            # G10-02 / G11-02: la stessa regola della creazione e dell'approvazione, con tipo ed esito
+            valida_struttura_proposta(contenuto, citazione, p["tipo"], p["verifica_citazione"])
             if not _istante(p["creata_il"]) or (p["decisa_il"] is not None and not _istante(p["decisa_il"])):
                 raise ValueError("istante")
             if (p["stato"] == "in_attesa") != (p["decisa_il"] is None):

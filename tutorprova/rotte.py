@@ -510,7 +510,9 @@ def registra(app) -> None:
     @app.post("/api/chiavi/<servizio>")
     def api_chiave_imposta(servizio):
         ris = chiavi.imposta_chiave(servizio, corpo().get("chiave"))
-        return jsonify(presente=True, persistente=ris["persistente"], avviso=ris["avviso"])
+        # G11-05 (audit giro 11): «presente» dice lo stato reale (un servizio senza chiave non ne salva nessuna)
+        return jsonify(presente=chiavi.leggi_chiave(servizio) is not None, persistente=ris["persistente"],
+                       avviso=ris["avviso"])
 
     @app.delete("/api/chiavi/<servizio>")
     def api_chiave_elimina(servizio):

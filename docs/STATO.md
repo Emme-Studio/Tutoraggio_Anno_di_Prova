@@ -320,3 +320,17 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro11/` (codice.zip 1 682 723 byte, sha256 5baeac11…; CONTESTO.md 259963a0…).
   Conversazione https://chatgpt.com/c/6b0e15b9-5448-83eb-8f6a-d2abbc53626b. Prompt verificato nel compositore
   (una sola occorrenza, «n. 11», contratto v10) e allegati presenti prima dell'invio.
+
+## Audit giro 11 (ChatGPT, commit e83585a) — esito
+
+- Verdetto 8,5/10 (giro 10: 7,0), **non ancora idoneo**, giro 12 necessario. 5 rilievi oggettivi (0 Critici,
+  2 Alti, 2 Medi, 1 Basso). Tema: chiusura dell'archivio nelle operazioni composte dell'assistente e struttura delle
+  proposte per tipo. Sintesi: `LAVORI/AUDIT/giro11/RISPOSTA_CHATGPT_SINTESI.md`.
+- Arbitrato: E2 superato (110/110); ogni rilievo riprodotto con un test rosso
+  (`LAVORI/AUDIT/giro11/ROSSO_SU_2d5fbbd.txt`).
+- **Rimediazione del giro 11:** decisione tecnica D-043; contratto dei dati v11. Tabella in
+  `LAVORI/AUDIT/giro11/RIMEDIAZIONE.md`. Trovati dall'autore (§4.2): anni sotto il 1000 nel calendario; otto test
+  che passavano a `crea` una forma di contenuto mai prodotta dal programma.
+- Test di composizione nuovo: dopo importazioni, approvazioni, rifiuto e coordinatore l'archivio è valido e il backup
+  si ripristina identico.
+- Suite: 555 test verdi su Linux. Prove di discriminazione: 240 (11 nuove). Modelli di audit al contratto v11.

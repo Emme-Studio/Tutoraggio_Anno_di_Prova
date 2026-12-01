@@ -174,10 +174,15 @@ def scadenze_ics(a: Archivio, percorso_id: str, destinazione: Path, adesso: date
         if not t["scadenza"]:
             continue
         inizio = date.fromisoformat(t["scadenza"])
-        fine = inizio + timedelta(days=1)  # DTEND di un evento tutto-il-giorno è esclusivo
+        # G11-03 (audit giro 10/11): date sempre a otto cifre (strftime non completa gli anni sotto il 1000 su ogni
+        # sistema) e, per l'ultimo giorno rappresentabile, niente DTEND: per la RFC 5545 (§3.6.1) un evento con
+        # DTSTART di tipo data senza DTEND dura un giorno. Negli altri casi DTEND è il giorno dopo (esclusivo).
+        date_evento = [f"DTSTART;VALUE=DATE:{inizio.isoformat().replace('-', '')}"]
+        if inizio < date.max:
+            date_evento.append(f"DTEND;VALUE=DATE:{(inizio + timedelta(days=1)).isoformat().replace('-', '')}")
         descrizione = f"Fonte: {t['fonte']}\nNatura della scadenza: {NATURE_ETICHETTA[t['natura_scadenza']]}"
         righe += ["BEGIN:VEVENT", f"UID:{t['id']}@tutorprova", f"DTSTAMP:{stampa}",
-                  f"DTSTART;VALUE=DATE:{inizio.strftime('%Y%m%d')}", f"DTEND;VALUE=DATE:{fine.strftime('%Y%m%d')}",
+                  *date_evento,
                   f"SUMMARY:{_escape_ics(t['titolo'] + ' (' + dominio.ETICHETTE_RUOLO[t['proprietario']] + ')')}",
                   f"DESCRIPTION:{_escape_ics(descrizione)}", "TRANSP:TRANSPARENT", "END:VEVENT"]
     righe.append("END:VCALENDAR")

@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 10
+# Contratto dei dati — versione 11
 
+> v11 (01/12/2026): allineato alle correzioni del giro di audit 11 (D-043: proposte valide per tipo in creazione,
+> approvazione e ripristino; chiusura dell'archivio dopo le operazioni dell'assistente). Modifiche marcate «(v11)».
 > v10 (01/12/2026): allineato alle correzioni del giro di audit 10 (D-042: strutture annidate, revisioni e istanti,
 > ingressi e risposte dell'assistente, atomicità delle proposte). Modifiche marcate «(v10)».
 > v9 (30/11/2026): allineato alle correzioni del giro di audit 9 (D-041: ogni campo, ogni canale, solo valori del
@@ -196,6 +198,13 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   testo incollato, documenti scelti, nome del modello, cartelle e file degli ingressi dell'assistente e della
   condivisione passano dalle regole uniche; anno scolastico e presa di servizio devono permettere il calcolo delle
   scadenze derivate; una risposta di un servizio di forma inattesa è sempre «risposta inattesa».
+  (v11, D-043) **Proposte per tipo e chiusura:** il contenuto di una proposta ha solo i campi del suo tipo
+  (`dominio.CAMPI_PROPOSTA`), testi o vuoti dove l'interfaccia mostra un testo, il piano come elenco di
+  `{compito_id (UUID4), nota (testo)}`; un esito «trovata» ha la citazione. La regola vale in creazione,
+  approvazione e ripristino. Nell'approvazione si modificano solo i campi dell'editor (`proposte.MODIFICABILI`).
+  Ogni archivio prodotto dalle operazioni dell'assistente (importazione, approvazione con e senza modifiche,
+  rifiuto, coordinatore) supera `valida_integrita` e il suo backup si ripristina identico. Il calendario esporta ogni
+  data ammessa (anni a quattro cifre; per il 31/12/9999 evento senza DTEND, RFC 5545 §3.6.1).
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

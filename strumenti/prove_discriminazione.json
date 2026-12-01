@@ -1404,10 +1404,11 @@
  {
   "id": "G8-03",
   "file": "tutorprova/ai/proposte.py",
-  "da": "            grezza = contenuto.get(\"scadenza\")\n            if grezza is not None and not isinstance(grezza, str):\n                raise ErroreDominio(\"La scadenza deve essere una data (AAAA-MM-GG) oppure vuota.\")\n            scadenza = dominio._data(grezza, \"scadenza\")",
-  "a": "            scadenza = contenuto.get(\"scadenza\") or None",
+  "da": "        dominio.valida_struttura_proposta(contenuto, p[\"citazione\"], p[\"tipo\"], p[\"verifica_citazione\"])\n        creato = None\n        if p[\"tipo\"] == \"nuovo_compito\":\n            # G8-03 (audit giro 8): la data si valida prima di ogni altro uso, con la regola del dominio; solo null e\n            # testo vuoto vogliono dire «nessuna scadenza» (non False, 0, [] o {})\n            grezza = contenuto.get(\"scadenza\")\n            if grezza is not None and not isinstance(grezza, str):\n                raise ErroreDominio(\"La scadenza deve essere una data (AAAA-MM-GG) oppure vuota.\")\n            scadenza = dominio._data(grezza, \"scadenza\")",
+  "a": "        creato = None\n        if p[\"tipo\"] == \"nuovo_compito\":\n            # G8-03 (audit giro 8): la data si valida prima di ogni altro uso, con la regola del dominio; solo null e\n            # testo vuoto vogliono dire «nessuna scadenza» (non False, 0, [] o {})\n            scadenza = contenuto.get(\"scadenza\") or None",
   "test": "tests/test_giro8.py::test_g8_03_approvazione_rifiuta_date_non_valide",
-  "atteso": "DID NOT RAISE"
+  "atteso": "DID NOT RAISE",
+  "nota": "giro 11: la validazione per tipo dell'approvazione (G11-01) e quella della data si coprono (False non è un testo): la prova le toglie insieme"
  },
  {
   "id": "G8-03-citazione",
@@ -1766,21 +1767,23 @@
  {
   "id": "G10-02-ripristino",
   "file": "tutorprova/dominio.py",
-  "da": "            valida_struttura_proposta(contenuto, citazione)  # G10-02: la stessa regola della creazione",
-  "a": "            pass  # G10-02",
+  "da": "            valida_struttura_proposta(contenuto, citazione, p[\"tipo\"], p[\"verifica_citazione\"])",
+  "a": "            pass",
   "test": "tests/test_giro10.py::test_g10_02_ripristino_rifiuta_proposte_inutilizzabili",
-  "atteso": "'citazione.documento_id'"
+  "atteso": "'citazione.documento_id'",
+  "nota": "giro 11: la chiamata riceve ora tipo ed esito"
  },
  {
   "id": "G10-02-crea",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    dominio.valida_struttura_proposta(contenuto, citazione)  # G10-02: la regola unica, anche del ripristino",
-  "a": "    pass  # G10-02",
+  "da": "    dominio.valida_struttura_proposta(contenuto, citazione, tipo)",
+  "a": "    pass",
   "test": "tests/test_giro10.py::test_g10_02_crea_usa_la_stessa_regola",
   "atteso": [
    "DID NOT RAISE",
    "ProgrammingError"
-  ]
+  ],
+  "nota": "giro 11: una sola chiamata, con il tipo, prima della verifica della citazione"
  },
  {
   "id": "G10-02-pagina",
@@ -1821,7 +1824,11 @@
   "da": "            contenuto = {k: pa[k] for k in (\"domanda\", \"cosa_dicono_documenti\", \"a_chi_chiedere\") if k in pa}\n            out.append(crea(a, percorso_id, subagente, \"punto_aperto\", contenuto, None))",
   "a": "            out.append(crea(a, percorso_id, subagente, \"punto_aperto\", pa, None))",
   "test": "tests/test_giro10.py::test_g10_03_campi_estranei_del_modello_non_salvati",
-  "atteso": "assert"
+  "atteso": [
+   "assert",
+   "non previsti"
+  ],
+  "nota": "giro 11: senza la proiezione la regola per tipo di crea rifiuterebbe l'intera risposta (difesa in profondità): il test esige l'importazione con i soli campi dello schema"
  },
  {
   "id": "G10-04-ponte",
@@ -1912,6 +1919,104 @@
   "da": "f.suffix not in (\".md\", \".json\", \".txt\")",
   "a": "f.suffix not in (\".md\", \".json\")",
   "test": "tests/test_giro10.py::test_g10_08_evidenze_dei_test_rossi_nel_pacchetto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G11-01",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        if estranei:\n            raise ErroreDominio(\"Questi campi non si possono modificare",
+  "a": "        if False:\n            raise ErroreDominio(\"Questi campi non si possono modificare",
+  "test": "tests/test_giro11.py::test_g11_01_approvazione_con_campi_non_modificabili",
+  "atteso": "DID NOT RAISE",
+  "nota": "i campi estranei sarebbero comunque respinti dalla regola per tipo; la prova discrimina sul campo «risposta», ammesso nel tipo ma non modificabile"
+ },
+ {
+  "id": "G11-02-tipo",
+  "file": "tutorprova/dominio.py",
+  "da": "    estranei = set(contenuto) - CAMPI_PROPOSTA[tipo]\n    if estranei:",
+  "a": "    estranei = set()\n    if estranei:",
+  "test": "tests/test_giro11.py::test_g11_02_ripristino_rifiuta_proposte_che_l_interfaccia_non_sa_mostrare",
+  "atteso": "campo estraneo"
+ },
+ {
+  "id": "G11-02-piano",
+  "file": "tutorprova/dominio.py",
+  "da": "            if not isinstance(el, dict) or set(el) != {\"compito_id\", \"nota\"}:",
+  "a": "            if False:",
+  "test": "tests/test_giro11.py::test_g11_02_ripristino_rifiuta_proposte_che_l_interfaccia_non_sa_mostrare",
+  "atteso": "piano campo estraneo",
+  "nota": "senza la regola, un elemento null o senza compito darebbe comunque un errore (TypeError o KeyError, poi ripristino annullato): la prova discrimina sul campo estraneo"
+ },
+ {
+  "id": "G11-02-trovata",
+  "file": "tutorprova/dominio.py",
+  "da": "    if esito == \"trovata\" and citazione is None:",
+  "a": "    if False:",
+  "test": "tests/test_giro11.py::test_g11_02_ripristino_rifiuta_proposte_che_l_interfaccia_non_sa_mostrare",
+  "atteso": "trovata senza citazione"
+ },
+ {
+  "id": "G11-02-testi",
+  "file": "tutorprova/dominio.py",
+  "da": "        if k not in _STRUTTURE_PROPOSTA and v is not None and not isinstance(v, str):",
+  "a": "        if False:",
+  "test": "tests/test_giro11.py::test_g11_02_ripristino_rifiuta_proposte_che_l_interfaccia_non_sa_mostrare",
+  "atteso": [
+   "risposta numero",
+   "compito titolo numero"
+  ]
+ },
+ {
+  "id": "G11-02-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "            valida_struttura_proposta(contenuto, citazione, p[\"tipo\"], p[\"verifica_citazione\"])",
+  "a": "            valida_struttura_proposta(contenuto, citazione)",
+  "test": "tests/test_giro11.py::test_g11_02_ripristino_rifiuta_proposte_che_l_interfaccia_non_sa_mostrare",
+  "atteso": "piano"
+ },
+ {
+  "id": "G11-02-crea",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    dominio.valida_struttura_proposta(contenuto, citazione, tipo)",
+  "a": "    pass",
+  "test": "tests/test_giro11.py::test_g11_02_crea_rifiuta_campi_non_previsti",
+  "atteso": "DID NOT RAISE",
+  "nota": "stessa riga di G10-02-crea (una sola chiamata dal giro 11), osservata con il test dei campi per tipo"
+ },
+ {
+  "id": "G11-03",
+  "file": "tutorprova/esporta.py",
+  "da": "        if inizio < date.max:",
+  "a": "        if True:",
+  "test": "tests/test_giro11.py::test_g11_03_calendario_con_scadenza_al_31_12_9999",
+  "atteso": "OverflowError"
+ },
+ {
+  "id": "G11-03-cifre",
+  "file": "tutorprova/esporta.py",
+  "da": "date_evento = [f\"DTSTART;VALUE=DATE:{inizio.isoformat().replace('-', '')}\"]",
+  "a": "date_evento = [f\"DTSTART;VALUE=DATE:{inizio.strftime('%Y%m%d')}\"]",
+  "test": "tests/test_giro11.py::test_g11_03_anni_sotto_il_mille_a_otto_cifre",
+  "atteso": "assert"
+ },
+ {
+  "id": "G11-04",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "            piano = [{\"compito_id\": x[\"compito_id\"], \"nota\": x[\"nota\"]} for x in dati[\"piano\"]]",
+  "a": "            piano = dati[\"piano\"]",
+  "test": "tests/test_giro11.py::test_g11_04_campi_estranei_del_piano_non_salvati",
+  "atteso": [
+   "assert",
+   "piano"
+  ],
+  "nota": "senza la proiezione la regola per tipo rifiuterebbe l'intera risposta (difesa in profondità): il test esige l'importazione con i soli campi dello schema"
+ },
+ {
+  "id": "G11-05",
+  "file": "tutorprova/rotte.py",
+  "da": "        return jsonify(presente=chiavi.leggi_chiave(servizio) is not None, persistente=ris[\"persistente\"],",
+  "a": "        return jsonify(presente=True, persistente=ris[\"persistente\"],",
+  "test": "tests/test_giro11.py::test_g11_05_chiave_per_servizio_senza_chiave_non_dichiarata_presente",
   "atteso": "assert"
  }
 ]

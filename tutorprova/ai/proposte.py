@@ -12,6 +12,10 @@ from ..db import Archivio
 from ..dominio import ErroreDominio, adesso, nuovo_id
 
 TIPI = ("nuovo_compito", "punto_aperto", "risposta")
+# G11-01 (audit giro 11): campi che l'utente può correggere prima di approvare (quelli dell'editor dell'interfaccia)
+MODIFICABILI = {"nuovo_compito": {"titolo", "descrizione", "proprietario", "fase", "scadenza", "consegna_a"},
+                "punto_aperto": {"domanda", "cosa_dicono_documenti", "a_chi_chiedere"},
+                "risposta": set()}
 MARCATORE_NON_VERIFICATA = "[citazione non verificata]"
 MIN_CARATTERI_CITAZIONE = 10  # una citazione più corta non prova nulla
 
@@ -104,7 +108,9 @@ def crea(a: Archivio, percorso_id: str, subagente: str, tipo: str, contenuto: di
     dominio.leggi_percorso(a, percorso_id)
     if tipo not in TIPI:
         raise ErroreDominio(f"Tipo di proposta non valido: '{tipo}'.")
-    dominio.valida_struttura_proposta(contenuto, citazione)  # G10-02: la regola unica, anche del ripristino
+    # G10-02 / G11-02: la regola unica, anche del ripristino, con il tipo; PRIMA della verifica della citazione (un id
+    # di tipo lista non deve arrivare alla query). La nota della verifica aggiunta dopo è un testo ammesso dal tipo.
+    dominio.valida_struttura_proposta(contenuto, citazione, tipo)
     contenuto = json.loads(json.dumps(contenuto))  # copia: non si modifica l'oggetto del chiamante
     if tipo == "risposta" and isinstance(contenuto.get("citazioni"), list) and contenuto["citazioni"] \
             and citazione is None:
@@ -217,7 +223,14 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
         conferma_data = modifiche.pop("conferma_data_documentale", False) is True
         for k in ("citazione", "citazioni", "nota_verifica"):
             modifiche.pop(k, None)  # la citazione è quella verificata: non si cambia in approvazione
+        # G11-01 (audit giro 11): si modificano solo i campi che l'utente vede nell'editor della proposta; il contenuto
+        # che si salverà si valida con la regola unica PRIMA di creare il compito o il punto (stessa transazione)
+        estranei = set(modifiche) - MODIFICABILI[p["tipo"]]
+        if estranei:
+            raise ErroreDominio("Questi campi non si possono modificare nell'approvazione: "
+                                + ", ".join(sorted(map(str, estranei))) + ".")
         contenuto.update(modifiche)
+        dominio.valida_struttura_proposta(contenuto, p["citazione"], p["tipo"], p["verifica_citazione"])
         creato = None
         if p["tipo"] == "nuovo_compito":
             # G8-03 (audit giro 8): la data si valida prima di ogni altro uso, con la regola del dominio; solo null e
@@ -281,7 +294,9 @@ def proposte_da_uscita(a: Archivio, percorso_id: str, subagente: str, dati: dict
             contenuto = {k: pa[k] for k in ("domanda", "cosa_dicono_documenti", "a_chi_chiedere") if k in pa}
             out.append(crea(a, percorso_id, subagente, "punto_aperto", contenuto, None))
         if dati["piano"]:
-            out.append(crea(a, percorso_id, subagente, "risposta", {"piano": dati["piano"]}, None))
+            # G11-04 (audit giro 11): anche gli elementi del piano solo con i campi dello schema
+            piano = [{"compito_id": x["compito_id"], "nota": x["nota"]} for x in dati["piano"]]
+            out.append(crea(a, percorso_id, subagente, "risposta", {"piano": piano}, None))
     else:
         raise ErroreDominio(f"Subagente sconosciuto: '{subagente}'.")
     return out
