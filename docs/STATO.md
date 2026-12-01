@@ -314,3 +314,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   programma, ed eventuale scelta di togliere Gemini dai servizi proposti.
 - Suite: 539 test verdi su Linux. Prove di discriminazione: 229 (23 nuove), esito in `LAVORI/DISCRIMINAZIONE.md`.
   Modelli di audit al contratto v10.
+- **CI rev16 (c683050): verde su tutto al primo tentativo.** 539/539 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 11 preparato su questo codice.
