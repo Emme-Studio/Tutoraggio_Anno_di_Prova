@@ -584,3 +584,8 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   9760116 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro24/` (codice.zip 1 841 179 byte, sha256 7d6b3fad…;
   CONTESTO.md 0338c2da…). Conversazione https://chatgpt.com/c/6b0ec185-2820-83ed-88c0-b8f33af7af7a. Prompt
   verificato nel compositore (una sola occorrenza, «n. 24», contratto v23) e allegati presenti prima dell'invio.
+- **Giro 24, primo invio bloccato dalla piattaforma** (come nel giro 19): la conversazione
+  6b0ec185-2820-83ed-88c0-b8f33af7af7a si è chiusa con «Impossibile mostrare questi contenuti — segnalato come
+  possibile rischio per la sicurezza informatica», nessun esito d'audit. Non ho seguito l'offerta di un servizio
+  diverso mostrata nella pagina. **Secondo invio**, identico, alle ~13:15 in una nuova conversazione:
+  https://chatgpt.com/c/6b0ec67c-a588-83ed-96a9-0a31fa3c4cda.
