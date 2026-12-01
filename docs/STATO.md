@@ -352,3 +352,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Rimediazione del giro 12:** decisione tecnica D-044; contratto dei dati v12. Tabella in
   `LAVORI/AUDIT/giro12/RIMEDIAZIONE.md`.
 - Suite: 584 test verdi su Linux. Prove di discriminazione: 248 (8 nuove). Modelli di audit al contratto v12.
+- **CI rev18 (2e98314): verde su tutto al primo tentativo.** 584/584 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 13 preparato su questo codice.
