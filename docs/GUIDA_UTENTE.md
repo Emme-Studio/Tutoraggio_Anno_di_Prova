@@ -102,6 +102,11 @@ non vi appartengono, o i giorni di un mese che qui non appartiene più all'anno)
 messaggio «Sincronizzazione parziale» con il numero degli aggiornamenti in sospeso, e in Condivisione trovi gli
 avvisi con cosa fare; la modifica si applica da sola alla sincronizzazione successiva, quando il motivo è risolto.
 
+**Quello che stai scrivendo non si perde.** Se stai compilando un campo (un modulo, la risposta a un punto aperto,
+il motivo di una voce della checklist) e arrivano aggiornamenti del collega, o termina un salvataggio fatto prima, la
+sezione non viene ridisegnata: un messaggio ti dice che vedrai i dati aggiornati dopo aver salvato (o riaprendo la
+sezione). Lo stesso vale se nel frattempo sei passato a un altro percorso.
+
 ## 6. Assistente AI (facoltativo)
 
 È spento finché non premi **Accendi l'assistente**. Puoi usarlo in tre modi:

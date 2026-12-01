@@ -100,5 +100,6 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H19 | (audit giro 8) Esportare l'Excel con un compito intitolato «#N/A» | in Excel la cella mostra il testo «#N/A» (allineato a sinistra come testo), non un errore | | |
 | H20 | (audit giro 8) Ponte: bloccare gli appunti (per esempio browser con permesso negato) e premere «Copia» | messaggio rosso «Copia automatica non riuscita: il testo è selezionato…»; il testo nel riquadro è selezionato | | |
 | H21 | (D-058) Ponte: approvare una proposta la cui citazione compare nel documento | la proposta dice «Riferimento indicato dall'assistente…, controllalo sull'originale»; il compito ha nella fonte «[riferimento indicato dall'assistente, da controllare sull'originale]» | | |
+| H22 | (audit giro 27) Con due punti aperti: scrivere la risposta al primo senza chiuderlo, poi aggiungere un nuovo punto | il nuovo punto risulta aggiunto (messaggio «Salvataggio completato…»), il modulo si svuota, la risposta al primo punto è ancora scritta | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

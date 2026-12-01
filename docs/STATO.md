@@ -664,3 +664,21 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro27/` (codice.zip 1 879 284 byte, sha256 68d3577d…; CONTESTO.md d4158258…).
   Conversazione https://chatgpt.com/c/6b0f0cf9-fb68-83ed-aba0-bbc38456ff55. Prompt verificato nel compositore (una
   sola occorrenza, «n. 27», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 27 (ChatGPT, commit 4905921) — esito
+
+- Verdetto 7,5/10 (giro 26: 8), **non idoneo**. 1 rilievo Critico (due file diversi con metadati uguali accorpati: il
+  secondo non arriva al programma ma riceve la conferma del primo), 3 Alti (risposta a un punto aperto cancellata dalla
+  sincronizzazione; risposta tardiva di una scrittura che cancella una bozza successiva; sincronizzazione dopo il cambio
+  della cartella accorpata alla precedente). Tutti difetti delle mie protezioni trasversali del giro 26. Sintesi:
+  `LAVORI/AUDIT/giro27/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 27:** D-061 (file per identità; richieste senza contenuto mai accorpate; insieme dei campi
+  modificati anche fuori dai moduli; ridisegno dopo una scrittura solo se il contesto vale ancora e non ci sono campi
+  modificati fuori dall'ambito salvato; checklist ridisegnata per voce). Tabella in
+  `LAVORI/AUDIT/giro27/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro27/ROSSO_SU_8fa039c.txt` (6 falliti).
+- Suite: 1164 test verdi su Linux. Prove di discriminazione: 392/392 (7 nuove, 1 riposizionata). Contratto dei dati
+  invariato (v26).
+- **Incidente:** una prima esecuzione delle prove interrotta a metà ha lasciato in `app.js` la perturbazione C13-ui;
+  ripristinata (impronta identica a quella registrata) e prove rieseguite da capo. Regola per i prossimi giri: non
+  interrompere l'esecuzione delle prove; se serve, attendere la fine.
+- Invariante sulle operazioni asincrone: riproposta dal revisore, **non scritta**; da sottoporre al committente.

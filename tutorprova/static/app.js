@@ -38,14 +38,23 @@ class ErroreApi extends Error {}
 // G26-02 (audit giro 26): una stessa operazione di scrittura (stesso metodo, indirizzo e contenuto) già in corso non
 // parte una seconda volta: un doppio clic o un doppio invio di un modulo riceve la risposta della prima richiesta e non
 // crea un secondo dato. Finita la prima, la stessa operazione si può ripetere (due attività uguali sono legittime).
+// G27-01/G27-04 (audit giro 27): un file conta per identità (lo stesso oggetto scelto), non per nome, dimensione e
+// data; una richiesta senza contenuto (sincronizzazione, conclusione dell'avvio) non si accorpa mai: il suo significato
+// dipende dallo stato del momento.
 const richiesteInCorso = new Map();
+const identitaFile = new WeakMap();
+let ultimoFile = 0;
+
+function idFile(file) {
+  if (!identitaFile.has(file)) identitaFile.set(file, ++ultimoFile);
+  return identitaFile.get(file);
+}
 
 function chiaveRichiesta(metodo, url, corpo) {
-  if (metodo === "GET") return null;
-  let contenuto = "";
-  if (corpo instanceof FormData) {
-    contenuto = JSON.stringify([...corpo.entries()].map(([k, v]) => [k, v instanceof File ? ["file", v.name, v.size, v.lastModified] : v]));
-  } else if (corpo !== undefined) contenuto = JSON.stringify(corpo);
+  if (metodo === "GET" || corpo === undefined) return null;
+  const contenuto = corpo instanceof FormData
+    ? JSON.stringify([...corpo.entries()].map(([k, v]) => [k, v instanceof File ? ["file", idFile(v)] : v]))
+    : JSON.stringify(corpo);
   return `${metodo} ${url} ${contenuto}`;
 }
 
@@ -208,11 +217,47 @@ function disegna() {
 
 let generazioneVista = 0;  // G24-01
 
-// G26-03 (audit giro 26): un campo di un modulo modificato dall'utente nella vista aperta la segna come «in compilazione»
+// G26-03 (audit giro 26), G27-02 (audit giro 27): ogni campo modificabile della vista aperta (anche fuori da un
+// modulo, come la risposta a un punto aperto) la segna come «in compilazione»; sono esclusi solo i controlli marcati
+// `data-non-bozza` (filtri, stato di un compito, che si salva subito)
+let revisioneBozza = 0;
+const campiModificati = new Set();  // campi della vista aperta modificati dall'utente e non ancora salvati
+
+function segnaBozza() {
+  const main = document.getElementById("contenuto");
+  if (!main) return;
+  for (const el of [...campiModificati]) if (!main.contains(el)) campiModificati.delete(el);
+  if (campiModificati.size) main.dataset.bozza = "1"; else delete main.dataset.bozza;
+}
+
 document.addEventListener("input", ev => {
   const main = document.getElementById("contenuto");
-  if (main && ev.target instanceof Element && main.contains(ev.target) && ev.target.closest("form")) main.dataset.bozza = "1";  // solo moduli, non filtri
+  if (main && ev.target instanceof Element && main.contains(ev.target) && ev.target.matches("input, textarea, select")
+      && !ev.target.closest("[data-non-bozza]")) {
+    campiModificati.add(ev.target);
+    revisioneBozza++;
+    segnaBozza();
+  }
 });
+
+// G27-03 (audit giro 27): una scrittura ha un «ambito» (il modulo o la scheda che salva). Alla risposta la vista si
+// ricostruisce solo se è ancora quella da cui la scrittura è partita (stessa generazione, stesso percorso), se dopo il
+// clic l'utente non ha scritto nulla e se non ci sono campi modificati fuori dall'ambito salvato. Altrimenti la vista
+// non si tocca: si avvisa, e il modulo appena salvato si svuota perché non venga inviato una seconda volta.
+function contestoScrittura(ambito) {
+  return { generazione: generazioneVista, pid: S.pid, vista: S.vista, revisione: revisioneBozza, ambito: ambito || null };
+}
+
+function aggiornaDopoScrittura(c) {
+  const stessaVista = generazioneVista === c.generazione && S.pid === c.pid && S.vista === c.vista;
+  const nienteDopo = revisioneBozza === c.revisione;
+  if (stessaVista && c.ambito && nienteDopo) for (const el of [...campiModificati]) if (c.ambito.contains(el)) campiModificati.delete(el);
+  segnaBozza();
+  if (stessaVista && nienteDopo && !campiModificati.size) { mostraVista(); return; }
+  if (!stessaVista) return;  // la vista è cambiata: quella nuova ha letto i dati da sé
+  if (nienteDopo && c.ambito instanceof HTMLFormElement) c.ambito.reset();
+  avvisa("Salvataggio completato. Quello che stai scrivendo non è stato toccato: vedrai il dato aggiornato dopo averlo salvato (o riaprendo la sezione).");
+}
 
 function mostraVista() {
   const main = document.getElementById("contenuto");
@@ -229,6 +274,7 @@ function mostraVista() {
     && main === document.getElementById("contenuto");
   main.replaceChildren(h("p", {}, "Caricamento…"));
   delete main.dataset.bozza;  // G26-03: la vista nuova non ha ancora modifiche dell'utente
+  campiModificati.clear();
   carica(async () => {
     try {
       const contenuto = await viste[vista]();
@@ -300,6 +346,7 @@ async function sincronizza(manuale) {
     if ((r.inseriti || r.aggiornati) && !manuale && S.pid === pid && ["scadenzario", "ore", "giorni", "punti"].includes(S.vista) && !inWizard()) {
       // G26-03 (audit giro 26): la sincronizzazione automatica non ricostruisce una vista in cui l'utente sta
       // scrivendo (perderebbe ciò che ha digitato): avvisa e aggiorna alla prossima apertura della vista
+      segnaBozza();  // G27-02: conta solo i campi modificati ancora presenti nella vista
       const main = document.getElementById("contenuto");
       if (main && main.dataset.bozza === "1") avvisa("Sono arrivati aggiornamenti del collega: li vedrai dopo aver salvato (o riaprendo la sezione). Quello che stai scrivendo non è stato toccato.");
       else mostraVista();
@@ -584,12 +631,21 @@ function vistaPasso5() {
 
 // ------------------------------------------------------------------ checklist (primo avvio e sezione Documenti)
 
-async function disegnaChecklist(zona, pid, alCambio) {
+// G27-03, stessa forma (§4.2): dopo un salvataggio in una voce si ridisegna solo quella voce, così ciò che si sta
+// scrivendo o il file scelto in un'altra voce non si perdono
+async function disegnaChecklist(zona, pid, alCambio, soloTipo) {
   const dati = await api("GET", `/api/percorsi/${pid}/checklist`);
   if (alCambio) alCambio(dati);
   const docs = await api("GET", `/api/percorsi/${pid}/documenti`);
-  const aggiorna = () => disegnaChecklist(zona, pid, alCambio);
-  zona.replaceChildren(...dati.voci.map(v => rigaChecklist(pid, v, docs.filter(d => d.tipo === v.tipo), aggiorna)));
+  const aggiorna = tipo => disegnaChecklist(zona, pid, alCambio, tipo);
+  const riga = v => rigaChecklist(pid, v, docs.filter(d => d.tipo === v.tipo), aggiorna);
+  const vecchia = soloTipo ? [...zona.children].find(el => el.dataset.tipo === soloTipo) : null;
+  const voce = soloTipo ? dati.voci.find(v => v.tipo === soloTipo) : null;
+  if (vecchia && voce) {
+    for (const el of vecchia.querySelectorAll("input, textarea, select")) campiModificati.delete(el);
+    vecchia.replaceWith(riga(voce));
+    segnaBozza();
+  } else zona.replaceChildren(...dati.voci.map(riga));
 }
 
 function rigaChecklist(pid, v, docs, aggiorna) {
@@ -612,7 +668,7 @@ function rigaChecklist(pid, v, docs, aggiorna) {
         msg.hidden = true;
         if (!file.files.length) return errore("Scegli prima un file con il pulsante «Scegli il file…».");
         const fd = new FormData(); fd.append("tipo", v.tipo); fd.append("file", file.files[0]);
-        try { const d = await api("POST", `/api/percorsi/${pid}/documenti`, fd); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); (d.avvisi || []).forEach(x => avvisa(x, "avviso")); await aggiorna(); }
+        try { const d = await api("POST", `/api/percorsi/${pid}/documenti`, fd); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); (d.avvisi || []).forEach(x => avvisa(x, "avviso")); await aggiorna(v.tipo); }
         catch (e) { errore(e.message); }
       } }, "Carica il file")),
     h("div", { class: "azioni-voce" },
@@ -620,13 +676,13 @@ function rigaChecklist(pid, v, docs, aggiorna) {
       h("button", { type: "button", class: "secondario", onclick: async () => {
         msg.hidden = true;
         if (!chi.value.trim()) return errore("Scrivi a chi va richiesto questo documento (per esempio «segreteria» o «dirigente»).");
-        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_disponibile", nota: chi.value }); await aggiorna(); }
+        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_disponibile", nota: chi.value }); await aggiorna(v.tipo); }
         catch (e) { errore(e.message); }
       } }, "Segna non disponibile"),
       h("button", { type: "button", class: "secondario", onclick: async () => {
         msg.hidden = true;
         if (v.obbligatorio && !chi.value.trim()) return errore("Documento obbligatorio: scrivi nel campo il motivo per cui non è pertinente.");
-        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_pertinente", nota: chi.value }); await aggiorna(); }
+        try { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_pertinente", nota: chi.value }); await aggiorna(v.tipo); }
         catch (e) { errore(e.message); }
       } }, "Non pertinente")),
     msg);
@@ -651,11 +707,11 @@ async function vistaScadenzario() {
     corpo.replaceChildren(...fil.map(c => rigaCompito(c, compiti.indexOf(c) + 1, aggiornaTabella, ricaricaCompiti)));
     info.textContent = `${fil.length} compiti mostrati su ${compiti.length}.`;
   };
-  const filtri = h("div", { class: "barra", role: "group", "aria-label": "Filtri" },
+  const filtri = h("div", { class: "barra", role: "group", "aria-label": "Filtri", "data-non-bozza": "1" },
     h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.miei, onchange: e => { S.filtri.miei = e.target.checked; aggiornaTabella(); } }), "Solo i miei"),
     h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.dafare, onchange: e => { S.filtri.dafare = e.target.checked; aggiornaTabella(); } }), "Da fare"),
     h("label", { class: "in-linea" }, "Fase ", selezione([["", "Tutte le fasi"], ...Object.entries(S.stato.fasi)], S.filtri.fase, { onchange: e => { S.filtri.fase = e.target.value; aggiornaTabella(); } })),
-    h("button", { onclick: () => dialogoCompito(null, () => mostraVista()) }, "Nuovo compito"));
+    h("button", { onclick: () => dialogoCompito(null, aggiornaDopoScrittura) }, "Nuovo compito"));
   const legenda = h("div", { class: "legenda", "aria-label": "Legenda dei colori" }, h("strong", {}, "Chi: "),
     ["tutor", "neoassunto", "entrambi", "scuola"].map(k => h("span", { class: "chi-" + k }, NOME_RUOLO[k])),
     h("span", { class: "scaduta", style: "background:#fde8e8" }, "scadenza passata"), h("span", { style: "background:#fff4cc" }, "entro 7 giorni"));
@@ -681,7 +737,7 @@ function rigaCompito(c, n, aggiornaTabella, ricaricaCompiti) {
   const proprio = c.puo_cambiare_stato;
   const valore = proprio ? c[`stato_${ruolo()}`] : c.stato_complessivo;
   const sel = selezione(Object.entries(NOME_STATO), valore, {
-    "aria-label": `Stato di «${c.titolo}»`, disabled: !proprio,
+    "aria-label": `Stato di «${c.titolo}»`, disabled: !proprio, "data-non-bozza": "1",
     onchange: async ev => {
       const nuovo = ev.target.value;
       try {
@@ -702,7 +758,7 @@ function rigaCompito(c, n, aggiornaTabella, ricaricaCompiti) {
       h("span", { class: "piccolo stato-complessivo" }, `Complessivo: ${NOME_STATO[c.stato_complessivo]}`),
       proprio ? null : h("span", { class: "motivo" }, c.motivo_stato)),
     h("td", {}, modulo), h("td", {}, c.consegna_a), h("td", { class: "piccolo" }, c.fonte), h("td", { class: "piccolo" }, c.note),
-    h("td", {}, h("button", { class: "secondario", disabled: !c.puo_modificare, onclick: () => dialogoCompito(c, () => mostraVista()) }, "Modifica"),
+    h("td", {}, h("button", { class: "secondario", disabled: !c.puo_modificare, onclick: () => dialogoCompito(c, aggiornaDopoScrittura) }, "Modifica"),
       c.puo_modificare ? null : h("span", { class: "motivo" }, c.motivo_modifica)));
 }
 
@@ -727,10 +783,11 @@ function dialogoCompito(c, fatto) {
       const dati = { titolo: f.titolo.value, fase: f.fase.value, proprietario: f.prop.value, descrizione: f.descr.value,
         documento_tipo: f.modulo.value || null, ore: f.ore.value === "" ? null : Number(f.ore.value), consegna_a: f.consegna.value, note: f.note.value };
       if (!nuovo || f.fonte.value.trim()) dati.fonte = f.fonte.value;
+      const contesto = contestoScrittura();  // G27-03
       try {
         if (nuovo || (c.scadenza || "") !== f.scad.iso) dati.scadenza = f.scad.iso || null;   // se non la tocco resta della natura che ha
-        if (nuovo) await api("POST", `/api/percorsi/${S.pid}/compiti`, dati); else await api("PATCH", `/api/compiti/${c.id}`, dati);
-        dlg.close(); dlg.remove(); avvisa(nuovo ? "Compito aggiunto." : "Compito aggiornato."); fatto();
+        if (nuovo) await api("POST", `/api/percorsi/${contesto.pid}/compiti`, dati); else await api("PATCH", `/api/compiti/${c.id}`, dati);
+        dlg.close(); dlg.remove(); avvisa(nuovo ? "Compito aggiunto." : "Compito aggiornato."); fatto(contesto);
       } catch (e) { errore.textContent = e.message; errore.hidden = false; }
     } },
       h("h2", { id: "titolo-dialogo" }, nuovo ? "Nuovo compito" : "Modifica compito"),
@@ -777,14 +834,15 @@ async function vistaOre() {
     barre,
     h("form", { class: "scheda", onsubmit: async ev => {
       ev.preventDefault(); errore.hidden = true;
-      try { await api("POST", `/api/percorsi/${S.pid}/ore`, { categoria: f.cat.value, data: f.data.iso, ore: f.ore.value, descrizione: f.descr.value }); avvisa("Attività registrata."); mostraVista(); }
+      const c = contestoScrittura(ev.currentTarget);  // G27-03
+      try { await api("POST", `/api/percorsi/${c.pid}/ore`, { categoria: f.cat.value, data: f.data.iso, ore: f.ore.value, descrizione: f.descr.value }); avvisa("Attività registrata."); aggiornaDopoScrittura(c); }
       catch (e) { errore.textContent = e.message; errore.hidden = false; }
     } }, h("h3", {}, "Registra un'attività"), h("p", { class: "piccolo" }, spiega),
       campo("Categoria", f.cat), campo("Data", f.data), campo("Ore (massimo 12)", f.ore), campo("Descrizione", f.descr), errore, h("button", { type: "submit" }, "Registra")),
     h("h3", {}, "Attività registrate"),
     d.attivita.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Data", "Categoria", "Ore", "Descrizione", "Registrata da", ""].map(t => h("th", { scope: "col" }, t)))),
       h("tbody", {}, d.attivita.map(a => h("tr", {}, h("td", {}, fmtData(a.data)), h("td", {}, NOME_CATEGORIA[a.categoria]), h("td", {}, fmt(a.ore)), h("td", {}, a.descrizione), h("td", {}, NOME_RUOLO[a.registrata_da]),
-        h("td", {}, a.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("DELETE", `/api/ore/${a.id}`); mostraVista(); }) }, "Elimina")
+        h("td", {}, a.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("DELETE", `/api/ore/${a.id}`); aggiornaDopoScrittura(c); }) }, "Elimina")
           : h("span", { class: "motivo" }, `Registrata dal ${a.registrata_da}: solo lui può eliminarla.`))))))) : h("p", {}, "Nessuna attività registrata."));
 }
 
@@ -802,7 +860,8 @@ async function vistaGiorni() {
   const form = g.puo_modificare
     ? h("form", { class: "scheda", onsubmit: async ev => {
       ev.preventDefault(); errore.hidden = true;
-      try { await api("PUT", `/api/percorsi/${S.pid}/giorni/${f.mese.value}`, { giorni_servizio: f.s.value, giorni_didattici: f.d.value }); avvisa("Mese registrato."); mostraVista(); }
+      const c = contestoScrittura(ev.currentTarget);  // G27-03
+      try { await api("PUT", `/api/percorsi/${c.pid}/giorni/${f.mese.value}`, { giorni_servizio: f.s.value, giorni_didattici: f.d.value }); avvisa("Mese registrato."); aggiornaDopoScrittura(c); }
       catch (e) { errore.textContent = e.message; errore.hidden = false; }
     } }, h("h3", {}, "Registra o correggi un mese"), campo("Mese", f.mese), campo("Giorni di servizio", f.s), campo("Di cui giorni di attività didattica", f.d), errore, h("button", { type: "submit" }, "Salva il mese"))
     : h("p", { class: "avviso" }, g.motivo_modifica + " Qui puoi solo consultarli.");
@@ -816,7 +875,8 @@ async function vistaGiorni() {
       h("tbody", {}, g.mesi.map(m => h("tr", {}, h("td", {}, nomeMese(m.mese)), h("td", {}, m.giorni_servizio), h("td", {}, m.giorni_didattici),
         // D-030: eliminare un mese (si propaga al tutor); serve anche per poter correggere l'anno scolastico
         h("td", {}, g.puo_modificare ? h("button", { class: "secondario", "aria-label": `Elimina ${nomeMese(m.mese)}`, onclick: () => carica(async () => {
-          await api("DELETE", `/api/percorsi/${S.pid}/giorni/${m.mese}`); avvisa(`${nomeMese(m.mese)} eliminato.`); mostraVista();
+          const c = contestoScrittura();
+          await api("DELETE", `/api/percorsi/${c.pid}/giorni/${m.mese}`); avvisa(`${nomeMese(m.mese)} eliminato.`); aggiornaDopoScrittura(c);
         }) }, "Elimina") : null)))))) : h("p", {}, "Nessun mese registrato."));
 }
 
@@ -830,7 +890,7 @@ async function vistaDocumenti() {
       h("td", {}, S.stato.tipi_documento[d.tipo].nome), h("td", {}, d.copertura_testo),
       h("td", {}, d.avvisi.length ? d.avvisi.map(a => h("div", { class: "avviso" }, a)) : "—"),
       h("td", {}, `${fmtOra(d.caricato_il)} (${NOME_RUOLO[d.caricato_da]})`),
-      h("td", {}, d.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("DELETE", `/api/documenti/${d.id}`); avvisa("Documento tolto (la copia resta in quarantena nella cartella dei dati)."); mostraVista(); }) }, "Elimina")
+      h("td", {}, d.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("DELETE", `/api/documenti/${d.id}`); avvisa("Documento tolto (la copia resta in quarantena nella cartella dei dati)."); aggiornaDopoScrittura(c); }) }, "Elimina")
         : h("span", { class: "motivo" }, "Caricato dall'altro ruolo: solo lui può eliminarlo."))))))) : h("p", {}, "Nessun documento caricato.");
   await disegnaChecklist(zona, S.pid, null);
   return h("div", {}, h("h2", {}, "Documenti"),
@@ -848,7 +908,8 @@ async function vistaPunti() {
     h("p", { class: "piccolo" }, "Cose che non sono chiare dai documenti e vanno chieste a qualcuno. Ogni punto lo chiude chi lo ha aperto."),
     h("form", { class: "scheda", onsubmit: async ev => {
       ev.preventDefault(); errore.hidden = true;
-      try { await api("POST", `/api/percorsi/${S.pid}/punti`, { domanda: f.d.value, cosa_dicono_documenti: f.c.value, a_chi_chiedere: f.a.value }); mostraVista(); }
+      const c = contestoScrittura(ev.currentTarget);  // G27-03
+      try { await api("POST", `/api/percorsi/${c.pid}/punti`, { domanda: f.d.value, cosa_dicono_documenti: f.c.value, a_chi_chiedere: f.a.value }); aggiornaDopoScrittura(c); }
       catch (e) { errore.textContent = e.message; errore.hidden = false; }
     } }, h("h3", {}, "Nuovo punto aperto"), campo("Domanda", f.d), campo("Cosa dicono i documenti", f.c), campo("A chi chiedere", f.a), errore, h("button", { type: "submit" }, "Aggiungi")),
     punti.length ? punti.map(p => cartaPunto(p)) : h("p", {}, "Nessun punto aperto."));
@@ -865,10 +926,11 @@ function cartaPunto(p) {
       h("button", { onclick: async () => {
         errore.hidden = true;
         if (!risposta.value.trim()) { errore.textContent = "Scrivi la risposta prima di chiudere il punto."; errore.hidden = false; return; }
-        try { await api("PATCH", `/api/punti/${p.id}`, { risposta: risposta.value, stato: "chiuso" }); mostraVista(); }
+        const c = contestoScrittura(risposta.parentElement);
+        try { await api("PATCH", `/api/punti/${p.id}`, { risposta: risposta.value, stato: "chiuso" }); aggiornaDopoScrittura(c); }
         catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Chiudi con la risposta")] : h("p", { class: "avviso" }, p.motivo_modifica)),
-    p.stato === "chiuso" && p.puo_modificare ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("PATCH", `/api/punti/${p.id}`, { stato: "aperto" }); mostraVista(); }) }, "Riapri") : null);
+    p.stato === "chiuso" && p.puo_modificare ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("PATCH", `/api/punti/${p.id}`, { stato: "aperto" }); aggiornaDopoScrittura(c); }) }, "Riapri") : null);
 }
 
 // ------------------------------------------------------------------ condivisione
@@ -893,9 +955,10 @@ async function vistaCondivisione() {
   return h("div", {}, h("h2", {}, "Condivisione con il collega"),
     h("div", { class: "scheda" }, stato,
       h("button", { disabled: !c.attiva, onclick: () => carica(async () => {
+        const cs = contestoScrittura();  // G27-03
         const r = await sincronizza(true).catch(e => { avvisa(e.message, "errore"); return null; });
         if (r) { avvisaSync(r); }
-        mostraVista();
+        aggiornaDopoScrittura(cs);
       }) }, "Sincronizza ora"),
       c.attiva ? null : h("p", { class: "piccolo" }, "Il pulsante si attiva quando indichi una cartella di scambio qui sotto."),
       h("p", { class: "piccolo" }, "La sincronizzazione parte da sola all'apertura e poi ogni 5 minuti, se la cartella è impostata.")),
@@ -904,7 +967,7 @@ async function vistaCondivisione() {
       h("div", { class: "barra" },
         h("button", { class: "secondario", onclick: () => verifica.verifica() }, "Verifica"),
         h("button", { onclick: () => carica(async () => {
-          const valore = cart.value, generazione = generazioneVista;
+          const valore = cart.value, generazione = generazioneVista, cs = contestoScrittura(cart.closest(".scheda"));
           if (!(await verifica.verifica())) return;
           // G25-01: se durante la verifica sono cambiati percorso, sezione o cartella, non si salva nulla
           if (S.pid !== pid || generazioneVista !== generazione || verifica.valore() !== valore) {
@@ -913,9 +976,9 @@ async function vistaCondivisione() {
           }
           await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") });
           await ricarica();
-          if (S.pid === pid) { avvisa("Cartella di scambio salvata."); avviaSync(); mostraVista(); }
+          if (S.pid === pid) { avvisa("Cartella di scambio salvata."); avviaSync(); aggiornaDopoScrittura(cs); }
         }) }, "Salva la cartella"),
-        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await spegniCondivisione(pid); if (S.pid === pid) mostraVista(); }) }, "Spegni la condivisione") : null),
+        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { const cs = contestoScrittura(); await spegniCondivisione(pid); aggiornaDopoScrittura(cs); }) }, "Spegni la condivisione") : null),
       esito));
 }
 
@@ -928,7 +991,7 @@ async function vistaAssistente() {
     radice.append(h("div", { class: "scheda" },
       h("p", {}, "L'assistente è spento. Il programma funziona pienamente anche senza: l'assistente può solo aiutarti a leggere i documenti della scuola e proporre compiti o domande, che tu approvi una per una."),
       h("p", { class: "piccolo" }, "Finché è spento il programma non invia nulla in rete."),
-      h("button", { onclick: () => carica(async () => { await api("POST", "/api/impostazioni", { ai_attiva: true }); await ricarica(); mostraVista(); }) }, "Accendi l'assistente")));
+      h("button", { onclick: () => carica(async () => { const c = contestoScrittura(); await api("POST", "/api/impostazioni", { ai_attiva: true }); await ricarica(); aggiornaDopoScrittura(c); }) }, "Accendi l'assistente")));
     return radice;
   }
   const chiaviPresenti = await api("GET", "/api/chiavi");
@@ -940,12 +1003,13 @@ async function vistaAssistente() {
   const msgImp = h("p", { "aria-live": "polite" });
   radice.append(h("div", { class: "scheda" },
     h("div", { class: "barra" }, h("strong", {}, "L'assistente è acceso."),
-      h("button", { class: "secondario", onclick: () => carica(async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); await ricarica(); mostraVista(); }) }, "Spegni l'assistente")),
+      h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("POST", "/api/impostazioni", { ai_attiva: false }); await ricarica(); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente")),
     campo("Servizio", selServ),
     servizio !== "ponte" ? campo("Modello (puoi cambiarlo se il fornitore lo rinomina)", modello) : h("p", { class: "piccolo" }, "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."),
     h("button", { onclick: () => carica(async () => {
+      const c = contestoScrittura(selServ.closest(".scheda"));  // G27-03
       await api("POST", "/api/impostazioni", { ai_servizio: selServ.value, ...(selServ.value !== "ponte" && selServ.value === servizio ? { ai_modello: { [servizio]: modello.value } } : {}) });
-      await ricarica(); avvisa("Scelta salvata."); mostraVista();
+      await ricarica(); avvisa("Scelta salvata."); aggiornaDopoScrittura(c);
     }) }, "Salva la scelta"), msgImp));
   if (info && ["openai", "anthropic", "gemini"].includes(servizio)) {
     const chiave = h("input", { type: "password", autocomplete: "off", id: "chiave-api" });
@@ -953,8 +1017,8 @@ async function vistaAssistente() {
       h("p", {}, chiaviPresenti[servizio] ? h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).") : "Nessuna chiave salvata."),
       campo("Chiave API", chiave, "Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."),
       h("div", { class: "barra" },
-        h("button", { onclick: () => carica(async () => { const r = await api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value }); chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); mostraVista(); }) }, "Salva la chiave"),
-        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("DELETE", `/api/chiavi/${servizio}`); mostraVista(); }) }, "Elimina la chiave") : null)));
+        h("button", { onclick: () => carica(async () => { const c = contestoScrittura(chiave.closest(".scheda")); const r = await api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value }); chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); aggiornaDopoScrittura(c); }) }, "Salva la chiave"),
+        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("DELETE", `/api/chiavi/${servizio}`); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null)));
   }
   // ---- richiesta
   const scelti = new Set();

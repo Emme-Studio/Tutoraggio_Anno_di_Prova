@@ -1147,3 +1147,144 @@ def test_g26_03_sincronizzazione_automatica_non_cancella_la_compilazione(pagina,
     expect(pagina.get_by_label("Descrizione")).to_have_value("Descrizione non salvata")
     expect(pagina.get_by_label("Ore (massimo 12)")).to_have_value("6")
     expect(pagina.get_by_text("Sono arrivati aggiornamenti del collega")).to_be_visible()
+
+
+# ---------------------------------------------------------------- audit giro 27 (all'interfaccia, §4.1)
+
+def test_g27_01_file_diversi_con_metadati_uguali_si_caricano_entrambi(pagina):
+    """G27-01 (audit giro 27): sul commit 8fa039c due file diversi con nome, dimensione e data uguali, caricati
+    mentre il primo era in corso, venivano accorpati: il secondo riceveva la risposta del primo e non arrivava mai al
+    programma. Ora un file conta per identità, non per metadati."""
+    pid = prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    n = pagina.evaluate("""async (pid) => {
+        const crea = testo => { const fd = new FormData(); fd.append("tipo", "circolare_altro");
+            fd.append("file", new File([testo], "verbale.txt", { type: "text/plain", lastModified: 1700000000000 })); return fd; };
+        const [a, b] = await Promise.all([api("POST", `/api/percorsi/${pid}/documenti`, crea("AAAA")),
+                                          api("POST", `/api/percorsi/${pid}/documenti`, crea("BBBB"))]);
+        return [a.id, b.id];
+    }""", pid)
+    assert n[0] != n[1], n
+    docs = pagina.request.get(f"{pagina.url_base}/api/percorsi/{pid}/documenti").json()
+    assert len(docs) == 2, docs
+
+
+def test_g27_02_risposta_a_un_punto_resiste_alla_sincronizzazione(pagina, tmp_path):
+    """G27-02 (audit giro 27): sul commit 8fa039c la risposta che si stava scrivendo a un punto aperto (campo fuori da
+    un modulo) veniva cancellata dalla sincronizzazione automatica. Ora ogni campo modificato della vista conta."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    pid = prepara(pagina, "tutor", cartella_scambio=str(cart))
+    post(pagina, f"/api/percorsi/{pid}/punti", {"domanda": "Quando è il comitato?", "cosa_dicono_documenti": "", "a_chi_chiedere": "dirigente"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Punti aperti").click()
+    campo = pagina.get_by_label("Risposta a «Quando è il comitato?»")
+    campo.fill("Il 20 giugno, lo dice la circolare")
+    pagina.evaluate("""async () => {
+        const originale = api;
+        window.api = (metodo, url, corpo) => url.endsWith("/sincronizza")
+            ? Promise.resolve({ inseriti: 1, aggiornati: 0, ultima: { ok: true, esito: "applicato", ora: new Date().toISOString() } })
+            : originale(metodo, url, corpo);
+        try { await sincronizza(false); await new Promise(r => setTimeout(r, 800)); } finally { window.api = originale; }
+    }""")
+    expect(campo).to_have_value("Il 20 giugno, lo dice la circolare")
+    expect(pagina.get_by_text("Sono arrivati aggiornamenti del collega")).to_be_visible()
+
+
+def _trattieni_api(pagina, frammento):
+    pagina.evaluate("""(frammento) => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => metodo !== "GET" && url.includes(frammento)
+            ? new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)))
+            : originale(metodo, url, corpo);
+    }""", frammento)
+
+
+def _rilascia_api(pagina):
+    pagina.evaluate("""async () => {
+        window.__sospese.forEach(f => f()); await new Promise(r => setTimeout(r, 1000));
+        window.api = window.__originaleApi;
+    }""")
+
+
+def test_g27_03_scrittura_tardiva_non_cancella_la_bozza_in_un_altro_percorso(pagina):
+    """G27-03 (audit giro 27): sul commit 8fa039c la risposta tardiva di una scrittura avviata nel percorso A
+    ricostruiva la vista aperta nel percorso B e cancellava ciò che l'utente vi stava scrivendo. Ora la vista si
+    ricostruisce solo se è ancora quella da cui è partita la scrittura."""
+    prepara(pagina, "tutor")
+    pid_b = post(pagina, "/api/percorsi", {"anno_scolastico": "2026/27", "tipo_posto": "sostegno", "data_presa_servizio": "2026-09-01",
+                                           "nome_tutor": "Tutor P", "nome_neoassunto": "Neo B"})["id"]
+    for t in OBBLIGATORI:
+        post(pagina, f"/api/percorsi/{pid_b}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione del test"})
+    post(pagina, f"/api/percorsi/{pid_b}/avvio-completato")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore").click()
+    expect(pagina.get_by_role("heading", name="Ore di formazione")).to_be_visible()
+    pid_a = pagina.evaluate("() => S.pid")
+    pagina.get_by_label("Data", exact=True).fill("01/10/2026")
+    pagina.get_by_label("Ore (massimo 12)").fill("2")
+    pagina.get_by_label("Descrizione").fill("Nel percorso A")
+    _trattieni_api(pagina, "/ore")
+    pagina.get_by_role("button", name="Registra").click()
+    altro = next(p["id"] for p in _percorsi(pagina) if p["id"] != pid_a)
+    pagina.get_by_label("Percorso").select_option(altro)
+    pagina.get_by_role("button", name="Ore").click()
+    expect(pagina.get_by_role("heading", name="Ore di formazione")).to_be_visible()
+    pagina.get_by_label("Descrizione").fill("Bozza nel percorso B")
+    _rilascia_api(pagina)
+    expect(pagina.get_by_label("Descrizione")).to_have_value("Bozza nel percorso B")
+
+
+def test_g27_03_scrittura_non_cancella_la_risposta_in_un_altro_punto(pagina):
+    """G27-03, stessa classe nella stessa vista: sul commit 8fa039c aggiungere un punto aperto ricostruiva la vista e
+    cancellava la risposta che si stava scrivendo a un altro punto. Ora la vista resta e il modulo salvato si svuota."""
+    pid = prepara(pagina, "tutor")
+    post(pagina, f"/api/percorsi/{pid}/punti", {"domanda": "Primo punto", "cosa_dicono_documenti": "", "a_chi_chiedere": ""})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Punti aperti").click()
+    pagina.get_by_label("Risposta a «Primo punto»").fill("Risposta non ancora salvata")
+    pagina.get_by_label("Domanda").fill("Secondo punto")
+    pagina.get_by_role("button", name="Aggiungi").click()
+    expect(pagina.get_by_text("Salvataggio completato.")).to_be_visible()
+    expect(pagina.get_by_label("Risposta a «Primo punto»")).to_have_value("Risposta non ancora salvata")
+    expect(pagina.get_by_label("Domanda")).to_have_value("")
+    punti = pagina.request.get(f"{pagina.url_base}/api/percorsi/{pid}/punti").json()
+    assert [p["domanda"] for p in punti].count("Secondo punto") == 1, punti
+
+
+def test_g27_04_seconda_sincronizzazione_parte_davvero(pagina, tmp_path):
+    """G27-04 (audit giro 27): sul commit 8fa039c una sincronizzazione chiesta mentre la precedente era in corso (per
+    esempio subito dopo il cambio della cartella) veniva accorpata alla prima e non raggiungeva mai il programma. Ora
+    le richieste senza contenuto non si accorpano."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    prepara(pagina, "tutor", cartella_scambio=str(cart))
+    arrivate = []
+
+    def lenta(route):
+        arrivate.append(route.request.url)
+        route.continue_()
+
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    pagina.wait_for_load_state("networkidle")
+    arrivate.clear()
+    pagina.route("**/sincronizza", lenta)
+    pagina.evaluate("async () => { await Promise.all([sincronizza(true), sincronizza(true)]); }")
+    assert len(arrivate) == 2, arrivate
+
+
+def test_g27_03_checklist_salva_una_voce_senza_cancellare_le_altre(pagina):
+    """G27-03, stessa forma trovata dall'autore (§4.2): sul commit 8fa039c salvare una voce della checklist
+    ridisegnava tutte le voci e cancellava ciò che si stava scrivendo in un'altra. Ora si ridisegna solo la voce
+    salvata."""
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Documenti").click()
+    expect(pagina.locator("#chi-decreto_nomina")).to_be_visible()
+    pagina.locator("#chi-decreto_nomina").fill("segreteria, da chiedere lunedì")
+    pagina.locator("#chi-ptof").fill("già pubblicato sul sito")
+    pagina.locator('fieldset[data-tipo="ptof"]').get_by_role("button", name="Non pertinente").click()
+    expect(pagina.locator('fieldset[data-tipo="ptof"]').get_by_text("Segnato come non pertinente: già pubblicato sul sito")).to_be_visible()
+    expect(pagina.locator("#chi-decreto_nomina")).to_have_value("segreteria, da chiedere lunedì")

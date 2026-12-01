@@ -3218,10 +3218,11 @@
  {
   "id": "G26-03-segno",
   "file": "tutorprova/static/app.js",
-  "da": "ev.target.closest(\"form\")) main.dataset.bozza = \"1\";",
-  "a": "ev.target.closest(\"form\")) void 0;",
+  "da": "    campiModificati.add(ev.target);\n",
+  "a": "",
   "test": "tests/test_ui.py::test_g26_03_sincronizzazione_automatica_non_cancella_la_compilazione",
-  "atteso": "Descrizione non salvata"
+  "atteso": "Descrizione non salvata",
+  "nota": "Riposizionata nel giro 27: il segnale di bozza ora nasce dall'insieme dei campi modificati (G27-02)."
  },
  {
   "id": "G26-04",
@@ -3239,5 +3240,63 @@
   "test": "tests/test_ui.py::test_g26_01_verifiche_in_ordine_inverso",
   "atteso": "Locator expected to be enabled",
   "nota": "Senza lo scarto della risposta superata, la verifica vecchia sovrascrive il valore verificato."
+ },
+ {
+  "id": "G27-01",
+  "file": "tutorprova/static/app.js",
+  "da": "v instanceof File ? [\"file\", idFile(v)] : v",
+  "a": "v instanceof File ? [\"file\", v.name, v.size, v.lastModified] : v",
+  "test": "tests/test_ui.py::test_g27_01_file_diversi_con_metadati_uguali_si_caricano_entrambi",
+  "atteso": "AssertionError: ["
+ },
+ {
+  "id": "G27-02",
+  "file": "tutorprova/static/app.js",
+  "da": "ev.target.matches(\"input, textarea, select\")",
+  "a": "ev.target.closest(\"form\")",
+  "test": "tests/test_ui.py::test_g27_02_risposta_a_un_punto_resiste_alla_sincronizzazione",
+  "atteso": "Il 20 giugno, lo dice la circolare"
+ },
+ {
+  "id": "G27-03",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (stessaVista && nienteDopo && !campiModificati.size) { mostraVista(); return; }",
+  "a": "  mostraVista(); return;",
+  "test": "tests/test_ui.py::test_g27_03_scrittura_tardiva_non_cancella_la_bozza_in_un_altro_percorso",
+  "atteso": "Bozza nel percorso B",
+  "nota": "Fra percorsi le difese si sovrappongono (contesto della vista, revisione dopo il clic, campi modificati fuori dall'ambito): si perturbano insieme, tornando alla ricostruzione incondizionata di 8fa039c."
+ },
+ {
+  "id": "G27-03-punto",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (stessaVista && nienteDopo && !campiModificati.size) { mostraVista(); return; }",
+  "a": "  if (stessaVista && nienteDopo) { mostraVista(); return; }",
+  "test": "tests/test_ui.py::test_g27_03_scrittura_non_cancella_la_risposta_in_un_altro_punto",
+  "atteso": "Salvataggio completato.",
+  "nota": "Solo il controllo dei campi modificati fuori dall'ambito: senza, salvare un punto ricostruisce la vista e cancella la risposta in corso a un altro punto."
+ },
+ {
+  "id": "G27-03-svuota",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (nienteDopo && c.ambito instanceof HTMLFormElement) c.ambito.reset();\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g27_03_scrittura_non_cancella_la_risposta_in_un_altro_punto",
+  "atteso": "Secondo punto"
+ },
+ {
+  "id": "G27-04",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (metodo === \"GET\" || corpo === undefined) return null;",
+  "a": "  if (metodo === \"GET\") return null;",
+  "test": "tests/test_ui.py::test_g27_04_seconda_sincronizzazione_parte_davvero",
+  "atteso": "AssertionError: ['http"
+ },
+ {
+  "id": "G27-03-checklist",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (vecchia && voce) {",
+  "a": "  if (false) {",
+  "test": "tests/test_ui.py::test_g27_03_checklist_salva_una_voce_senza_cancellare_le_altre",
+  "atteso": "segreteria, da chiedere lunedì"
  }
 ]
