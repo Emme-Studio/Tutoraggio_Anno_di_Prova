@@ -601,3 +601,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro24/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro24/ROSSO_SU_6e29949.txt` (tutti nel browser).
 - Suite: 1141 test verdi su Linux. Prove di discriminazione: 371 (9 nuove, 2 riposizionate). Modelli di audit al
   contratto v24.
+- **CI rev30 (3104cae): verde su tutto, macOS al secondo tentativo.** Primo tentativo: il job dei test su macOS
+  annullato da GitHub dopo ~15 minuti senza eseguire passi (code dei runner macOS); rieseguito solo quel job, verde.
+  1141/1141 su ubuntu, windows, macos (nessun test saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in
+  `LAVORI/CI_EVIDENZE.md`.
