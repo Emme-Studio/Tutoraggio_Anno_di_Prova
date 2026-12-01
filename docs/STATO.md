@@ -390,3 +390,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   contratto v14.
 - **CI rev20 (3068759): verde su tutto al primo tentativo.** 667/667 su ubuntu, windows, macos; eseguibili con
   `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 15 preparato su questo codice.
+- **Audit giro 15 inviato** a ChatGPT (sforzo Alto) alle ~05:35 del 01/12 sul commit 602f027 (codice 3068759 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro15/` (codice.zip 1 731 128 byte, sha256 0ef9d369…; CONTESTO.md 3f23995e…).
+  Conversazione https://chatgpt.com/c/6b0e4deb-d260-83eb-8295-02b5a79242e9. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 15», contratto v14) e allegati presenti prima dell'invio.
