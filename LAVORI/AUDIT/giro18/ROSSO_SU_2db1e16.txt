@@ -1,0 +1,83 @@
+# tests/test_giro18.py sul codice di 2db1e16 (4091647, rev23), prima di ogni correzione — 2026-12-01T07:34:43Z
+# Comando: python3 -m pytest tests/test_giro18.py -q -p no:cacheprovider -rf --tb=short
+
+FF.FFFF.FF                                                               [100%]
+=================================== FAILURES ===================================
+______________ test_g18_01_blocco_importato_lascia_un_segnaposto _______________
+tests/test_giro18.py:61: in test_g18_01_blocco_importato_lascia_un_segnaposto
+    assert testo.split("\n") == ["Consegna il 2", SEGNAPOSTO, "dicembre 2026"], testo
+E   AssertionError: Consegna il 2
+E     dicembre 2026
+E   assert ['Consegna il...icembre 2026'] == ['Consegna il...icembre 2026']
+E     
+E     At index 1 diff: 'dicembre 2026' != '￼'
+E     Right contains one more item: 'dicembre 2026'
+E     Use -v to get more diff
+__________________ test_g18_01_blocco_sconosciuto_senza_testo __________________
+tests/test_giro18.py:74: in test_g18_01_blocco_sconosciuto_senza_testo
+    assert SEGNAPOSTO in testo and "Consegna il 2\ndicembre 2026" not in testo, testo
+E   AssertionError: Consegna il 2
+E     dicembre 2026
+E   assert ('￼' in 'Consegna il 2\ndicembre 2026')
+____________________ test_g18_01_fino_al_compito_approvato _____________________
+tests/test_giro18.py:107: in test_g18_01_fino_al_compito_approvato
+    assert q["verifica_citazione"] == "non_trovata"
+E   AssertionError: assert 'trovata' == 'non_trovata'
+E     
+E     - non_trovata
+E     ? ----
+E     + trovata
+_____________ test_g18_02_alternative_multiple_nessun_testo[corpo] _____________
+tests/test_giro18.py:149: in test_g18_02_alternative_multiple_nessun_testo
+    assert "2 dicembre 2026" not in testo and "3 dicembre 2026" not in testo, testo
+E   AssertionError: Consegna il 3 dicembre 2026. Consegna il 2 dicembre 2026
+E   assert ('2 dicembre 2026' not in 'Consegna il...icembre 2026'
+E     
+E     '2 dicembre 2026' is contained here:
+E       Consegna il 3 dicembre 2026. Consegna il 2 dicembre 2026
+E     ?                                          +++++++++++++++)
+____________ test_g18_02_alternative_multiple_nessun_testo[casella] ____________
+tests/test_giro18.py:149: in test_g18_02_alternative_multiple_nessun_testo
+    assert "2 dicembre 2026" not in testo and "3 dicembre 2026" not in testo, testo
+E   AssertionError: Testo corrente.￼
+E     Consegna il 3 dicembre 2026. Consegna il 2 dicembre 2026
+E   assert ('2 dicembre 2026' not in 'Testo corre...icembre 2026'
+E     
+E     '2 dicembre 2026' is contained here:
+E       onsegna il 2 dicembre 2026)
+_________ test_g18_02_alternative_multiple_nessun_testo[intestazione] __________
+tests/test_giro18.py:149: in test_g18_02_alternative_multiple_nessun_testo
+    assert "2 dicembre 2026" not in testo and "3 dicembre 2026" not in testo, testo
+E   AssertionError: Testo corrente.
+E     [Intestazione] Consegna il 3 dicembre 2026. Consegna il 2 dicembre 2026
+E   assert ('2 dicembre 2026' not in 'Testo corre...icembre 2026'
+E     
+E     '2 dicembre 2026' is contained here:
+E       onsegna il 2 dicembre 2026)
+______________________ test_g18_02_alternativa_di_blocco _______________________
+tests/test_giro18.py:174: in test_g18_02_alternativa_di_blocco
+    assert testo.split("\n") == ["Prima.", "Paragrafo scelto", "Dopo."], testo
+E   AssertionError: 
+E   assert [''] == ['Prima.', 'P...lto', 'Dopo.']
+E     
+E     At index 0 diff: '' != 'Prima.'
+E     Right contains 2 more items, first extra item: 'Paragrafo scelto'
+E     Use -v to get more diff
+____________________ test_g18_02_fino_al_compito_approvato _____________________
+tests/test_giro18.py:183: in test_g18_02_fino_al_compito_approvato
+    assert q["verifica_citazione"] == "non_trovata"
+E   AssertionError: assert 'trovata' == 'non_trovata'
+E     
+E     - non_trovata
+E     ? ----
+E     + trovata
+=========================== short test summary info ============================
+FAILED tests/test_giro18.py::test_g18_01_blocco_importato_lascia_un_segnaposto
+FAILED tests/test_giro18.py::test_g18_01_blocco_sconosciuto_senza_testo - Ass...
+FAILED tests/test_giro18.py::test_g18_01_fino_al_compito_approvato - Assertio...
+FAILED tests/test_giro18.py::test_g18_02_alternative_multiple_nessun_testo[corpo]
+FAILED tests/test_giro18.py::test_g18_02_alternative_multiple_nessun_testo[casella]
+FAILED tests/test_giro18.py::test_g18_02_alternative_multiple_nessun_testo[intestazione]
+FAILED tests/test_giro18.py::test_g18_02_alternativa_di_blocco - AssertionErr...
+FAILED tests/test_giro18.py::test_g18_02_fino_al_compito_approvato - Assertio...
+8 failed, 2 passed in 0.44s

@@ -97,6 +97,24 @@ _CONTENITORI = frozenset(_W + n for n in (
 _OGGETTI = frozenset({_W + "pict", _W + "drawing", _W + "object"})
 
 
+# G18-01 (audit giro 18): la stessa classificazione vale per i blocchi (corpo, celle, intestazioni, caselle):
+# paragrafi, tabelle, contenitori da attraversare, metadati senza contenuto dichiarati; ogni altro blocco (contenuto
+# importato w:altChunk, sottodocumenti, elementi sconosciuti) lascia una riga con il segnaposto, mai un buco.
+_METADATI_BLOCCO = _SENZA_CONTENUTO | frozenset(_W + n for n in ("sectPr", "tcPr", "tblPr", "tblGrid", "trPr",
+                                                                   "tblPrEx"))
+_CONTENITORI_BLOCCO = frozenset({_W + "customXml", _W + "sdtContent", _W + "ins", _W + "moveTo",
+                                 _MC + "AlternateContent", _MC + "Choice"})
+
+
+def _alternative_ambigue(radice) -> int:
+    """G18-02 (audit giro 18): una sola selezione delle alternative di compatibilità, comune a paragrafi, caselle,
+    intestazioni e controllo. Un mc:AlternateContent si legge solo se ha esattamente una scelta (il caso dei Word):
+    si legge quella, mai la copia di riserva (esclusa da _ESCLUSI). Con più scelte (o nessuna) il programma non sa
+    quale rappresentazione è quella corrente: ritorna quante sono, e il documento resta senza testo."""
+    return sum(1 for ac in radice.iter(_MC + "AlternateContent")
+               if not _escluso(ac) and len(ac.findall(_MC + "Choice")) != 1)
+
+
 def _escluso(el, fino_a=None) -> bool:
     """Vero se el sta dentro un contenuto escluso, cercando fra gli antenati fino a `fino_a` (escluso). Una funzione
     sola per le caselle di testo e per il controllo; i paragrafi applicano la stessa _ESCLUSI scendendo."""
@@ -139,6 +157,8 @@ def _blocchi_docx(contenitore, genitore, visti: set | None = None, segnaposti: l
     from docx.table import Table
     righe: list[str] = []
     for el in contenitore.iterchildren():
+        if not isinstance(el.tag, str) or el.tag in _ESCLUSI or el.tag in _METADATI_BLOCCO:
+            continue
         if el.tag == _W + "p":
             t = _testo_paragrafo(el, visti, segnaposti).strip()
             if t:
@@ -161,8 +181,12 @@ def _blocchi_docx(contenitore, genitore, visti: set | None = None, segnaposti: l
             contenuto = el.find(_W + "sdtContent")
             if contenuto is not None:
                 righe.extend(_blocchi_docx(contenuto, genitore, visti, segnaposti))
-        elif el.tag in (_W + "customXml", _W + "sdtContent"):
+        elif el.tag in _CONTENITORI_BLOCCO:
             righe.extend(_blocchi_docx(el, genitore, visti, segnaposti))
+        else:  # blocco che non si sa leggere: una riga con il segnaposto, mai un buco (G18-01)
+            righe.append(SEGNAPOSTO)
+            if segnaposti is not None:
+                segnaposti.append(el.tag.rsplit("}", 1)[-1])
     return righe
 
 
@@ -204,6 +228,7 @@ def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
     d = docx.Document(str(percorso))
     visti: set = set()
     segnaposti: list[str] = []
+    ambigue = _alternative_ambigue(d.element.body)
     righe = _blocchi_docx(d.element.body, d, visti, segnaposti)
     non_letti = _testo_non_letto(d.element.body, visti)
     # G17-03 (audit giro 17): solo le varianti ATTIVE di intestazioni e piè di pagina (quella normale sempre; la prima
@@ -226,8 +251,14 @@ def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
             if radice in lette:
                 continue
             lette.add(radice)
+            ambigue += _alternative_ambigue(radice)
             righe.extend(f"[{nome}] {r}" for r in _blocchi_docx(radice, parte, visti, segnaposti))
             non_letti += _testo_non_letto(radice, visti)
+    if ambigue:
+        return [""], None, [f"il Word contiene {ambigue} rappresentazioni alternative (mc:AlternateContent) fra cui il "
+                            "programma non sa scegliere quella corrente: per non conservare un testo che il documento "
+                            "non mostra, il testo non è stato estratto. Salvalo come PDF e caricalo di nuovo, oppure "
+                            "caricalo come file di testo."]
     if non_letti:
         # nel dubbio nessun testo: un testo con buchi farebbe risultare «trovate» frasi che il documento non contiene
         return [""], None, [f"il Word contiene testo in strutture non riconosciute ({non_letti} caratteri): per non "

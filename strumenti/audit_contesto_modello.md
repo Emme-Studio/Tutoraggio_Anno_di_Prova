@@ -61,7 +61,7 @@ caratteri in un ordine diverso da quello di lettura può dare un testo diverso d
 
 ## 4. Criteri di accettazione
 
-I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v17) in
+I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v18) in
 `docs/CONTRATTO_DATI.md` §2. Vanno verificati uno per uno **sul codice**, non sulla
 documentazione. In aggiunta:
 

@@ -2579,5 +2579,70 @@
   "a": "            if False:\n                continue",
   "test": "tests/test_giro17.py::test_g17_03_varianti_attive_lette_una_volta",
   "atteso": "assert"
+ },
+ {
+  "id": "G18-01",
+  "file": "tutorprova/documenti.py",
+  "da": "            righe.append(SEGNAPOSTO)\n            if segnaposti is not None:\n                segnaposti.append(el.tag.rsplit(\"}\", 1)[-1])",
+  "a": "            pass",
+  "test": "tests/test_giro18.py::test_g18_01_blocco_importato_lascia_un_segnaposto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G18-01-sconosciuto",
+  "file": "tutorprova/documenti.py",
+  "da": "            righe.append(SEGNAPOSTO)\n            if segnaposti is not None:\n                segnaposti.append(el.tag.rsplit(\"}\", 1)[-1])",
+  "a": "            pass",
+  "test": "tests/test_giro18.py::test_g18_01_blocco_sconosciuto_senza_testo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G18-01-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "            righe.append(SEGNAPOSTO)\n            if segnaposti is not None:\n                segnaposti.append(el.tag.rsplit(\"}\", 1)[-1])",
+  "a": "            pass",
+  "test": "tests/test_giro18.py::test_g18_01_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G18-01-metadati",
+  "file": "tutorprova/documenti.py",
+  "da": "(\"sectPr\", \"tcPr\", \"tblPr\",",
+  "a": "(\"tcPr\", \"tblPr\",",
+  "test": "tests/test_giro18.py::test_g18_01_metadati_di_blocco_non_separano",
+  "atteso": "assert",
+  "nota": "Direzione opposta: le proprietà della sezione, presenti in ogni Word, non devono diventare un segnaposto."
+ },
+ {
+  "id": "G18-02",
+  "file": "tutorprova/documenti.py",
+  "da": "               if not _escluso(ac) and len(ac.findall(_MC + \"Choice\")) != 1)",
+  "a": "               if False)",
+  "test": "tests/test_giro18.py::test_g18_02_alternative_multiple_nessun_testo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G18-02-intestazione",
+  "file": "tutorprova/documenti.py",
+  "da": "            ambigue += _alternative_ambigue(radice)",
+  "a": "            pass",
+  "test": "tests/test_giro18.py::test_g18_02_alternative_multiple_nessun_testo[intestazione]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G18-02-blocco",
+  "file": "tutorprova/documenti.py",
+  "da": "                                 _MC + \"AlternateContent\", _MC + \"Choice\"})",
+  "a": "                                 })",
+  "test": "tests/test_giro18.py::test_g18_02_alternativa_di_blocco",
+  "atteso": "assert"
+ },
+ {
+  "id": "G18-02-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "               if not _escluso(ac) and len(ac.findall(_MC + \"Choice\")) != 1)",
+  "a": "               if False)",
+  "test": "tests/test_giro18.py::test_g18_02_fino_al_compito_approvato",
+  "atteso": "assert"
  }
 ]

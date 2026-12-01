@@ -457,3 +457,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   eebc209 (codice 4091647 + evidenze CI e D-050). Pacchetto `LAVORI/AUDIT/giro18/` (codice.zip 1 768 728 byte,
   sha256 7de3378e…; CONTESTO.md 5f2cb0e2…). Conversazione https://chatgpt.com/c/6b0e7368-66fc-83eb-9b4a-03a42e151b90.
   Prompt verificato nel compositore (una sola occorrenza, «n. 18», contratto v17) e allegati presenti prima dell'invio.
+
+## Audit giro 18 (ChatGPT, commit eebc209) — esito (giro 1 di 4 secondo D-050)
+
+- Verdetto 8,0/10 (giro 17: 7,0), **non ancora idoneo**. 2 rilievi Critici nell'estrazione dei Word: blocco
+  importato `w:altChunk` omesso senza avviso; alternative `mc:Choice` multiple concatenate. Nessun nuovo rilievo
+  critico negli altri sottosistemi secondo il revisore. Sintesi: `LAVORI/AUDIT/giro18/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 18:** decisione tecnica D-051 (blocchi classificati come i paragrafi, selezione unica
+  delle alternative); contratto dei dati v18. Tabella in `LAVORI/AUDIT/giro18/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro18/ROSSO_SU_2db1e16.txt`.
+- Suite: 1013 test verdi su Linux. Prove di discriminazione: 314 (8 nuove). Modelli di audit al contratto v18.

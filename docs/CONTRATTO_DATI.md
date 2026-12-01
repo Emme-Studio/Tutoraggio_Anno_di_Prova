@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 17
+# Contratto dei dati — versione 18
 
+> v18 (01/12/2026): allineato alle correzioni del giro di audit 18 (D-051: blocchi classificati come i paragrafi,
+> una selezione sola delle alternative di compatibilità). Modifiche marcate «(v18)».
 > v17 (01/12/2026): allineato alle correzioni del giro di audit 17 (D-049: estrazione dei Word con regola unica
 > delle esclusioni, segnaposto invece di omissioni, controllo nei due sensi, solo intestazioni attive). Modifiche
 > marcate «(v17)».
@@ -252,6 +254,10 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   di riserva: una regola sola per paragrafi, caselle e controllo) e nulla si omette in silenzio: ogni elemento che
   il programma non sa rendere come testo lascia il segnaposto U+FFFC, che separa ciò che ha accanto. Una citazione
   che contiene il segnaposto non è verificata. Entrano solo le intestazioni e i piè di pagina attivi, una volta.
+  (v18, D-051) La regola «nulla si omette in silenzio» vale anche per i blocchi: un blocco che il programma non
+  sa leggere (contenuto importato, sottodocumento, elemento sconosciuto) lascia una riga con il segnaposto. Delle
+  alternative di compatibilità si legge l'unica scelta; se le scelte sono più d'una (o nessuna), il documento non ha
+  testo, con avviso.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
