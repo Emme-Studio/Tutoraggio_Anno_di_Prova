@@ -2080,16 +2080,16 @@
  {
   "id": "G13-01",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    c = _normalizza(citato)\n    return _probante(c) and c in _normalizza(pagina)",
-  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    return _probante(c) and c in _normalizza(pagina).replace(\"-\", \"\")",
+  "da": "    c = _normalizza(citato)\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
   "test": "tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso",
   "atteso": "assert not"
  },
  {
   "id": "G13-01-approvazione",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    c = _normalizza(citato)\n    return _probante(c) and c in _normalizza(pagina)",
-  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    return _probante(c) and c in _normalizza(pagina).replace(\"-\", \"\")",
+  "da": "    c = _normalizza(citato)\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
   "test": "tests/test_giro13.py::test_g13_01_approvazione_non_attribuisce_al_documento_una_data_falsa",
   "atteso": "assert",
   "nota": "stessa perturbazione fino al compito approvato"
@@ -2157,5 +2157,187 @@
   "a": "    modo = ROUND_HALF_UP",
   "test": "tests/test_giro13.py::test_g13_05_ore_mostrate_coerenti_con_la_soglia",
   "atteso": "assert"
+ },
+ {
+  "id": "G14-01-confini",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        if _occorrenza_intera(p, c, i):",
+  "a": "        if True:",
+  "test": "tests/test_giro14.py::test_g14_01_citazione_come_unita_intera",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "G14-01-compatibilita",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if scomposizione.startswith(\"<\") and not scomposizione.startswith(_COMPATIBILITA_ESCLUSE):",
+  "a": "    if scomposizione.startswith(\"<\"):",
+  "test": "tests/test_giro14.py::test_g14_01_citazione_come_unita_intera",
+  "atteso": "assert not True",
+  "nota": "Rosso sul caso «²0» / «20» (i primi quattro casi restano verdi: li ferma il controllo dei confini)."
+ },
+ {
+  "id": "G14-01-prima",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        if c[0].isdigit() and _PRIMA_DI_UN_NUMERO.search(prima):",
+  "a": "        if False:",
+  "test": "tests/test_giro14.py::test_g14_01_citazione_come_unita_intera",
+  "atteso": "assert not True",
+  "nota": "Rosso su «1-\\n2 dicembre» (dopo la normalizzazione «1- 2»): «1-2» lo ferma già il segno adiacente."
+ },
+ {
+  "id": "G14-01-dopo",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        if c[-1].isdigit() and _DOPO_UN_NUMERO.match(dopo):",
+  "a": "        if False:",
+  "test": "tests/test_giro14.py::test_g14_01_citazione_come_unita_intera",
+  "atteso": "assert not True",
+  "nota": "Rosso su «12,5» / «il valore è 12»: «2026-2027» lo ferma già il segno adiacente."
+ },
+ {
+  "id": "G14-01-normalizzazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    t = unicodedata.normalize(\"NFC\", \"\".join(map(_compatibile, t))).translate(_VIRGOLETTE).lower()",
+  "a": "    t = unicodedata.normalize(\"NFKC\", t).translate(_VIRGOLETTE).lower()",
+  "test": "tests/test_giro14.py::test_g14_01_citazione_come_unita_intera",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "G14-01-fine",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if scomposizione.startswith(\"<\") and not scomposizione.startswith(_COMPATIBILITA_ESCLUSE):",
+  "a": "    if False:",
+  "test": "tests/test_giro14.py::test_g14_01_unita_intere_e_tipografia_restano_trovate",
+  "atteso": "assert False",
+  "nota": "Discrimina nell'altra direzione: senza le equivalenze tipografiche la legatura «ﬁ» non è più «fi»."
+ },
+ {
+  "id": "G14-02",
+  "file": "tutorprova/dominio.py",
+  "da": "    if attuale >= MAX_REVISIONE:",
+  "a": "    if attuale > MAX_REVISIONE:",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-percorso",
+  "file": "tutorprova/dominio.py",
+  "da": "        rev = prossima_revisione(p[\"rev\"], \"il percorso\") if condivisi else p[\"rev\"]  # G14-02",
+  "a": "        rev = p[\"rev\"] + 1 if condivisi else p[\"rev\"]  # G14-02",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[percorso]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-norma",
+  "file": "tutorprova/dominio.py",
+  "da": "(scadenza_31_agosto(p[\"anno_scolastico\"]), prossima_revisione(c[\"rev_definizione\"], \"un compito\"),",
+  "a": "(scadenza_31_agosto(p[\"anno_scolastico\"]), c[\"rev_definizione\"] + 1,",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[definizione_norma]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-stimata",
+  "file": "tutorprova/dominio.py",
+  "da": "(sc, nat, fonte, prossima_revisione(c[\"rev_definizione\"], \"un compito\"), adesso(), c[\"id\"]))",
+  "a": "(sc, nat, fonte, c[\"rev_definizione\"] + 1, adesso(), c[\"id\"]))",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[definizione_stimata]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-definizione",
+  "file": "tutorprova/dominio.py",
+  "da": "    nuova = prossima_revisione(c[\"rev_definizione\"], \"questo compito\")  # G14-02",
+  "a": "    nuova = c[\"rev_definizione\"] + 1  # G14-02",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[definizione]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-stato",
+  "file": "tutorprova/dominio.py",
+  "da": "    nuova = prossima_revisione(c[f\"rev_stato_{ruolo}\"], \"lo stato di questo compito\")  # G14-02",
+  "a": "    nuova = c[f\"rev_stato_{ruolo}\"] + 1  # G14-02",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[stato]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-attivita",
+  "file": "tutorprova/dominio.py",
+  "da": "(prossima_revisione(r[\"rev\"], \"questa attività\"), adesso(), aid))",
+  "a": "(r[\"rev\"] + 1, adesso(), aid))",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[attivita]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-giorni-reimposta",
+  "file": "tutorprova/dominio.py",
+  "da": "(s, d, prossima_revisione(esistente[\"rev\"], f\"i giorni di {mese}\"), adesso(), esistente[\"id\"]))",
+  "a": "(s, d, esistente[\"rev\"] + 1, adesso(), esistente[\"id\"]))",
+  "test": "tests/test_giro14.py::test_g14_02_giorni_al_massimo[reimposta]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-giorni-elimina",
+  "file": "tutorprova/dominio.py",
+  "da": "(prossima_revisione(r[\"rev\"], f\"i giorni di {mese}\"), adesso(), r[\"id\"]))",
+  "a": "(r[\"rev\"] + 1, adesso(), r[\"id\"]))",
+  "test": "tests/test_giro14.py::test_g14_02_giorni_al_massimo[elimina]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-punto",
+  "file": "tutorprova/dominio.py",
+  "da": "(*campi.values(), prossima_revisione(p[\"rev\"], \"questo punto aperto\"), adesso(), punto_id))",
+  "a": "(*campi.values(), p[\"rev\"] + 1, adesso(), punto_id))",
+  "test": "tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[punto]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G14-02-integrita-giorni",
+  "file": "tutorprova/dominio.py",
+  "da": "or not revisione_valida(g[\"rev\"])",
+  "a": "or g[\"rev\"] < 1",
+  "test": "tests/test_giro14.py::test_g14_02_integrita_controlla_il_massimo[giorni_servizio]",
+  "atteso": "assert [] != []"
+ },
+ {
+  "id": "G14-02-integrita-attivita",
+  "file": "tutorprova/dominio.py",
+  "da": "or not revisione_valida(r[\"rev\"])",
+  "a": "or r[\"rev\"] < 1",
+  "test": "tests/test_giro14.py::test_g14_02_integrita_controlla_il_massimo[attivita_oraria]",
+  "atteso": "assert [] != []"
+ },
+ {
+  "id": "G14-02-integrita-punto",
+  "file": "tutorprova/dominio.py",
+  "da": "or not revisione_valida(p[\"rev\"])",
+  "a": "or p[\"rev\"] < 1",
+  "test": "tests/test_giro14.py::test_g14_02_integrita_controlla_il_massimo[punto_aperto]",
+  "atteso": "assert [] != []"
+ },
+ {
+  "id": "G14-03",
+  "file": "tutorprova/dominio.py",
+  "da": "    if ultimo >= MAX_INTERO_SQLITE:\n        raise ErroreDominio(\"Non è possibile aggiungere altri compiti a questo percorso: l'ordine dei compiti ha \"\n                            \"raggiunto il massimo rappresentabile. Esporta i dati e segnala il caso.\", 409)\n    ordine = valida_ordine(ultimo + 1)",
+  "a": "    ordine = ultimo + 1",
+  "test": "tests/test_giro14.py::test_g14_03_ordine_al_massimo",
+  "atteso": "OverflowError",
+  "nota": "Il controllo esplicito e valida_ordine si coprono a vicenda: si tolgono insieme (senza il primo, il secondo rifiuta con 400)."
+ },
+ {
+  "id": "G14-03-codice",
+  "file": "tutorprova/dominio.py",
+  "da": "    if ultimo >= MAX_INTERO_SQLITE:",
+  "a": "    if False:",
+  "test": "tests/test_giro14.py::test_g14_03_ordine_al_massimo",
+  "atteso": "assert 400 == 409",
+  "nota": "Senza il controllo esplicito valida_ordine rifiuta comunque, ma con 400 (dato non valido) invece di 409 (limite raggiunto)."
+ },
+ {
+  "id": "G14-01-data",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return any(_contiene_intera(t, f) for f in forme)",
+  "a": "    return any(f in t for f in forme)",
+  "test": "tests/test_giro14.py::test_g14_01_data_nella_citazione_come_unita_intera",
+  "atteso": "assert not True"
  }
 ]

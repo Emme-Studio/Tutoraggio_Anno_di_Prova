@@ -476,7 +476,7 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
             controlla_cambio_anno(a, pid, condivisi["anno_scolastico"])
             controlla_limite_percorsi(a, ruolo, condivisi["anno_scolastico"], pid, p["motivazione_deroga"])
         sets = ", ".join(f"{k} = ?" for k in nuovi)
-        rev = p["rev"] + (1 if condivisi else 0)
+        rev = prossima_revisione(p["rev"], "il percorso") if condivisi else p["rev"]  # G14-02
         a.esegui(f"UPDATE percorso SET {sets}, rev = ?, aggiornato_il = ? WHERE id = ?",
                  (*nuovi.values(), rev, adesso(), pid))
         if "data_presa_servizio" in condivisi:
@@ -494,8 +494,9 @@ def _ricalcola_scadenze_norma(a: Archivio, ruolo: str, pid: str) -> None:
                      (pid, *codici)):
         if c["natura_scadenza"] != "norma" or c["creato_da"] != ruolo:
             continue
-        a.esegui("UPDATE compito SET scadenza=?, rev_definizione=rev_definizione+1, aggiornato_il=? WHERE id=?",
-                 (scadenza_31_agosto(p["anno_scolastico"]), adesso(), c["id"]))
+        a.esegui("UPDATE compito SET scadenza=?, rev_definizione=?, aggiornato_il=? WHERE id=?",
+                 (scadenza_31_agosto(p["anno_scolastico"]), prossima_revisione(c["rev_definizione"], "un compito"),
+                  adesso(), c["id"]))
 
 
 def _ricalcola_scadenze_stimate(a: Archivio, ruolo: str, pid: str) -> None:
@@ -511,8 +512,9 @@ def _ricalcola_scadenze_stimate(a: Archivio, ruolo: str, pid: str) -> None:
             fonte = base + " (scadenza stimata dal programma: presa di servizio + 2 mesi - 1 giorno)"
         else:
             sc, nat, fonte = None, "nessuna", base
-        a.esegui("UPDATE compito SET scadenza=?, natura_scadenza=?, fonte=?, rev_definizione=rev_definizione+1, "
-                 "aggiornato_il=? WHERE id=?", (sc, nat, fonte, adesso(), c["id"]))
+        a.esegui("UPDATE compito SET scadenza=?, natura_scadenza=?, fonte=?, rev_definizione=?, "
+                 "aggiornato_il=? WHERE id=?",
+                 (sc, nat, fonte, prossima_revisione(c["rev_definizione"], "un compito"), adesso(), c["id"]))
 
 
 # ---------------------------------------------------------------- compiti
@@ -567,8 +569,13 @@ def crea_compito(a: Archivio, ruolo: str, percorso_id: str, dati: dict, origine:
         d["fonte"] = f"inserito a mano dal {ruolo}"
     d = valida_definizione(d)
     cid = nuovo_id()
-    ordine = (a.riga("SELECT COALESCE(MAX(ordine), 0) + 1 AS o FROM compito WHERE percorso_id = ?",
-                     (percorso_id,))["o"])
+    # G14-03 (audit giro 14): l'ordine nuovo si calcola e si valida in Python, prima dell'inserimento
+    ultimo = valida_ordine(a.riga("SELECT COALESCE(MAX(ordine), 0) AS o FROM compito WHERE percorso_id = ?",
+                                  (percorso_id,))["o"])
+    if ultimo >= MAX_INTERO_SQLITE:
+        raise ErroreDominio("Non è possibile aggiungere altri compiti a questo percorso: l'ordine dei compiti ha "
+                            "raggiunto il massimo rappresentabile. Esporta i dati e segnala il caso.", 409)
+    ordine = valida_ordine(ultimo + 1)
     a.esegui(
         """INSERT INTO compito (id, percorso_id, fase, titolo, descrizione, proprietario, scadenza, natura_scadenza,
            fonte, origine, creato_da, consegna_a, note, documento_tipo, ore, ordine, aggiornato_il)
@@ -651,14 +658,15 @@ def modifica_compito(a: Archivio, ruolo: str, cid: str, dati: dict) -> dict:
     if not scadenza_derivata_coerente({**d, "codice_modello": c["codice_modello"]}, leggi_percorso(a, c["percorso_id"])):
         raise ErroreDominio("Questa scadenza la calcola il programma dal percorso (natura «norma» o «stimata»): per "
                             "una data diversa lascia che diventi «inserita a mano».")
+    nuova = prossima_revisione(c["rev_definizione"], "questo compito")  # G14-02
     a.esegui(
         """UPDATE compito SET fase=?, titolo=?, descrizione=?, proprietario=?, scadenza=?, natura_scadenza=?, fonte=?,
-           consegna_a=?, note=?, documento_tipo=?, ore=?, eliminato=?, rev_definizione=rev_definizione+1,
+           consegna_a=?, note=?, documento_tipo=?, ore=?, eliminato=?, rev_definizione=?,
            aggiornato_il=? WHERE id=?""",
         (d["fase"], d["titolo"], d["descrizione"], d["proprietario"], d["scadenza"], d["natura_scadenza"],
-         d["fonte"], d["consegna_a"], d["note"], d["documento_tipo"], d["ore"], elimina, adesso(), cid),
+         d["fonte"], d["consegna_a"], d["note"], d["documento_tipo"], d["ore"], elimina, nuova, adesso(), cid),
     )
-    registra_proprietario(a, cid, c["rev_definizione"] + 1, d["proprietario"])
+    registra_proprietario(a, cid, nuova, d["proprietario"])
     return leggi_compito(a, cid)
 
 
@@ -682,8 +690,9 @@ def cambia_stato(a: Archivio, ruolo: str, cid: str, stato: str) -> dict:
     if c[f"stato_{ruolo}"] == stato:
         return c
     # D-035: lo stato porta la revisione della definizione sotto cui è stato impostato
-    a.esegui(f"UPDATE compito SET stato_{ruolo} = ?, rev_stato_{ruolo} = rev_stato_{ruolo} + 1, "
-             f"rifdef_stato_{ruolo} = rev_definizione, aggiornato_il = ? WHERE id = ?", (stato, adesso(), cid))
+    nuova = prossima_revisione(c[f"rev_stato_{ruolo}"], "lo stato di questo compito")  # G14-02
+    a.esegui(f"UPDATE compito SET stato_{ruolo} = ?, rev_stato_{ruolo} = ?, "
+             f"rifdef_stato_{ruolo} = rev_definizione, aggiornato_il = ? WHERE id = ?", (stato, nuova, adesso(), cid))
     return leggi_compito(a, cid)
 
 
@@ -737,8 +746,8 @@ def elimina_attivita(a: Archivio, ruolo: str, aid: str) -> None:
         raise ErroreDominio("Attività non trovata.", 404)
     if r["registrata_da"] != ruolo:
         raise ErroreDominio(f"Questa attività l'ha registrata il {r['registrata_da']}: solo lui può eliminarla.", 403)
-    a.esegui("UPDATE attivita_oraria SET eliminata = 1, rev = rev + 1, aggiornato_il = ? WHERE id = ?",
-             (adesso(), aid))
+    a.esegui("UPDATE attivita_oraria SET eliminata = 1, rev = ?, aggiornato_il = ? WHERE id = ?",
+             (prossima_revisione(r["rev"], "questa attività"), adesso(), aid))
 
 
 def _ore_mostrate(effettive: float, soglia: float, sotto: bool, oltre: bool) -> float:
@@ -786,8 +795,9 @@ def imposta_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str, se
                             f"(da settembre {inizio} ad agosto {inizio + 1}).")
     esistente = a.riga("SELECT * FROM giorni_servizio WHERE percorso_id = ? AND mese = ?", (percorso_id, mese))
     if esistente:
-        a.esegui("UPDATE giorni_servizio SET giorni_servizio=?, giorni_didattici=?, eliminato=0, rev=rev+1, "
-                 "aggiornato_il=? WHERE id=?", (s, d, adesso(), esistente["id"]))
+        a.esegui("UPDATE giorni_servizio SET giorni_servizio=?, giorni_didattici=?, eliminato=0, rev=?, "
+                 "aggiornato_il=? WHERE id=?",
+                 (s, d, prossima_revisione(esistente["rev"], f"i giorni di {mese}"), adesso(), esistente["id"]))
     else:
         a.esegui("INSERT INTO giorni_servizio (id, percorso_id, mese, giorni_servizio, giorni_didattici, "
                  "aggiornato_il) VALUES (?,?,?,?,?,?)", (nuovo_id(), percorso_id, mese, s, d, adesso()))
@@ -805,8 +815,8 @@ def elimina_giorni_mese(a: Archivio, ruolo: str, percorso_id: str, mese: str) ->
                (percorso_id, mese))
     if not r:
         raise ErroreDominio(f"Nessun giorno registrato per {mese}.", 404)
-    a.esegui("UPDATE giorni_servizio SET eliminato = 1, rev = rev + 1, aggiornato_il = ? WHERE id = ?",
-             (adesso(), r["id"]))
+    a.esegui("UPDATE giorni_servizio SET eliminato = 1, rev = ?, aggiornato_il = ? WHERE id = ?",
+             (prossima_revisione(r["rev"], f"i giorni di {mese}"), adesso(), r["id"]))
     return riepilogo_giorni(a, percorso_id)
 
 
@@ -875,8 +885,8 @@ def modifica_punto(a: Archivio, ruolo: str, punto_id: str, dati: dict) -> dict:
     campi = valida_punto({k: dati[k] for k in (*TESTI_PUNTO, "stato") if k in dati}, parziale=True)
     if campi:
         sets = ", ".join(f"{k} = ?" for k in campi)
-        a.esegui(f"UPDATE punto_aperto SET {sets}, rev = rev + 1, aggiornato_il = ? WHERE id = ?",
-                 (*campi.values(), adesso(), punto_id))
+        a.esegui(f"UPDATE punto_aperto SET {sets}, rev = ?, aggiornato_il = ? WHERE id = ?",
+                 (*campi.values(), prossima_revisione(p["rev"], "questo punto aperto"), adesso(), punto_id))
     return a.riga("SELECT * FROM punto_aperto WHERE id = ?", (punto_id,))
 
 
@@ -985,6 +995,26 @@ def valida_revisione(valore, minimo: int = 0) -> int:
         return valida_intero_persistente(valore, "revisione", minimo, MAX_REVISIONE)
     except ErroreDominio:
         raise ErroreDominio(f"revisione non valida ({valore!r}: deve essere un intero fra {minimo} e {MAX_REVISIONE})")
+
+
+def prossima_revisione(valore, etichetta: str = "elemento") -> int:
+    """G14-02 (audit giro 14): la revisione che segue `valore`, prodotta in un solo punto per ogni incremento. Al
+    massimo l'archivio non può registrare altre modifiche di quell'elemento senza uscire dalla propria regola: rifiuto
+    (409) prima di qualunque scrittura, così l'archivio resta valido e ripristinabile."""
+    attuale = valida_revisione(valore)
+    if attuale >= MAX_REVISIONE:
+        raise ErroreDominio(f"Revisione massima raggiunta per {etichetta} ({MAX_REVISIONE}): l'archivio non può "
+                            "registrare altre modifiche di questo elemento. Esporta i dati e segnala il caso.", 409)
+    return attuale + 1
+
+
+def revisione_valida(valore, minimo: int = 1) -> bool:
+    """G14-02: la stessa regola di valida_revisione, come esito (per i controlli d'integrità che raccolgono errori)."""
+    try:
+        valida_revisione(valore, minimo)
+        return True
+    except ErroreDominio:
+        return False
 
 
 MAX_PAGINA = 100_000  # G13-03: nessun documento caricabile ha più pagine; ben dentro gli interi SQLite
@@ -1123,10 +1153,12 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
         except ErroreDominio as e:
             errori.append(e.messaggio)
     for g in a.righe("SELECT id, aggiornato_il, rev FROM giorni_servizio"):
-        if not _RE_UUID4.fullmatch(str(g["id"])) or not _istante(g["aggiornato_il"]) or g["rev"] < 1:
+        if not _RE_UUID4.fullmatch(str(g["id"])) or not _istante(g["aggiornato_il"]) \
+                or not revisione_valida(g["rev"]):  # G14-02: anche il massimo
             errori.append(f"giorni {g['id']}: identificativo, istante o revisione non validi")
     for r in a.righe("SELECT id, aggiornato_il, rev, descrizione FROM attivita_oraria"):
-        if not _RE_UUID4.fullmatch(str(r["id"])) or not _istante(r["aggiornato_il"]) or r["rev"] < 1:
+        if not _RE_UUID4.fullmatch(str(r["id"])) or not _istante(r["aggiornato_il"]) \
+                or not revisione_valida(r["rev"]):  # G14-02
             errori.append(f"attività {r['id']}: identificativo, istante o revisione non validi")
         if not testo_canonico(r["descrizione"]):  # G9-03: stessa regola dell'inserimento
             errori.append(f"attività {r['id']}: descrizione non valida (caratteri non ammessi o spazi ai bordi)")
@@ -1139,7 +1171,8 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
             canonici = all(v[k] == p[k] for k in TESTI_PUNTO)
         except ErroreDominio:
             canonici = False
-        if not canonici or not _RE_UUID4.fullmatch(str(p["id"])) or p["creato_da"] not in RUOLI or p["rev"] < 1 \
+        if not canonici or not _RE_UUID4.fullmatch(str(p["id"])) or p["creato_da"] not in RUOLI \
+                or not revisione_valida(p["rev"]) \
                 or not _istante(p["aggiornato_il"]):
             errori.append(f"punto aperto {p['id']}: dati non validi")
     for d in a.righe("SELECT * FROM documento"):

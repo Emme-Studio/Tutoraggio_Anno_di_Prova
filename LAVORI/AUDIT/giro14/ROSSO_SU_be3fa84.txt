@@ -1,0 +1,145 @@
+Test del giro 14 eseguiti sul commit be3fa84 (codice di 81d0b6b, rev19) PRIMA della correzione — 2026-12-01T03:58:38Z
+Comando: python3 -m pytest tests/test_giro14.py -q -p no:cacheprovider -rfE --tb=line
+
+FFFFFFFFFFF..........FFFFFFFF.......FFFFFF.                              [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Scadenza 12 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Scadenza 1-2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Scadenza 1-\n2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Scadenza 1.2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Il valore è ²0 ore', 'Il valore è 20 ore')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Il valore è 20² ore', 'Il valore è 20')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Consegna entro il 31 ottobre 2026-2027', 'Consegna entro il 31 ottobre 2026')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Il valore è 12,5 ore', 'Il valore è 12')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Il punteggio minimo è -12 punti per classe', '12 punti per classe')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Consegnato il ½ dicembre 2026', 'Consegnato il 1⁄2 dicembre 2026')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7f3fbddd8860>('Le classi riconsegnate entro marzo', 'consegnate entro marzo')
+     +    where <function _contiene at 0x7f3fbddd8860> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:34: AssertionError: assert not True
+E   AssertionError: assert 'trovata' == 'non_trovata'
+      
+      - non_trovata
+      ? ----
+      + trovata
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:67: AssertionError: assert 'trovata' == 'non_trovata'
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:141: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:141: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:141: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:141: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:141: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:141: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:141: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:170: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:170: Failed: DID NOT RAISE ErroreDominio
+E   assert [] != []
+     +  where [] = <function valida_integrita at 0x7f3fbeb07b00>(<tutorprova.db.Archivio object at 0x7f3fbd961910>)
+     +    where <function valida_integrita at 0x7f3fbeb07b00> = dominio.valida_integrita
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:194: assert [] != []
+E   assert [] != []
+     +  where [] = <function valida_integrita at 0x7f3fbeb07b00>(<tutorprova.db.Archivio object at 0x7f3fbd9626d0>)
+     +    where <function valida_integrita at 0x7f3fbeb07b00> = dominio.valida_integrita
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:194: assert [] != []
+E   assert [] != []
+     +  where [] = <function valida_integrita at 0x7f3fbeb07b00>(<tutorprova.db.Archivio object at 0x7f3fbdddb070>)
+     +    where <function valida_integrita at 0x7f3fbeb07b00> = dominio.valida_integrita
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:194: assert [] != []
+E   Failed: DID NOT RAISE ErroreDominio
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:208: Failed: DID NOT RAISE ErroreDominio
+=========================== short test summary info ============================
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Scadenza 12 dicembre 2026-2 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Scadenza 1-2 dicembre 2026-2 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Scadenza 1-\n2 dicembre 2026-2 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Scadenza 1.2 dicembre 2026-2 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Il valore \xe8 \xb20 ore-Il valore \xe8 20 ore]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Il valore \xe8 20\xb2 ore-Il valore \xe8 20]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Consegna entro il 31 ottobre 2026-2027-Consegna entro il 31 ottobre 2026]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Il valore \xe8 12,5 ore-Il valore \xe8 12]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Il punteggio minimo \xe8 -12 punti per classe-12 punti per classe]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Consegnato il \xbd dicembre 2026-Consegnato il 1\u20442 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_citazione_come_unita_intera[Le classi riconsegnate entro marzo-consegnate entro marzo]
+FAILED tests/test_giro14.py::test_g14_01_approvazione_non_attribuisce_al_documento_una_data_falsa
+FAILED tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[percorso]
+FAILED tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[definizione]
+FAILED tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[definizione_stimata]
+FAILED tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[definizione_norma]
+FAILED tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[stato]
+FAILED tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[attivita]
+FAILED tests/test_giro14.py::test_g14_02_incremento_rifiutato_al_massimo[punto]
+FAILED tests/test_giro14.py::test_g14_02_giorni_al_massimo[reimposta] - Faile...
+FAILED tests/test_giro14.py::test_g14_02_giorni_al_massimo[elimina] - Failed:...
+FAILED tests/test_giro14.py::test_g14_02_integrita_controlla_il_massimo[giorni_servizio]
+FAILED tests/test_giro14.py::test_g14_02_integrita_controlla_il_massimo[attivita_oraria]
+FAILED tests/test_giro14.py::test_g14_02_integrita_controlla_il_massimo[punto_aperto]
+FAILED tests/test_giro14.py::test_g14_03_ordine_al_massimo - Failed: DID NOT ...
+25 failed, 18 passed in 0.59s
+
+# Aggiunta (§4.2, stessa forma in data_nella_citazione), sempre sul codice di be3fa84 per tutorprova/ai/proposte.py:
+FFFFF......                                                              [100%]
+=================================== FAILURES ===================================
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7ff3df4e9440>('2026-12-02', 'Consegna entro 1-2 dicembre 2026')
+     +    where <function data_nella_citazione at 0x7ff3df4e9440> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:66: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7ff3df4e9440>('2026-12-02', 'Consegna entro 1.2 dicembre 2026')
+     +    where <function data_nella_citazione at 0x7ff3df4e9440> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:66: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7ff3df4e9440>('2026-10-31', 'Consegna entro il 31 ottobre 2026-2027')
+     +    where <function data_nella_citazione at 0x7ff3df4e9440> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:66: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7ff3df4e9440>('2026-12-12', 'Consegna entro il -12 dicembre 2026')
+     +    where <function data_nella_citazione at 0x7ff3df4e9440> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:66: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7ff3df4e9440>('2026-02-01', 'Riferimento 1/2/2026²')
+     +    where <function data_nella_citazione at 0x7ff3df4e9440> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro14.py:66: AssertionError: assert not True
+=========================== short test summary info ============================
+FAILED tests/test_giro14.py::test_g14_01_data_nella_citazione_come_unita_intera[2026-12-02-Consegna entro 1-2 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_data_nella_citazione_come_unita_intera[2026-12-02-Consegna entro 1.2 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_data_nella_citazione_come_unita_intera[2026-10-31-Consegna entro il 31 ottobre 2026-2027]
+FAILED tests/test_giro14.py::test_g14_01_data_nella_citazione_come_unita_intera[2026-12-12-Consegna entro il -12 dicembre 2026]
+FAILED tests/test_giro14.py::test_g14_01_data_nella_citazione_come_unita_intera[2026-02-01-Riferimento 1/2/2026\xb2]
+5 failed, 6 passed, 43 deselected in 0.12s

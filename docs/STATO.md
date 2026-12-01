@@ -375,3 +375,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro14/` (codice.zip 1 717 050 byte, sha256 1c12a4d6…; CONTESTO.md dd339d2d…).
   Conversazione https://chatgpt.com/c/6b0e3fd4-14bc-83eb-a580-0878ffb09f8d. Prompt verificato nel compositore
   (una sola occorrenza, «n. 14», contratto v13) e allegati presenti prima dell'invio.
+
+## Audit giro 14 (ChatGPT, commit 8cb6999) — esito
+
+- Verdetto 7,0/10 (giro 13: 8,0), **non ancora idoneo**. 3 rilievi oggettivi (1 Critico, 2 Alti): la verifica delle
+  citazioni restava «per sottostringa» («2 dicembre» dentro «12 dicembre») e NFKC rendeva «²0» uguale a «20»; gli
+  incrementi delle revisioni potevano superare il massimo che la lettura impone; stessa forma per l'ordine dei
+  compiti. Sintesi: `LAVORI/AUDIT/giro14/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 14:** decisione tecnica D-046 (corregge in parte D-045 (a): equivalenze di compatibilità
+  solo tipografiche, invece della NFC pura proposta dal revisore, per non perdere le legature dei PDF); contratto dei
+  dati v14. Tabella in `LAVORI/AUDIT/giro14/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro14/ROSSO_SU_be3fa84.txt`. Trovato dall'autore (§4.2): la stessa forma in `data_nella_citazione`.
+- Suite: 667 test verdi su Linux. Prove di discriminazione: 278 (22 nuove, 2 riposizionate). Modelli di audit al
+  contratto v14.

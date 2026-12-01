@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 13
+# Contratto dei dati — versione 14
 
+> v14 (01/12/2026): allineato alle correzioni del giro di audit 14 (D-046: citazioni come unità intere, solo
+> equivalenze tipografiche, nessun incremento oltre il massimo delle revisioni e degli ordini). Modifiche marcate
+> «(v14)».
 > v13 (01/12/2026): allineato alle correzioni del giro di audit 13 (D-045: citazioni senza equivalenze che cambiano
 > il senso, interi nei limiti di SQLite con la regola unica, riverifica a ogni decisione, ore mostrate coerenti).
 > Modifiche marcate «(v13)».
@@ -221,6 +224,12 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   seguono la stessa regola (`valida_revisione`: intero vero fra il minimo e 2^62); ogni intero che va in SQLite è
   dentro i suoi limiti (ordine, pagina della citazione fino a 100 000). Anche il rifiuto di una proposta riverifica
   e salva l'esito. Le ore mostrate non contraddicono mai la soglia (per difetto sotto, per eccesso oltre).
+  (v14, D-046) La citazione deve comparire come unità intera: non come pezzo di una parola o di un numero più
+  grande («2 dicembre» non è in «12 dicembre», «1-2 dicembre», «1.2 dicembre»; «12» non è in «-12», «12,5», «12²»).
+  Delle equivalenze di compatibilità Unicode valgono solo quelle tipografiche (legature, spazi non separabili,
+  larghezza piena), non apici, pedici, frazioni, cifre cerchiate. Nessuna operazione produce una revisione oltre
+  2^62 né un ordine oltre il massimo SQLite: al limite l'operazione è rifiutata (409) e l'archivio resta invariato e
+  ripristinabile; il controllo d'integrità applica lo stesso massimo a ogni entità con revisione.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import json
 import re
 import unicodedata
@@ -23,11 +24,26 @@ _VIRGOLETTE = str.maketrans({"“": '"', "”": '"', "„": '"', "«": '"', "»"
                              "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "­": ""})
 
 
+# G14-01 (audit giro 14): delle scomposizioni di compatibilità si tengono solo quelle tipografiche (legature, spazi non
+# separabili, larghezza piena, varianti di forma); quelle che cambiano il valore no: «²0» non è «20», «½» non è «1⁄2».
+_COMPATIBILITA_ESCLUSE = ("<super>", "<sub>", "<fraction>", "<circle>", "<square>")
+
+
+@functools.lru_cache(maxsize=4096)
+def _compatibile(ch: str) -> str:
+    scomposizione = unicodedata.decomposition(ch)
+    if scomposizione.startswith("<") and not scomposizione.startswith(_COMPATIBILITA_ESCLUSE):
+        return unicodedata.normalize("NFKC", ch)
+    return ch
+
+
 def _normalizza(testo: str) -> str:
-    """Normalizzazione tipografica: forma Unicode, virgolette e trattini tipografici, maiuscole, spazi, sillabazione
-    di PAROLE a fine riga. G13-01 (audit giro 13): nessun trattino si toglie altrove («1-2 dicembre» non è
-    «12 dicembre», «-12» non è «12»), e la sillabazione unisce solo lettere, mai cifre («1-\n2» resta «1- 2»)."""
-    t = unicodedata.normalize("NFKC", testo or "").translate(_VIRGOLETTE).lower()
+    """Normalizzazione tipografica: forma Unicode NFC con le sole equivalenze di compatibilità tipografiche (G14-01),
+    virgolette e trattini tipografici, maiuscole, spazi, sillabazione di PAROLE a fine riga. G13-01 (audit giro 13):
+    nessun trattino si toglie altrove («1-2 dicembre» non è «12 dicembre», «-12» non è «12»), e la sillabazione
+    unisce solo lettere, mai cifre («1-\n2» resta «1- 2»)."""
+    t = unicodedata.normalize("NFC", testo or "")
+    t = unicodedata.normalize("NFC", "".join(map(_compatibile, t))).translate(_VIRGOLETTE).lower()
     t = re.sub(r"([^\W\d_])-[ \t]*\r?\n[ \t]*(?=[^\W\d_])", r"\1", t)  # sillabazione di parole a fine riga
     return " ".join(t.split())
 
@@ -38,11 +54,47 @@ def _probante(c: str) -> bool:
     return len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2
 
 
+_SEGNO = "+-\u2212"
+_PRIMA_DI_UN_NUMERO = re.compile(r"(?:\d\s*[+\-\u2212]\s*|\d[.,/])$")  # «1-2», «1 - 2», «1- 2», «1.2», «1,2», «1/2»
+_DOPO_UN_NUMERO = re.compile(r"(?:[.,/]\d|\s*[+\-\u2212]\s*\d)")   # «2,5», «2/3», «2026-2027»
+
+
+def _occorrenza_intera(p: str, c: str, i: int) -> bool:
+    """G14-01 (audit giro 14): la citazione trovata in posizione i è un'unità intera del testo, non un pezzo di una
+    parola o di un numero più grande: «2 dicembre» non è dentro «12 dicembre», «1-2 dicembre», «1.2 dicembre»;
+    «12» non è dentro «-12», «12,5» o «12²»."""
+    prima, dopo = p[:i], p[i + len(c):]
+    if c[0].isalnum():
+        if prima and (prima[-1].isalnum() or prima[-1] == "_" or prima[-1] in _SEGNO):
+            return False
+        if c[0].isdigit() and _PRIMA_DI_UN_NUMERO.search(prima):
+            return False
+    if c[-1].isalnum():
+        if dopo and (dopo[0].isalnum() or dopo[0] == "_" or dopo[0] in _SEGNO):
+            return False
+        if c[-1].isdigit() and _DOPO_UN_NUMERO.match(dopo):
+            return False
+    return True
+
+
+def _contiene_intera(p: str, c: str) -> bool:
+    """Vero se c (già normalizzato) compare in p (già normalizzato) almeno una volta come unità intera."""
+    i = p.find(c)
+    while i >= 0:
+        if _occorrenza_intera(p, c, i):
+            return True
+        i = p.find(c, i + 1)
+    return False
+
+
 def _contiene(pagina: str, citato: str) -> bool:
-    """G13-01 (audit giro 13): una sola normalizzazione, che non cambia il senso; nel dubbio la citazione non è
-    trovata (un falso «trovata» attribuirebbe al documento una frase che non contiene)."""
+    """G13-01/G14-01: una sola normalizzazione, che non cambia il senso, e la citazione deve comparire come unità
+    intera (confini di parola e di numero); nel dubbio la citazione non è trovata (un falso «trovata» attribuirebbe al
+    documento una frase che non contiene)."""
     c = _normalizza(citato)
-    return _probante(c) and c in _normalizza(pagina)
+    if not _probante(c):
+        return False
+    return _contiene_intera(_normalizza(pagina), c)
 
 
 def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:
@@ -199,7 +251,7 @@ def data_nella_citazione(scadenza: str, testo: str) -> bool:
     except ValueError:
         return False
     y, m, d = data.year, data.month, data.day
-    t = re.sub(r"\s+", " ", (testo or "").lower())
+    t = _normalizza(testo)  # G14-01 (§4.2): la stessa normalizzazione e gli stessi confini della citazione
     forme = {f"{y:04d}-{m:02d}-{d:02d}"}
     for gg in {str(d), f"{d:02d}"}:
         for mm in {str(m), f"{m:02d}"}:
@@ -210,7 +262,7 @@ def data_nella_citazione(scadenza: str, testo: str) -> bool:
     if d == 1:
         forme.add(f"1° {MESI[m - 1]} {y}")
         forme.add(f"1º {MESI[m - 1]} {y}")
-    return any(re.search(r"(?<![0-9])" + re.escape(f) + r"(?![0-9])", t) for f in forme)
+    return any(_contiene_intera(t, f) for f in forme)
 
 
 def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = None) -> dict:
