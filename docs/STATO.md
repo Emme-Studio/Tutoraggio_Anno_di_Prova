@@ -428,3 +428,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev22 (51ace55): verde su tutto al primo tentativo.** 980/980 su ubuntu, windows, macos (nessun test
   saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 17 preparato su
   questo codice.
+- **Audit giro 17 inviato** a ChatGPT (sforzo Alto) alle ~07:05 del 01/12 sul commit 3dceff1 (codice 51ace55 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro17/` (codice.zip 1 755 585 byte, sha256 e692d257…; CONTESTO.md 2906dfb3…).
+  Conversazione https://chatgpt.com/c/6b0e62c9-88e8-83eb-879d-71aa8f3c2a10. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 17», contratto v16) e allegati presenti prima dell'invio.
