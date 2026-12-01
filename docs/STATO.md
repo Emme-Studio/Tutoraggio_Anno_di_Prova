@@ -642,3 +642,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI di 8d740b5:** 1154/1154 su ubuntu e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS. **Test su
   macOS non eseguiti:** il job annullato da GitHub tre volte senza runner (code dei runner macOS). Evidenze in
   `LAVORI/CI_EVIDENZE.md`. Audit giro 26 preparato su questo codice, con il limite dichiarato.
+- **Audit giro 26 inviato** a ChatGPT (sforzo Alto) alle ~18:15 del 01/12 sul commit d29d32f (codice 8d740b5 + evidenze
+  CI + modello del contesto). Pacchetto `LAVORI/AUDIT/giro26/` (codice.zip 1 871 089 byte, sha256 4b083662…;
+  CONTESTO.md 5e386413…). Conversazione https://chatgpt.com/c/6b0efd96-9d80-83eb-a33f-fd3f8820dab9. Prompt verificato
+  nel compositore (una sola occorrenza, «n. 26», contratto v26) e allegati presenti prima dell'invio.
