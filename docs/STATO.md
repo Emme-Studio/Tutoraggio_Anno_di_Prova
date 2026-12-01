@@ -406,3 +406,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   («12%», «€12»), il file temporaneo dello scambio.
 - Suite: 802 test verdi su Linux. Prove di discriminazione: 287 (9 nuove, 2 riposizionate). Modelli di audit al
   contratto v15.
+- **CI rev21 (dca7818): verde su tutto al primo tentativo.** 802/802 su ubuntu, windows, macos (nessun test
+  saltato: i collegamenti simbolici si creano anche su windows-latest); eseguibili con `AUTOTEST OK 0.1.0`.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 16 preparato su questo codice.

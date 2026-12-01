@@ -67,5 +67,6 @@ Nessuno.
 ## Non eseguito
 
 - Collaudo di livello C: a carico del committente.
-- Comportamento con collegamenti simbolici su Windows: i test G15-02 si saltano dove i collegamenti non si possono
-  creare (Windows senza privilegi); la CI dirà quanti sono stati saltati.
+- Comportamento con collegamenti simbolici su un Windows senza privilegi di creazione dei collegamenti: lì i test
+  G15-02 si saltano. Nella CI (rev21, dca7818) nessun test saltato su nessun sistema: «802 passed» anche su
+  windows-latest, dove i collegamenti si sono potuti creare.
