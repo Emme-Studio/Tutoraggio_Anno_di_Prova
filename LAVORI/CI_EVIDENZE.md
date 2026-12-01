@@ -16,7 +16,8 @@ sono installati. Tutti i job verdi al primo tentativo; nessun test saltato.
 | artefatto | TutorProva-0.1.0-4091647-windows (22308482 byte) |
 | artefatto | TutorProva-0.1.0-4091647-macos (21013144 byte) |
 
-Il commit del pacchetto di audit differisce da 4091647 **solo per** `LAVORI/CI_EVIDENZE.md` e `docs/STATO.md`
-(evidenze, non eseguite né dai test né dal programma). Verificabile con
+Il commit del pacchetto di audit differisce da 4091647 **solo per** `LAVORI/CI_EVIDENZE.md`, `docs/STATO.md` e
+`docs/DECISIONI.md` (evidenze e registro: in DECISIONI è stata aggiunta la riga D-050, decisione del committente;
+nessuno dei tre è eseguito dai test o dal programma). Verificabile con
 `git diff --name-only 4091647 -- tutorprova tests packaging .github strumenti` (uscita vuota). Il revisore non ha la
 storia git: per questo l'elenco dei file diversi è dichiarato qui e le loro impronte sono nell'inventario.
