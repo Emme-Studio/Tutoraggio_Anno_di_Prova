@@ -6,6 +6,7 @@ Nessuna cancellazione: un documento eliminato viene spostato in quarantena (rego
 
 from __future__ import annotations
 
+import contextvars
 import hashlib
 import re
 import shutil
@@ -115,15 +116,106 @@ def _alternative_ambigue(radice) -> int:
                if not _escluso(ac) and len(ac.findall(_MC + "Choice")) != 1)
 
 
+def _cancellato(el) -> bool:
+    """G19-02 (audit giro 19): cancellazioni dichiarate come proprietà invece che come involucro: una riga di
+    tabella con w:trPr/w:del, una cella con w:tcPr/w:cellDel."""
+    if el.tag == _W + "tr":
+        return el.find(f"{_W}trPr/{_W}del") is not None
+    if el.tag == _W + "tc":
+        return el.find(f"{_W}tcPr/{_W}cellDel") is not None
+    return False
+
+
 def _escluso(el, fino_a=None) -> bool:
-    """Vero se el sta dentro un contenuto escluso, cercando fra gli antenati fino a `fino_a` (escluso). Una funzione
-    sola per le caselle di testo e per il controllo; i paragrafi applicano la stessa _ESCLUSI scendendo."""
-    for a in el.iterancestors():
+    """Vero se el, o un suo antenato fino a `fino_a` (escluso), è un contenuto escluso: dentro un involucro di
+    _ESCLUSI o marcato come cancellato nelle proprietà (G19-02). Una funzione sola per le tabelle, le caselle di
+    testo e il controllo; i paragrafi applicano la stessa _ESCLUSI scendendo."""
+    for a in (el, *el.iterancestors()):
         if a is fino_a:
             return False
-        if a.tag in _ESCLUSI:
+        if a.tag in _ESCLUSI or _cancellato(a):
             return True
     return False
+
+
+# G19-01 (audit giro 19): la formattazione che cambia il valore o la visibilità del testo non si appiattisce in testo
+# ordinario. Proprietà effettive di un run (dirette, poi stile di carattere con i suoi stili di base, poi stile di
+# paragrafo, poi valori predefiniti del documento): nascosto (w:vanish) → il testo è sostituito da un segnaposto;
+# apice o pedice (w:vertAlign), posizione alzata o abbassata (w:position), barrato (w:strike, w:dstrike) → il testo
+# resta fra due segnaposto, che lo separano da ciò che ha accanto («2⁰» non diventa «20»). Per le proprietà a
+# interruttore (nascosto, barrato) basta un livello attivo, senza la regola XOR degli stili: nel dubbio separa.
+_FORMATI = contextvars.ContextVar("formati_word", default=None)
+_INTERRUTTORI = (_W + "vanish", _W + "strike", _W + "dstrike")
+_DISATTIVO = {"0", "false", "off", "none"}
+
+
+def _attivo(el) -> bool:
+    return el is not None and str(el.get(_W + "val", "true")).lower() not in _DISATTIVO
+
+
+class _Formati:
+    def __init__(self, stili):
+        self._stili = {}
+        self._predefiniti = None
+        self._paragrafo_predefinito = None  # lo stile con w:default="1" (non sempre «Normal»: «Normale», …)
+        if stili is not None:
+            for st in stili.iter(_W + "style"):
+                self._stili[(st.get(_W + "type"), st.get(_W + "styleId"))] = st
+                predefinito = str(st.get(_W + "default", "")).lower() in ("1", "true", "on")
+                if st.get(_W + "type") == "paragraph" and predefinito:
+                    self._paragrafo_predefinito = st.get(_W + "styleId")
+            self._predefiniti = stili.find(f"{_W}docDefaults/{_W}rPrDefault/{_W}rPr")
+
+    def _catena(self, tipo, ident):
+        visti = set()
+        while ident and (tipo, ident) in self._stili and ident not in visti:
+            visti.add(ident)
+            st = self._stili[(tipo, ident)]
+            yield st.find(_W + "rPr")
+            base = st.find(_W + "basedOn")
+            ident = base.get(_W + "val") if base is not None else None
+
+    def livelli(self, run, paragrafo):
+        """Le w:rPr che valgono per il run, dalla più forte alla più debole."""
+        diretta = run.find(_W + "rPr")
+        yield diretta
+        stile_r = diretta.find(_W + "rStyle") if diretta is not None else None
+        if stile_r is not None:
+            yield from self._catena("character", stile_r.get(_W + "val"))
+        ppr = paragrafo.find(_W + "pPr") if paragrafo is not None else None
+        stile_p = ppr.find(_W + "pStyle") if ppr is not None else None
+        yield from self._catena("paragraph", stile_p.get(_W + "val") if stile_p is not None
+                                else self._paragrafo_predefinito)
+        yield self._predefiniti
+
+    def modo(self, run, paragrafo) -> str:
+        """'nascosto', 'separato' o 'ordinario'."""
+        livelli = [x for x in self.livelli(run, paragrafo) if x is not None]
+        if any(_attivo(x.find(_W + "vanish")) or _attivo(x.find(_W + "specVanish")) for x in livelli):
+            return "nascosto"
+        if any(_attivo(x.find(t)) for x in livelli for t in _INTERRUTTORI[1:]):
+            return "separato"
+        for x in livelli:  # non interruttori: vale il livello più forte che li indica
+            va = x.find(_W + "vertAlign")
+            if va is not None:
+                if va.get(_W + "val") in ("superscript", "subscript"):
+                    return "separato"
+                break
+        for x in livelli:
+            pos = x.find(_W + "position")
+            if pos is not None:
+                if str(pos.get(_W + "val", "0")).lstrip("+-0") != "":
+                    return "separato"
+                break
+        return "ordinario"
+
+
+def _modo_run(run) -> str:
+    formati = _FORMATI.get()
+    if formati is None:
+        return "ordinario"
+    paragrafo = next((a for a in run.iterancestors(_W + "p")), None)
+    return formati.modo(run, paragrafo)
 
 
 def _testo_paragrafo(paragrafo, visti: set | None, segnaposti: list | None = None) -> str:
@@ -140,6 +232,15 @@ def _testo_paragrafo(paragrafo, visti: set | None, segnaposti: list | None = Non
                     visti.add(figlio)
             elif tag in _TESTO_SPECIALE:
                 parti.append(_TESTO_SPECIALE[tag])
+            elif tag == _W + "r" and (modo := _modo_run(figlio)) != "ordinario":
+                if modo == "nascosto":  # sostituito, e i suoi w:t contano come attraversati
+                    parti.append(SEGNAPOSTO)
+                    if visti is not None:
+                        visti.update(figlio.iter(_W + "t"))
+                else:
+                    parti.append(SEGNAPOSTO)
+                    visita(figlio)
+                    parti.append(SEGNAPOSTO)
             elif tag in _CONTENITORI:
                 visita(figlio)
             else:  # oggetto o elemento che non si sa rendere come testo: un segnaposto, mai un buco
@@ -166,9 +267,13 @@ def _blocchi_docx(contenitore, genitore, visti: set | None = None, segnaposti: l
             righe.extend(_caselle_docx(el, genitore, visti, segnaposti))
         elif el.tag == _W + "tbl":
             for riga in Table(el, genitore).rows:
+                if _escluso(riga._tr):  # G19-02: riga cancellata con le revisioni
+                    continue
                 celle = []
                 precedente = None
                 for c in riga.cells:
+                    if _escluso(c._tc):  # G19-02: cella cancellata con le revisioni
+                        continue
                     # G5-04 (audit giro 5): una cella unita su più colonne compare ripetuta con lo stesso elemento
                     # XML; si salta per identità dell'elemento, non per uguaglianza del testo
                     if c._tc is precedente:
@@ -226,6 +331,14 @@ def _testo_non_letto(radice, visti: set) -> int:
 def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
     import docx
     d = docx.Document(str(percorso))
+    gettone = _FORMATI.set(_Formati(d.styles.element))
+    try:
+        return _estrai_docx_con_formati(d)
+    finally:
+        _FORMATI.reset(gettone)
+
+
+def _estrai_docx_con_formati(d) -> tuple[list[str], int | None, list[str]]:
     visti: set = set()
     segnaposti: list[str] = []
     ambigue = _alternative_ambigue(d.element.body)

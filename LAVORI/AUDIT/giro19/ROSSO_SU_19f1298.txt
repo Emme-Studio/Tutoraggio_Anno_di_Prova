@@ -1,0 +1,117 @@
+# tests/test_giro19.py sul codice di 19f1298 (f5a6630, rev24: 19f1298 differisce solo per pacchetto e STATO.md), prima di ogni correzione — 2026-12-01T08:37:43Z
+# Comando: python3 -m pytest tests/test_giro19.py -q -p no:cacheprovider -rf --tb=line
+
+FFFFFFFFF.FFF.F                                                          [100%]
+=================================== FAILURES ===================================
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert 'Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:90: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert 'Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:90: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert 'Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:90: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert 'Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:90: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert 'Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:90: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert 'Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:90: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert ('Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026)
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:99: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 20 dicembre 2026
+    assert ('Consegna il...icembre 2026' not in 'Consegna il...icembre 2026'
+      
+      'Consegna il 20 dicembre 2026' is contained here:
+        Consegna il 20 dicembre 2026)
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:99: AssertionError: Consegna il 20 dicembre 2026
+E   AssertionError: Consegna il 2 dicembre 2026
+      Testo visibile.
+    assert ('2 dicembre 2026' not in 'Consegna il...to visibile.'
+      
+      '2 dicembre 2026' is contained here:
+        Consegna il 2 dicembre 2026
+        Testo visibile.)
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:113: AssertionError: Consegna il 2 dicembre 2026
+E   AssertionError: assert 'trovata' == 'non_trovata'
+      
+      - non_trovata
+      ? ----
+      + trovata
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:146: AssertionError: assert 'trovata' == 'non_trovata'
+E   AssertionError: ('Consegna il 2 dicembre 2026
+      Consegna il 3 dicembre 2026', [])
+    assert ('2 dicembre 2026' not in 'Consegna il...icembre 2026'
+      
+      '2 dicembre 2026' is contained here:
+        Consegna il 2 dicembre 2026
+        Consegna il 3 dicembre 2026)
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:180: AssertionError: ('Consegna il 2 dicembre 2026
+E   AssertionError: ('Consegna il 2 dicembre 2026
+      Consegna il 3 dicembre 2026', [])
+    assert ('2 dicembre 2026' not in 'Consegna il...icembre 2026'
+      
+      '2 dicembre 2026' is contained here:
+        Consegna il 2 dicembre 2026
+        Consegna il 3 dicembre 2026)
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:180: AssertionError: ('Consegna il 2 dicembre 2026
+E   AssertionError: assert 'trovata' == 'non_trovata'
+      
+      - non_trovata
+      ? ----
+      + trovata
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:195: AssertionError: assert 'trovata' == 'non_trovata'
+=========================== short test summary info ============================
+FAILED tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore[apice]
+FAILED tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore[pedice]
+FAILED tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore[alzato]
+FAILED tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore[barrato]
+FAILED tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore[doppio_barrato]
+FAILED tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore[stile_carattere]
+FAILED tests/test_giro19.py::test_g19_01_testo_nascosto[nascosto] - Assertion...
+FAILED tests/test_giro19.py::test_g19_01_testo_nascosto[stile_ereditato] - As...
+FAILED tests/test_giro19.py::test_g19_01_paragrafo_nascosto_per_stile - Asser...
+FAILED tests/test_giro19.py::test_g19_01_fino_al_compito_approvato - Assertio...
+FAILED tests/test_giro19.py::test_g19_02_cancellazione_di_riga_o_cella[riga_cancellata]
+FAILED tests/test_giro19.py::test_g19_02_cancellazione_di_riga_o_cella[cella_cancellata]
+FAILED tests/test_giro19.py::test_g19_02_fino_al_compito_approvato - Assertio...
+13 failed, 2 passed in 0.72s
+
+# Aggiunta (stile di paragrafo predefinito con nome diverso), sempre sul codice di 19f1298:
+F                                                                        [100%]
+=================================== FAILURES ===================================
+E   AssertionError: Consegna il 2 dicembre 2026
+    assert '2 dicembre 2026' not in 'Consegna il...icembre 2026'
+      
+      '2 dicembre 2026' is contained here:
+        Consegna il 2 dicembre 2026
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro19.py:129: AssertionError: Consegna il 2 dicembre 2026
+=========================== short test summary info ============================
+FAILED tests/test_giro19.py::test_g19_01_stile_di_paragrafo_predefinito_con_nome_diverso
+1 failed, 15 deselected in 0.15s

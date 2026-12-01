@@ -56,12 +56,13 @@ dell'anno di prova non sono nel programma per scelta (D-015). La verifica delle 
 **estratto**: per i Word è letto per intero dentro ogni paragrafo, con esclusioni dichiarate e un controllo di
 completezza nei due sensi, con un segnaposto per ciò che non si sa rendere come testo (D-048, D-049); delle
 intestazioni e dei piè di pagina si leggono le varianti attive, ma il programma non calcola l'impaginazione (una
-variante attiva potrebbe non comparire su nessuna pagina); per i PDF dipende da pypdf, senza una verità con cui confrontarlo (un PDF che disegna i
+variante attiva potrebbe non comparire su nessuna pagina); la formattazione degli stili di tabella non è
+considerata (D-052); per i PDF dipende da pypdf, senza una verità con cui confrontarlo (un PDF che disegna i
 caratteri in un ordine diverso da quello di lettura può dare un testo diverso da quello visibile).
 
 ## 4. Criteri di accettazione
 
-I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v18) in
+I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v19) in
 `docs/CONTRATTO_DATI.md` §2. Vanno verificati uno per uno **sul codice**, non sulla
 documentazione. In aggiunta:
 

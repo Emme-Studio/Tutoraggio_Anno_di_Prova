@@ -2484,8 +2484,8 @@
  {
   "id": "G17-01",
   "file": "tutorprova/documenti.py",
-  "da": "        if a.tag in _ESCLUSI:\n            return True",
-  "a": "        if a.tag == _MC_FALLBACK:\n            return True",
+  "da": "        if a.tag in _ESCLUSI or _cancellato(a):\n            return True",
+  "a": "        if a.tag == _MC_FALLBACK or _cancellato(a):\n            return True",
   "test": "tests/test_giro17.py::test_g17_01_casella_esclusa_non_entra",
   "atteso": "assert",
   "nota": "La regola unica delle esclusioni (_escluso, usata dalle caselle e dal controllo) torna a escludere solo la copia di riserva: la casella cancellata entra e il controllo non la segnala."
@@ -2501,8 +2501,8 @@
  {
   "id": "G17-01-approvazione",
   "file": "tutorprova/documenti.py",
-  "da": "        if a.tag in _ESCLUSI:\n            return True",
-  "a": "        if a.tag == _MC_FALLBACK:\n            return True",
+  "da": "        if a.tag in _ESCLUSI or _cancellato(a):\n            return True",
+  "a": "        if a.tag == _MC_FALLBACK or _cancellato(a):\n            return True",
   "test": "tests/test_giro17.py::test_g17_01_fino_al_compito_approvato",
   "atteso": "assert",
   "nota": "La regola unica delle esclusioni (_escluso, usata dalle caselle e dal controllo) torna a escludere solo la copia di riserva: la casella cancellata entra e il controllo non la segnala."
@@ -2510,16 +2510,16 @@
  {
   "id": "G17-02",
   "file": "tutorprova/documenti.py",
-  "da": "                parti.append(SEGNAPOSTO)\n",
-  "a": "                pass\n",
+  "da": "            else:  # oggetto o elemento che non si sa rendere come testo: un segnaposto, mai un buco\n                parti.append(SEGNAPOSTO)\n",
+  "a": "            else:  # oggetto o elemento che non si sa rendere come testo: un segnaposto, mai un buco\n                pass\n",
   "test": "tests/test_giro17.py::test_g17_02_oggetto_non_reso_lascia_un_segnaposto",
   "atteso": "assert"
  },
  {
   "id": "G17-02-approvazione",
   "file": "tutorprova/documenti.py",
-  "da": "                parti.append(SEGNAPOSTO)\n",
-  "a": "                pass\n",
+  "da": "            else:  # oggetto o elemento che non si sa rendere come testo: un segnaposto, mai un buco\n                parti.append(SEGNAPOSTO)\n",
+  "a": "            else:  # oggetto o elemento che non si sa rendere come testo: un segnaposto, mai un buco\n                pass\n",
   "test": "tests/test_giro17.py::test_g17_02_fino_al_compito_approvato",
   "atteso": "assert"
  },
@@ -2643,6 +2643,97 @@
   "da": "               if not _escluso(ac) and len(ac.findall(_MC + \"Choice\")) != 1)",
   "a": "               if False)",
   "test": "tests/test_giro18.py::test_g18_02_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-01",
+  "file": "tutorprova/documenti.py",
+  "da": "            elif tag == _W + \"r\" and (modo := _modo_run(figlio)) != \"ordinario\":",
+  "a": "            elif False:",
+  "test": "tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-01-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "            elif tag == _W + \"r\" and (modo := _modo_run(figlio)) != \"ordinario\":",
+  "a": "            elif False:",
+  "test": "tests/test_giro19.py::test_g19_01_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-01-nascosto",
+  "file": "tutorprova/documenti.py",
+  "da": "        if any(_attivo(x.find(_W + \"vanish\")) or _attivo(x.find(_W + \"specVanish\")) for x in livelli):\n            return \"nascosto\"",
+  "a": "        if False:\n            return \"nascosto\"",
+  "test": "tests/test_giro19.py::test_g19_01_testo_nascosto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-01-stile",
+  "file": "tutorprova/documenti.py",
+  "da": "            yield from self._catena(\"character\", stile_r.get(_W + \"val\"))",
+  "a": "            pass",
+  "test": "tests/test_giro19.py::test_g19_01_formato_che_cambia_il_valore[stile_carattere]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-01-base",
+  "file": "tutorprova/documenti.py",
+  "da": "            ident = base.get(_W + \"val\") if base is not None else None",
+  "a": "            ident = None",
+  "test": "tests/test_giro19.py::test_g19_01_testo_nascosto[stile_ereditato]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-01-predefinito",
+  "file": "tutorprova/documenti.py",
+  "da": "                                else self._paragrafo_predefinito)",
+  "a": "                                else \"Normal\")",
+  "test": "tests/test_giro19.py::test_g19_01_stile_di_paragrafo_predefinito_con_nome_diverso",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-01-baseline",
+  "file": "tutorprova/documenti.py",
+  "da": "                if va.get(_W + \"val\") in (\"superscript\", \"subscript\"):\n                    return \"separato\"\n                break",
+  "a": "                if va.get(_W + \"val\") in (\"superscript\", \"subscript\"):\n                    return \"separato\"",
+  "test": "tests/test_giro19.py::test_g19_01_formati_ordinari_non_separano",
+  "atteso": "assert",
+  "nota": "Direzione opposta: per le proprietà non a interruttore vale il livello più forte; una linea di base esplicita annulla l'apice dello stile."
+ },
+ {
+  "id": "G19-02",
+  "file": "tutorprova/documenti.py",
+  "da": "        if a.tag in _ESCLUSI or _cancellato(a):",
+  "a": "        if a.tag in _ESCLUSI:",
+  "test": "tests/test_giro19.py::test_g19_02_cancellazione_di_riga_o_cella",
+  "atteso": "assert",
+  "nota": "La regola unica delle esclusioni torna a guardare solo gli involucri."
+ },
+ {
+  "id": "G19-02-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "        if a.tag in _ESCLUSI or _cancellato(a):",
+  "a": "        if a.tag in _ESCLUSI:",
+  "test": "tests/test_giro19.py::test_g19_02_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G19-02-riga",
+  "file": "tutorprova/documenti.py",
+  "da": "                if _escluso(riga._tr):  # G19-02: riga cancellata con le revisioni\n                    continue\n                celle = []\n                precedente = None\n                for c in riga.cells:\n                    if _escluso(c._tc):  # G19-02: cella cancellata con le revisioni\n                        continue",
+  "a": "                if False:\n                    continue\n                celle = []\n                precedente = None\n                for c in riga.cells:\n                    if False:\n                        continue",
+  "test": "tests/test_giro19.py::test_g19_02_cancellazione_di_riga_o_cella[riga_cancellata]",
+  "atteso": "assert",
+  "nota": "Il salto della riga e quello della cella (che guarda anche gli antenati) si coprono: si tolgono insieme; la riga cancellata entra e il controllo nei due sensi toglie il testo."
+ },
+ {
+  "id": "G19-02-cella",
+  "file": "tutorprova/documenti.py",
+  "da": "                    if _escluso(c._tc):  # G19-02: cella cancellata con le revisioni\n                        continue",
+  "a": "                    if False:\n                        continue",
+  "test": "tests/test_giro19.py::test_g19_02_cancellazione_di_riga_o_cella[cella_cancellata]",
   "atteso": "assert"
  }
 ]

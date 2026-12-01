@@ -479,3 +479,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   informatica» (filtro di ChatGPT, nessun esito d'audit). Non ho seguito l'offerta di un servizio diverso mostrata
   nella pagina. **Secondo invio** dello stesso pacchetto, identico, alle ~09:20 in una nuova conversazione:
   https://chatgpt.com/c/6b0e82c1-17f4-83ed-9d86-a3c39231c738.
+
+## Audit giro 19 (ChatGPT, commit 6ff9141) — esito (giro 2 di 4 secondo D-050)
+
+- Primo invio bloccato dal filtro di ChatGPT; il secondo, identico, ha dato l'esito. Verdetto 8/10, **non ancora
+  idoneo**. 2 rilievi Critici nell'estrazione dei Word: apice, pedice e testo nascosto appiattiti in testo
+  ordinario («2⁰» → «20»); righe di tabella cancellate con le revisioni lette come correnti. Sintesi:
+  `LAVORI/AUDIT/giro19/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 19:** decisione tecnica D-052 (proprietà effettive dei run; cancellazioni come proprietà
+  nella regola unica delle esclusioni); contratto dei dati v19; limite dichiarato sugli stili di tabella. Tabella in
+  `LAVORI/AUDIT/giro19/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro19/ROSSO_SU_19f1298.txt`.
+- Suite: 1029 test verdi su Linux. Prove di discriminazione: 325 (11 nuove, 4 riposizionate). Modelli di audit al
+  contratto v19.

@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 18
+# Contratto dei dati — versione 19
 
+> v19 (01/12/2026): allineato alle correzioni del giro di audit 19 (D-052: formattazione che cambia il valore o la
+> visibilità, cancellazioni dichiarate nelle proprietà di righe e celle). Modifiche marcate «(v19)».
 > v18 (01/12/2026): allineato alle correzioni del giro di audit 18 (D-051: blocchi classificati come i paragrafi,
 > una selezione sola delle alternative di compatibilità). Modifiche marcate «(v18)».
 > v17 (01/12/2026): allineato alle correzioni del giro di audit 17 (D-049: estrazione dei Word con regola unica
@@ -258,6 +260,9 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   sa leggere (contenuto importato, sottodocumento, elemento sconosciuto) lascia una riga con il segnaposto. Delle
   alternative di compatibilità si legge l'unica scelta; se le scelte sono più d'una (o nessuna), il documento non ha
   testo, con avviso.
+  (v19, D-052) Il testo estratto conserva la differenza fra testo ordinario e testo in apice, pedice, alzato,
+  abbassato o barrato (fra due segnaposto) e non mostra il testo nascosto (segnaposto), con la formattazione diretta
+  o ereditata dagli stili. Righe e celle cancellate con le revisioni non entrano.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
