@@ -474,3 +474,8 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   6ff9141 (codice f5a6630 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro19/` (codice.zip 1 778 253 byte, sha256
   5fecf6d1…; CONTESTO.md 53ab58ca…). Conversazione https://chatgpt.com/c/6b0e7dd0-9184-83eb-8372-c5368702725f.
   Prompt verificato nel compositore (una sola occorrenza, «n. 19», contratto v18) e allegati presenti prima dell'invio.
+- **Giro 19, primo invio bloccato dalla piattaforma:** la conversazione 6b0e7dd0-9184-83eb-8372-c5368702725f si è
+  interrotta con «Impossibile mostrare questi contenuti — segnalato come possibile rischio per la sicurezza
+  informatica» (filtro di ChatGPT, nessun esito d'audit). Non ho seguito l'offerta di un servizio diverso mostrata
+  nella pagina. **Secondo invio** dello stesso pacchetto, identico, alle ~09:20 in una nuova conversazione:
+  https://chatgpt.com/c/6b0e82c1-17f4-83ed-9d86-a3c39231c738.
