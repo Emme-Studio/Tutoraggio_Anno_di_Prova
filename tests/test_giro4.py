@@ -343,7 +343,8 @@ def test_g4_08_soglie_confrontate_sul_valore_effettivo(tmp_path):
     dominio.aggiungi_attivita(a, "neoassunto", pid, "online", "2026-10-01", 12)
     dominio.aggiungi_attivita(a, "neoassunto", pid, "online", "2026-10-02", 7.999)
     c = {x["categoria"]: x for x in dominio.contatore_ore(a, pid)["categorie"]}
-    assert c["laboratori"]["ore"] == 12.0 and c["laboratori"]["sotto_soglia"] is True
+    # G13-05 (audit giro 13): sotto la soglia il valore mostrato si arrotonda per difetto (non «12 su 12»)
+    assert c["laboratori"]["ore"] == 11.99 and c["laboratori"]["sotto_soglia"] is True
     assert c["incontri"]["oltre_soglia"] is True
     tot = dominio.contatore_ore(a, pid)
     assert tot["sotto_soglia"] is True  # 11,999 + 6,001 + 19,999 = 37,999 < 50

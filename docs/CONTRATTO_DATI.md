@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 12
+# Contratto dei dati — versione 13
 
+> v13 (01/12/2026): allineato alle correzioni del giro di audit 13 (D-045: citazioni senza equivalenze che cambiano
+> il senso, interi nei limiti di SQLite con la regola unica, riverifica a ogni decisione, ore mostrate coerenti).
+> Modifiche marcate «(v13)».
 > v12 (01/12/2026): allineato alle correzioni del giro di audit 12 (D-044: verifica attuale delle proposte in attesa,
 > numeri e natura della scadenza, date dell'interfaccia). Modifiche marcate «(v12)».
 > v11 (01/12/2026): allineato alle correzioni del giro di audit 11 (D-043: proposte valide per tipo in creazione,
@@ -212,6 +215,12 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   numero non rappresentabile (per esempio un intero di 400 cifre) si rifiuta con un messaggio. La natura della
   scadenza è un testo dell'elenco oppure assente/vuota (allora vale il predefinito); nessun altro tipo. L'interfaccia
   converte le date con la stessa regola del dominio (anni 0001–9999, quattro cifre).
+  (v13, D-045) Una citazione è «trovata» solo se compare nella pagina dopo una normalizzazione che non cambia il
+  senso (forma Unicode, virgolette e trattini tipografici, maiuscole, spazi, sillabazione di parole a fine riga):
+  i trattini non si tolgono mai, la sillabazione non unisce cifre. Le revisioni ricevute da file di scambio e backup
+  seguono la stessa regola (`valida_revisione`: intero vero fra il minimo e 2^62); ogni intero che va in SQLite è
+  dentro i suoi limiti (ordine, pagina della citazione fino a 100 000). Anche il rifiuto di una proposta riverifica
+  e salva l'esito. Le ore mostrate non contraddicono mai la soglia (per difetto sotto, per eccesso oltre).
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

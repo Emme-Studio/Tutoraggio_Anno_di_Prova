@@ -272,11 +272,13 @@ def _id(r, cosa: str) -> str:
     return v
 
 
-def _rev(r, k) -> int:
-    v = dominio._intero(_req(r, k), f"Il file di scambio contiene una revisione '{k}' non valida.")
-    if v < 0:
-        raise ErroreDominio(f"Il file di scambio contiene una revisione '{k}' negativa.")
-    return v
+def _rev(r, k, minimo: int = 1) -> int:
+    """G13-02 (audit giro 13): la regola unica delle revisioni (la stessa del ripristino): intero vero, non testo né
+    decimale, fra il minimo e il massimo ammesso. Revisioni di definizione e dei record da 1; di stato e riferimenti 0."""
+    try:
+        return dominio.valida_revisione(_req(r, k), minimo)
+    except ErroreDominio as e:
+        raise ErroreDominio(f"Il file di scambio contiene una revisione '{k}' non valida: {e.messaggio}.")
 
 
 def _applica_percorso(a, pid, locale, remoto, doc_perc, cnt: _Conteggi):
@@ -321,7 +323,10 @@ def _storia(r: dict, rev: int, proprietario: str) -> list[tuple[int, str]]:
     for voce in grezza:
         if not isinstance(voce, list) or len(voce) != 2:
             raise ErroreDominio("Un compito del file ha una storia dei proprietari non valida.")
-        storia.append((dominio._intero(voce[0], "Revisione non valida nella storia dei proprietari."), voce[1]))
+        try:  # G13-02: la regola unica delle revisioni anche nella storia
+            storia.append((dominio.valida_revisione(voce[0], 1), voce[1]))
+        except ErroreDominio:
+            raise ErroreDominio("Revisione non valida nella storia dei proprietari.")
     storia.sort(key=lambda v: v[0])
     try:
         dominio.valida_storia_proprietario(storia, rev, proprietario)  # G5-06: la stessa regola del ripristino
@@ -399,8 +404,8 @@ def _applica_stati(a, pid, locale, remoto, lista, cnt: _Conteggi):
     for r in lista:
         cid = _id(r, "stato di un compito")
         stato = _req(r, campo)  # solo lo stato del ruolo remoto: quello del ruolo locale non si legge mai (C17)
-        rev = _rev(r, campo_rev)
-        rifdef = _rev(r, f"rifdef_stato_{remoto}")
+        rev = _rev(r, campo_rev, 0)
+        rifdef = _rev(r, f"rifdef_stato_{remoto}", 0)
         if stato not in dominio.STATI:
             raise ErroreDominio(f"Il file contiene uno stato non valido ({stato!r}) per il compito {cid}.")
         loc = a.riga("SELECT id, percorso_id, proprietario, rev_definizione, rev_stato_tutor, rev_stato_neoassunto "

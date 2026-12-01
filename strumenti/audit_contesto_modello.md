@@ -56,7 +56,7 @@ dell'anno di prova non sono nel programma per scelta (D-015).
 
 ## 4. Criteri di accettazione
 
-I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v12) in
+I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v13) in
 `docs/CONTRATTO_DATI.md` §2. Vanno verificati uno per uno **sul codice**, non sulla
 documentazione. In aggiunta:
 

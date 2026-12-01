@@ -45,7 +45,8 @@ def test_g7_01_citazioni_vere_restano_trovate():
     assert proposte._contiene(pagina, "il bilancio iniziale delle competenze")
     assert proposte._contiene(pagina, "il peer to peer dura 12 ore") is False   # senza trattini non è lo stesso testo
     assert proposte._contiene(pagina, "il peer-to-peer dura 12 ore")
-    assert proposte._contiene(pagina, "il peertopeer dura 12 ore")               # come prima: trattini ignorati
+    # G13-01 (audit giro 13): i trattini non si ignorano più (toglierli può cambiare il senso: «1-2» ≠ «12»)
+    assert proposte._contiene(pagina, "il peertopeer dura 12 ore") is False
 
 
 def test_g7_01_fino_al_compito_approvato(archivio, percorso_tutor):

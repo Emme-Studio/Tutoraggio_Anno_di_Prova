@@ -254,7 +254,7 @@ def valida_ordine(valore) -> int:
     1.5 → 1, niente "3" o "x", niente booleani). Assente vale 0."""
     if valore is None:
         return 0
-    if type(valore) is not int or valore < 0:
+    if type(valore) is not int or not 0 <= valore <= MAX_INTERO_SQLITE:  # G13-02, §4.2: anche il massimo SQLite
         raise ErroreDominio(f"L'ordine di un compito deve essere un intero non negativo (ricevuto: {valore!r}).")
     return valore
 
@@ -741,6 +741,15 @@ def elimina_attivita(a: Archivio, ruolo: str, aid: str) -> None:
              (adesso(), aid))
 
 
+def _ore_mostrate(effettive: float, soglia: float, sotto: bool, oltre: bool) -> float:
+    """G13-05 (audit giro 13): ore arrotondate a due decimali per mostrarle, senza mai contraddire il confronto fatto
+    sul valore effettivo (G4-08): sotto la soglia per difetto (11,999 → 11,99, non «12 su 12»), oltre il limite per
+    eccesso (6,001 → 6,01), altrimenti al centesimo più vicino."""
+    from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+    modo = ROUND_FLOOR if sotto else ROUND_CEILING if oltre else ROUND_HALF_UP
+    return float(Decimal(repr(effettive)).quantize(Decimal("0.01"), rounding=modo))
+
+
 def contatore_ore(a: Archivio, percorso_id: str) -> dict:
     righe = a.righe("SELECT categoria, SUM(ore) AS ore FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0 "
                     "GROUP BY categoria", (percorso_id,))
@@ -748,16 +757,17 @@ def contatore_ore(a: Archivio, percorso_id: str) -> dict:
     categorie = []
     for cat, info in mn.ORE_NAZIONALI.items():
         effettive = somme.get(cat, 0.0)
-        fatte = round(effettive, 2)  # solo per mostrarle: i confronti usano il valore effettivo (G4-08)
         massimo = info.get("tipo_soglia") == "massimo"
-        categorie.append({"categoria": cat, "ore": fatte, "soglia": info["ore"], "regola": info["regola"],
+        # R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma", non un minimo
+        sotto, oltre = (not massimo) and effettive < info["ore"], massimo and effettive > info["ore"]
+        categorie.append({"categoria": cat, "ore": _ore_mostrate(effettive, info["ore"], sotto, oltre),
+                          "soglia": info["ore"], "regola": info["regola"],
                           "fonte": info["fonte"], "tipo_soglia": info.get("tipo_soglia", "minimo"),
-                          # R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma", non un minimo
-                          "sotto_soglia": (not massimo) and effettive < info["ore"],
-                          "oltre_soglia": massimo and effettive > info["ore"]})
+                          "sotto_soglia": sotto, "oltre_soglia": oltre})
     totale_effettivo = sum(somme.get(cat, 0.0) for cat in mn.ORE_NAZIONALI)
-    return {"categorie": categorie, "totale": round(totale_effettivo, 2), "soglia_totale": mn.ORE_TOTALI,
-            "sotto_soglia": totale_effettivo < mn.ORE_TOTALI}
+    sotto_totale = totale_effettivo < mn.ORE_TOTALI
+    return {"categorie": categorie, "totale": _ore_mostrate(totale_effettivo, mn.ORE_TOTALI, sotto_totale, False),
+            "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale}
 
 
 # ---------------------------------------------------------------- giorni
@@ -955,11 +965,29 @@ def _istante(valore) -> bool:
         return False
 
 
-def valida_revisione(valore, minimo: int = 0) -> int:
-    """G10-01 (audit giro 10): regola unica delle revisioni persistenti: intero (non booleano) ≥ minimo."""
-    if type(valore) is not int or valore < minimo:
-        raise ErroreDominio(f"revisione non valida ({valore!r}: deve essere un intero ≥ {minimo})")
+MAX_INTERO_SQLITE = (1 << 63) - 1
+# G13-02 (audit giro 13): massimo di una revisione: lascia spazio all'incremento (rev + 1) dentro gli interi SQLite
+MAX_REVISIONE = 1 << 62
+
+
+def valida_intero_persistente(valore, etichetta: str, minimo: int = 0, massimo: int = MAX_INTERO_SQLITE) -> int:
+    """G13-02/03 (audit giro 13): un intero che arriva da un file o da una struttura e va in SQLite: solo int (non
+    booleano, non testo, non decimale), fra minimo e massimo (mai oltre gli interi di SQLite)."""
+    if type(valore) is not int or not minimo <= valore <= massimo:
+        raise ErroreDominio(f"{etichetta} non valido ({valore!r}: deve essere un intero fra {minimo} e {massimo})")
     return valore
+
+
+def valida_revisione(valore, minimo: int = 0) -> int:
+    """G10-01 / G13-02: regola unica delle revisioni persistenti, per ripristino E scambio: intero ≥ minimo e
+    ≤ MAX_REVISIONE."""
+    try:
+        return valida_intero_persistente(valore, "revisione", minimo, MAX_REVISIONE)
+    except ErroreDominio:
+        raise ErroreDominio(f"revisione non valida ({valore!r}: deve essere un intero fra {minimo} e {MAX_REVISIONE})")
+
+
+MAX_PAGINA = 100_000  # G13-03: nessun documento caricabile ha più pagine; ben dentro gli interi SQLite
 
 
 def valida_citazione(c, obbligatoria: bool = False) -> dict | None:
@@ -971,8 +999,8 @@ def valida_citazione(c, obbligatoria: bool = False) -> dict | None:
     if not isinstance(c, dict):
         raise ErroreDominio("Citazione non valida: deve essere un oggetto con documento, pagina e testo.")
     valida_testo(c.get("documento_id"), "documento della citazione", "Citazione non valida: manca il documento.")
-    if type(c.get("pagina")) is not int or c["pagina"] < 1:
-        raise ErroreDominio("Citazione non valida: la pagina deve essere un numero intero da 1 in su.")
+    if type(c.get("pagina")) is not int or not 1 <= c["pagina"] <= MAX_PAGINA:  # G13-03: anche un massimo
+        raise ErroreDominio(f"Citazione non valida: la pagina deve essere un numero intero da 1 a {MAX_PAGINA}.")
     if not isinstance(c.get("testo"), str):
         raise ErroreDominio("Citazione non valida: il testo citato deve essere un testo.")
     controlla_testo(c["testo"], "testo della citazione")

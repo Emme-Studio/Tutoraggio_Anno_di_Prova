@@ -352,18 +352,20 @@
  {
   "id": "R12",
   "file": "tutorprova/dominio.py",
-  "da": "                          \"sotto_soglia\": (not massimo) and effettive < info[\"ore\"],",
-  "a": "                          \"sotto_soglia\": effettive < info[\"ore\"],",
+  "da": "        sotto, oltre = (not massimo) and effettive < info[\"ore\"], massimo and effettive > info[\"ore\"]",
+  "a": "        sotto, oltre = effettive < info[\"ore\"], massimo and effettive > info[\"ore\"]",
   "test": "tests/test_dominio.py::test_r12_incontri_sono_un_tetto",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 13: il codice è passato in una funzione comune (D-045); stessa perturbazione sulla riga nuova, stesso test"
  },
  {
   "id": "R13",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        if esito_ora != p[\"verifica_citazione\"] or rivisto != p[\"contenuto\"]:",
-  "a": "        if False:",
+  "da": "    if esito_ora != p[\"verifica_citazione\"] or rivisto != p[\"contenuto\"]:",
+  "a": "    if False:",
   "test": "tests/test_ai.py::test_citazione_riverificata_all_approvazione",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 13: il codice è passato in una funzione comune (D-045); stessa perturbazione sulla riga nuova, stesso test"
  },
  {
   "id": "R16",
@@ -444,10 +446,11 @@
  {
   "id": "G2-03-approva",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        esito_ora, nota_ora = verifica_complessiva(a, p[\"percorso_id\"], p[\"tipo\"], p[\"contenuto\"], p[\"citazione\"])",
-  "a": "        esito_ora, nota_ora = verifica_citazione(a, p[\"percorso_id\"], p[\"citazione\"])",
+  "da": "    esito_ora, nota_ora = verifica_complessiva(a, p[\"percorso_id\"], p[\"tipo\"], p[\"contenuto\"], p[\"citazione\"])",
+  "a": "    esito_ora, nota_ora = verifica_citazione(a, p[\"percorso_id\"], p[\"citazione\"])",
   "test": "tests/test_ai.py::test_g2_03_riverifica_di_tutte_le_citazioni",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 13: il codice è passato in una funzione comune (D-045); stessa perturbazione sulla riga nuova, stesso test"
  },
  {
   "id": "G2-04",
@@ -703,10 +706,11 @@
  {
   "id": "G3-09",
   "file": "tutorprova/ai/proposte.py",
-  "da": "            rivisto.pop(\"nota_verifica\", None)",
-  "a": "            pass",
+  "da": "        rivisto.pop(\"nota_verifica\", None)\n    if esito_ora",
+  "a": "        pass\n    if esito_ora",
   "test": "tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 13: il codice è passato in una funzione comune (D-045); stessa perturbazione sulla riga nuova, stesso test"
  },
  {
   "id": "G2-07-residuo",
@@ -876,10 +880,11 @@
  {
   "id": "G4-08",
   "file": "tutorprova/dominio.py",
-  "da": "                          \"sotto_soglia\": (not massimo) and effettive < info[\"ore\"],",
-  "a": "                          \"sotto_soglia\": (not massimo) and fatte < info[\"ore\"],",
+  "da": "        sotto, oltre = (not massimo) and effettive < info[\"ore\"], massimo and effettive > info[\"ore\"]",
+  "a": "        sotto, oltre = (not massimo) and round(effettive, 2) < info[\"ore\"], massimo and effettive > info[\"ore\"]",
   "test": "tests/test_giro4.py::test_g4_08_soglie_confrontate_sul_valore_effettivo",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 13: il codice è passato in una funzione comune (D-045); stessa perturbazione sulla riga nuova, stesso test"
  },
  {
   "id": "G4-09",
@@ -1080,10 +1085,11 @@
  {
   "id": "G6-03-altrove",
   "file": "tutorprova/ai/proposte.py",
-  "da": "\"AND pagina BETWEEN 1 AND ? ORDER BY pagina\", (did, pagina, limite)",
-  "a": "\"AND ? > 0 ORDER BY pagina\", (did, pagina, limite)",
+  "da": "\"SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina BETWEEN 1 AND ? \"",
+  "a": "\"SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND ? > 0 \"",
   "test": "tests/test_giro6.py::test_g6_03_citazione_pagina_inesistente",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 13: l'interrogazione non lega più la pagina citata (G13-03); la perturbazione toglie di nuovo il limite delle pagine del documento"
  },
  {
   "id": "G6-03-copertura",
@@ -1188,18 +1194,9 @@
   "file": "tutorprova/ai/proposte.py",
   "da": "    return len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2",
   "a": "    return True",
-  "test": "tests/test_giro7.py::test_g7_01_citazione_vuota_dopo_normalizzazione",
+  "test": "tests/test_giro7.py::test_g7_01_citazione_senza_lettere_ne_cifre",
   "atteso": "assert",
-  "nota": "giro 7: le due difese (lunghezza e lettere/cifre prima e dopo aver tolto i trattini) si coprono a vicenda; la prova toglie l'intera regola della citazione «probante»"
- },
- {
-  "id": "G7-01-compito",
-  "file": "tutorprova/ai/proposte.py",
-  "da": "    return len(c) >= MIN_CARATTERI_CITAZIONE and sum(ch.isalnum() for ch in c) >= MIN_CARATTERI_CITAZIONE // 2",
-  "a": "    return True",
-  "test": "tests/test_giro7.py::test_g7_01_fino_al_compito_approvato",
-  "atteso": "trovata",
-  "nota": "giro 7: le due difese (lunghezza e lettere/cifre prima e dopo aver tolto i trattini) si coprono a vicenda; la prova toglie l'intera regola della citazione «probante»"
+  "nota": "giro 13: senza la rimozione dei trattini (G13-01) una citazione di soli trattini non diventa più vuota; la regola «probante» resta necessaria per le citazioni senza lettere né cifre contenute nella pagina"
  },
  {
   "id": "G7-01-lettere",
@@ -1360,14 +1357,6 @@
   "a": "\"scuola\", f\"{FONTE_DM} art. 999 c. 999\",",
   "test": "tests/test_giro7.py::test_fonti_del_modello_fissate",
   "atteso": "art. 999"
- },
- {
-  "id": "G7-01-dopo",
-  "file": "tutorprova/ai/proposte.py",
-  "da": "    return _probante(senza) and senza in _normalizza(pagina, True)",
-  "a": "    return senza in _normalizza(pagina, True)",
-  "test": "tests/test_giro7.py::test_g7_01_lunghezza_controllata_anche_senza_trattini",
-  "atteso": "assert"
  },
  {
   "id": "G8-01",
@@ -1788,10 +1777,11 @@
  {
   "id": "G10-02-pagina",
   "file": "tutorprova/dominio.py",
-  "da": "    if type(c.get(\"pagina\")) is not int or c[\"pagina\"] < 1:",
+  "da": "    if type(c.get(\"pagina\")) is not int or not 1 <= c[\"pagina\"] <= MAX_PAGINA:",
   "a": "    if False:",
   "test": "tests/test_giro10.py::test_g10_02_ripristino_rifiuta_proposte_inutilizzabili",
-  "atteso": "'citazione.pagina'"
+  "atteso": "'citazione.pagina'",
+  "nota": "giro 13: la regola della pagina ha anche il massimo (G13-03); stessa riga"
  },
  {
   "id": "G10-02-annidati",
@@ -2085,6 +2075,87 @@
   "da": "  const d = new Date(0);\n  d.setUTCFullYear(a, me - 1, g);",
   "a": "  const d = new Date(Date.UTC(a, me - 1, g));",
   "test": "tests/test_ui.py::test_g12_04_date_dell_interfaccia_come_il_dominio",
+  "atteso": "assert"
+ },
+ {
+  "id": "G13-01",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    c = _normalizza(citato)\n    return _probante(c) and c in _normalizza(pagina)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    return _probante(c) and c in _normalizza(pagina).replace(\"-\", \"\")",
+  "test": "tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso",
+  "atteso": "assert not"
+ },
+ {
+  "id": "G13-01-approvazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    c = _normalizza(citato)\n    return _probante(c) and c in _normalizza(pagina)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    return _probante(c) and c in _normalizza(pagina).replace(\"-\", \"\")",
+  "test": "tests/test_giro13.py::test_g13_01_approvazione_non_attribuisce_al_documento_una_data_falsa",
+  "atteso": "assert",
+  "nota": "stessa perturbazione fino al compito approvato"
+ },
+ {
+  "id": "G13-01-sillabazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "r\"([^\\W\\d_])-[ \\t]*\\r?\\n[ \\t]*(?=[^\\W\\d_])\"",
+  "a": "r\"(\\w)-[ \\t]*\\r?\\n[ \\t]*(?=\\w)\"",
+  "test": "tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso",
+  "atteso": "assert not"
+ },
+ {
+  "id": "G13-02",
+  "file": "tutorprova/scambio.py",
+  "da": "        return dominio.valida_revisione(_req(r, k), minimo)",
+  "a": "        return dominio._intero(_req(r, k), \"revisione\")",
+  "test": "tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G13-02-storia",
+  "file": "tutorprova/scambio.py",
+  "da": "            storia.append((dominio.valida_revisione(voce[0], 1), voce[1]))",
+  "a": "            storia.append((dominio._intero(voce[0], \"revisione\"), voce[1]))",
+  "test": "tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G13-02-massimo",
+  "file": "tutorprova/dominio.py",
+  "da": "MAX_REVISIONE = 1 << 62",
+  "a": "MAX_REVISIONE = (1 << 63) - 1",
+  "test": "tests/test_giro13.py::test_g13_02_revisione_massima_ammessa_e_incrementabile",
+  "atteso": "assert"
+ },
+ {
+  "id": "G13-03",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "\"SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina BETWEEN 1 AND ? \"\n                     \"ORDER BY pagina\", (did, limite)):",
+  "a": "\"SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina <> ? AND pagina BETWEEN 1 AND ? \"\n                     \"ORDER BY pagina\", (did, pagina, limite)):",
+  "test": "tests/test_giro13.py::test_g13_03_pagina_non_rappresentabile",
+  "atteso": "OverflowError"
+ },
+ {
+  "id": "G13-03-citazione",
+  "file": "tutorprova/dominio.py",
+  "da": "    if type(c.get(\"pagina\")) is not int or not 1 <= c[\"pagina\"] <= MAX_PAGINA:",
+  "a": "    if type(c.get(\"pagina\")) is not int or c[\"pagina\"] < 1:",
+  "test": "tests/test_giro13.py::test_g13_03_pagina_non_rappresentabile",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G13-04",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "        _riverifica_alla_decisione(a, p)  # G13-04",
+  "a": "        pass  # G13-04",
+  "test": "tests/test_giro13.py::test_g13_04_rifiuto_riverifica",
+  "atteso": "assert"
+ },
+ {
+  "id": "G13-05",
+  "file": "tutorprova/dominio.py",
+  "da": "    modo = ROUND_FLOOR if sotto else ROUND_CEILING if oltre else ROUND_HALF_UP",
+  "a": "    modo = ROUND_HALF_UP",
+  "test": "tests/test_giro13.py::test_g13_05_ore_mostrate_coerenti_con_la_soglia",
   "atteso": "assert"
  }
 ]

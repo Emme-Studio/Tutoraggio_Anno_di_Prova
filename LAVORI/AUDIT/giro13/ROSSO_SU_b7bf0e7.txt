@@ -1,0 +1,24 @@
+# tests/test_giro13.py sul codice di b7bf0e7 (2e98314), prima di ogni correzione.
+FAILED tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso[Consegna entro 1-2 dicembre 2026-Consegna entro 12 dicembre 2026]
+FAILED tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso[Il valore \xe8 -12 punti nella scala-Il valore \xe8 12 punti nella scala]
+FAILED tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso[Riunione il 3-4 marzo 2027 in aula-Riunione il 34 marzo 2027 in aula]
+FAILED tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso[Consegna entro 1-\n2 dicembre 2026-Consegna entro 12 dicembre 2026]
+FAILED tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso[Codice classe A-020 per fisica-Codice classe A020 per fisica]
+FAILED tests/test_giro13.py::test_g13_01_approvazione_non_attribuisce_al_documento_una_data_falsa
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[percorso.rev-2]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[percorso.rev-2.0]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[percorso.rev-9223372036854775808]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[percorso.rev-0]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[compito.rev_definizione-2]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[compito.rev_definizione-2.0]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[compito.rev_definizione-9223372036854775808]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[compito.storia-1]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[compito.storia-1.0]
+FAILED tests/test_giro13.py::test_g13_02_revisioni_dello_scambio_con_la_regola_unica[compito.ordine-9223372036854775808]
+FAILED tests/test_giro13.py::test_g13_02_revisione_massima_ammessa_e_incrementabile
+FAILED tests/test_giro13.py::test_g13_03_pagina_non_rappresentabile[1000000000000000000000000000000]
+FAILED tests/test_giro13.py::test_g13_03_pagina_non_rappresentabile[9223372036854775808]
+FAILED tests/test_giro13.py::test_g13_03_pagina_non_rappresentabile[4611686018427387904]
+FAILED tests/test_giro13.py::test_g13_04_rifiuto_riverifica
+FAILED tests/test_giro13.py::test_g13_05_ore_mostrate_coerenti_con_la_soglia
+22 failed, 7 passed in 1.60s

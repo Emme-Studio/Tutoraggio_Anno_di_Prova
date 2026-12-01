@@ -358,3 +358,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro13/` (codice.zip 1 705 052 byte, sha256 4b291302…; CONTESTO.md ccb8210e…).
   Conversazione https://chatgpt.com/c/6b0e2fe1-5484-83ed-8003-e7c4c05920f3. Prompt verificato nel compositore
   (una sola occorrenza, «n. 13», contratto v12) e allegati presenti prima dell'invio.
+
+## Audit giro 13 (ChatGPT, commit 9e94cb6) — esito
+
+- Verdetto 8,0/10 (giro 12: 8,7), **non ancora idoneo**. 5 rilievi oggettivi (1 Critico, 1 Alto, 2 Medi, 1 Basso).
+  Il Critico (G13-01) nasce da una scelta dell'autore al giro 7: la verifica delle citazioni ignorava i trattini, e
+  «1-2 dicembre» diventava «12 dicembre», approvabile come data del documento. Sintesi:
+  `LAVORI/AUDIT/giro13/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 13:** decisione tecnica D-045 (corregge D-039 (a)); contratto dei dati v13. Tabella in
+  `LAVORI/AUDIT/giro13/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro13/ROSSO_SU_b7bf0e7.txt`.
+- Suite: 613 test verdi su Linux. Prove di discriminazione: 256 (10 nuove, 2 ritirate perché la forma che
+  sorvegliavano non esiste più). Modelli di audit al contratto v13.

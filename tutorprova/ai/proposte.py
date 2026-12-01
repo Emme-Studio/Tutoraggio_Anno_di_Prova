@@ -23,11 +23,12 @@ _VIRGOLETTE = str.maketrans({"“": '"', "”": '"', "„": '"', "«": '"', "»"
                              "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": "-", "­": ""})
 
 
-def _normalizza(testo: str, senza_trattini: bool = False) -> str:
+def _normalizza(testo: str) -> str:
+    """Normalizzazione tipografica: forma Unicode, virgolette e trattini tipografici, maiuscole, spazi, sillabazione
+    di PAROLE a fine riga. G13-01 (audit giro 13): nessun trattino si toglie altrove («1-2 dicembre» non è
+    «12 dicembre», «-12» non è «12»), e la sillabazione unisce solo lettere, mai cifre («1-\n2» resta «1- 2»)."""
     t = unicodedata.normalize("NFKC", testo or "").translate(_VIRGOLETTE).lower()
-    t = re.sub(r"(\w)-[ \t]*\r?\n[ \t]*(?=\w)", r"\1", t)  # sillabazione a fine riga
-    if senza_trattini:
-        t = t.replace("-", "")
+    t = re.sub(r"([^\W\d_])-[ \t]*\r?\n[ \t]*(?=[^\W\d_])", r"\1", t)  # sillabazione di parole a fine riga
     return " ".join(t.split())
 
 
@@ -38,13 +39,10 @@ def _probante(c: str) -> bool:
 
 
 def _contiene(pagina: str, citato: str) -> bool:
+    """G13-01 (audit giro 13): una sola normalizzazione, che non cambia il senso; nel dubbio la citazione non è
+    trovata (un falso «trovata» attribuirebbe al documento una frase che non contiene)."""
     c = _normalizza(citato)
-    if not _probante(c):
-        return False
-    if c in _normalizza(pagina):
-        return True
-    senza = _normalizza(citato, True)  # la stessa regola anche dopo aver tolto i trattini
-    return _probante(senza) and senza in _normalizza(pagina, True)
+    return _probante(c) and c in _normalizza(pagina)
 
 
 def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:
@@ -63,13 +61,17 @@ def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tupl
         if esiste else None
     if riga and _contiene(riga["testo"], citazione["testo"]):
         return "trovata", ""
-    for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina <> ? "
-                     "AND pagina BETWEEN 1 AND ? ORDER BY pagina", (did, pagina, limite)):
+    # G13-03 (audit giro 13): il numero di pagina della citazione non entra nell'interrogazione (può non essere
+    # rappresentabile come intero SQLite); si confronta in Python
+    for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? AND pagina BETWEEN 1 AND ? "
+                     "ORDER BY pagina", (did, limite)):
+        if r["pagina"] == pagina:
+            continue
         if _contiene(r["testo"], citazione["testo"]):
             # residuo G2-07 (audit giro 3): un documento senza pagine non ha una "pagina 1" da mostrare
             dove = f"a pagina {r['pagina']}" if doc["pagine"] else "nel testo unico del documento"
             return "non_trovata", f"testo presente {dove}"
-    return "non_trovata", "" if esiste else f"il documento non ha una pagina {pagina}"
+    return "non_trovata", "" if esiste else "il documento non ha la pagina indicata"
 
 
 def verifica_citazione(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:
@@ -221,17 +223,7 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
         p = _in_attesa(a, proposta_id)
         # R13 (audit giro 1): la citazione si riverifica al momento della decisione (il documento può essere
         # stato eliminato o sostituito dopo la creazione della proposta).
-        esito_ora, nota_ora = verifica_complessiva(a, p["percorso_id"], p["tipo"], p["contenuto"], p["citazione"])
-        # G3-09 (audit giro 3): esito e nota si aggiornano insieme, così la nota non descrive una verifica superata
-        rivisto = dict(p["contenuto"])
-        if nota_ora:
-            rivisto["nota_verifica"] = nota_ora
-        else:
-            rivisto.pop("nota_verifica", None)
-        if esito_ora != p["verifica_citazione"] or rivisto != p["contenuto"]:
-            a.esegui("UPDATE proposta_ai SET verifica_citazione = ?, contenuto = ? WHERE id = ?",
-                     (esito_ora, json.dumps(rivisto, ensure_ascii=False), proposta_id))
-            p["verifica_citazione"], p["contenuto"] = esito_ora, rivisto
+        _riverifica_alla_decisione(a, p)
         contenuto = dict(p["contenuto"])
         modifiche = dict(modifiche or {})
         conferma_data = modifiche.pop("conferma_data_documentale", False) is True
@@ -277,9 +269,25 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
     return {"proposta": leggi(a, proposta_id), "creato": creato}
 
 
+def _riverifica_alla_decisione(a: Archivio, p: dict) -> None:
+    """R13 / G3-09 / G13-04: a OGNI decisione (approvazione o rifiuto) la citazione si riverifica e, se l'esito o la
+    nota sono cambiati, si salvano insieme. Aggiorna anche `p`."""
+    esito_ora, nota_ora = verifica_complessiva(a, p["percorso_id"], p["tipo"], p["contenuto"], p["citazione"])
+    rivisto = dict(p["contenuto"])
+    if nota_ora:
+        rivisto["nota_verifica"] = nota_ora
+    else:
+        rivisto.pop("nota_verifica", None)
+    if esito_ora != p["verifica_citazione"] or rivisto != p["contenuto"]:
+        a.esegui("UPDATE proposta_ai SET verifica_citazione = ?, contenuto = ? WHERE id = ?",
+                 (esito_ora, json.dumps(rivisto, ensure_ascii=False), p["id"]))
+        p["verifica_citazione"], p["contenuto"] = esito_ora, rivisto
+
+
 def rifiuta(a: Archivio, proposta_id: str) -> dict:
     with a.transazione():
-        _in_attesa(a, proposta_id)
+        p = _in_attesa(a, proposta_id)
+        _riverifica_alla_decisione(a, p)  # G13-04 (audit giro 13): anche il rifiuto è una decisione
         a.esegui("UPDATE proposta_ai SET stato = 'rifiutata', decisa_il = ? WHERE id = ?", (adesso(), proposta_id))
     return leggi(a, proposta_id)
 
