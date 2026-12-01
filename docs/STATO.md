@@ -388,3 +388,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro14/ROSSO_SU_be3fa84.txt`. Trovato dall'autore (§4.2): la stessa forma in `data_nella_citazione`.
 - Suite: 667 test verdi su Linux. Prove di discriminazione: 278 (22 nuove, 2 riposizionate). Modelli di audit al
   contratto v14.
+- **CI rev20 (3068759): verde su tutto al primo tentativo.** 667/667 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 15 preparato su questo codice.
