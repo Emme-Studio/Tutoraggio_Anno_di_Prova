@@ -215,7 +215,7 @@ def finestra_anno(anno_scolastico: str) -> tuple[str, str]:
 
 def mese_nell_anno(mese: str, anno_scolastico: str) -> bool:
     """G2-01 (audit giro 2): un'unica regola per inserimento, riepilogo, scambio e ripristino."""
-    if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", str(mese or "")):
+    if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", str(mese or "")):  # G23-03: solo cifre 0-9
         return False
     da, a = finestra_anno(anno_scolastico)
     return da <= mese <= a
@@ -269,7 +269,7 @@ def scadenza_derivata_coerente(compito: dict, percorso: dict) -> bool:
 
 # ---------------------------------------------------------------- percorso
 
-_RE_ANNO = re.compile(r"^(\d{4})/(\d{2})$")
+_RE_ANNO = re.compile(r"([0-9]{4})/([0-9]{2})")  # G23-03 (audit giro 23): le cifre del vincolo SQLite, non \d
 
 
 def _cartella_testo(v) -> str | None:
@@ -284,10 +284,10 @@ def _cartella_testo(v) -> str | None:
 def _valida_anno(anno: str) -> str:
     if not isinstance(anno, str):  # G7-05 (audit giro 7): tipi JSON inattesi → messaggio, non errore imprevisto
         anno = ""
-    m = _RE_ANNO.match(anno.strip())
+    m = _RE_ANNO.fullmatch(anno.strip())
     # G10-05 (audit giro 10): l'anno di inizio deve permettere i calcoli derivati (31 agosto dell'anno dopo)
     if not m or not 1 <= int(m.group(1)) <= 9998 or (int(m.group(1)) + 1) % 100 != int(m.group(2)):
-        raise ErroreDominio("L'anno scolastico va scritto come AAAA/AA, per esempio 2026/27.")
+        raise ErroreDominio("L'anno scolastico va scritto come AAAA/AA con le cifre da 0 a 9, per esempio 2026/27.")
     return anno.strip()
 
 
@@ -296,7 +296,7 @@ def _valida_anno(anno: str) -> str:
 # file di scambio, ripristino di un backup (valida_integrita) e approvazione delle proposte AI.
 
 _RE_UUID4 = re.compile(r"^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
-_RE_MESE = re.compile(r"^\d{4}-(0[1-9]|1[0-2])$")
+_RE_MESE = re.compile(r"[0-9]{4}-(0[1-9]|1[0-2])")  # G23-03: solo cifre 0-9 (con fullmatch)
 TIPI_POSTO = ("comune", "sostegno")
 _TESTI_PERCORSO = ("scuola", "nome_tutor", "nome_neoassunto", "classe_concorso")
 
@@ -375,7 +375,7 @@ def controlla_cambio_anno(a: Archivio, pid: str, nuovo_anno: str) -> None:
 def valida_giorni(mese, servizio, didattici) -> tuple[int, int]:
     """Un mese di giorni di servizio: formato AAAA-MM, interi, servizio entro la durata del mese, didattici entro
     il servizio (G3-03: la stessa regola per inserimento, scambio e ripristino)."""
-    if not isinstance(mese, str) or not _RE_MESE.match(mese):
+    if not isinstance(mese, str) or not _RE_MESE.fullmatch(mese):
         raise ErroreDominio("Il mese va scritto come AAAA-MM.")
     s = _intero(servizio, "I giorni devono essere numeri interi.")
     d = _intero(didattici, "I giorni devono essere numeri interi.")
@@ -403,9 +403,28 @@ def valida_attivita(categoria, registrata_da, data_att, ore) -> tuple[str, float
     return d, ore
 
 
+CAMPO_NOME_DEL_RUOLO = {"tutor": "nome_tutor", "neoassunto": "nome_neoassunto"}
+
+
+def _nome_del_creatore(a: Archivio, campi: dict, ruolo: str) -> None:
+    """G23-06 (audit giro 23): il percorso porta almeno il nome di chi lo crea (contratto §1.2). Se non è indicato si
+    prende dal profilo dell'installazione (stesso ruolo); senza profilo, la creazione si rifiuta."""
+    chiave = CAMPO_NOME_DEL_RUOLO[ruolo]
+    if campi.get(chiave, "").strip():
+        return
+    profilo = leggi_profilo(a)
+    if profilo and profilo["ruolo"] == ruolo and profilo["nome"].strip():
+        campi[chiave] = profilo["nome"]
+        return
+    raise ErroreDominio(f"Indica il nome del {ETICHETTE_RUOLO[ruolo].lower()}: il percorso porta almeno il nome di chi "
+                        "lo crea.")
+
+
 def crea_percorso(a: Archivio, ruolo: str, dati: dict, id_percorso: str | None = None,
                   con_modello: bool = True) -> dict:
     campi = normalizza_percorso(dati, completo=True)
+    if con_modello:
+        _nome_del_creatore(a, campi, ruolo)
     anno, presa = campi["anno_scolastico"], campi["data_presa_servizio"]
     motivazione = valida_testo(dati.get("motivazione_deroga"), "motivazione della deroga")
     pid = valida_uuid4(id_percorso) if id_percorso is not None else nuovo_id()
@@ -470,6 +489,11 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
         raise ErroreDominio(f"I dati del percorso li modifica chi lo ha creato ({p['creato_da']}). "
                             "Chiedi a lui la modifica: arriverà con la condivisione.", 403)
     condivisi = normalizza_percorso(grezzi)
+    chiave_nome = CAMPO_NOME_DEL_RUOLO[p["creato_da"]]
+    if chiave_nome in condivisi and not condivisi[chiave_nome].strip():
+        # G23-06 (audit giro 23): il nome di chi ha creato il percorso non si svuota
+        raise ErroreDominio(f"Il nome del {ETICHETTE_RUOLO[p['creato_da']].lower()} non può restare vuoto: il percorso "
+                            "porta almeno il nome di chi lo ha creato.")
     nuovi.update(condivisi)
     if not nuovi:
         return p

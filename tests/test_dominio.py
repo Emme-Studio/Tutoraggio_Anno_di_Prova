@@ -333,8 +333,9 @@ def test_g2_numeri_esatti_niente_troncamenti(archivio, percorso_neo):
     """Audit giro 2 (nota su R11): 50.7 non diventa 50, True non diventa 1, NaN e infinito non sono ore."""
     for cattivo in (50.7, True, "50,5", "abc"):
         with pytest.raises(ErroreDominio, match="numero intero"):
+            # G23-06: con il nome del tutor, così il rifiuto viene dalla percentuale anche se quel controllo manca
             dominio.crea_percorso(archivio, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
-                                                      "percentuale_orario": cattivo})
+                                                      "nome_tutor": "T", "percentuale_orario": cattivo})
     assert dominio._percentuale(50.0) == 50 and dominio._percentuale("75") == 75
     pid = percorso_neo["id"]
     for cattivo in (20.5, True, "venti"):

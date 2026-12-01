@@ -738,7 +738,7 @@
  {
   "id": "G3-11-intestazione",
   "file": "tutorprova/static/app.js",
-  "da": "  if (S.sync.esito === \"assente\") return",
+  "da": "  if (sync.esito === \"assente\") return",
   "a": "  if (false) return",
   "test": "tests/test_ui.py::test_tutte_le_sezioni_senza_errori",
   "atteso": [
@@ -807,7 +807,7 @@
  {
   "id": "G4-03-ui",
   "file": "tutorprova/static/app.js",
-  "da": "  if (S.sync.esito === \"parziale\") return",
+  "da": "  if (sync.esito === \"parziale\") return",
   "a": "  if (false) return",
   "test": "tests/test_ui.py::test_g4_03_intestazione_sincronizzazione_parziale",
   "atteso": "assert"
@@ -2971,5 +2971,78 @@
   "test": "tests/test_giro22.py::test_g22_04_riferimenti_normativi_del_modello",
   "atteso": "art. 99",
   "nota": "La perturbazione del revisore (art. 12 → art. 99 in N01): test_modello.py::test_fonti la lasciava passare."
+ },
+ {
+  "id": "G23-01",
+  "file": "tutorprova/static/app.js",
+  "da": "  const esistente = percorsoDelWizard();",
+  "a": "  const esistente = null;",
+  "test": "tests/test_ui.py::test_g23_01_indietro_dopo_la_creazione_non_duplica_il_percorso",
+  "atteso": "] == ['"
+ },
+ {
+  "id": "G23-01-riavvio",
+  "file": "tutorprova/static/app.js",
+  "da": "  const esistente = percorsoDelWizard();",
+  "a": "  const esistente = null;",
+  "test": "tests/test_ui.py::test_g23_01_indietro_dopo_un_riavvio",
+  "atteso": "un solo percorso"
+ },
+ {
+  "id": "G23-01-doppio",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (inviato) return;\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g23_01_doppio_invio_del_passo_3",
+  "atteso": "assert 2 == 1"
+ },
+ {
+  "id": "G23-02",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (ultima()) S.syncPer[pid] = r.ultima;",
+  "a": "    S.syncPer[pid] = r.ultima;",
+  "test": "tests/test_ui.py::test_g23_02_risposta_tardiva_della_sincronizzazione[stesso_percorso]",
+  "atteso": "sincronizzata alle"
+ },
+ {
+  "id": "G23-02-percorso",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (ultima()) S.syncPer[pid] = r.ultima;",
+  "a": "    if (ultima()) S.syncPer[S.pid] = r.ultima;",
+  "test": "tests/test_ui.py::test_g23_02_risposta_tardiva_della_sincronizzazione[altro_percorso]",
+  "atteso": "sincronizzata alle",
+  "nota": "Riproduce il difetto del revisore: l'esito si scrive sul percorso selezionato, non su quello della richiesta."
+ },
+ {
+  "id": "G23-03",
+  "file": "tutorprova/dominio.py",
+  "da": "_RE_ANNO = re.compile(r\"([0-9]{4})/([0-9]{2})\")",
+  "a": "_RE_ANNO = re.compile(r\"(\\d{4})/(\\d{2})\")",
+  "test": "tests/test_giro23.py::test_g23_03_anno_con_cifre_non_ascii",
+  "atteso": "errore del database"
+ },
+ {
+  "id": "G23-05",
+  "file": "tutorprova/esporta.py",
+  "da": "    return valore if valore >= PRIMA_DATA_EXCEL else valore.isoformat()",
+  "a": "    return valore",
+  "test": "tests/test_giro23.py::test_g23_05_data_prima_del_1900_resta_quella",
+  "atteso": "AssertionError: ["
+ },
+ {
+  "id": "G23-06",
+  "file": "tutorprova/dominio.py",
+  "da": "    if con_modello:\n        _nome_del_creatore(a, campi, ruolo)",
+  "a": "    if False:\n        _nome_del_creatore(a, campi, ruolo)",
+  "test": "tests/test_giro23.py::test_g23_06_nome_del_creatore_dal_profilo",
+  "atteso": "== 'Nome Profilo'"
+ },
+ {
+  "id": "G23-06-svuota",
+  "file": "tutorprova/dominio.py",
+  "da": "    if chiave_nome in condivisi and not condivisi[chiave_nome].strip():",
+  "a": "    if False:",
+  "test": "tests/test_giro23.py::test_g23_06_nome_del_creatore_non_si_svuota",
+  "atteso": "DID NOT RAISE"
  }
 ]

@@ -1,0 +1,135 @@
+# tests/test_giro23.py e tests/test_ui.py -k g23 (versione finale) sul codice di 467b52c (6d81526, rev28: 467b52c differisce solo per pacchetto, evidenze CI e STATO.md), prima di ogni correzione — 2026-12-01T12:07:45Z
+# Comando: python3 -m pytest tests/test_giro23.py tests/test_ui.py -k g23 -q -p no:cacheprovider -rfp --tb=line (in un worktree separato di 467b52c, con la sola sezione «audit giro 23» aggiunta a test_ui.py)
+
+FFF...FFF.FFFF.FFEFF                                                     [100%]
+==================================== ERRORS ====================================
+__________ ERROR at teardown of test_g23_01_indietro_dopo_un_riavvio ___________
+E   AssertionError: errori nella console del browser: console.error: Failed to load resource: the server responded with a status of 409 (CONFLICT)
+    assert ['console.err...9 (CONFLICT)'] == []
+      
+      Left contains one more item: 'console.error: Failed to load resource: the server responded with a status of 409 (CONFLICT)'
+      Use -v to get more diff
+=================================== FAILURES ===================================
+E   sqlite3.IntegrityError: CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'
+            AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)
+
+During handling of the above exception, another exception occurred:
+E   Failed: errore del database invece del messaggio: IntegrityError("CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'\n        AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)")
+/tmp/wt23/tests/test_giro23.py:36: Failed: errore del database invece del messaggio: IntegrityError("CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'\n        AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)")
+E   sqlite3.IntegrityError: CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'
+            AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)
+
+During handling of the above exception, another exception occurred:
+E   Failed: errore del database invece del messaggio: IntegrityError("CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'\n        AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)")
+/tmp/wt23/tests/test_giro23.py:36: Failed: errore del database invece del messaggio: IntegrityError("CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'\n        AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)")
+E   sqlite3.IntegrityError: CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'
+            AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)
+
+During handling of the above exception, another exception occurred:
+E   Failed: errore del database invece del messaggio: IntegrityError("CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'\n        AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)")
+/tmp/wt23/tests/test_giro23.py:36: Failed: errore del database invece del messaggio: IntegrityError("CHECK constraint failed: anno_scolastico GLOB '[0-9][0-9][0-9][0-9]/[0-9][0-9]'\n        AND (CAST(substr(anno_scolastico, 1, 4) AS INTEGER) + 1) % 100 = CAST(substr(anno_scolastico, 6, 2) AS INTEGER)")
+E   AssertionError: [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+    assert '1899-12-30' in [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+/tmp/wt23/tests/test_giro23.py:68: AssertionError: [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+E   AssertionError: [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+    assert '1900-02-28' in [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+/tmp/wt23/tests/test_giro23.py:68: AssertionError: [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+E   AssertionError: [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+    assert '0001-01-01' in [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+/tmp/wt23/tests/test_giro23.py:68: AssertionError: [None, None, None, None, None, datetime.datetime(2026, 10, 31, 0, 0), ...]
+E   AssertionError: assert '' == 'Nome Profilo'
+      
+      - Nome Profilo
+/tmp/wt23/tests/test_giro23.py:89: AssertionError: assert '' == 'Nome Profilo'
+E   AssertionError: assert '' == 'Nome Profilo'
+      
+      - Nome Profilo
+/tmp/wt23/tests/test_giro23.py:89: AssertionError: assert '' == 'Nome Profilo'
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt23/tests/test_giro23.py:94: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt23/tests/test_giro23.py:100: Failed: DID NOT RAISE ErroreDominio
+E   AssertionError: assert ['f374939f-bf...d6d9978d1cfd'] == ['f374939f-bf...4d622eec56e5']
+      
+      Left contains one more item: '4d94f3f8-8925-459c-a6ee-d6d9978d1cfd'
+      Use -v to get more diff
+/tmp/wt23/tests/test_ui.py:755: AssertionError: assert ['f374939f-bf...d6d9978d1cfd'] == ['f374939f-bf...4d622eec56e5']
+E   AssertionError: Locator expected to be visible
+    Actual value: None
+    Error: element(s) not found 
+    Call log:
+      - Expect "to_be_visible" get_by_role("heading", name="4. Cartella di scambio con il collega") with timeout 5000ms
+      - waiting for get_by_role("heading", name="4. Cartella di scambio con il collega")
+    
+    Aria snapshot:
+    - link "Vai al contenuto":
+      - /url: "#contenuto"
+    - status
+    - main:
+      - heading "Tutor & Prova — primo avvio" [level=1]
+      - list "Passi del primo avvio":
+        - listitem: 1. Ruolo e nome
+        - listitem: 2. Nuovo percorso o ricevuto
+        - listitem: 3. Dati del percorso
+        - listitem: 4. Cartella di scambio
+        - listitem: 5. Documenti della scuola
+      - heading "3. Dati del percorso" [level=2]
+      - text: Anno scolastico (AAAA/AA)
+      - textbox "Anno scolastico (AAAA/AA)":
+        - /placeholder: 2026/27
+        - text: 2026/27
+      - text: Scuola
+      - textbox "Scuola"
+      - text: Nome del tutor
+      - textbox "Nome del tutor"
+      - text: Nome del neoassunto
+      - textbox "Nome del neoassunto": Prova neoassunto
+      - text: Tipo di posto
+      - combobox "Tipo di posto":
+        - option "Posto comune" [selected]
+        - option "Sostegno"
+      - text: Classe di concorso (facoltativa)
+      - textbox "Classe di concorso (facoltativa)"
+      - text: Data di presa di servizio (facoltativa)
+      - textbox "Data di presa di servizio (facoltativa) Se la indichi, il programma stima la scadenza del bilancio iniziale e lo dichiara come «stimata».":
+        - /placeholder: gg/mm/aaaa
+      - text: Se la indichi, il programma stima la scadenza del bilancio iniziale e lo dichiara come «stimata». Percentuale di orario
+      - spinbutton "Percentuale di orario 100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione.": "100"
+      - text: 100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione.
+      - alert: L'installazione del neoassunto contiene un solo percorso.
+      - button "Avanti"
+      - button "Indietro"
+/tmp/wt23/tests/test_ui.py:785: AssertionError: Locator expected to be visible
+E   AssertionError: ("Condivisione: il file del collega non c'è ancora (ultimo controllo alle 01/12/2026, 11:00:00).", 'Condivisione: sincronizzata alle 01/12/2026, 11:00:01.')
+    assert 'Condivisione...26, 11:00:01.' == 'Condivisione...6, 11:00:00).'
+      
+      - Condivisione: il file del collega non c'è ancora (ultimo controllo alle 01/12/2026, 11:00:00).
+      + Condivisione: sincronizzata alle 01/12/2026, 11:00:01.
+/tmp/wt23/tests/test_ui.py:831: AssertionError: ("Condivisione: il file del collega non c'è ancora (ultimo controllo alle 01/12/2026, 11:00:00).", 'Condivisione: sincronizzata alle 01/12/2026, 11:00:01.')
+E   AssertionError: ("Condivisione: il file del collega non c'è ancora (ultimo controllo alle 01/12/2026, 11:00:00).", 'Condivisione: sincronizzata alle 01/12/2026, 11:00:01.')
+    assert 'Condivisione...26, 11:00:01.' == 'Condivisione...6, 11:00:00).'
+      
+      - Condivisione: il file del collega non c'è ancora (ultimo controllo alle 01/12/2026, 11:00:00).
+      + Condivisione: sincronizzata alle 01/12/2026, 11:00:01.
+/tmp/wt23/tests/test_ui.py:831: AssertionError: ("Condivisione: il file del collega non c'è ancora (ultimo controllo alle 01/12/2026, 11:00:00).", 'Condivisione: sincronizzata alle 01/12/2026, 11:00:01.')
+=========================== short test summary info ============================
+FAILED tests/test_giro23.py::test_g23_03_anno_con_cifre_non_ascii[\uff12\uff10\uff12\uff16/\uff12\uff17]
+FAILED tests/test_giro23.py::test_g23_03_anno_con_cifre_non_ascii[\u0662\u0660\u0662\u0666/\u0662\u0667]
+FAILED tests/test_giro23.py::test_g23_03_anno_con_cifre_non_ascii[2026/\uff12\uff17]
+FAILED tests/test_giro23.py::test_g23_05_data_prima_del_1900_resta_quella[1899-12-30-1899-12-30]
+FAILED tests/test_giro23.py::test_g23_05_data_prima_del_1900_resta_quella[1900-02-28-1900-02-28]
+FAILED tests/test_giro23.py::test_g23_05_data_prima_del_1900_resta_quella[0001-01-01-0001-01-01]
+FAILED tests/test_giro23.py::test_g23_06_nome_del_creatore_dal_profilo[tutor-nome_tutor]
+FAILED tests/test_giro23.py::test_g23_06_nome_del_creatore_dal_profilo[neoassunto-nome_neoassunto]
+FAILED tests/test_giro23.py::test_g23_06_senza_profilo_si_rifiuta - Failed: D...
+FAILED tests/test_giro23.py::test_g23_06_nome_del_creatore_non_si_svuota - Fa...
+FAILED tests/test_ui.py::test_g23_01_indietro_dopo_la_creazione_non_duplica_il_percorso
+FAILED tests/test_ui.py::test_g23_01_indietro_dopo_un_riavvio - AssertionErro...
+FAILED tests/test_ui.py::test_g23_02_risposta_tardiva_della_sincronizzazione[altro_percorso]
+FAILED tests/test_ui.py::test_g23_02_risposta_tardiva_della_sincronizzazione[stesso_percorso]
+PASSED tests/test_giro23.py::test_g23_03_mese_con_cifre_non_ascii_o_a_capo[\uff12\uff10\uff12\uff16-10]
+PASSED tests/test_giro23.py::test_g23_03_mese_con_cifre_non_ascii_o_a_capo[2026-10\n]
+PASSED tests/test_giro23.py::test_g23_03_anno_valido_resta_valido
+PASSED tests/test_giro23.py::test_g23_05_date_normali_restano_date
+PASSED tests/test_giro23.py::test_g23_06_nome_dell_altro_ruolo_resta_facoltativo
+14 failed, 5 passed, 33 deselected, 1 error in 7.87s

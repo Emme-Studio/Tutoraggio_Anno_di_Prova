@@ -86,7 +86,7 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
         sig_n = prop in ("neoassunto", "entrambi")
         valori = [
             i, mn.FASI.get(t["fase"], t["fase"]), t["titolo"], prop,
-            date.fromisoformat(t["scadenza"]) if t["scadenza"] else None,
+            _data_excel(t["scadenza"]),
             NATURE_ETICHETTA[t["natura_scadenza"]], t["giorni_mancanti"], t["stato_complessivo"],
             t["stato_tutor"] if sig_t else "", t["stato_neoassunto"] if sig_n else "",
             mn.TIPI_DOCUMENTO[t["documento_tipo"]]["nome"] if t["documento_tipo"] else "",
@@ -96,7 +96,7 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
         for j, v in enumerate(valori, start=1):
             c = ws.cell(r, j, v)
             if j == 5 and v is not None:
-                c.number_format = "YYYY-MM-DD"
+                c.number_format = "YYYY-MM-DD" if isinstance(v, date) else "@"
             if j in (3, 13, 14):
                 c.alignment = Alignment(wrap_text=True, vertical="top")
         ws.cell(r, 4).fill = PatternFill("solid", fgColor=COLORI_CHI[prop])
@@ -164,6 +164,19 @@ def _esito_ore(c: dict) -> str:
     if c.get("sotto_soglia"):
         return "sotto la soglia"
     return "nel limite" if c.get("tipo_soglia") == "massimo" else "soglia raggiunta"
+
+
+PRIMA_DATA_EXCEL = date(1900, 3, 1)
+
+
+def _data_excel(scadenza: str | None):
+    """G23-05 (audit giro 23): Excel non rappresenta le date prima del 1900 e conta in modo diverso dagli altri
+    programmi i primi due mesi del 1900 (il 29 febbraio 1900 che non esiste): prima del 1° marzo 1900 la data si scrive
+    come testo AAAA-MM-GG, così resta quella; dal 1° marzo 1900 è una data di Excel."""
+    if not scadenza:
+        return None
+    valore = date.fromisoformat(scadenza)
+    return valore if valore >= PRIMA_DATA_EXCEL else valore.isoformat()
 
 
 def scadenze_ics(a: Archivio, percorso_id: str, destinazione: Path, adesso: datetime | None = None) -> Path:

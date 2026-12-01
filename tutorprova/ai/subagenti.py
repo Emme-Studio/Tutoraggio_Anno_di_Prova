@@ -171,7 +171,7 @@ def _controlla(valore, schema: dict, percorso: str, errori: list[str]) -> None:
         if schema.get("minLength") and not valore.strip():
             errori.append(f"{percorso}: non può essere vuoto.")
         if schema.get("format") == "data":
-            if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", valore):
+            if not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", valore):  # G23-03: solo cifre 0-9
                 errori.append(f"{percorso}: la data va scritta AAAA-MM-GG (ricevuto {valore!r}).")
             else:
                 try:

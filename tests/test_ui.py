@@ -636,7 +636,7 @@ def test_g4_03_intestazione_sincronizzazione_parziale(pagina):
     pid = prepara(pagina, "tutor", cartella_scambio=str(Path(os.environ["TUTORPROVA_DATI"])))
     pagina.goto(pagina.url_base + "/")
     expect(pagina.locator("#indicatore-sync")).to_be_visible()
-    testo = pagina.evaluate("""() => { S.sync = { ok: true, esito: "parziale", ora: new Date().toISOString() };
+    testo = pagina.evaluate("""() => { S.syncPer[S.pid] = { ok: true, esito: "parziale", ora: new Date().toISOString() };
                                        return testoSync(); }""")
     assert "parziale" in testo and "in sospeso" in testo and "sincronizzata" not in testo
     assert pid
@@ -724,3 +724,121 @@ def test_g12_04_date_dell_interfaccia_come_il_dominio(pagina, testo, atteso):
     assert esito == atteso
     if atteso:
         assert dominio._data(atteso, "data") == atteso
+
+
+# ---------------------------------------------------------------- audit giro 23 (all'interfaccia, §4.1)
+
+def _percorsi(pagina):
+    return pagina.request.get(pagina.url_base + "/api/stato").json()["percorsi"]
+
+
+def test_g23_01_indietro_dopo_la_creazione_non_duplica_il_percorso(pagina):
+    """G23-01 (audit giro 23): sul commit 467b52c, dal passo 4 «Indietro» riportava al modulo di creazione e «Avanti»
+    creava un secondo percorso (48 compiti). Ora il passo 3 corregge il percorso già creato: stesso identificativo,
+    un percorso, 24 compiti, e niente ritorno alla scelta fra nuovo e ricevuto."""
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_label("Tutor", exact=True).check()
+    pagina.get_by_label("Il tuo nome").fill("Maria Rossi")
+    pagina.get_by_role("button", name="Avanti").click()
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    pagina.get_by_label("Scuola", exact=True).fill("IISS di Prova")
+    pagina.get_by_label("Nome del neoassunto").fill("Luca Bianchi")
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    prima = _percorsi(pagina)
+    assert len(prima) == 1
+    # la sequenza del revisore: Indietro, Avanti
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    expect(pagina.get_by_role("heading", name="3. Dati del percorso")).to_be_visible()
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    assert [p["id"] for p in _percorsi(pagina)] == [prima[0]["id"]]
+    # e il passo 3 corregge il percorso creato
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    expect(pagina.get_by_role("heading", name="3. Dati del percorso")).to_be_visible()
+    expect(pagina.locator("#percorso-gia-creato")).to_be_visible()
+    expect(pagina.get_by_label("Scuola", exact=True)).to_have_value("IISS di Prova")
+    expect(pagina.get_by_label("Nome del neoassunto")).to_have_value("Luca Bianchi")
+    expect(pagina.get_by_role("button", name="Indietro", exact=True)).to_have_count(0)
+    pagina.get_by_label("Scuola", exact=True).fill("IISS corretto")
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    dopo = _percorsi(pagina)
+    assert [p["id"] for p in dopo] == [prima[0]["id"]]
+    assert dopo[0]["scuola"] == "IISS corretto"
+    assert len(compiti(pagina, dopo[0]["id"])) == len(mn.COMPITI)
+
+
+def test_g23_01_indietro_dopo_un_riavvio(pagina):
+    """G23-01, stessa forma (§4.2): ripreso il primo avvio dopo un riavvio (passo 5), tornando al passo 3 il neoassunto
+    corregge il suo percorso; sul commit 467b52c «Avanti» tentava di crearne un secondo (rifiutato: un solo percorso)."""
+    prepara(pagina, "neoassunto", completa=False)
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    pid = _percorsi(pagina)[0]["id"]
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    expect(pagina.get_by_role("heading", name="3. Dati del percorso")).to_be_visible()
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("alert")).to_be_hidden()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    assert [p["id"] for p in _percorsi(pagina)] == [pid]
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    expect(pagina.get_by_label("Nome del tutor")).to_have_value("Tutor P")
+
+
+def test_g23_01_doppio_invio_del_passo_3(pagina):
+    """G23-01, stessa forma (§4.2): due invii ravvicinati del modulo del passo 3 (doppio clic) creano un solo
+    percorso."""
+    post(pagina, "/api/profilo", {"ruolo": "tutor", "nome": "Maria Rossi"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    expect(pagina.get_by_role("heading", name="3. Dati del percorso")).to_be_visible()
+    pagina.evaluate("() => { const f = document.querySelector('form.scheda'); f.requestSubmit(); f.requestSubmit(); }")
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    pagina.wait_for_load_state("networkidle")
+    assert len(_percorsi(pagina)) == 1
+
+
+_SYNC_CONTROLLATA = """async ([a, b, stessa]) => {
+    const originale = api;
+    const sospese = [];
+    window.api = (metodo, url, corpo) => {
+        if (url.endsWith("/sincronizza")) {
+            if (url.includes(a) && sospese.length === 0) return new Promise(r => sospese.push(r));
+            return Promise.resolve({ ultima: { ok: true, esito: "assente", ora: "2026-12-01T10:00:00Z" } });
+        }
+        return originale(metodo, url, corpo);
+    };
+    try {
+        S.pid = a;
+        const lenta = sincronizza(false);          // richiesta di A, la cui risposta arriverà per ultima
+        S.pid = stessa ? a : b;
+        await sincronizza(false);                  // richiesta successiva (di B, o ancora di A), risposta subito
+        const prima = testoSync();
+        sospese[0]({ ultima: { ok: true, esito: "applicato", ora: "2026-12-01T10:00:01Z" } });
+        await lenta;
+        return [prima, testoSync()];
+    } finally { window.api = originale; }
+}"""
+
+
+@pytest.mark.parametrize("stessa", [False, True], ids=["altro_percorso", "stesso_percorso"])
+def test_g23_02_risposta_tardiva_della_sincronizzazione(pagina, tmp_path, stessa):
+    """G23-02 (audit giro 23): sul commit 467b52c l'esito della sincronizzazione era uno solo per tutti i percorsi: la
+    risposta tardiva del percorso A («sincronizzata») compariva sul percorso B (file del collega assente). Stessa forma
+    (§4.2) sullo stesso percorso: una risposta più vecchia sovrascriveva una più recente."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    a = prepara(pagina, "tutor", cartella_scambio=str(cart))
+    b = post(pagina, "/api/percorsi", {"anno_scolastico": "2026/27", "tipo_posto": "comune", "nome_tutor": "Tutor P",
+                                        "nome_neoassunto": "Altro", "cartella_scambio": str(cart)})["id"]
+    for t in OBBLIGATORI:
+        post(pagina, f"/api/percorsi/{b}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione"})
+    post(pagina, f"/api/percorsi/{b}/avvio-completato")
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.locator("#indicatore-sync")).to_be_visible()
+    prima, dopo = pagina.evaluate(_SYNC_CONTROLLATA, [a, b, stessa])
+    assert "non c'è ancora" in prima
+    assert dopo == prima, (prima, dopo)

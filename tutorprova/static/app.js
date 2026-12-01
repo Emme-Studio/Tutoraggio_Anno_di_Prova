@@ -6,7 +6,7 @@
 const S = {
   stato: null, pid: null, vista: "scadenzario", compiti: [],
   filtri: { miei: false, dafare: false, fase: "" },
-  sync: null, forzaWizard: false, wizard: { passo: 1, modalita: null },
+  syncPer: Object.create(null), forzaWizard: false, wizard: { passo: 1, modalita: null },
 };
 let timerSync = null;
 
@@ -222,13 +222,15 @@ function menu() {
 function testoSync() {
   const p = percorso();
   if (!p || !p.cartella_scambio) return "Condivisione spenta (nessuna cartella di scambio).";
-  if (!S.sync) return "Condivisione: non ancora sincronizzata.";
-  if (!S.sync.ok) return `Condivisione: NON riuscita alle ${fmtOra(S.sync.ora)} — ${S.sync.messaggio}`;
+  // G23-02 (audit giro 23): l'esito mostrato è quello del percorso selezionato, mai quello di un altro percorso
+  const sync = S.syncPer[p.id];
+  if (!sync) return "Condivisione: non ancora sincronizzata.";
+  if (!sync.ok) return `Condivisione: NON riuscita alle ${fmtOra(sync.ora)} — ${sync.messaggio}`;
   // G3-11 (audit giro 3, stessa forma nell'intestazione): senza il file del collega non si dice "sincronizzata"
-  if (S.sync.esito === "assente") return `Condivisione: il file del collega non c'è ancora (ultimo controllo alle ${fmtOra(S.sync.ora)}).`;
+  if (sync.esito === "assente") return `Condivisione: il file del collega non c'è ancora (ultimo controllo alle ${fmtOra(sync.ora)}).`;
   // G4-03 (audit giro 4): un aggiornamento rimasto in sospeso non si annuncia come sincronizzazione riuscita
-  if (S.sync.esito === "parziale") return `Condivisione: parziale alle ${fmtOra(S.sync.ora)} — alcuni aggiornamenti del collega sono in sospeso (vedi Condivisione).`;
-  return `Condivisione: sincronizzata alle ${fmtOra(S.sync.ora)}.`;
+  if (sync.esito === "parziale") return `Condivisione: parziale alle ${fmtOra(sync.ora)} — alcuni aggiornamenti del collega sono in sospeso (vedi Condivisione).`;
+  return `Condivisione: sincronizzata alle ${fmtOra(sync.ora)}.`;
 }
 
 function aggiornaIndicatore() {
@@ -236,17 +238,25 @@ function aggiornaIndicatore() {
   if (el) el.textContent = testoSync();
 }
 
+const richiesteSync = Object.create(null);  // G23-02: numero dell'ultima richiesta per percorso
+
 async function sincronizza(manuale) {
   const p = percorso();
   if (!p || !p.cartella_scambio || !S.stato.profilo) return null;
+  // G23-02 (audit giro 23): l'esito si registra per il percorso che ha avviato la richiesta, e solo se è l'ultima
+  // richiesta per quel percorso (una risposta tardiva non sovrascrive un esito più recente)
+  const pid = p.id;
+  const numero = (richiesteSync[pid] || 0) + 1;
+  richiesteSync[pid] = numero;
+  const ultima = () => richiesteSync[pid] === numero;
   try {
-    const r = await api("POST", `/api/percorsi/${p.id}/sincronizza`);
-    S.sync = r.ultima;
+    const r = await api("POST", `/api/percorsi/${pid}/sincronizza`);
+    if (ultima()) S.syncPer[pid] = r.ultima;
     aggiornaIndicatore();
-    if ((r.inseriti || r.aggiornati) && !manuale && ["scadenzario", "ore", "giorni", "punti"].includes(S.vista) && !inWizard()) mostraVista();
+    if ((r.inseriti || r.aggiornati) && !manuale && S.pid === pid && ["scadenzario", "ore", "giorni", "punti"].includes(S.vista) && !inWizard()) mostraVista();
     return r;
   } catch (e) {
-    S.sync = { ok: false, ora: new Date().toISOString(), messaggio: e.message };
+    if (ultima()) S.syncPer[pid] = { ok: false, ora: new Date().toISOString(), messaggio: e.message };
     aggiornaIndicatore();
     if (manuale) throw e;
     return null;
@@ -366,39 +376,53 @@ async function verificaCartella(valore, esito) {
   } catch (e) { esito.textContent = e.message; esito.className = "errore"; return false; }
 }
 
+function percorsoDelWizard() {
+  // G23-01 (audit giro 23): il percorso che il primo avvio ha già creato (non ancora concluso), anche dopo un riavvio
+  const x = percorso();
+  return x && !x.avvio_completato ? x : null;
+}
+
 function vistaPasso3() {
   const p = S.stato.profilo;
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  // G23-01: tornando indietro dopo la creazione si modificano i dati del percorso creato, non se ne crea un altro
+  const esistente = percorsoDelWizard();
   const f = {
-    anno: h("input", { type: "text", value: annoCorrente(), placeholder: "2026/27" }),
-    scuola: h("input", { type: "text" }),
-    tutor: h("input", { type: "text", value: p.ruolo === "tutor" ? p.nome : "" }),
-    neo: h("input", { type: "text", value: p.ruolo === "neoassunto" ? p.nome : "" }),
-    posto: selezione([["comune", "Posto comune"], ["sostegno", "Sostegno"]], "comune"),
-    classe: h("input", { type: "text" }),
-    presa: campoData(""),
-    perc: h("input", { type: "number", value: "100" }),
+    anno: h("input", { type: "text", value: esistente ? esistente.anno_scolastico : annoCorrente(), placeholder: "2026/27" }),
+    scuola: h("input", { type: "text", value: esistente ? (esistente.scuola ?? "") : "" }),
+    tutor: h("input", { type: "text", value: esistente ? (esistente.nome_tutor ?? "") : (p.ruolo === "tutor" ? p.nome : "") }),
+    neo: h("input", { type: "text", value: esistente ? (esistente.nome_neoassunto ?? "") : (p.ruolo === "neoassunto" ? p.nome : "") }),
+    posto: selezione([["comune", "Posto comune"], ["sostegno", "Sostegno"]], esistente ? esistente.tipo_posto : "comune"),
+    classe: h("input", { type: "text", value: esistente ? (esistente.classe_concorso ?? "") : "" }),
+    presa: campoData(esistente ? esistente.data_presa_servizio : ""),
+    perc: h("input", { type: "number", value: esistente ? String(esistente.percentuale_orario ?? 100) : "100" }),
     deroga: h("input", { type: "text" }),
   };
   // R04 (audit giro 1): oltre i tre neoassunti serve una motivazione (DM 226/2022 art. 12 c. 1)
   // G2-05 (audit giro 2): il limite è per anno scolastico: il campo compare solo se per l'anno indicato ce ne sono già tre
   const nellAnno = anno => (S.stato.percorsi || []).filter(x => x.anno_scolastico === anno.trim()).length;
   const zonaDeroga = h("div", { hidden: true });
-  const aggiornaDeroga = () => { zonaDeroga.hidden = !(p.ruolo === "tutor" && nellAnno(f.anno.value) >= 3); };
+  const aggiornaDeroga = () => { zonaDeroga.hidden = !!esistente || !(p.ruolo === "tutor" && nellAnno(f.anno.value) >= 3); };
   f.anno.addEventListener("input", aggiornaDeroga);
+  let inviato = false;  // G23-01, stessa forma: un secondo clic durante l'invio non crea un secondo percorso
   return h("form", { class: "scheda", onsubmit: async ev => {
     ev.preventDefault(); errore.hidden = true;
+    if (inviato) return;
+    inviato = true;
     try {
-      const nuovo = await api("POST", "/api/percorsi", {
+      const dati = {
         anno_scolastico: f.anno.value, scuola: f.scuola.value, nome_tutor: f.tutor.value, nome_neoassunto: f.neo.value,
         tipo_posto: f.posto.value, classe_concorso: f.classe.value, data_presa_servizio: f.presa.iso || null,
         // R11 (audit giro 1): campo vuoto = 100 (lo decide il server); 0 resta 0 e viene rifiutato con un messaggio
-        percentuale_orario: f.perc.value.trim() === "" ? null : Number(f.perc.value),
-        motivazione_deroga: f.deroga.value });
-      await ricarica(); S.pid = nuovo.id; vaiAlPasso(4);
-    } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+        percentuale_orario: f.perc.value.trim() === "" ? null : Number(f.perc.value) };
+      const r = esistente
+        ? await api("PATCH", `/api/percorsi/${esistente.id}`, dati)
+        : await api("POST", "/api/percorsi", { ...dati, motivazione_deroga: f.deroga.value });
+      await ricarica(); S.pid = r.id; vaiAlPasso(4);
+    } catch (e) { inviato = false; errore.textContent = e.message; errore.hidden = false; }
   } },
     h("h2", {}, "3. Dati del percorso"),
+    esistente ? h("p", { class: "piccolo", id: "percorso-gia-creato" }, "Il percorso è già stato creato: qui ne correggi i dati.") : null,
     campo("Anno scolastico (AAAA/AA)", f.anno), campo("Scuola", f.scuola),
     campo("Nome del tutor", f.tutor), campo("Nome del neoassunto", f.neo),
     campo("Tipo di posto", f.posto), campo("Classe di concorso (facoltativa)", f.classe),
@@ -406,7 +430,8 @@ function vistaPasso3() {
     campo("Percentuale di orario", f.perc, "100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione."),
     (zonaDeroga.append(campo("Motivazione della deroga", f.deroga, "Per questo anno scolastico segui già 3 neoassunti: il DM 226/2022 (art. 12 c. 1) ne prevede al massimo tre, salvo motivata impossibilità. Scrivi la motivazione.")), aggiornaDeroga(), zonaDeroga),
     errore, h("div", { class: "barra" }, h("button", { type: "submit" }, "Avanti"),
-      h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(2) }, "Indietro")));
+      // G23-01: dopo la creazione non si torna alla scelta fra nuovo e ricevuto (si avrebbero due percorsi)
+      esistente ? null : h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(2) }, "Indietro")));
 }
 
 function vistaPasso4() {
@@ -780,7 +805,7 @@ async function vistaCondivisione() {
           await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: cart.value.trim().replace(/^"|"$/g, "") });
           await ricarica(); avvisa("Cartella di scambio salvata."); avviaSync(); mostraVista();
         }) }, "Salva la cartella"),
-        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: "" }); await ricarica(); S.sync = null; mostraVista(); }) }, "Spegni la condivisione") : null),
+        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: "" }); await ricarica(); delete S.syncPer[S.pid]; mostraVista(); }) }, "Spegni la condivisione") : null),
       esito));
 }
 

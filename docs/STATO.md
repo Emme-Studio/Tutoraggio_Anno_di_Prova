@@ -564,3 +564,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   6d81526 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro23/` (codice.zip 1 826 644 byte, sha256 7bd656a3…;
   CONTESTO.md 1b7590dd…). Conversazione https://chatgpt.com/c/6b0eb20e-ab14-83ed-ae8b-d191c583c239. Prompt
   verificato nel compositore (una sola occorrenza, «n. 23», contratto v22) e allegati presenti prima dell'invio.
+
+## Audit giro 23 (ChatGPT, commit 62ec0ab) — esito (verifica)
+
+- Verdetto 7,5/10, **non idoneo**. 1 rilievo Critico (primo avvio: tornando indietro dal passo 4 e premendo «Avanti»
+  si creava un secondo percorso), 1 Alto (un solo esito di sincronizzazione per tutti i percorsi: la risposta
+  tardiva di un percorso compariva su un altro), 3 Medi (anno con cifre non ASCII → errore del database; frase del
+  contratto v22 sui messaggi più larga del codice; date prima del 1900 perse nell'Excel), 1 Basso (nome di chi crea
+  il percorso non obbligatorio). Sintesi: `LAVORI/AUDIT/giro23/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 23:** decisione tecnica D-056; contratto dei dati v23 (con la correzione della frase v22,
+  motivata in rimediazione). Tabella in `LAVORI/AUDIT/giro23/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro23/ROSSO_SU_467b52c.txt` (G23-01 e G23-02 riprodotti nel browser).
+- Suite: 1132 test verdi su Linux. Prove di discriminazione: 362 (9 nuove, 2 riposizionate). Modelli di audit al
+  contratto v23.

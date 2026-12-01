@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 22
+# Contratto dei dati — versione 23
 
+> v23 (01/12/2026): D-056, correzioni del giro di audit 23: anni e mesi con le sole cifre 0-9; nome di chi crea il
+> percorso obbligatorio (dal profilo se manca); scadenze prima del 1° marzo 1900 esportate in Excel come testo;
+> correzione della formulazione v22 sui messaggi dei servizi AI. Modifiche marcate «(v23)».
 > v22 (01/12/2026): D-055, correzioni del giro di audit 22: D-054 vale per ogni canale (natura riservata mai
 > assegnata creando o modificando un compito); estensione del nome originale con regola unica, coerente col formato
 > del file; codici di blocco dei servizi mostrati solo in forma chiusa. Modifiche marcate «(v22)».
@@ -76,9 +79,9 @@ dai documenti caricati dall'utente o da lui inserito.
 | campo | tipo | vincoli |
 |---|---|---|
 | id | uuid4 | condiviso fra le due installazioni (lo crea chi avvia, l'altro lo importa dal file di scambio). (v3) Sempre in forma canonica (minuscolo, con trattini), verificata su creazione, importazione, file di scambio e ripristino: entra nel nome dei file di scambio |
-| anno_scolastico | testo `AAAA/AA` | es. `2026/27`; regex `^\d{4}/\d{2}$`, secondo = (primo+1) mod 100 |
+| anno_scolastico | testo `AAAA/AA` | es. `2026/27`; (v23) solo cifre 0-9, `[0-9]{4}/[0-9]{2}` per intero (come il vincolo SQLite), secondo = (primo+1) mod 100 |
 | scuola | testo | libero |
-| nome_tutor, nome_neoassunto | testo | almeno quello del proprio ruolo |
+| nome_tutor, nome_neoassunto | testo | almeno quello del proprio ruolo: (v23) alla creazione, se manca, si prende dal profilo; chi ha creato il percorso non può svuotarlo. Percorsi di archivi, backup o file di scambio precedenti con il nome vuoto restano validi (il controllo d'integrità non lo richiede) |
 | tipo_posto | `comune` \| `sostegno` | obbligatorio: sceglie i moduli pertinenti |
 | classe_concorso | testo | facoltativo |
 | motivazione_deroga | testo | (v2) obbligatoria per il quarto percorso e successivi dello **stesso anno scolastico** di un tutor (art. 12 c. 1: "salvo motivata impossibilità"); locale, non scambiata |
@@ -290,6 +293,11 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   del file caricato; un nome la cui estensione la sanificazione cambierebbe si rifiuta. **Messaggi:** un valore
   ricevuto da un servizio AI entra in un messaggio d'errore solo se è un codice in forma chiusa e non contiene la
   chiave.
+  (v23, D-056) **Correzione della frase precedente**, scritta in v22 più larga della decisione D-055: la regola della
+  forma chiusa vale per i campi della risposta che il programma interpreta (come il motivo del blocco di Gemini). La
+  descrizione di un errore HTTP del servizio (`error.message`) resta mostrata come dal giro 7: ripulita della chiave,
+  su una riga, al massimo 300 caratteri, solo a chi usa il programma e mai scritta nel registro (G7-03), perché dice
+  all'utente che cosa correggere (un modello inesistente, una quota esaurita).
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
