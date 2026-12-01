@@ -616,3 +616,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Attuazione: D-058, contratto dei dati v25. Registro in coda a `LAVORI/AUDIT/giro24/RIMEDIAZIONE.md`; rosso in
   `LAVORI/D058/ROSSO_SU_01ea051.txt`. Suite: 1144 test verdi su Linux. Prove di discriminazione: 374 (3 nuove, 1
   riposizionata).
+- **CI rev31 (c75e5d0): verde su tutto, macOS al secondo tentativo** (primo tentativo annullato da GitHub senza
+  runner, come per rev30). 1144/1144 su ubuntu, windows, macos; eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in
+  `LAVORI/CI_EVIDENZE.md`. Audit giro 25 preparato su questo codice.
