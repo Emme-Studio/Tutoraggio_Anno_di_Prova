@@ -498,3 +498,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   0e5a772 (codice f650bf1 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro20/` (codice.zip 1 789 843 byte, sha256
   a34090bb…; CONTESTO.md 7ecaad5e…). Conversazione https://chatgpt.com/c/6b0e8ceb-8f54-83ed-a0bc-38a62194bf23.
   Prompt verificato nel compositore (una sola occorrenza, «n. 20», contratto v19) e allegati presenti prima dell'invio.
+
+## Audit giro 20 (ChatGPT, commit 0e5a772) — esito (giro 3 di 4 secondo D-050)
+
+- Verdetto 8/10, **non ancora idoneo**. 1 rilievo Critico (una frase interamente barrata, con gli spazi dentro i
+  due segnaposto, restava citabile) e 1 Medio (risposte dei servizi con elementi malformati accettate in parte).
+  Sintesi: `LAVORI/AUDIT/giro20/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 20:** decisione tecnica D-053 (segmenti alterati fra segni distinti e mai citabili;
+  `_unisci_testi` senza elementi saltati); contratto dei dati v20. Tabella in `LAVORI/AUDIT/giro20/RIMEDIAZIONE.md`.
+  Test rossi in `LAVORI/AUDIT/giro20/ROSSO_SU_223b627.txt`.
+- Suite: 1048 test verdi su Linux. Prove di discriminazione: 334 (9 nuove, 4 riposizionate). Modelli di audit al
+  contratto v20.

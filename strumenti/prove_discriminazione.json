@@ -1890,7 +1890,7 @@
  {
   "id": "G10-07-testi",
   "file": "tutorprova/ai/servizi.py",
-  "da": "            if not isinstance(t, str):\n                _inatteso(servizio, \"blocco di testo non valido\")",
+  "da": "            if not isinstance(t, str):  # G20-02: un blocco scelto senza testo non è un testo vuoto\n                _inatteso(servizio, \"blocco di testo non valido\")",
   "a": "            if False:\n                _inatteso(servizio, \"blocco di testo non valido\")",
   "test": "tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi",
   "atteso": "TypeError"
@@ -2080,16 +2080,16 @@
  {
   "id": "G13-01",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    c = _normalizza(citato)\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
-  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
+  "da": "    c = _normalizza(citato)\n    if not _probante(c) or any(segno in c for segno in documenti.SEGNI):  # G17-02/G20-01: parte ignota o alterata\n        return False\n    return _contiene_intera(_senza_segmenti_alterati(_normalizza(pagina)), c)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c) or any(segno in c for segno in documenti.SEGNI):  # G17-02/G20-01: parte ignota o alterata\n        return False\n    return _contiene_intera(_senza_segmenti_alterati(_normalizza(pagina).replace(\"-\", \"\")), c)",
   "test": "tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso",
   "atteso": "assert not"
  },
  {
   "id": "G13-01-approvazione",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    c = _normalizza(citato)\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
-  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
+  "da": "    c = _normalizza(citato)\n    if not _probante(c) or any(segno in c for segno in documenti.SEGNI):  # G17-02/G20-01: parte ignota o alterata\n        return False\n    return _contiene_intera(_senza_segmenti_alterati(_normalizza(pagina)), c)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c) or any(segno in c for segno in documenti.SEGNI):  # G17-02/G20-01: parte ignota o alterata\n        return False\n    return _contiene_intera(_senza_segmenti_alterati(_normalizza(pagina).replace(\"-\", \"\")), c)",
   "test": "tests/test_giro13.py::test_g13_01_approvazione_non_attribuisce_al_documento_una_data_falsa",
   "atteso": "assert",
   "nota": "stessa perturbazione fino al compito approvato"
@@ -2534,7 +2534,7 @@
  {
   "id": "G17-02-citazione",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    if not _probante(c) or documenti.SEGNAPOSTO in c:",
+  "da": "    if not _probante(c) or any(segno in c for segno in documenti.SEGNI):",
   "a": "    if not _probante(c):",
   "test": "tests/test_giro17.py::test_g17_02_citazione_con_segnaposto_non_verificata",
   "atteso": "assert not True"
@@ -2735,5 +2735,81 @@
   "a": "                    if False:\n                        continue",
   "test": "tests/test_giro19.py::test_g19_02_cancellazione_di_riga_o_cella[cella_cancellata]",
   "atteso": "assert"
+ },
+ {
+  "id": "G20-01",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return _SEGMENTO_ALTERATO.sub(documenti.SEGNAPOSTO, p)",
+  "a": "    return p",
+  "test": "tests/test_giro20.py::test_g20_01_segmento_formattato_non_citabile",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "G20-01-approvazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return _SEGMENTO_ALTERATO.sub(documenti.SEGNAPOSTO, p)",
+  "a": "    return p",
+  "test": "tests/test_giro20.py::test_g20_01_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G20-01-regola",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return _SEGMENTO_ALTERATO.sub(documenti.SEGNAPOSTO, p)",
+  "a": "    return p",
+  "test": "tests/test_giro20.py::test_g20_01_regola_dei_segmenti",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "G20-01-segni",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if not _probante(c) or any(segno in c for segno in documenti.SEGNI):  # G17-02/G20-01: parte ignota o alterata\n        return False\n    return _contiene_intera(_senza_segmenti_alterati(_normalizza(pagina)), c)",
+  "a": "    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
+  "test": "tests/test_giro20.py::test_g20_01_citazione_con_un_segno_non_verificata",
+  "atteso": "assert not True",
+  "nota": "Il rifiuto delle citazioni con un segno e la mascheratura dei segmenti si coprono: si tolgono insieme."
+ },
+ {
+  "id": "G20-01-chiusura",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "                                f\"(?:{documenti.FINE_ALTERATO}|$)|{documenti.FINE_ALTERATO}\")",
+  "a": "                                f\"{documenti.FINE_ALTERATO}|{documenti.FINE_ALTERATO}\")",
+  "test": "tests/test_giro20.py::test_g20_01_regola_dei_segmenti",
+  "atteso": "assert not True",
+  "nota": "Senza «o la fine del testo» un segmento non chiuso resterebbe citabile."
+ },
+ {
+  "id": "G20-01-fuori",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "_SEGMENTO_ALTERATO = re.compile(f\"{documenti.INIZIO_ALTERATO}[^{documenti.FINE_ALTERATO}]*\"",
+  "a": "_SEGMENTO_ALTERATO = re.compile(f\"{documenti.INIZIO_ALTERATO}.*\"",
+  "test": "tests/test_giro20.py::test_g20_01_testo_fuori_dai_segmenti_resta_citabile",
+  "atteso": "assert",
+  "nota": "Direzione opposta: il segmento finisce al primo segno di fine; il testo dopo resta citabile."
+ },
+ {
+  "id": "G20-01-estrazione",
+  "file": "tutorprova/documenti.py",
+  "da": "                    parti.append(INIZIO_ALTERATO)\n                    visita(figlio)\n                    parti.append(FINE_ALTERATO)",
+  "a": "                    parti.append(SEGNAPOSTO)\n                    visita(figlio)\n                    parti.append(SEGNAPOSTO)",
+  "test": "tests/test_giro20.py::test_g20_01_segmento_formattato_non_citabile",
+  "atteso": "assert not True",
+  "nota": "La rappresentazione del giro 19 (due segnaposto): separa ma non esclude."
+ },
+ {
+  "id": "G20-02",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        if not isinstance(b, dict):  # G20-02 (audit giro 20): nessun elemento saltato in silenzio\n            _inatteso(servizio, \"blocco della risposta non valido\")\n        if includi(b):",
+  "a": "        if isinstance(b, dict) and includi(b):",
+  "test": "tests/test_giro20.py::test_g20_02_blocchi_malformati_rifiutati",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G20-02-testo",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "            t = b.get(\"text\")",
+  "a": "            t = b.get(\"text\", \"\")",
+  "test": "tests/test_giro20.py::test_g20_02_blocchi_malformati_rifiutati",
+  "atteso": "DID NOT RAISE"
  }
 ]

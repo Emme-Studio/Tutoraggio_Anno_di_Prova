@@ -16,7 +16,7 @@ from docx.oxml.ns import nsdecls, qn
 from tutorprova import config, documenti
 from tutorprova.ai import proposte
 
-SEGNAPOSTO = "￼"
+SEGNAPOSTO = "\ufffc"
 MC = 'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"'
 
 

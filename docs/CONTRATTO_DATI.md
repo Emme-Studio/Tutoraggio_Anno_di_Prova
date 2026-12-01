@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 19
+# Contratto dei dati — versione 20
 
+> v20 (01/12/2026): allineato alle correzioni del giro di audit 20 (D-053: segmenti alterati non citabili, risposte
+> dei servizi senza elementi saltati). Modifiche marcate «(v20)».
 > v19 (01/12/2026): allineato alle correzioni del giro di audit 19 (D-052: formattazione che cambia il valore o la
 > visibilità, cancellazioni dichiarate nelle proprietà di righe e celle). Modifiche marcate «(v19)».
 > v18 (01/12/2026): allineato alle correzioni del giro di audit 18 (D-051: blocchi classificati come i paragrafi,
@@ -263,6 +265,9 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   (v19, D-052) Il testo estratto conserva la differenza fra testo ordinario e testo in apice, pedice, alzato,
   abbassato o barrato (fra due segnaposto) e non mostra il testo nascosto (segnaposto), con la formattazione diretta
   o ereditata dagli stili. Righe e celle cancellate con le revisioni non entrano.
+  (v20, D-053) Nessun segmento con formattazione che ne cambia il valore è evidenza documentale: nel testo estratto
+  sta fra i segni U+FFF9 e U+FFFB e la verifica non lo cita mai, né in tutto né in parte. Una risposta di un servizio
+  con un elemento che non è un oggetto, o con un blocco di testo scelto senza testo, è rifiutata per intero.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

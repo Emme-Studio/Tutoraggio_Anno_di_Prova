@@ -15,7 +15,7 @@ from docx.oxml.ns import qn
 from tutorprova import config, documenti
 from tutorprova.ai import proposte
 
-S = "￼"
+S = "\ufffc"
 
 
 def _testo(f):
@@ -88,7 +88,8 @@ def test_g19_01_formato_che_cambia_il_valore(tmp_path, formato):
     di carattere) diventavano «20»: «Consegna il 20 dicembre 2026», un'altra data valida."""
     testo, _ = _testo(_word_formato(tmp_path, formato))
     assert "Consegna il 20 dicembre 2026" not in testo, testo
-    assert f"Consegna il 2{S}0{S} dicembre 2026" in testo, testo
+    # G20-01: la rappresentazione è diventata «inizio segmento alterato … fine» (prima due segnaposto)
+    assert "Consegna il 2\ufff90\ufffb dicembre 2026" in testo, testo
 
 
 @pytest.mark.parametrize("formato", NASCOSTI)

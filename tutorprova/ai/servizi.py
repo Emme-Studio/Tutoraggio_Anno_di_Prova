@@ -200,9 +200,11 @@ def _unisci_testi(servizio: str, elementi, includi) -> str:
         _inatteso(servizio, "elenco dei blocchi di testo non valido")
     testi = []
     for b in elementi:
-        if isinstance(b, dict) and includi(b):
-            t = b.get("text", "")
-            if not isinstance(t, str):
+        if not isinstance(b, dict):  # G20-02 (audit giro 20): nessun elemento saltato in silenzio
+            _inatteso(servizio, "blocco della risposta non valido")
+        if includi(b):
+            t = b.get("text")
+            if not isinstance(t, str):  # G20-02: un blocco scelto senza testo non è un testo vuoto
                 _inatteso(servizio, "blocco di testo non valido")
             testi.append(t)
     return "".join(testi)

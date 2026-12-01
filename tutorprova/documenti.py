@@ -79,7 +79,13 @@ _MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fal
 #     che ha accanto (un connettore per la verifica delle citazioni) invece di unirlo: «2[simbolo] dicembre» non
 #     diventa mai «2 dicembre». (3) Solo le intestazioni e i piè di pagina attivi entrano, una volta sola.
 _MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
-SEGNAPOSTO = "￼"  # U+FFFC: sostituisce un oggetto che non si può rappresentare come testo
+SEGNAPOSTO = "\ufffc"  # U+FFFC: sostituisce un oggetto che non si può rappresentare come testo
+# G20-01 (audit giro 20): un segmento con formattazione che ne cambia il valore (apice, pedice, posizione, barrato)
+# resta leggibile ma è delimitato da due segni distinti; la verifica delle citazioni lo tratta come NON citabile per
+# intero (ai/proposte.py), non solo come un confine da non attraversare.
+INIZIO_ALTERATO = "\ufff9"  # U+FFF9 INTERLINEAR ANNOTATION ANCHOR
+FINE_ALTERATO = "\ufffb"  # U+FFFB INTERLINEAR ANNOTATION TERMINATOR
+SEGNI = (SEGNAPOSTO, INIZIO_ALTERATO, FINE_ALTERATO)
 _ESCLUSI = frozenset({_W + "del", _W + "moveFrom", _MC_FALLBACK})  # cancellato, spostato altrove, copia di riserva
 _TESTO_SPECIALE = {_W + "tab": "\t", _W + "ptab": "\t", _W + "br": "\n", _W + "cr": "\n",
                    _W + "noBreakHyphen": "-", _W + "softHyphen": ""}
@@ -237,10 +243,10 @@ def _testo_paragrafo(paragrafo, visti: set | None, segnaposti: list | None = Non
                     parti.append(SEGNAPOSTO)
                     if visti is not None:
                         visti.update(figlio.iter(_W + "t"))
-                else:
-                    parti.append(SEGNAPOSTO)
+                else:  # valore cambiato: leggibile, ma fra i segni di un segmento non citabile (G20-01)
+                    parti.append(INIZIO_ALTERATO)
                     visita(figlio)
-                    parti.append(SEGNAPOSTO)
+                    parti.append(FINE_ALTERATO)
             elif tag in _CONTENITORI:
                 visita(figlio)
             else:  # oggetto o elemento che non si sa rendere come testo: un segnaposto, mai un buco

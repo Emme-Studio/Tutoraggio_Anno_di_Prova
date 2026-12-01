@@ -112,6 +112,17 @@ def _occorrenza_intera(p: str, c: str, i: int) -> bool:
     return True
 
 
+_SEGMENTO_ALTERATO = re.compile(f"{documenti.INIZIO_ALTERATO}[^{documenti.FINE_ALTERATO}]*"
+                                f"(?:{documenti.FINE_ALTERATO}|$)|{documenti.FINE_ALTERATO}")
+
+
+def _senza_segmenti_alterati(p: str) -> str:
+    """G20-01 (audit giro 20): ogni segmento fra un segno di inizio e il primo segno di fine (o la fine del testo, se
+    il segno di fine manca; un segno di fine isolato vale da solo) diventa un segnaposto: il suo testo resta leggibile
+    nel documento ma non è mai una citazione verificata, né in tutto né in parte."""
+    return _SEGMENTO_ALTERATO.sub(documenti.SEGNAPOSTO, p)
+
+
 def _contiene_intera(p: str, c: str) -> bool:
     """Vero se c (già normalizzato) compare in p (già normalizzato) almeno una volta come unità intera."""
     i = p.find(c)
@@ -127,9 +138,9 @@ def _contiene(pagina: str, citato: str) -> bool:
     intera (confini di parola e di numero); nel dubbio la citazione non è trovata (un falso «trovata» attribuirebbe al
     documento una frase che non contiene)."""
     c = _normalizza(citato)
-    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata
+    if not _probante(c) or any(segno in c for segno in documenti.SEGNI):  # G17-02/G20-01: parte ignota o alterata
         return False
-    return _contiene_intera(_normalizza(pagina), c)
+    return _contiene_intera(_senza_segmenti_alterati(_normalizza(pagina)), c)
 
 
 def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:
