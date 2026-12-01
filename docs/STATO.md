@@ -707,3 +707,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1170 test verdi su Linux. Prove di discriminazione: 399/399 (7 nuove). Contratto dei dati invariato (v26).
 - Invariante sulle operazioni asincrone («I13» nella proposta del revisore): **non scritta**; da sottoporre al
   committente.
+- **CI rev35 (0f07474):** 1170/1170 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 29 preparato su questo codice.
