@@ -467,3 +467,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   delle alternative); contratto dei dati v18. Tabella in `LAVORI/AUDIT/giro18/RIMEDIAZIONE.md`. Test rossi in
   `LAVORI/AUDIT/giro18/ROSSO_SU_2db1e16.txt`.
 - Suite: 1013 test verdi su Linux. Prove di discriminazione: 314 (8 nuove). Modelli di audit al contratto v18.
+- **CI rev24 (f5a6630): verde su tutto al primo tentativo.** 1013/1013 su ubuntu, windows, macos (nessun test
+  saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 19 preparato su
+  questo codice.
