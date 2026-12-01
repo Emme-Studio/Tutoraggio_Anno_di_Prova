@@ -533,3 +533,9 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro21/ROSSO_SU_a3d11e8.txt`.
 - Suite: 1078 test verdi su Linux. Prove di discriminazione: 343 (10 nuove, 1 ritirata — G2-06, resa obsoleta da
   D-054 —, 3 riposizionate). Modelli di audit al contratto v21.
+- **CI rev27 (fb3c64a): verde su tutto al primo tentativo.** 1078/1078 su ubuntu, windows, macos (nessun test
+  saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`.
+- **Lettura adottata dopo D-050:** D-050 regolava il contratto dei giri 18–21, non il criterio di arresto della
+  richiesta iniziale (zero Critici e zero Alti). Dopo il passaggio a D-054 proseguo quindi con un audit di verifica
+  (giro 22) sullo stesso metodo, solo ChatGPT. Se il committente intende diversamente, il giro 22 si può ignorare
+  senza conseguenze sul codice.
