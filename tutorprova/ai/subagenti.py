@@ -329,3 +329,20 @@ def blocco_documenti(a: Archivio, percorso_id: str, documenti_ids: list[str], ma
 def compiti_per_prompt(a: Archivio, percorso_id: str) -> list[dict]:
     return a.righe("SELECT id, titolo, fase, proprietario, scadenza, natura_scadenza, stato_tutor, stato_neoassunto "
                    "FROM compito WHERE percorso_id = ? AND eliminato = 0 ORDER BY ordine", (percorso_id,))
+
+
+def filtra_piano(a: Archivio, percorso_id: str, dati: dict) -> str | None:
+    """Toglie dal piano del pianificatore le indicazioni su compiti che non esistono nel percorso.
+
+    G29-04 (audit giro 29): lo scarto non è più silenzioso; restituisce l'avviso da mostrare all'utente, o None se
+    non è stato scartato nulla."""
+    ids = {c["id"] for c in compiti_per_prompt(a, percorso_id)}
+    prima = len(dati["piano"])
+    dati["piano"] = [x for x in dati["piano"] if x["compito_id"] in ids]
+    scartati = prima - len(dati["piano"])
+    if not scartati:
+        return None
+    if scartati == 1:
+        return f"Scartata 1 indicazione del piano su {prima}: si riferiva a un compito che non esiste in questo percorso."
+    return (f"Scartate {scartati} indicazioni del piano su {prima}: si riferivano a compiti che non esistono in questo "
+            "percorso.")

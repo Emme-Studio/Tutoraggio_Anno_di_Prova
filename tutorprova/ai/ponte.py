@@ -59,7 +59,9 @@ def importa(a: Archivio, ruolo: str, percorso_id: str, subagente: str, testo_inc
     if errori:
         raise ErroreDominio("La risposta incollata non è conforme a quanto richiesto, quindi non è stata importata:\n- "
                             + "\n- ".join(errori), 422)
+    avvisi = []
     if subagente == "pianificatore":
-        ids = {c["id"] for c in subagenti.compiti_per_prompt(a, percorso_id)}
-        dati["piano"] = [x for x in dati["piano"] if x["compito_id"] in ids]
-    return {"proposte": proposte.proposte_da_uscita(a, percorso_id, subagente, dati)}
+        scarto = subagenti.filtra_piano(a, percorso_id, dati)  # G29-04: lo scarto si dice
+        if scarto:
+            avvisi.append(scarto)
+    return {"proposte": proposte.proposte_da_uscita(a, percorso_id, subagente, dati), "avvisi": avvisi}

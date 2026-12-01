@@ -3302,10 +3302,11 @@
  {
   "id": "G28-01",
   "file": "tutorprova/static/app.js",
-  "da": "bloccaDurante([voce], () => api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
-  "a": "bloccaDurante([], () => api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
+  "da": "await bloccaDurante([voce], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
+  "a": "await bloccaDurante([], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
   "test": "tests/test_ui.py::test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde",
-  "atteso": "seconda"
+  "atteso": "seconda",
+  "nota": "Riposizionata nel giro 29: il blocco ora comprende scrittura e ridisegno (G29-01)."
  },
  {
   "id": "G28-blocco",
@@ -3355,5 +3356,62 @@
   "a": "\"termine delle attività didattiche e la conclusione dell'anno \"",
   "test": "tests/test_giro28.py::test_g28_04_finestra_del_colloquio_comprende_gli_esami",
   "atteso": "compresi gli esami di qualifica e di Stato"
+ },
+ {
+  "id": "G29-01",
+  "file": "tutorprova/static/app.js",
+  "da": "await bloccaDurante([voce], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\", nota: chi.value }); await aggiorna(v.tipo); }); }",
+  "a": "await bloccaDurante([voce], () => api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\", nota: chi.value })); await aggiorna(v.tipo); }",
+  "test": "tests/test_ui.py::test_g29_01_checklist_bloccata_fino_al_ridisegno",
+  "atteso": "dirigente"
+ },
+ {
+  "id": "G29-02",
+  "file": "tutorprova/static/app.js",
+  "da": "async () => { await api(\"POST\", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa(\"Proposta approvata.\"); await aggiorna(true); }); }",
+  "a": "() => api(\"POST\", `/api/proposte/${p.id}/approva`, { modifiche: mod })); avvisa(\"Proposta approvata.\"); aggiorna(true); }",
+  "test": "tests/test_ui.py::test_g29_02_proposta_bloccata_fino_alla_successiva",
+  "atteso": "andata persa"
+ },
+ {
+  "id": "G29-03",
+  "file": "tutorprova/static/app.js",
+  "da": "        await ricarica(); S.pid = r.id; vaiAlPasso(4);",
+  "a": "        campiForm.forEach(e => { e.disabled = false; }); await ricarica(); S.pid = r.id; vaiAlPasso(4);",
+  "test": "tests/test_ui.py::test_g29_03_procedura_bloccata_fino_al_passo_successivo",
+  "atteso": "scuola corretta persa",
+  "nota": "Simula il comportamento di 0f07474: campi riattivati finita la scrittura, prima della rilettura e del passo successivo."
+ },
+ {
+  "id": "G29-04-ponte",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if not scartati:\n        return None",
+  "a": "    if True:\n        return None",
+  "test": "tests/test_giro29.py::test_g29_04_ponte_dice_quante_indicazioni_del_piano_ha_scartato",
+  "atteso": "assert [] =="
+ },
+ {
+  "id": "G29-04-coordinatore",
+  "file": "tutorprova/ai/coordinatore.py",
+  "da": "                    errori.append(f\"Passo {i} ({nome}): {scarto}\")",
+  "a": "                    pass",
+  "test": "tests/test_ai.py::test_g29_04_coordinatore_dice_quante_indicazioni_del_piano_ha_scartato",
+  "atteso": "assert [] =="
+ },
+ {
+  "id": "G29-05",
+  "file": "tutorprova/static/app.js",
+  "da": "h(\"strong\", {}, titoliCompiti.get(x.compito_id) || \"Compito non più presente nel percorso\"), \": \", ",
+  "a": "",
+  "test": "tests/test_ui.py::test_g29_05_note_del_piano_con_il_titolo_del_compito",
+  "atteso": "Locator expected to have text"
+ },
+ {
+  "id": "G29-06",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (el.length && el[el.length - 1].isConnected) el[el.length - 1].after(motivo);\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g29_01_checklist_bloccata_fino_al_ridisegno",
+  "atteso": "Salvataggio in corso"
  }
 ]

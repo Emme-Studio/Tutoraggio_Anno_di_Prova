@@ -713,3 +713,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro29/` (codice.zip 1 905 678 byte, sha256 8d79d2f2…; CONTESTO.md 20999dc1…).
   Conversazione https://chatgpt.com/c/6b0f2c26-163c-83eb-bfb0-97f246e96762. Prompt verificato nel compositore (una
   sola occorrenza, «n. 29», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 29 (ChatGPT, commit e35bd4a) — esito
+
+- Verdetto 8,5/10 (giro 28: 8), **non idoneo**. Nessun Critico; 3 Alti (il blocco dei campi del giro 28 finiva con la
+  scrittura e non con il ridisegno: checklist, proposte, procedura guidata), 2 Medi (scarto silenzioso delle
+  indicazioni del piano su compiti inesistenti; note del piano senza il compito), 1 Basso oggettivo (controlli
+  bloccati senza motivo visibile, F3). Sintesi: `LAVORI/AUDIT/giro29/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 29:** D-063 (blocco su tutta l'operazione, messaggio «Salvataggio in corso», scarto del
+  piano dichiarato, titoli dei compiti nelle note del piano; stessa forma al passo 5). Tabella in
+  `LAVORI/AUDIT/giro29/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro29/ROSSO_SU_8d911c3.txt` (6 falliti).
+- Suite: 1176 test verdi su Linux. Prove di discriminazione: 406/406 (7 nuove, 1 riposizionata). Contratto v26.
+- Invariante «I13»: sottoposta al committente il 01/12 (messaggio in chat), risposta in attesa.

@@ -877,3 +877,18 @@ def test_g4_09_consenso_verificato_per_il_servizio_chiamato(archivio, percorso_t
     with pytest.raises(ErroreDominio, match="avviso sulla privacy"):
         coordinatore.esegui(archivio, "tutor", percorso_tutor["id"], "Quali scadenze?", [])
     assert chiamati == []
+
+
+def test_g29_04_coordinatore_dice_quante_indicazioni_del_piano_ha_scartato(archivio, percorso_tutor, accesa):
+    """G29-04 (audit giro 29): sul commit congelato il coordinatore scartava in silenzio le indicazioni del piano su
+    compiti inesistenti. Ora lo scarto compare fra gli errori del risultato, che l'interfaccia mostra."""
+    pid = percorso_tutor["id"]
+    vero = archivio.righe("SELECT id FROM compito WHERE percorso_id = ? LIMIT 1", (pid,))[0]["id"]
+    accesa.coda += [
+        _piano({"subagente": "pianificatore", "documenti": [], "istruzione": "piano"}),
+        accesa.ollama({"piano": [{"compito_id": vero, "nota": "ok"}, {"compito_id": "inventato-1", "nota": "x"},
+                                 {"compito_id": "inventato-2", "nota": "y"}], "punti_aperti": []}),
+    ]
+    r = coordinatore.esegui(archivio, "tutor", pid, "Cosa devo fare?", [])
+    assert r["errori"] == ["Passo 1 (pianificatore): Scartate 2 indicazioni del piano su 3: si riferivano a compiti "
+                           "che non esistono in questo percorso."], r["errori"]

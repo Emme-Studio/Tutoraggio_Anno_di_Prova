@@ -137,8 +137,9 @@ def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_
             if err:
                 raise ErroreDominio("la risposta non rispetta lo schema: " + " ".join(err))
             if nome == "pianificatore":
-                ids = {c["id"] for c in subagenti.compiti_per_prompt(a, percorso_id)}
-                dati["piano"] = [x for x in dati["piano"] if x["compito_id"] in ids]
+                scarto = subagenti.filtra_piano(a, percorso_id, dati)  # G29-04: lo scarto si dice
+                if scarto:
+                    errori.append(f"Passo {i} ({nome}): {scarto}")
             if sub["usa_documenti"]:
                 tutte = {p for c in cop_passo for p in c["pagine_incluse"]}
                 fuori = sorted(set(dati.get("pagine_lette", [])) - tutte) if nome == "estrattore_scadenze" else []

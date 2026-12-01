@@ -251,11 +251,16 @@ function contestoScrittura(ambito) {
 // G28-01/02/03 (audit giro 28): mentre una scrittura è in corso, i campi che essa consuma (e i suoi pulsanti) sono
 // disabilitati: nessuna risposta può così cancellare o sostituire un testo scritto dopo il clic. Alla fine tornano come
 // erano (se la scrittura ha sostituito la scheda, quelli vecchi non sono più nella pagina e non importa)
+// G29-01/02/03 (audit giro 29): il blocco copre l'intera operazione (scrittura, rilettura e ridisegno), non solo la
+// richiesta di scrittura: `fn` deve contenere tutto ciò che può sostituire i campi bloccati.
+// G29-06 (audit giro 29, criterio F3): mentre i controlli sono disabilitati, accanto compare il motivo.
 async function bloccaDurante(elementi, fn) {
   const el = elementi.filter(Boolean);
   const prima = el.map(e => e.disabled);
+  const motivo = h("p", { class: "piccolo stato-blocco", role: "status" }, "Salvataggio in corso: i campi si riattivano appena è finito.");
+  if (el.length && el[el.length - 1].isConnected) el[el.length - 1].after(motivo);
   el.forEach(e => { e.disabled = true; });
-  try { return await fn(); } finally { el.forEach((e, i) => { e.disabled = prima[i]; }); }
+  try { return await fn(); } finally { el.forEach((e, i) => { e.disabled = prima[i]; }); motivo.remove(); }
 }
 
 function aggiornaDopoScrittura(c) {
@@ -403,7 +408,7 @@ function vistaPasso1() {
     errore.hidden = true;
     if (!scelto) { errore.textContent = "Scegli il tuo ruolo: tutor oppure neoassunto."; errore.hidden = false; return; }
     if (!nome.value.trim()) { errore.textContent = "Scrivi il tuo nome."; errore.hidden = false; return; }
-    try { await bloccaDurante([...ev.currentTarget.elements], () => api("POST", "/api/profilo", { ruolo: scelto.value, nome: nome.value })); await ricarica(); vaiAlPasso(2); }  // G28, stessa forma
+    try { await bloccaDurante([...ev.currentTarget.elements], async () => { await api("POST", "/api/profilo", { ruolo: scelto.value, nome: nome.value }); await ricarica(); vaiAlPasso(2); }); }  // G28, G29-03
     catch (e) { errore.textContent = e.message; errore.hidden = false; }
   } },
     h("h2", {}, "1. Chi sei?"),
@@ -453,10 +458,12 @@ function vistaPasso2() {
         errore.hidden = true;
         const bloccati = [...ev.currentTarget.closest(".scheda").querySelectorAll("input, textarea, select, button")];  // G28, stessa forma
         try {
-          const r = await bloccaDurante(bloccati, () => api("POST", "/api/scambio/importa", { cartella: cart.value, file: file.value || undefined, motivazione_deroga: derogaImp.value }));
-          await ricarica(); S.pid = r.percorso_id; S.forzaWizard = false; S.wizard.passo = 5;
-          avvisa(r.esito === "parziale" ? `Percorso importato dal collega, ma ${testoSospesi(r.sospesi)}: vedi Condivisione.` : "Percorso importato dal collega.", r.esito === "parziale" ? "avviso" : "ok");
-          disegna();
+          await bloccaDurante(bloccati, async () => {  // G28, G29-03: fino alla schermata successiva
+            const r = await api("POST", "/api/scambio/importa", { cartella: cart.value, file: file.value || undefined, motivazione_deroga: derogaImp.value });
+            await ricarica(); S.pid = r.percorso_id; S.forzaWizard = false; S.wizard.passo = 5;
+            avvisa(r.esito === "parziale" ? `Percorso importato dal collega, ma ${testoSospesi(r.sospesi)}: vedi Condivisione.` : "Percorso importato dal collega.", r.esito === "parziale" ? "avviso" : "ok");
+            disegna();
+          });
         } catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Importa il percorso")),
     esito, errore);
@@ -546,10 +553,12 @@ function vistaPasso3() {
         // R11 (audit giro 1): campo vuoto = 100 (lo decide il server); 0 resta 0 e viene rifiutato con un messaggio
         percentuale_orario: f.perc.value.trim() === "" ? null : Number(f.perc.value) };
       if (esistente && !zonaDeroga.hidden) dati.motivazione_deroga = f.deroga.value;  // G24-03
-      const r = await bloccaDurante(campiForm, () => esistente  // G28, stessa forma
-        ? api("PATCH", `/api/percorsi/${esistente.id}`, dati)
-        : api("POST", "/api/percorsi", { ...dati, motivazione_deroga: f.deroga.value }));
-      await ricarica(); S.pid = r.id; vaiAlPasso(4);
+      await bloccaDurante(campiForm, async () => {  // G28, G29-03: fino al passo successivo
+        const r = esistente
+          ? await api("PATCH", `/api/percorsi/${esistente.id}`, dati)
+          : await api("POST", "/api/percorsi", { ...dati, motivazione_deroga: f.deroga.value });
+        await ricarica(); S.pid = r.id; vaiAlPasso(4);
+      });
     } catch (e) { errore.textContent = e.message; errore.hidden = false; }
   } },
     h("h2", {}, "3. Dati del percorso"),
@@ -584,7 +593,7 @@ function vistaPasso4() {
     errore.hidden = true;
     const valore = verifica.valore();  // G25-02: si salva solo la cartella verificata, così com'era
     if (valore === null || S.pid !== pid) { avanti.disabled = true; errore.textContent = "Verifica di nuovo la cartella prima di continuare."; errore.hidden = false; return; }
-    try { await bloccaDurante([cart, avanti], () => api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") })); await ricarica(); avviaSync(); vaiAlPasso(5); }  // G28, stessa forma
+    try { await bloccaDurante([cart, avanti], async () => { await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); }); }  // G28, G29-03
     catch (e) { errore.textContent = e.message; errore.hidden = false; }
   } }, "Avanti");
   const verifica = verificaLegata(cart, esito, () => { avanti.disabled = true; });
@@ -619,7 +628,8 @@ function vistaPasso5() {
   const concludi = h("button", { type: "button", disabled: true, id: "concludi" }, "Concludi");
   const mancano = h("div", { id: "mancano", "aria-live": "polite" });
   concludi.addEventListener("click", async () => {
-    try { await api("POST", `/api/percorsi/${S.pid}/avvio-completato`); await ricarica(); S.forzaWizard = false; S.vista = "scadenzario"; disegna(); avviaSync(); }
+    // G29-03, stessa forma: le voci della checklist restano bloccate fino al cambio di schermata
+    try { await bloccaDurante([...zona.querySelectorAll("fieldset.voce"), concludi], async () => { await api("POST", `/api/percorsi/${S.pid}/avvio-completato`); await ricarica(); S.forzaWizard = false; S.vista = "scadenzario"; disegna(); avviaSync(); }); }
     catch (e) { avvisa(e.message, "errore"); }
   });
   const p = percorso();
@@ -680,7 +690,7 @@ function rigaChecklist(pid, v, docs, aggiorna) {
         msg.hidden = true;
         if (!file.files.length) return errore("Scegli prima un file con il pulsante «Scegli il file…».");
         const fd = new FormData(); fd.append("tipo", v.tipo); fd.append("file", file.files[0]);
-        try { const d = await bloccaDurante([voce], () => api("POST", `/api/percorsi/${pid}/documenti`, fd)); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); (d.avvisi || []).forEach(x => avvisa(x, "avviso")); await aggiorna(v.tipo); }
+        try { await bloccaDurante([voce], async () => { const d = await api("POST", `/api/percorsi/${pid}/documenti`, fd); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); (d.avvisi || []).forEach(x => avvisa(x, "avviso")); await aggiorna(v.tipo); }); }
         catch (e) { errore(e.message); }
       } }, "Carica il file")),
     h("div", { class: "azioni-voce" },
@@ -688,13 +698,13 @@ function rigaChecklist(pid, v, docs, aggiorna) {
       h("button", { type: "button", class: "secondario", onclick: async () => {
         msg.hidden = true;
         if (!chi.value.trim()) return errore("Scrivi a chi va richiesto questo documento (per esempio «segreteria» o «dirigente»).");
-        try { await bloccaDurante([voce], () => api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_disponibile", nota: chi.value })); await aggiorna(v.tipo); }
+        try { await bloccaDurante([voce], async () => { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_disponibile", nota: chi.value }); await aggiorna(v.tipo); }); }
         catch (e) { errore(e.message); }
       } }, "Segna non disponibile"),
       h("button", { type: "button", class: "secondario", onclick: async () => {
         msg.hidden = true;
         if (v.obbligatorio && !chi.value.trim()) return errore("Documento obbligatorio: scrivi nel campo il motivo per cui non è pertinente.");
-        try { await bloccaDurante([voce], () => api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_pertinente", nota: chi.value })); await aggiorna(v.tipo); }
+        try { await bloccaDurante([voce], async () => { await api("POST", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: "non_pertinente", nota: chi.value }); await aggiorna(v.tipo); }); }
         catch (e) { errore(e.message); }
       } }, "Non pertinente")),
     msg);
@@ -1125,7 +1135,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
       errore.hidden = true;
       try {
         const r = await bloccaDurante([incolla, sub, ev.currentTarget], () => api("POST", `/api/percorsi/${S.pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }));
-        incolla.value = ""; avvisa(`${r.proposte.length} proposte importate: nessuna è ancora un dato.`); aggiornaProposte();
+        incolla.value = ""; avvisa(`${r.proposte.length} proposte importate: nessuna è ancora un dato.`); (r.avvisi || []).forEach(x => avvisa(x, "avviso")); aggiornaProposte();  // G29-04
       } catch (e) { errore.textContent = e.message; errore.hidden = false; }
     } }, "Importa la risposta"));
 }
@@ -1135,6 +1145,7 @@ async function vistaProposte(aggiorna) {
   if (!tutte.length) return h("p", {}, "Nessuna proposta in attesa.");
   const p = tutte[0];
   const c = p.contenuto;
+  const titoliCompiti = new Map(c.piano ? (await api("GET", `/api/percorsi/${S.pid}/compiti`)).map(x => [x.id, x.titolo]) : []);
   const cit = p.citazione;
   let esito;
   const dove = x => x.senza_pagine ? "nel testo unico" : `a pagina ${x.pagina}`;  // G2-07 (audit giro 2)
@@ -1165,7 +1176,8 @@ async function vistaProposte(aggiorna) {
     editor = [campo("Domanda", campi.domanda), campo("Cosa dicono i documenti", campi.cosa_dicono_documenti), campo("A chi chiedere", campi.a_chi_chiedere)];
   } else {
     editor = [h("p", {}, c.risposta || ""), (c.citazioni || []).map(x => h("blockquote", {}, `«${x.testo}»`)),
-      c.piano ? h("ul", {}, c.piano.map(x => h("li", {}, x.nota))) : null, c.non_riscontrato ? h("p", { class: "piccolo" }, `Non riscontrato: ${c.non_riscontrato}`) : null,
+      // G29-05 (audit giro 29): ogni nota del piano porta il titolo del compito a cui si riferisce
+      c.piano ? h("ul", { class: "piano" }, c.piano.map(x => h("li", {}, h("strong", {}, titoliCompiti.get(x.compito_id) || "Compito non più presente nel percorso"), ": ", x.nota))) : null, c.non_riscontrato ? h("p", { class: "piccolo" }, `Non riscontrato: ${c.non_riscontrato}`) : null,
       h("p", { class: "piccolo" }, "Questa è una risposta informativa: approvarla non aggiunge dati al percorso.")];
   }
   const pulsanti = [];
@@ -1182,11 +1194,11 @@ async function vistaProposte(aggiorna) {
         const mod = {};
         try {
           for (const [k, el] of Object.entries(campi)) { const v = "iso" in el ? el.iso : el.value; const orig = c[k] ?? ""; if (v !== orig && !(v === "" && orig === null)) mod[k] = v || null; }
-          await bloccaDurante([...Object.values(campi), ...pulsanti], () => api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod })); avvisa("Proposta approvata."); aggiorna(true); }
+          await bloccaDurante([...Object.values(campi), ...pulsanti], async () => { await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); await aggiorna(true); }); }
         catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Approva"),
       h("button", { class: "secondario", onclick: async () => {
-        try { await bloccaDurante([...Object.values(campi), ...pulsanti], () => api("POST", `/api/proposte/${p.id}/rifiuta`)); avvisa("Proposta rifiutata."); aggiorna(true); }
+        try { await bloccaDurante([...Object.values(campi), ...pulsanti], async () => { await api("POST", `/api/proposte/${p.id}/rifiuta`); avvisa("Proposta rifiutata."); await aggiorna(true); }); }
         catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Rifiuta"));
   scheda.append(h("div", { class: "barra" }, ...pulsanti));

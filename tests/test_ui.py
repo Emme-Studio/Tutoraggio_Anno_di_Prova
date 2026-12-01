@@ -1409,3 +1409,112 @@ def test_g28_compito_testo_scritto_dopo_il_salvataggio_non_si_perde(pagina):
     if scritto:
         assert "Titolo corretto dopo" in titoli, ("titolo corretto perso", titoli)
     assert "Titolo inviato" in titoli
+
+
+# ---------------------------------------------------------------- audit giro 29 (all'interfaccia, §4.1)
+
+def _trattieni_lettura(pagina, frammento):
+    """Trattiene le prossime letture (GET) il cui indirizzo contiene `frammento`; le scritture passano."""
+    pagina.evaluate("""(frammento) => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => metodo === "GET" && url.includes(frammento)
+            ? new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)))
+            : originale(metodo, url, corpo);
+    }""", frammento)
+
+
+def _attendi_sospesa(pagina):
+    pagina.wait_for_function("() => window.__sospese && window.__sospese.length > 0")
+
+
+def test_g29_01_checklist_bloccata_fino_al_ridisegno(pagina):
+    """G29-01 (audit giro 29): sul commit congelato la voce della checklist si riattivava finita la scrittura, prima
+    della rilettura: un motivo corretto in quell'intervallo veniva sostituito dal ridisegno. Ora il blocco dura fino al
+    ridisegno, e accanto compare il motivo del blocco (G29-06, criterio F3)."""
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Documenti").click()
+    campo = pagina.locator("#chi-ptof")
+    campo.fill("segreteria")
+    _trattieni_lettura(pagina, "/checklist")
+    pagina.locator('fieldset[data-tipo="ptof"]').get_by_role("button", name="Segna non disponibile").click()
+    _attendi_sospesa(pagina)
+    scritto = _scrivi_durante_attesa(campo, "dirigente")
+    if not scritto:
+        expect(campo).to_be_disabled()
+        expect(pagina.get_by_text("Salvataggio in corso: i campi si riattivano appena è finito.")).to_be_visible()
+    _rilascia_api(pagina)
+    if scritto:
+        expect(pagina.locator("#chi-ptof")).to_have_value("dirigente")
+    expect(pagina.locator('fieldset[data-tipo="ptof"]').get_by_text("Non disponibile — da richiedere a segreteria")).to_be_visible()
+    expect(pagina.get_by_text("Salvataggio in corso")).to_have_count(0)
+
+
+def test_g29_02_proposta_bloccata_fino_alla_successiva(pagina):
+    """G29-02 (audit giro 29): sul commit congelato, approvata una proposta, i suoi campi tornavano modificabili
+    mentre si caricava la successiva: una correzione scritta in quell'intervallo spariva. Ora restano bloccati fino
+    alla sostituzione."""
+    pid = prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    risposta = {"piano": [], "punti_aperti": [{"domanda": "Prima?", "cosa_dicono_documenti": "", "a_chi_chiedere": "DS"},
+                                              {"domanda": "Seconda?", "cosa_dicono_documenti": "", "a_chi_chiedere": "DS"}]}
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": json.dumps(risposta)})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    prop = pagina.locator(".proposta")
+    expect(prop).to_contain_text("Proposta 1 di 2")
+    campo = prop.get_by_label("Domanda")
+    _trattieni_lettura(pagina, "/ai/proposte")
+    prop.get_by_role("button", name="Approva").click()
+    _attendi_sospesa(pagina)
+    scritto = _scrivi_durante_attesa(campo, "Correzione tardiva?")
+    if not scritto:
+        expect(campo).to_be_disabled()
+    _rilascia_api(pagina)
+    expect(prop).to_contain_text("Proposta 1 di 1")
+    if scritto:
+        assert False, "una correzione accettata da una proposta già approvata è andata persa"
+
+
+def test_g29_03_procedura_bloccata_fino_al_passo_successivo(pagina):
+    """G29-03 (audit giro 29): sul commit congelato, al passo 3, i campi si riattivavano finita la scrittura e prima
+    del passaggio al passo 4: una scuola corretta in quell'intervallo non veniva salvata. Ora il blocco dura fino al
+    passo successivo."""
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_label("Tutor", exact=True).check()
+    pagina.get_by_label("Il tuo nome").fill("Maria Rossi")
+    pagina.get_by_role("button", name="Avanti").click()
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    scuola = pagina.get_by_label("Scuola", exact=True)
+    scuola.fill("prima scuola")
+    pagina.get_by_label("Nome del neoassunto").fill("Luca Bianchi")
+    _trattieni_lettura(pagina, "/api/stato")
+    pagina.get_by_role("button", name="Avanti").click()
+    _attendi_sospesa(pagina)
+    scritto = _scrivi_durante_attesa(scuola, "seconda scuola")
+    if not scritto:
+        expect(scuola).to_be_disabled()
+    _rilascia_api(pagina)
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    salvata = _percorsi(pagina)[0]["scuola"]
+    if scritto:
+        assert salvata == "seconda scuola", ("scuola corretta persa", salvata)
+    assert salvata == "prima scuola"
+
+
+def test_g29_05_note_del_piano_con_il_titolo_del_compito(pagina):
+    """G29-05 (audit giro 29): sul commit congelato le note del piano dell'assistente comparivano senza dire a quale
+    compito si riferissero. Ora ogni nota porta il titolo del suo compito."""
+    pid = prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    elenco = compiti(pagina, pid)
+    a, b = elenco[0], elenco[1]
+    risposta = {"piano": [{"compito_id": a["id"], "nota": "Da completare entro venerdì"},
+                          {"compito_id": b["id"], "nota": "Rinviare alla prossima settimana"}], "punti_aperti": []}
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": json.dumps(risposta)})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    piano = pagina.locator(".proposta li")
+    expect(piano).to_have_count(2)
+    expect(piano.nth(0)).to_have_text(f"{a['titolo']}: Da completare entro venerdì")
+    expect(piano.nth(1)).to_have_text(f"{b['titolo']}: Rinviare alla prossima settimana")
