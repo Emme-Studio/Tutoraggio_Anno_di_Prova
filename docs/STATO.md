@@ -743,3 +743,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Test rossi in `LAVORI/AUDIT/giro30/ROSSO_SU_d2b4bce.txt` (3 falliti; G30-03 riguarda la sorveglianza).
 - Suite: 1180 test verdi su Linux. Prove di discriminazione: 410/410 (4 nuove, 1 riposizionata). Contratto v26.
 - Invariante «I13»: risposta del committente ancora in attesa.
+- **CI rev37 (331d029):** 1180/1180 su ubuntu, macOS (secondo tentativo, il primo annullato senza runner) e windows;
+  eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 31 preparato
+  su questo codice.
