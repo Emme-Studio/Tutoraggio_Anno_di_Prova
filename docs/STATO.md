@@ -685,3 +685,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev34 (180f47b):** 1164/1164 su ubuntu, macOS e windows (macOS di nuovo eseguito dopo i commit precedenti);
   eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS (macOS al secondo tentativo, il primo annullato senza runner).
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 28 preparato su questo codice.
+- **Audit giro 28 inviato** a ChatGPT (sforzo Alto) alle ~20:25 del 01/12 sul commit cb4d762 (codice 180f47b +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro28/` (codice.zip 1 892 844 byte, sha256 a1437ba7…; CONTESTO.md bcdca530…).
+  Conversazione https://chatgpt.com/c/6b0f1dcd-4c40-83eb-89a0-295aee2aad43. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 28», contratto v26) e allegati presenti prima dell'invio.
