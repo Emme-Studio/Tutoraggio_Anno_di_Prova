@@ -539,3 +539,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   richiesta iniziale (zero Critici e zero Alti). Dopo il passaggio a D-054 proseguo quindi con un audit di verifica
   (giro 22) sullo stesso metodo, solo ChatGPT. Se il committente intende diversamente, il giro 22 si può ignorare
   senza conseguenze sul codice.
+- **Audit giro 22 inviato** (verifica dopo D-054) a ChatGPT (sforzo Alto) alle ~11:00 del 01/12 sul commit 85da033
+  (codice fb3c64a + evidenze CI). Pacchetto `LAVORI/AUDIT/giro22/` (codice.zip 1 812 244 byte, sha256 2ac16d83…;
+  CONTESTO.md 53477b6f…). Conversazione https://chatgpt.com/c/6b0ea57f-ab58-83ed-9c56-8a523e78723c. Prompt
+  verificato nel compositore (una sola occorrenza, «n. 22», contratto v21) e allegati presenti prima dell'invio.
