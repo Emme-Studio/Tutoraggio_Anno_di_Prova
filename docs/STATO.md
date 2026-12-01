@@ -725,3 +725,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro29/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro29/ROSSO_SU_8d911c3.txt` (6 falliti).
 - Suite: 1176 test verdi su Linux. Prove di discriminazione: 406/406 (7 nuove, 1 riposizionata). Contratto v26.
 - Invariante «I13»: sottoposta al committente il 01/12 (messaggio in chat), risposta in attesa.
+- **CI rev36 (9eb2936):** 1176/1176 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 30 preparato su questo codice.
