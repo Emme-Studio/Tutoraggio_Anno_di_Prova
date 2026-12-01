@@ -409,3 +409,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev21 (dca7818): verde su tutto al primo tentativo.** 802/802 su ubuntu, windows, macos (nessun test
   saltato: i collegamenti simbolici si creano anche su windows-latest); eseguibili con `AUTOTEST OK 0.1.0`.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 16 preparato su questo codice.
+- **Audit giro 16 inviato** a ChatGPT (sforzo Alto) alle ~06:20 del 01/12 sul commit 13a96b9 (codice dca7818 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro16/` (codice.zip 1 744 277 byte, sha256 55f96a20…; CONTESTO.md 02cc71d3…).
+  Conversazione https://chatgpt.com/c/6b0e5898-6108-83ed-91e9-aaa8b4850735. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 16», contratto v15) e allegati presenti prima dell'invio.
