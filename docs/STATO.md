@@ -639,3 +639,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev32 (5be4a20): rossa su Windows** per un difetto del test G25-01 (comando eseguito prima del caricamento
   dello stato della pagina; su Linux la pagina era già pronta). Corretto il test, rieseguiti suite (1154) e prova
   G25-01; nuovo commit.
+- **CI di 8d740b5:** 1154/1154 su ubuntu e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS. **Test su
+  macOS non eseguiti:** il job annullato da GitHub tre volte senza runner (code dei runner macOS). Evidenze in
+  `LAVORI/CI_EVIDENZE.md`. Audit giro 26 preparato su questo codice, con il limite dichiarato.
