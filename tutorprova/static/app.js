@@ -4,7 +4,7 @@
    (puo_cambiare_stato/motivo_stato, puo_modificare/motivo_modifica ...). */
 
 const S = {
-  stato: null, pid: null, vista: "scadenzario", compiti: [],
+  stato: null, pid: null, vista: "scadenzario",
   filtri: { miei: false, dafare: false, fase: "" },
   syncPer: Object.create(null), forzaWizard: false, wizard: { passo: 1, modalita: null },
 };
@@ -181,6 +181,8 @@ function disegna() {
   mostraVista();
 }
 
+let generazioneVista = 0;  // G24-01
+
 function mostraVista() {
   const main = document.getElementById("contenuto");
   if (!main) return;
@@ -189,8 +191,18 @@ function mostraVista() {
   });
   const viste = { scadenzario: vistaScadenzario, ore: vistaOre, giorni: vistaGiorni, documenti: vistaDocumenti,
     punti: vistaPunti, condivisione: vistaCondivisione, assistente: vistaAssistente, impostazioni: vistaImpostazioni };
+  // G24-01 (audit giro 24): una vista si mostra solo se, quando arriva, è ancora quella richiesta per lo stesso
+  // percorso; una risposta tardiva di una vista o di un percorso precedenti si scarta
+  const generazione = ++generazioneVista, pid = S.pid, vista = S.vista;
+  const ancoraAttuale = () => generazione === generazioneVista && S.pid === pid && S.vista === vista
+    && main === document.getElementById("contenuto");
   main.replaceChildren(h("p", {}, "Caricamento…"));
-  carica(async () => { main.replaceChildren(await viste[S.vista]()); });
+  carica(async () => {
+    try {
+      const contenuto = await viste[vista]();
+      if (ancoraAttuale()) main.replaceChildren(contenuto);
+    } catch (e) { if (ancoraAttuale()) throw e; }
+  });
 }
 
 function testata() {
@@ -396,13 +408,16 @@ function vistaPasso3() {
     classe: h("input", { type: "text", value: esistente ? (esistente.classe_concorso ?? "") : "" }),
     presa: campoData(esistente ? esistente.data_presa_servizio : ""),
     perc: h("input", { type: "number", value: esistente ? String(esistente.percentuale_orario ?? 100) : "100" }),
-    deroga: h("input", { type: "text" }),
+    deroga: h("input", { type: "text", value: esistente ? (esistente.motivazione_deroga ?? "") : "" }),
   };
   // R04 (audit giro 1): oltre i tre neoassunti serve una motivazione (DM 226/2022 art. 12 c. 1)
   // G2-05 (audit giro 2): il limite è per anno scolastico: il campo compare solo se per l'anno indicato ce ne sono già tre
-  const nellAnno = anno => (S.stato.percorsi || []).filter(x => x.anno_scolastico === anno.trim()).length;
+  // G24-03 (audit giro 24): anche correggendo il percorso creato, se l'anno cambia e nel nuovo anno ce ne sono già tre
+  // (senza contare questo) serve la motivazione
+  const nellAnno = anno => (S.stato.percorsi || []).filter(x => (!esistente || x.id !== esistente.id) && x.anno_scolastico === anno.trim()).length;
   const zonaDeroga = h("div", { hidden: true });
-  const aggiornaDeroga = () => { zonaDeroga.hidden = !!esistente || !(p.ruolo === "tutor" && nellAnno(f.anno.value) >= 3); };
+  const cambiaAnno = () => !esistente || esistente.anno_scolastico !== f.anno.value.trim();
+  const aggiornaDeroga = () => { zonaDeroga.hidden = !(p.ruolo === "tutor" && cambiaAnno() && nellAnno(f.anno.value) >= 3); };
   f.anno.addEventListener("input", aggiornaDeroga);
   let inviato = false;  // G23-01, stessa forma: un secondo clic durante l'invio non crea un secondo percorso
   return h("form", { class: "scheda", onsubmit: async ev => {
@@ -415,6 +430,7 @@ function vistaPasso3() {
         tipo_posto: f.posto.value, classe_concorso: f.classe.value, data_presa_servizio: f.presa.iso || null,
         // R11 (audit giro 1): campo vuoto = 100 (lo decide il server); 0 resta 0 e viene rifiutato con un messaggio
         percentuale_orario: f.perc.value.trim() === "" ? null : Number(f.perc.value) };
+      if (esistente && !zonaDeroga.hidden) dati.motivazione_deroga = f.deroga.value;  // G24-03
       const r = esistente
         ? await api("PATCH", `/api/percorsi/${esistente.id}`, dati)
         : await api("POST", "/api/percorsi", { ...dati, motivazione_deroga: f.deroga.value });
@@ -434,9 +450,19 @@ function vistaPasso3() {
       esistente ? null : h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(2) }, "Indietro")));
 }
 
+async function spegniCondivisione(pid) {
+  // G24-02 (audit giro 24): spegnere la condivisione vuol dire togliere la cartella dal percorso (dato salvato), non
+  // solo dirlo; una sincronizzazione ancora in corso per quel percorso non aggiorna più l'esito
+  await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: "" });
+  richiesteSync[pid] = (richiesteSync[pid] || 0) + 1;
+  delete S.syncPer[pid];
+  await ricarica();
+}
+
 function vistaPasso4() {
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
-  const cart = h("input", { type: "text", id: "cartella", autocomplete: "off" });
+  // G24-02: la cartella già salvata (tornando indietro dal passo 5) si vede
+  const cart = h("input", { type: "text", id: "cartella", autocomplete: "off", value: (percorso() && percorso().cartella_scambio) || "" });
   const esito = h("p", { "aria-live": "polite" });
   const avanti = h("button", { type: "button", disabled: true, onclick: async () => {
     try { await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: cart.value.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); }
@@ -451,10 +477,20 @@ function vistaPasso4() {
     h("div", { class: "barra" },
       h("button", { type: "button", class: "secondario", onclick: async () => { avanti.disabled = !(await verificaCartella(cart.value, esito)); } }, "Verifica"),
       avanti,
-      h("button", { type: "button", class: "secondario", onclick: () => { avvisa("La condivisione resta spenta: potrai attivarla più tardi dalla sezione Condivisione."); vaiAlPasso(5); } }, "Salta: la condivisione resta spenta")),
+      h("button", { type: "button", class: "secondario", onclick: async () => {
+        errore.hidden = true;
+        try {
+          const pid = S.pid;
+          if (percorso() && percorso().cartella_scambio) await spegniCondivisione(pid);  // G24-02
+          avvisa("La condivisione resta spenta: potrai attivarla più tardi dalla sezione Condivisione.");
+          vaiAlPasso(5);
+        } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      } }, "Salta: la condivisione resta spenta")),
     h("p", { class: "piccolo" }, "«Avanti» si attiva dopo una verifica riuscita: serve una cartella esistente in cui si possa scrivere."),
     esito, errore,
-    h("p", {}, h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(3) }, "Indietro")));
+    // G24-04 (audit giro 24): il passo 3 corregge i dati del percorso: solo per chi li può modificare
+    percorso() && percorso().puo_modificare_dati
+      ? h("p", {}, h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(3) }, "Indietro")) : null);
 }
 
 function vistaPasso5() {
@@ -479,7 +515,9 @@ function vistaPasso5() {
       // T7 (audit giro 2): la checklist è una convenzione del programma, non un elenco prescritto dal DM
       h("p", { class: "piccolo" }, "«Obbligatorio» vuol dire che il programma ne ha bisogno per organizzare il percorso: non è un elenco di documenti prescritto dal DM 226/2022.")),
     zona, h("div", { class: "scheda" }, mancano, concludi),
-    S.wizard.modalita !== "ricevuto" ? h("p", {}, h("button", { class: "secondario", onclick: () => vaiAlPasso(4) }, "Indietro")) : null);
+    // G24-04 (audit giro 24): la regola dipende dal percorso salvato (chi lo ha creato), non dalla scelta fatta in
+    // questa pagina, che un riavvio dimentica
+    p && p.puo_modificare_dati ? h("p", {}, h("button", { class: "secondario", onclick: () => vaiAlPasso(4) }, "Indietro")) : null);
 }
 
 // ------------------------------------------------------------------ checklist (primo avvio e sezione Documenti)
@@ -535,18 +573,21 @@ function rigaChecklist(pid, v, docs, aggiorna) {
 // ------------------------------------------------------------------ scadenzario
 
 async function vistaScadenzario() {
-  S.compiti = await api("GET", `/api/percorsi/${S.pid}/compiti`);
+  // G24-01 (audit giro 24): i compiti appartengono a questa vista e al suo percorso, non a uno stato globale
+  const pid = S.pid;
+  let compiti = await api("GET", `/api/percorsi/${pid}/compiti`);
   const corpo = h("tbody", {});
   const info = h("p", { class: "piccolo", "aria-live": "polite" });
+  const ricaricaCompiti = async () => { compiti = await api("GET", `/api/percorsi/${pid}/compiti`); aggiornaTabella(); };
   const aggiornaTabella = () => {
-    const fil = S.compiti.filter(c => {
+    const fil = compiti.filter(c => {
       if (S.filtri.miei && !c.puo_cambiare_stato) return false;
       if (S.filtri.dafare && !["da_fare", "in_corso"].includes(c.stato_complessivo)) return false;
       if (S.filtri.fase && c.fase !== S.filtri.fase) return false;
       return true;
     });
-    corpo.replaceChildren(...fil.map((c, i) => rigaCompito(c, S.compiti.indexOf(c) + 1, aggiornaTabella)));
-    info.textContent = `${fil.length} compiti mostrati su ${S.compiti.length}.`;
+    corpo.replaceChildren(...fil.map(c => rigaCompito(c, compiti.indexOf(c) + 1, aggiornaTabella, ricaricaCompiti)));
+    info.textContent = `${fil.length} compiti mostrati su ${compiti.length}.`;
   };
   const filtri = h("div", { class: "barra", role: "group", "aria-label": "Filtri" },
     h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.miei, onchange: e => { S.filtri.miei = e.target.checked; aggiornaTabella(); } }), "Solo i miei"),
@@ -563,7 +604,7 @@ async function vistaScadenzario() {
       h("thead", {}, h("tr", {}, colonne.map(c => h("th", { scope: "col" }, c)))), corpo)), info);
 }
 
-function rigaCompito(c, n, aggiornaTabella) {
+function rigaCompito(c, n, aggiornaTabella, ricaricaCompiti) {
   const chiuso = ["fatto", "non_applicabile"].includes(c.stato_complessivo);
   let classe = chiuso ? "chiuso" : "";
   let etichetta = null;
@@ -584,9 +625,7 @@ function rigaCompito(c, n, aggiornaTabella) {
       try {
         const r = await api("POST", `/api/compiti/${c.id}/stato`, { stato: nuovo });
         Object.assign(c, r);
-        const rifatti = await api("GET", `/api/percorsi/${S.pid}/compiti`);
-        S.compiti.splice(0, S.compiti.length, ...rifatti);
-        aggiornaTabella();
+        await ricaricaCompiti();  // G24-01: i compiti del percorso della vista, non del percorso selezionato ora
       } catch (e) { avvisa(e.message, "errore"); aggiornaTabella(); }
     },
   });
@@ -695,7 +734,7 @@ async function vistaGiorni() {
   // mesi dell'anno scolastico del percorso (settembre–agosto): niente campo "mese" nativo in lingua del browser
   const inizio = Number(percorso().anno_scolastico.slice(0, 4));
   const NOMI_MESI = ["gennaio", "febbraio", "marzo", "aprile", "maggio", "giugno", "luglio", "agosto", "settembre", "ottobre", "novembre", "dicembre"];
-  const mesiAnno = [...Array(12)].map((_, i) => { const m = (8 + i) % 12, a = inizio + (i >= 4 ? 1 : 0); return [`${a}-${String(m + 1).padStart(2, "0")}`, `${NOMI_MESI[m]} ${a}`]; });
+  const mesiAnno = [...Array(12)].map((_, i) => { const m = (8 + i) % 12, a = inizio + (i >= 4 ? 1 : 0); return [`${String(a).padStart(4, "0")}-${String(m + 1).padStart(2, "0")}`, `${NOMI_MESI[m]} ${a}`]; });  // G24-05: anno a 4 cifre
   const f = { mese: selezione(mesiAnno, mesiAnno[0][0]), s: h("input", { type: "number" }), d: h("input", { type: "number" }) };
   const nomeMese = v => (mesiAnno.find(x => x[0] === v) || [v, v])[1];
   const form = g.puo_modificare
@@ -805,7 +844,7 @@ async function vistaCondivisione() {
           await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: cart.value.trim().replace(/^"|"$/g, "") });
           await ricarica(); avvisa("Cartella di scambio salvata."); avviaSync(); mostraVista();
         }) }, "Salva la cartella"),
-        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: "" }); await ricarica(); delete S.syncPer[S.pid]; mostraVista(); }) }, "Spegni la condivisione") : null),
+        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await spegniCondivisione(S.pid); mostraVista(); }) }, "Spegni la condivisione") : null),
       esito));
 }
 

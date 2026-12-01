@@ -501,7 +501,14 @@ def aggiorna_percorso(a: Archivio, ruolo: str, pid: str, dati: dict) -> dict:
         cambia_anno = "anno_scolastico" in condivisi and condivisi["anno_scolastico"] != p["anno_scolastico"]
         if cambia_anno:
             controlla_cambio_anno(a, pid, condivisi["anno_scolastico"])
-            controlla_limite_percorsi(a, ruolo, condivisi["anno_scolastico"], pid, p["motivazione_deroga"])
+            # G24-03 (audit giro 24): cambiando anno si può dare la motivazione della deroga che il limite chiede
+            # (dato locale, non condiviso); senza cambio d'anno la motivazione inviata non si usa
+            motivazione = p["motivazione_deroga"]
+            if "motivazione_deroga" in dati:
+                motivazione = valida_testo(dati["motivazione_deroga"], "motivazione della deroga")
+            controlla_limite_percorsi(a, ruolo, condivisi["anno_scolastico"], pid, motivazione)
+            if motivazione != p["motivazione_deroga"]:
+                nuovi["motivazione_deroga"] = motivazione
         sets = ", ".join(f"{k} = ?" for k in nuovi)
         rev = prossima_revisione(p["rev"], "il percorso") if condivisi else p["rev"]  # G14-02
         a.esegui(f"UPDATE percorso SET {sets}, rev = ?, aggiornato_il = ? WHERE id = ?",

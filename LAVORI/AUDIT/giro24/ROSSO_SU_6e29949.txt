@@ -1,0 +1,116 @@
+# tests/test_giro24.py e tests/test_ui.py -k g24 (versione finale) sul codice di 6e29949 (9760116, rev29: 6e29949 differisce solo per pacchetto, evidenze CI e STATO.md), prima di ogni correzione — 2026-12-01T13:32:35Z
+# Comando: python3 -m pytest tests/test_giro24.py tests/test_ui.py -k g24 -q -p no:cacheprovider -rfp --tb=line (in un worktree separato di 6e29949, con la sola sezione «audit giro 24» aggiunta a test_ui.py)
+
+F..FFFFFF                                                                [100%]
+=================================== FAILURES ===================================
+E   tutorprova.dominio.ErroreDominio: Il DM 226/2022 (art. 12 c. 1) prevede al massimo 3 neoassunti per tutor, salvo motivata impossibilità: per il 2026/27 ne segui già 3. Se la scuola ti ha assegnato un altro neoassunto, scrivi la motivazione nel campo «Motivazione della deroga».
+/tmp/wt24/tutorprova/dominio.py:352: tutorprova.dominio.ErroreDominio: Il DM 226/2022 (art. 12 c. 1) prevede al massimo 3 neoassunti per tutor, salvo motivata impossibilità: per il 2026/27 ne segui già 3. Se la scuola ti ha assegnato un altro neoassunto, scrivi la motivazione nel campo «Motivazione della deroga».
+E   AssertionError: assert {'207efbdc-d1...182c85b', ...} <= {'059bc5aa-ee...43c4d3c', ...}
+      
+      Extra items in the left set:
+      '73d8d33a-48c3-4e72-976d-3ab93ecc2dc2'
+      '6bd77057-f8c2-40e2-8794-f1594ec16cb9'
+      '3368732a-e9e7-47fc-80cc-9f616f0f3b38'
+      '63f9e339-3147-4d8b-8d12-5adb0982ddc8'
+      '575e22a3-9f3f-430e-9084-a89b9182c85b'...
+      
+      ...Full output truncated (19 lines hidden), use '-vv' to show
+/tmp/wt24/tests/test_ui.py:897: AssertionError: assert {'207efbdc-d1...182c85b', ...} <= {'059bc5aa-ee...43c4d3c', ...}
+E   AssertionError: Scadenzario 2026/27
+    assert 'Scadenzario 2026/27' == 'Ore di formazione'
+      
+      - Ore di formazione
+      + Scadenzario 2026/27
+/tmp/wt24/tests/test_ui.py:908: AssertionError: Scadenzario 2026/27
+E   AssertionError: assert not '/tmp/pytest-of-root/pytest-14898/test_g24_02_salta_spegne_davve0/scambio'
+/tmp/wt24/tests/test_ui.py:929: AssertionError: assert not '/tmp/pytest-of-root/pytest-14898/test_g24_02_salta_spegne_davve0/scambio'
+E   AssertionError: Locator expected to be visible
+    Actual value: hidden 
+    Call log:
+      - Expect "to_be_visible" get_by_label("Motivazione della deroga") with timeout 5000ms
+      - waiting for get_by_label("Motivazione della deroga")
+        14 × locator resolved to <input type="text"/>
+           - unexpected value "hidden"
+    
+    Aria snapshot:
+    - link "Vai al contenuto":
+      - /url: "#contenuto"
+    - status
+    - main:
+      - heading "Tutor & Prova — primo avvio" [level=1]
+      - list "Passi del primo avvio":
+        - listitem: 1. Ruolo e nome
+        - listitem: 2. Nuovo percorso o ricevuto
+        - listitem: 3. Dati del percorso
+        - listitem: 4. Cartella di scambio
+        - listitem: 5. Documenti della scuola
+      - heading "3. Dati del percorso" [level=2]
+      - paragraph: "Il percorso è già stato creato: qui ne correggi i dati."
+      - text: Anno scolastico (AAAA/AA)
+      - textbox "Anno scolastico (AAAA/AA)":
+        - /placeholder: 2026/27
+        - text: 2026/27
+      - text: Scuola
+      - textbox "Scuola"
+      - text: Nome del tutor
+      - textbox "Nome del tutor": Prova tutor
+      - text: Nome del neoassunto
+      - textbox "Nome del neoassunto": Quarto
+      - text: Tipo di posto
+      - combobox "Tipo di posto":
+        - option "Posto comune" [selected]
+        - option "Sostegno"
+      - text: Classe di concorso (facoltativa)
+      - textbox "Classe di concorso (facoltativa)"
+      - text: Data di presa di servizio (facoltativa)
+      - textbox "Data di presa di servizio (facoltativa) Se la indichi, il programma stima la scadenza del bilancio iniziale e lo dichiara come «stimata».":
+        - /placeholder: gg/mm/aaaa
+      - text: Se la indichi, il programma stima la scadenza del bilancio iniziale e lo dichiara come «stimata». Percentuale di orario
+      - spinbutton "Percentuale di orario 100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione.": "100"
+      - text: 100 = orario intero; con un orario ridotto le soglie dei giorni si riducono in proporzione.
+      - button "Avanti"
+      - paragraph:
+        - button "Annulla e torna allo scadenzario"
+/tmp/wt24/tests/test_ui.py:956: AssertionError: Locator expected to be visible
+E   AssertionError: Locator expected to have count '0'
+    Actual value: 1 
+    Call log:
+      - Expect "to_have_count" get_by_role("button", name="Indietro", exact=True) with timeout 5000ms
+      - waiting for get_by_role("button", name="Indietro", exact=True)
+        14 × locator resolved to 1 element
+           - unexpected value "1"
+/tmp/wt24/tests/test_ui.py:983: AssertionError: Locator expected to have count '0'
+E   AssertionError: Locator expected to have Value '0099-09'
+    Actual value: 99-09 
+    Call log:
+      - Expect "to_have_value" get_by_role("combobox", name="Mese") with timeout 5000ms
+      - waiting for get_by_role("combobox", name="Mese")
+        14 × locator resolved to <select>…</select>
+           - unexpected value "99-09"
+    
+    Aria snapshot:
+    - combobox "Mese":
+      - option "settembre 99" [selected]
+      - option "ottobre 99"
+      - option "novembre 99"
+      - option "dicembre 99"
+      - option "gennaio 100"
+      - option "febbraio 100"
+      - option "marzo 100"
+      - option "aprile 100"
+      - option "maggio 100"
+      - option "giugno 100"
+      - option "luglio 100"
+      - option "agosto 100"
+/tmp/wt24/tests/test_ui.py:993: AssertionError: Locator expected to have Value '0099-09'
+=========================== short test summary info ============================
+FAILED tests/test_giro24.py::test_g24_03_cambio_anno_con_la_motivazione - tut...
+FAILED tests/test_ui.py::test_g24_01_risposta_tardiva_di_un_altro_percorso - ...
+FAILED tests/test_ui.py::test_g24_01_risposta_tardiva_di_un_altra_vista - Ass...
+FAILED tests/test_ui.py::test_g24_02_salta_spegne_davvero_la_condivisione - A...
+FAILED tests/test_ui.py::test_g24_03_motivazione_della_deroga_cambiando_anno
+FAILED tests/test_ui.py::test_g24_04_percorso_ricevuto_dopo_un_riavvio - Asse...
+FAILED tests/test_ui.py::test_g24_05_mesi_di_un_anno_sotto_il_1000 - Assertio...
+PASSED tests/test_giro24.py::test_g24_03_senza_motivazione_nessuna_modifica
+PASSED tests/test_giro24.py::test_g24_03_motivazione_senza_cambio_d_anno_ignorata
+7 failed, 2 passed, 38 deselected in 22.09s

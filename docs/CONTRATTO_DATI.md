@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 23
+# Contratto dei dati — versione 24
 
+> v24 (01/12/2026): D-057, correzioni del giro di audit 24: la motivazione della deroga si può dare con il cambio
+> d'anno di un percorso (dato locale). Le altre correzioni del giro riguardano l'interfaccia e non i dati. Modifiche
+> marcate «(v24)».
 > v23 (01/12/2026): D-056, correzioni del giro di audit 23: anni e mesi con le sole cifre 0-9; nome di chi crea il
 > percorso obbligatorio (dal profilo se manca); scadenze prima del 1° marzo 1900 esportate in Excel come testo;
 > correzione della formulazione v22 sui messaggi dei servizi AI. Modifiche marcate «(v23)».
@@ -293,6 +296,10 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   del file caricato; un nome la cui estensione la sanificazione cambierebbe si rifiuta. **Messaggi:** un valore
   ricevuto da un servizio AI entra in un messaggio d'errore solo se è un codice in forma chiusa e non contiene la
   chiave.
+  (v24, D-057) **Deroga nel cambio d'anno:** cambiando l'anno scolastico di un percorso si può inviare
+  `motivazione_deroga` (dato locale, non scambiato); è quella usata per il limite dei tre neoassunti per anno e, se
+  diversa, si salva. Senza cambio d'anno la motivazione inviata non si usa. Senza motivazione, quando il limite la
+  chiede, la modifica si rifiuta per intero.
   (v23, D-056) **Correzione della frase precedente**, scritta in v22 più larga della decisione D-055: la regola della
   forma chiusa vale per i campi della risposta che il programma interpreta (come il motivo del blocco di Gemini). La
   descrizione di un errore HTTP del servizio (`error.message`) resta mostrata come dal giro 7: ripulita della chiave,

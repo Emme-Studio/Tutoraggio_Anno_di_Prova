@@ -472,7 +472,7 @@
  {
   "id": "G2-05-aggiorna",
   "file": "tutorprova/dominio.py",
-  "da": "            controlla_limite_percorsi(a, ruolo, condivisi[\"anno_scolastico\"], pid, p[\"motivazione_deroga\"])",
+  "da": "            controlla_limite_percorsi(a, ruolo, condivisi[\"anno_scolastico\"], pid, motivazione)",
   "a": "            pass",
   "test": "tests/test_dominio.py::test_g2_05_limite_tutor_per_anno",
   "atteso": "DID NOT RAISE"
@@ -488,8 +488,8 @@
  {
   "id": "G2-05-ui-campo",
   "file": "tutorprova/static/app.js",
-  "da": ".filter(x => x.anno_scolastico === anno.trim()).length",
-  "a": ".filter(x => true).length",
+  "da": " && x.anno_scolastico === anno.trim()).length",
+  "a": " && true).length",
   "test": "tests/test_ui.py::test_g2_05_campo_deroga_solo_per_l_anno_pieno",
   "atteso": "hidden"
  },
@@ -3044,5 +3044,81 @@
   "a": "    if False:",
   "test": "tests/test_giro23.py::test_g23_06_nome_del_creatore_non_si_svuota",
   "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G24-01",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (ancoraAttuale()) main.replaceChildren(contenuto);",
+  "a": "      main.replaceChildren(contenuto);",
+  "test": "tests/test_ui.py::test_g24_01_risposta_tardiva_di_un_altra_vista",
+  "atteso": "Scadenzario"
+ },
+ {
+  "id": "G24-01-compiti",
+  "file": "tutorprova/static/app.js",
+  "da": "  let compiti = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n  const corpo = h(\"tbody\", {});\n  const info = h(\"p\", { class: \"piccolo\", \"aria-live\": \"polite\" });\n  const ricaricaCompiti = async () => { compiti = await api(\"GET\", `/api/percorsi/${pid}/compiti`); aggiornaTabella(); };\n  const aggiornaTabella = () => {\n    const fil = compiti.filter(c => {",
+  "a": "  let compiti = window.__ultimi = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n  const corpo = h(\"tbody\", {});\n  const info = h(\"p\", { class: \"piccolo\", \"aria-live\": \"polite\" });\n  const ricaricaCompiti = async () => { compiti = await api(\"GET\", `/api/percorsi/${pid}/compiti`); aggiornaTabella(); };\n  const aggiornaTabella = () => {\n    const fil = window.__ultimi.filter(c => {",
+  "test": "tests/test_ui.py::test_g24_01_risposta_tardiva_di_un_altro_percorso",
+  "atteso": [
+   "righe di un altro percorso",
+   "} <= {"
+  ],
+  "nota": "Riproduce la raccolta globale dei compiti (S.compiti) del commit 6e29949: l'ultima risposta arrivata, di qualunque percorso, alimenta i filtri."
+ },
+ {
+  "id": "G24-02",
+  "file": "tutorprova/static/app.js",
+  "da": "          if (percorso() && percorso().cartella_scambio) await spegniCondivisione(pid);  // G24-02\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g24_02_salta_spegne_davvero_la_condivisione",
+  "atteso": "assert not '"
+ },
+ {
+  "id": "G24-02-cartella",
+  "file": "tutorprova/static/app.js",
+  "da": "autocomplete: \"off\", value: (percorso() && percorso().cartella_scambio) || \"\" });",
+  "a": "autocomplete: \"off\" });",
+  "test": "tests/test_ui.py::test_g24_02_salta_spegne_davvero_la_condivisione",
+  "atteso": "Locator expected to have Value"
+ },
+ {
+  "id": "G24-03",
+  "file": "tutorprova/dominio.py",
+  "da": "            if \"motivazione_deroga\" in dati:\n                motivazione = valida_testo(",
+  "a": "            if False:\n                motivazione = valida_testo(",
+  "test": "tests/test_giro24.py::test_g24_03_cambio_anno_con_la_motivazione",
+  "atteso": "Motivazione della deroga"
+ },
+ {
+  "id": "G24-03-campo",
+  "file": "tutorprova/static/app.js",
+  "da": "zonaDeroga.hidden = !(p.ruolo === \"tutor\" && cambiaAnno() && nellAnno(f.anno.value) >= 3);",
+  "a": "zonaDeroga.hidden = !!esistente || !(p.ruolo === \"tutor\" && cambiaAnno() && nellAnno(f.anno.value) >= 3);",
+  "test": "tests/test_ui.py::test_g24_03_motivazione_della_deroga_cambiando_anno",
+  "atteso": "Locator expected to be visible"
+ },
+ {
+  "id": "G24-03-invio",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (esistente && !zonaDeroga.hidden) dati.motivazione_deroga = f.deroga.value;  // G24-03\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g24_03_motivazione_della_deroga_cambiando_anno",
+  "atteso": "Motivazione della deroga"
+ },
+ {
+  "id": "G24-04",
+  "file": "tutorprova/static/app.js",
+  "da": "    p && p.puo_modificare_dati ? h(\"p\", {}, h(\"button\", { class: \"secondario\", onclick: () => vaiAlPasso(4) }, \"Indietro\")) : null);",
+  "a": "    true ? h(\"p\", {}, h(\"button\", { class: \"secondario\", onclick: () => vaiAlPasso(4) }, \"Indietro\")) : null);",
+  "test": "tests/test_ui.py::test_g24_04_percorso_ricevuto_dopo_un_riavvio",
+  "atteso": "Locator expected to have count"
+ },
+ {
+  "id": "G24-05",
+  "file": "tutorprova/static/app.js",
+  "da": "return [`${String(a).padStart(4, \"0\")}-${String(m + 1).padStart(2, \"0\")}`",
+  "a": "return [`${a}-${String(m + 1).padStart(2, \"0\")}`",
+  "test": "tests/test_ui.py::test_g24_05_mesi_di_un_anno_sotto_il_1000",
+  "atteso": "0099-09"
  }
 ]

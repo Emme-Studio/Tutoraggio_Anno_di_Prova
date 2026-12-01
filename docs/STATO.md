@@ -589,3 +589,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   possibile rischio per la sicurezza informatica», nessun esito d'audit. Non ho seguito l'offerta di un servizio
   diverso mostrata nella pagina. **Secondo invio**, identico, alle ~13:15 in una nuova conversazione:
   https://chatgpt.com/c/6b0ec67c-a588-83ed-96a9-0a31fa3c4cda.
+
+## Audit giro 24 (ChatGPT, commit 9e2cdb5) — esito (verifica)
+
+- Verdetto 7/10, **non idoneo**. 1 rilievo Critico (risposte tardive: i compiti di un percorso nella vista di un
+  altro; una vista vecchia al posto di quella aperta dal menu), 2 Alti («Salta» non spegneva la condivisione già
+  salvata; motivazione della deroga impossibile correggendo l'anno del percorso appena creato, regressione di G23-01),
+  1 Medio («Indietro» per un percorso ricevuto dopo un riavvio), 1 Basso (mese con anno sotto il 1000). Sintesi:
+  `LAVORI/AUDIT/giro24/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 24:** decisione tecnica D-057; contratto dei dati v24 (deroga nel cambio d'anno). Tabella in
+  `LAVORI/AUDIT/giro24/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro24/ROSSO_SU_6e29949.txt` (tutti nel browser).
+- Suite: 1141 test verdi su Linux. Prove di discriminazione: 371 (9 nuove, 2 riposizionate). Modelli di audit al
+  contratto v24.

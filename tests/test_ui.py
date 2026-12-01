@@ -842,3 +842,156 @@ def test_g23_02_risposta_tardiva_della_sincronizzazione(pagina, tmp_path, stessa
     prima, dopo = pagina.evaluate(_SYNC_CONTROLLATA, [a, b, stessa])
     assert "non c'è ancora" in prima
     assert dopo == prima, (prima, dopo)
+
+
+# ---------------------------------------------------------------- audit giro 24 (all'interfaccia, §4.1)
+
+_VISTA_LENTA = """async ([pid_lento, pid_dopo, vista_dopo]) => {
+    const originale = api;
+    let rilascia;
+    window.api = (metodo, url, corpo) => {
+        if (metodo === "GET" && url === `/api/percorsi/${pid_lento}/compiti` && !rilascia)
+            return new Promise(r => { rilascia = () => originale(metodo, url, corpo).then(r); });
+        return originale(metodo, url, corpo);
+    };
+    const attendi = ms => new Promise(r => setTimeout(r, ms));
+    try {
+        S.pid = pid_lento; S.vista = "scadenzario"; disegna();   // la risposta dei compiti di A tarda
+        await attendi(100);
+        // l'utente passa a B (selettore del percorso: disegna) o a un'altra vista (menu: mostraVista)
+        if (pid_dopo !== pid_lento) { S.pid = pid_dopo; S.vista = vista_dopo; disegna(); }
+        else { S.vista = vista_dopo; mostraVista(); }
+        await attendi(800);
+        rilascia();                                                 // arriva la risposta vecchia
+        await attendi(800);
+        return document.querySelector("#contenuto h2").textContent;
+    } finally { window.api = originale; }
+}"""
+
+
+def _due_percorsi_tutor(pagina):
+    a = prepara(pagina, "tutor")
+    b = post(pagina, "/api/percorsi", {"anno_scolastico": "2026/27", "tipo_posto": "comune", "nome_tutor": "Tutor P",
+                                        "nome_neoassunto": "Secondo", "scuola": "Seconda"})["id"]
+    for t in OBBLIGATORI:
+        post(pagina, f"/api/percorsi/{b}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione"})
+    post(pagina, f"/api/percorsi/{b}/avvio-completato")
+    # un compito solo di B, per riconoscere le righe
+    post(pagina, f"/api/percorsi/{b}/compiti", {"titolo": "Solo del percorso B", "fase": "avvio", "proprietario": "tutor"})
+    return a, b
+
+
+def test_g24_01_risposta_tardiva_di_un_altro_percorso(pagina):
+    """G24-01 (audit giro 24): sul commit 6e29949 la risposta tardiva dei compiti del percorso A sostituiva la vista
+    del percorso B (e la raccolta globale dei compiti usata dai filtri): con B selezionato si vedevano e si potevano
+    cambiare i compiti di A. Ora la risposta vecchia si scarta."""
+    a, b = _due_percorsi_tutor(pagina)
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.locator("#contenuto h2")).to_be_visible()
+    pagina.evaluate(_VISTA_LENTA, [a, b, "scadenzario"])
+    ids_b = {c["id"] for c in compiti(pagina, b)}
+    righe = pagina.locator("#contenuto tbody tr").evaluate_all("rs => rs.map(r => r.dataset.id)")
+    assert righe and set(righe) <= ids_b, "righe di un altro percorso nella vista di B"
+    pagina.get_by_label("Da fare", exact=True).check()          # i filtri lavorano sui compiti della vista
+    righe = pagina.locator("#contenuto tbody tr").evaluate_all("rs => rs.map(r => r.dataset.id)")
+    assert set(righe) <= ids_b
+    expect(pagina.get_by_text("Solo del percorso B")).to_be_visible()
+
+
+def test_g24_01_risposta_tardiva_di_un_altra_vista(pagina):
+    """G24-01: passati alla vista Ore mentre lo scadenzario caricava, la risposta tardiva non rimette lo
+    scadenzario."""
+    a, b = _due_percorsi_tutor(pagina)
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.locator("#contenuto h2")).to_be_visible()
+    titolo = pagina.evaluate(_VISTA_LENTA, [a, a, "ore"])
+    assert titolo == "Ore di formazione", titolo
+
+
+def test_g24_02_salta_spegne_davvero_la_condivisione(pagina, tmp_path):
+    """G24-02 (audit giro 24): sul commit 6e29949, salvata una cartella al passo 4 e tornati indietro dal passo 5,
+    «Salta: la condivisione resta spenta» lasciava la cartella salvata (la sincronizzazione continuava). Ora la toglie."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    post(pagina, "/api/profilo", {"ruolo": "tutor", "nome": "Maria Rossi"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    pagina.get_by_label("Nome del neoassunto").fill("Luca")
+    pagina.get_by_role("button", name="Avanti").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(cart))
+    pagina.get_by_role("button", name="Verifica").click()
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    assert _percorsi(pagina)[0]["cartella_scambio"] == str(cart)
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    pagina.get_by_role("button", name="Salta: la condivisione resta spenta").click()
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    assert not _percorsi(pagina)[0]["cartella_scambio"]
+    # e tornando al passo 4 con una cartella salvata, la cartella si vede
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    pagina.get_by_label("Cartella di scambio").fill(str(cart))
+    pagina.get_by_role("button", name="Verifica").click()
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    expect(pagina.get_by_label("Cartella di scambio")).to_have_value(str(cart))
+
+
+def test_g24_03_motivazione_della_deroga_cambiando_anno(pagina):
+    """G24-03 (audit giro 24): sul commit 6e29949, correggendo l'anno del percorso appena creato verso un anno con già
+    tre neoassunti, il campo della motivazione restava nascosto e il programma rifiutava chiedendo proprio la
+    motivazione. Ora il campo compare e la correzione riesce."""
+    for i in range(3):
+        pid = prepara(pagina, "tutor", nome_neoassunto=f"Neo {i}")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo percorso").first.click()
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).last.click()
+    pagina.get_by_label("Anno scolastico (AAAA/AA)").fill("2025/26")
+    pagina.get_by_label("Nome del neoassunto").fill("Quarto")
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    pagina.get_by_role("button", name="Indietro", exact=True).click()
+    pagina.get_by_label("Anno scolastico (AAAA/AA)").fill("2026/27")
+    campo_deroga = pagina.get_by_label("Motivazione della deroga")
+    expect(campo_deroga).to_be_visible()
+    campo_deroga.fill("Assegnazione motivata della scuola")
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    quarto = next(p for p in _percorsi(pagina) if p["nome_neoassunto"] == "Quarto")
+    assert quarto["anno_scolastico"] == "2026/27"
+    assert quarto["motivazione_deroga"] == "Assegnazione motivata della scuola"
+    assert pid
+
+
+def test_g24_04_percorso_ricevuto_dopo_un_riavvio(pagina, tmp_path):
+    """G24-04 (audit giro 24): sul commit 6e29949, importato un percorso dal collega e ricaricata la pagina al passo 5,
+    «Indietro» ricompariva (la scelta «ricevuto» era solo nella pagina) e portava ai passi che modificano i dati del
+    percorso, che il dominio rifiuta. Ora la regola viene dal percorso salvato."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    a = Archivio(tmp_path / "tutor_remoto.sqlite3")
+    dominio.imposta_profilo(a, "tutor", "Tutor Remoto")
+    perc = dominio.crea_percorso(a, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                              "nome_tutor": "Tutor Remoto", "nome_neoassunto": "Io",
+                                              "cartella_scambio": str(cart)})
+    scambio.scrivi(a, perc["id"])
+    a.chiudi()
+    post(pagina, "/api/profilo", {"ruolo": "neoassunto", "nome": "Io"})
+    post(pagina, "/api/scambio/importa", {"cartella": str(cart)})
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    expect(pagina.get_by_role("button", name="Indietro", exact=True)).to_have_count(0)
+
+
+def test_g24_05_mesi_di_un_anno_sotto_il_1000(pagina):
+    """G24-05 (audit giro 24): sul commit 6e29949 la scelta del mese per l'anno 0099/00 dava «99-09», che il dominio
+    rifiuta; ora l'anno ha sempre quattro cifre («0099-09») e il mese si registra."""
+    prepara(pagina, "neoassunto", anno_scolastico="0099/00", data_presa_servizio=None)
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Giorni di servizio").click()
+    mese = pagina.get_by_role("combobox", name="Mese")
+    expect(mese).to_have_value("0099-09")
+    pagina.get_by_label("Giorni di servizio", exact=True).fill("10")
+    pagina.get_by_label("Di cui giorni di attività didattica").fill("5")
+    pagina.get_by_role("button", name="Salva il mese").click()
+    expect(pagina.get_by_text("Mese registrato.")).to_be_visible()
