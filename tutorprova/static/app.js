@@ -378,6 +378,26 @@ function istruzioniCartella() {
     h("p", {}, h("strong", {}, "Mac: "), "in Finder fai clic destro sulla cartella, tieni premuto il tasto Opzione e scegli «Copia … come nome percorso»; poi incolla qui (Cmd+V)."));
 }
 
+function verificaLegata(cart, esito, alCambio) {
+  // G25-02 (audit giro 25): una verifica vale solo per il valore verificato e solo se è l'ultima richiesta: scrivere
+  // nel campo la annulla, e una risposta arrivata dopo una modifica o dopo un'altra verifica non conta
+  let numero = 0, verificato = null;
+  cart.addEventListener("input", () => { numero++; verificato = null; esito.textContent = ""; esito.className = ""; if (alCambio) alCambio(); });
+  return {
+    async verifica() {
+      const mio = ++numero, valore = cart.value;
+      verificato = null;
+      const provvisorio = h("p", {});
+      const ok = await verificaCartella(valore, provvisorio);
+      if (mio !== numero || valore !== cart.value) return false;
+      esito.textContent = provvisorio.textContent; esito.className = provvisorio.className;
+      verificato = ok ? valore : null;
+      return ok;
+    },
+    valore() { return verificato !== null && verificato === cart.value ? verificato : null; },
+  };
+}
+
 async function verificaCartella(valore, esito) {
   esito.className = "";
   try {
@@ -464,18 +484,22 @@ function vistaPasso4() {
   // G24-02: la cartella già salvata (tornando indietro dal passo 5) si vede
   const cart = h("input", { type: "text", id: "cartella", autocomplete: "off", value: (percorso() && percorso().cartella_scambio) || "" });
   const esito = h("p", { "aria-live": "polite" });
+  const pid = S.pid;  // G25-02: il percorso di questo passo
   const avanti = h("button", { type: "button", disabled: true, onclick: async () => {
-    try { await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: cart.value.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); }
+    errore.hidden = true;
+    const valore = verifica.valore();  // G25-02: si salva solo la cartella verificata, così com'era
+    if (valore === null || S.pid !== pid) { avanti.disabled = true; errore.textContent = "Verifica di nuovo la cartella prima di continuare."; errore.hidden = false; return; }
+    try { await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); }
     catch (e) { errore.textContent = e.message; errore.hidden = false; }
   } }, "Avanti");
-  cart.addEventListener("input", () => { avanti.disabled = true; esito.textContent = ""; });
+  const verifica = verificaLegata(cart, esito, () => { avanti.disabled = true; });
   return h("div", { class: "scheda" },
     h("h2", {}, "4. Cartella di scambio con il collega"),
     h("p", {}, "Il programma condivide i dati con il collega scrivendo un piccolo file in una cartella che entrambi vedete (Google Drive, OneDrive…). Nessun dato passa da internet per opera del programma."),
     istruzioniCartella(),
     campo("Cartella di scambio", cart),
     h("div", { class: "barra" },
-      h("button", { type: "button", class: "secondario", onclick: async () => { avanti.disabled = !(await verificaCartella(cart.value, esito)); } }, "Verifica"),
+      h("button", { type: "button", class: "secondario", onclick: async () => { avanti.disabled = true; avanti.disabled = !(await verifica.verifica()); } }, "Verifica"),
       avanti,
       h("button", { type: "button", class: "secondario", onclick: async () => {
         errore.hidden = true;
@@ -812,9 +836,11 @@ function cartaPunto(p) {
 // ------------------------------------------------------------------ condivisione
 
 async function vistaCondivisione() {
-  const c = await api("GET", `/api/percorsi/${S.pid}/condivisione`);
+  const pid = S.pid;  // G25-01 (audit giro 25): ogni operazione di questa vista riguarda questo percorso
+  const c = await api("GET", `/api/percorsi/${pid}/condivisione`);
   const esito = h("p", { "aria-live": "polite" });
   const cart = h("input", { type: "text", value: c.cartella || "" });
+  const verifica = verificaLegata(cart, esito);
   const stato = [];
   if (!c.attiva) stato.push(h("p", { class: "avviso" }, c.messaggio));
   else {
@@ -838,13 +864,20 @@ async function vistaCondivisione() {
     h("div", { class: "scheda" }, h("h3", {}, c.attiva ? "Cambia la cartella di scambio" : "Attiva la condivisione"), istruzioniCartella(),
       campo("Cartella di scambio", cart),
       h("div", { class: "barra" },
-        h("button", { class: "secondario", onclick: () => verificaCartella(cart.value, esito) }, "Verifica"),
+        h("button", { class: "secondario", onclick: () => verifica.verifica() }, "Verifica"),
         h("button", { onclick: () => carica(async () => {
-          if (!(await verificaCartella(cart.value, esito))) return;
-          await api("PATCH", `/api/percorsi/${S.pid}`, { cartella_scambio: cart.value.trim().replace(/^"|"$/g, "") });
-          await ricarica(); avvisa("Cartella di scambio salvata."); avviaSync(); mostraVista();
+          const valore = cart.value, generazione = generazioneVista;
+          if (!(await verifica.verifica())) return;
+          // G25-01: se durante la verifica sono cambiati percorso, sezione o cartella, non si salva nulla
+          if (S.pid !== pid || generazioneVista !== generazione || verifica.valore() !== valore) {
+            avvisa("Salvataggio annullato: durante la verifica sono cambiati il percorso, la sezione o la cartella.", "errore");
+            return;
+          }
+          await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") });
+          await ricarica();
+          if (S.pid === pid) { avvisa("Cartella di scambio salvata."); avviaSync(); mostraVista(); }
         }) }, "Salva la cartella"),
-        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await spegniCondivisione(S.pid); mostraVista(); }) }, "Spegni la condivisione") : null),
+        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { await spegniCondivisione(pid); if (S.pid === pid) mostraVista(); }) }, "Spegni la condivisione") : null),
       esito));
 }
 
@@ -926,10 +959,12 @@ function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiorn
     info.in_rete ? h("p", { class: "avviso" }, `Il testo dei documenti scelti viene inviato a ${info.nome}.`) : null,
     h("button", { onclick: () => {
       if (!testo.value.trim()) { avvisa("Scrivi cosa vuoi chiedere all'assistente.", "errore"); return; }
+      const pid = S.pid, richiesta = testo.value, documenti = [...scelti];  // G25-01, stessa forma: catturati al clic
       avvisoPrivacy(servizio, info, () => carica(async () => {
         risultato.replaceChildren(h("p", {}, "Attendo la risposta dell'assistente…"));
         try {
-          const r = await api("POST", `/api/percorsi/${S.pid}/ai/esegui`, { richiesta: testo.value, documenti_ids: [...scelti] });
+          // G25-03 (audit giro 25): il servizio che l'utente vede è una condizione della richiesta
+          const r = await api("POST", `/api/percorsi/${pid}/ai/esegui`, { richiesta, documenti_ids: documenti, servizio_atteso: servizio });
           risultato.replaceChildren(h("div", { class: "scheda" }, h("p", {}, `${r.proposte.length} proposte create (nessuna è ancora un dato: le decidi tu qui sotto).`),
             r.errori.map(e => h("p", { class: "avviso" }, e)), r.dichiarazioni.flatMap(d => (d.copertura || []).map(c => h("p", { class: "piccolo" }, c)))));
         } catch (e) { risultato.replaceChildren(h("p", { class: "errore", role: "alert" }, e.message)); }
@@ -947,8 +982,8 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
   return h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
     h("ol", {}, h("li", {}, "Scegli cosa far fare e i documenti, poi premi «Prepara messaggio»."), h("li", {}, "Copia il messaggio e incollalo nella chat che usi di solito."), h("li", {}, "Copia la risposta della chat e incollala qui sotto.")),
     campo("Cosa deve fare l'assistente", sub), campo("Istruzione (facoltativa)", istr), elencoDocs,
-    h("button", { onclick: () => avvisoPrivacy("ponte", S.stato.servizi.find(x => x.id === "ponte"), () => carica(async () => {
-      const r = await api("POST", `/api/percorsi/${S.pid}/ai/ponte/prepara`, { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] });
+    h("button", { onclick: () => { const pid = S.pid, dati = { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] }; avvisoPrivacy("ponte", S.stato.servizi.find(x => x.id === "ponte"), () => carica(async () => {
+      const r = await api("POST", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma
       const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
       zonaMsg.replaceChildren(h("p", { class: "piccolo" }, "Messaggio pronto:"), pre,
         h("button", { class: "secondario", onclick: async () => {
@@ -959,7 +994,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
           if (copiato) avvisa("Messaggio copiato negli appunti.");
           else { pre.focus(); pre.select(); avvisa("Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).", "errore"); }
         } }, "Copia"), ...r.copertura.map(c => h("p", { class: c.testo_disponibile === false ? "avviso" : "piccolo" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente
-    })) }, "Prepara messaggio"), zonaMsg,
+    })); } }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
     h("button", { onclick: async () => {
       errore.hidden = true;

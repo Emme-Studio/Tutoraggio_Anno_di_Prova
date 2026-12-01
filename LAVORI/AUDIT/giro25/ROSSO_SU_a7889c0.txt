@@ -1,0 +1,61 @@
+# tests/test_giro25.py e tests/test_ui.py -k g25 (versione finale) sul codice di a7889c0 (c75e5d0, rev31: a7889c0 differisce solo per pacchetto, evidenze CI e STATO.md), prima di ogni correzione — 2026-12-01T15:43:55Z
+# Comando: python3 -m pytest tests/test_giro25.py tests/test_ui.py -k g25 -q -p no:cacheprovider -rfp --tb=line (worktree separato di a7889c0, con la sola sezione «audit giro 25» aggiunta a test_ui.py)
+
+FFFFF.F.FF                                                               [100%]
+=================================== FAILURES ===================================
+E   AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+    assert (400 == 409)
+     +  where 400 = <WrapperTestResponse streamed [400 BAD REQUEST]>.status_code
+/tmp/wt25/tests/test_giro25.py:52: AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+E   AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+    assert (400 == 400 and 'servizio di destinazione' in "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito.")
+     +  where 400 = <WrapperTestResponse 109 bytes [400 BAD REQUEST]>.status_code
+/tmp/wt25/tests/test_giro25.py:63: AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+E   AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+    assert (400 == 400 and 'servizio di destinazione' in "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito.")
+     +  where 400 = <WrapperTestResponse 109 bytes [400 BAD REQUEST]>.status_code
+/tmp/wt25/tests/test_giro25.py:63: AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+E   AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+    assert (400 == 400 and 'servizio di destinazione' in "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito.")
+     +  where 400 = <WrapperTestResponse 109 bytes [400 BAD REQUEST]>.status_code
+/tmp/wt25/tests/test_giro25.py:63: AssertionError: {'errore': "Il piano proposto dal modello non è valido: manca l'elenco 'passi'. Nessun passo eseguito."}
+E   TypeError: esegui() got an unexpected keyword argument 'servizio_atteso'
+/tmp/wt25/tests/test_giro25.py:71: TypeError: esegui() got an unexpected keyword argument 'servizio_atteso'
+E   assert 'RISERVATO' not in "{'id': 'da5...a_il': None}"
+      
+      'RISERVATO' is contained here:
+        umento': 'RISERVATO-B.txt'}, 'verifica_citazione': 'non_trovata', 'stato': 'in_attesa', 'creata_il': '2026-12-01T15:43:56+00:00', 'decisa_il': None}
+      ?           +++++++++
+/tmp/wt25/tests/test_giro25.py:98: assert 'RISERVATO' not in "{'id': 'da5...a_il': None}"
+E   AssertionError: cartella di A salvata nel percorso B
+    assert '/tmp/pytest-...op0/scambio_A' == '/tmp/pytest-...op0/scambio_B'
+      
+      Skipping 63 identical leading characters in diff, use -v to show
+      - 0/scambio_B
+      ?           ^
+      + 0/scambio_A
+      ?           ^
+/tmp/wt25/tests/test_ui.py:1042: AssertionError: cartella di A salvata nel percorso B
+E   AssertionError: Locator expected to be disabled
+    Actual value: enabled 
+    Call log:
+      - Expect "to_be_disabled" get_by_role("button", name="Avanti") with timeout 5000ms
+      - waiting for get_by_role("button", name="Avanti")
+        14 × locator resolved to <button type="button">Avanti</button>
+           - unexpected value "enabled"
+    
+    Aria snapshot:
+    - button "Avanti"
+/tmp/wt25/tests/test_ui.py:1064: AssertionError: Locator expected to be disabled
+=========================== short test summary info ============================
+FAILED tests/test_giro25.py::test_g25_03_servizio_cambiato_nessun_invio - Ass...
+FAILED tests/test_giro25.py::test_g25_03_servizio_atteso_obbligatorio[corpo0]
+FAILED tests/test_giro25.py::test_g25_03_servizio_atteso_obbligatorio[corpo1]
+FAILED tests/test_giro25.py::test_g25_03_servizio_atteso_obbligatorio[corpo2]
+FAILED tests/test_giro25.py::test_g25_03_coordinatore_controlla_il_servizio
+FAILED tests/test_giro25.py::test_g25_04_documento_di_un_altro_percorso - ass...
+FAILED tests/test_ui.py::test_g25_01_salva_cartella_dopo_cambio_di_percorso
+FAILED tests/test_ui.py::test_g25_02_avanti_solo_per_la_cartella_verificata
+PASSED tests/test_giro25.py::test_g25_03_servizio_uguale_procede
+PASSED tests/test_giro25.py::test_g25_04_documento_dello_stesso_percorso
+8 failed, 2 passed, 44 deselected in 8.88s

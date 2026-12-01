@@ -997,3 +997,71 @@ def test_g24_05_mesi_di_un_anno_sotto_il_1000(pagina):
     pagina.get_by_label("Di cui giorni di attività didattica").fill("5")
     pagina.get_by_role("button", name="Salva il mese").click()
     expect(pagina.get_by_text("Mese registrato.")).to_be_visible()
+
+
+# ---------------------------------------------------------------- audit giro 25 (all'interfaccia, §4.1)
+
+_TRATTIENI_VERIFICA = """() => {
+    const originale = api;
+    window.__originaleApi = originale;
+    window.api = (metodo, url, corpo) => {
+        if (url === "/api/verifica-cartella" && !window.__rilascia)
+            return new Promise(r => { window.__rilascia = () => originale(metodo, url, corpo).then(r); });
+        return originale(metodo, url, corpo);
+    };
+}"""
+_RILASCIA = """async () => {
+    window.__rilascia();
+    await new Promise(r => setTimeout(r, 1000));
+    window.api = window.__originaleApi;
+}"""
+
+
+def test_g25_01_salva_cartella_dopo_cambio_di_percorso(pagina, tmp_path):
+    """G25-01 (audit giro 25): sul commit a7889c0, in Condivisione, «Salva la cartella» leggeva il percorso dopo la
+    verifica: cambiato percorso durante la verifica, la cartella scelta per A veniva salvata in B (e la sincronizzazione
+    di B partiva verso la cartella del collega di A). Ora il salvataggio si annulla e nessun percorso cambia."""
+    cart_a, cart_b = tmp_path / "scambio_A", tmp_path / "scambio_B"
+    cart_a.mkdir()
+    cart_b.mkdir()
+    a = prepara(pagina, "tutor")
+    b = post(pagina, "/api/percorsi", {"anno_scolastico": "2026/27", "tipo_posto": "comune", "nome_tutor": "Tutor P",
+                                        "nome_neoassunto": "Secondo", "cartella_scambio": str(cart_b)})["id"]
+    for t in OBBLIGATORI:
+        post(pagina, f"/api/percorsi/{b}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione"})
+    post(pagina, f"/api/percorsi/{b}/avvio-completato")
+    pagina.goto(pagina.url_base + "/")
+    pagina.evaluate(f"() => {{ S.pid = {json.dumps(a)}; disegna(); }}")
+    pagina.get_by_role("button", name="Condivisione").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(cart_a))
+    pagina.evaluate(_TRATTIENI_VERIFICA)
+    pagina.get_by_role("button", name="Salva la cartella").click()
+    pagina.evaluate(f"() => {{ S.pid = {json.dumps(b)}; disegna(); }}")   # l'utente passa al percorso B
+    pagina.evaluate(_RILASCIA)
+    per_id = {p["id"]: p for p in _percorsi(pagina)}
+    assert per_id[b]["cartella_scambio"] == str(cart_b), "cartella di A salvata nel percorso B"
+    assert not per_id[a]["cartella_scambio"]
+
+
+def test_g25_02_avanti_solo_per_la_cartella_verificata(pagina, tmp_path):
+    """G25-02 (audit giro 25): sul commit a7889c0, al passo 4, una verifica ancora in corso di una cartella valida
+    riabilitava «Avanti» dopo che il campo era stato cambiato: si salvava una cartella mai verificata. Ora la risposta
+    vecchia non conta e «Avanti» resta disabilitato."""
+    valida = tmp_path / "valida"
+    valida.mkdir()
+    post(pagina, "/api/profilo", {"ruolo": "tutor", "nome": "Maria Rossi"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    pagina.get_by_label("Nome del neoassunto").fill("Luca")
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    pagina.get_by_label("Cartella di scambio").fill(str(valida))
+    pagina.evaluate(_TRATTIENI_VERIFICA)
+    pagina.get_by_role("button", name="Verifica").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(tmp_path / "inesistente"))   # cambiata durante la verifica
+    pagina.evaluate(_RILASCIA)
+    avanti = pagina.get_by_role("button", name="Avanti")
+    expect(avanti).to_be_disabled()
+    pagina.evaluate("() => [...document.querySelectorAll('button')].find(b => b.textContent === 'Avanti').click()")
+    pagina.wait_for_timeout(500)
+    assert not _percorsi(pagina)[0]["cartella_scambio"]

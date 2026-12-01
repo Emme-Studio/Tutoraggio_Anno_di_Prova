@@ -524,14 +524,21 @@ def registra(app) -> None:
     @app.post("/api/percorsi/<pid>/ai/esegui")
     def api_ai_esegui(pid):
         d = corpo()
+        servizi.richiedi_ai_attiva()  # assistente spento: lo si dice prima di ogni altro controllo
         imp = config.leggi_impostazioni()
-        serv = imp.get("ai_servizio")
+        # G25-03 (audit giro 25): la richiesta dice a quale servizio l'utente ha visto destinare i dati; se le
+        # impostazioni nel frattempo sono cambiate (per esempio da un'altra scheda) non parte nulla
+        serv = d.get("servizio_atteso")
+        if not isinstance(serv, str) or serv not in {x["id"] for x in SERVIZI_AI}:
+            raise ErroreDominio("Richiesta all'assistente senza il servizio di destinazione: ricarica la pagina e "
+                                "riprova.", 400)
         info = next((x for x in SERVIZI_AI if x["id"] == serv), None)
         if info and info["in_rete"] and not _consenso(imp, serv):
             # difesa lato server: l'avviso privacy non dipende solo dall'interfaccia
             raise ErroreDominio("Prima del primo invio a questo servizio conferma l'avviso sulla privacy "
                                 "nella sezione Assistente AI.", 409)
-        return jsonify(coordinatore.esegui(arch(), ruolo(), pid, d.get("richiesta"), d.get("documenti_ids")))
+        return jsonify(coordinatore.esegui(arch(), ruolo(), pid, d.get("richiesta"), d.get("documenti_ids"),
+                                           servizio_atteso=serv))
 
     @app.post("/api/percorsi/<pid>/ai/ponte/prepara")
     def api_ai_prepara(pid):
@@ -557,7 +564,7 @@ def registra(app) -> None:
         for p in elenco:
             cit = p.get("citazione")
             if isinstance(cit, dict):
-                doc = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (cit.get("documento_id"),))
+                doc = proposte.documento_citato(a, pid, cit)  # G25-04
                 cit["documento_nome"] = doc["nome_originale"] if doc else None
         return jsonify(elenco)
 

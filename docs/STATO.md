@@ -623,3 +623,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   (codice c75e5d0 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro25/` (codice.zip 1 859 600 byte, sha256 8e53e3c3…;
   CONTESTO.md 2b414b25…). Conversazione https://chatgpt.com/c/6b0ee56e-7dc0-83ed-834d-9e7ae3d2e864. Prompt
   verificato nel compositore (una sola occorrenza, «n. 25», contratto v25) e allegati presenti prima dell'invio.
+
+## Audit giro 25 (ChatGPT, commit bb64fcf) — esito (primo giro dopo D-058)
+
+- Verdetto 7/10, **non idoneo**. D-058 giudicata dal revisore un miglioramento sostanziale, senza regressioni. 1
+  rilievo Critico (in Condivisione la cartella scelta per un percorso si salvava in un altro se si cambiava percorso
+  durante la verifica), 3 Alti (verifica della cartella non legata al valore salvato; servizio dell'assistente
+  cambiato da un'altra scheda; nome di un documento di un altro percorso nella fonte). Sintesi:
+  `LAVORI/AUDIT/giro25/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 25:** decisione tecnica D-059; contratto dei dati v26. Tabella in
+  `LAVORI/AUDIT/giro25/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro25/ROSSO_SU_a7889c0.txt`.
+- **Quesito per il committente** (non bloccante): il revisore propone un'invariante del contratto sulle operazioni
+  asincrone, da approvare.
+- Suite: 1154 test verdi su Linux. Prove di discriminazione: 379 (5 nuove). Modelli di audit al contratto v26.

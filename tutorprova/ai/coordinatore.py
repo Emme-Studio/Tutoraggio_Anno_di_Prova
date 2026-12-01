@@ -78,8 +78,14 @@ def _servizio_pronto() -> tuple[dict, str, str, str | None]:
     return imp, servizio, modello, chiavi.leggi_chiave(servizio)
 
 
-def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_ids: list[str] | None = None) -> dict:
+def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_ids: list[str] | None = None, *,
+           servizio_atteso: str | None = None) -> dict:
     imp, servizio, modello, chiave = _servizio_pronto()
+    if servizio_atteso is not None and servizio != servizio_atteso:
+        # G25-03 (audit giro 25): il servizio delle impostazioni non è quello che l'utente ha visto: nessun invio
+        raise ErroreDominio("Il servizio dell'assistente è cambiato nelle impostazioni (forse da un'altra finestra): "
+                            "nulla è stato inviato. Riapri la sezione Assistente AI e controlla a chi vanno i dati.",
+                            409)
     if ruolo not in dominio.RUOLI:
         raise ErroreDominio("Ruolo non valido.")
     # G10-04 (audit giro 10): regole uniche, prima di qualunque chiamata al servizio

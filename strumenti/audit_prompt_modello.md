@@ -4,7 +4,7 @@ Prima di tutto:
 1. Estrai `codice.zip` con lo strumento di analisi file, elenca i file contenuti e confronta il numero e i nomi con la tabella di ancoraggio del §2-bis di CONTESTO.md su almeno cinque punti distribuiti. Calcola lo SHA-256 di `codice.zip` e confrontalo con l'inventario. Se qualcosa diverge, fermati e dimmelo.
 2. Se il tuo ambiente lo consente, installa le dipendenze ed esegui `python -m pytest -q` dalla radice; riporta la riga finale. Se non puoi eseguirlo, dichiaralo: non dedurre l'esito.
 
-Il tuo compito è trovare difetti reali, non confermare. Esamina ogni file del pacchetto (nessuno omesso: dove non hai rilievi scrivi "nessun rilievo"), verifica i criteri C01–C35, le invarianti I1–I12 del contratto dei dati v25 e i criteri A1–A6 e F1–F5 di CONTESTO.md **sul codice**.
+Il tuo compito è trovare difetti reali, non confermare. Esamina ogni file del pacchetto (nessuno omesso: dove non hai rilievi scrivi "nessun rilievo"), verifica i criteri C01–C35, le invarianti I1–I12 del contratto dei dati v26 e i criteri A1–A6 e F1–F5 di CONTESTO.md **sul codice**.
 
 Regole obbligatorie:
 

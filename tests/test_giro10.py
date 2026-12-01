@@ -319,9 +319,11 @@ def test_g10_04_matrice_api_assistente(client):
         casi.append(("ponte", f"/api/percorsi/{pid}/ai/ponte/prepara", {**prep, "documenti_ids": v}, "documenti_ids",
                      v))
     for v in NON_TESTI + TESTI_NON_AMMESSI:
-        casi.append(("ollama", f"/api/percorsi/{pid}/ai/esegui", {"richiesta": v}, "richiesta", v))
+        casi.append(("ollama", f"/api/percorsi/{pid}/ai/esegui", {"richiesta": v, "servizio_atteso": "ollama"}, "richiesta",
+                     v))
     for v in ([[]], [5], "abc", {"a": 1}):
-        casi.append(("ollama", f"/api/percorsi/{pid}/ai/esegui", {"richiesta": "Domanda", "documenti_ids": v},
+        casi.append(("ollama", f"/api/percorsi/{pid}/ai/esegui", {"richiesta": "Domanda", "documenti_ids": v,
+                                                                  "servizio_atteso": "ollama"},
                      "documenti_ids", v))
     for v in NON_TESTI + TESTI_NON_AMMESSI + ["", "   "]:
         casi.append((None, "/api/impostazioni", {"ai_modello": {"openai": v}}, "ai_modello.openai", v))

@@ -214,7 +214,7 @@ def _riga_proposta(r: dict, a: Archivio | None = None, corrente: bool = True) ->
             r["contenuto"].pop("nota_verifica", None)
     if a is not None and isinstance(r["citazione"], dict):
         # G2-07 (audit giro 2): per Word/testo l'interfaccia dice "nel testo unico", non "a pagina 1"
-        doc = a.riga("SELECT nome_originale, pagine FROM documento WHERE id = ?", (r["citazione"].get("documento_id"),))
+        doc = documento_citato(a, r["percorso_id"], r["citazione"])  # G25-04
         r["citazione"]["senza_pagine"] = bool(doc) and doc["pagine"] is None
         r["citazione"]["nome_documento"] = doc["nome_originale"] if doc else None
     return r
@@ -271,12 +271,21 @@ def _in_attesa(a: Archivio, proposta_id: str) -> dict:
     return p
 
 
+def documento_citato(a: Archivio, percorso_id: str, citazione) -> dict | None:
+    """G25-04 (audit giro 25): regola unica per risalire al documento di una citazione: solo un documento dello stesso
+    percorso; uno di un altro percorso è «non identificato» e il suo nome non compare."""
+    if not isinstance(citazione, dict) or not isinstance(citazione.get("documento_id"), str):
+        return None
+    return a.riga("SELECT id, nome_originale, pagine FROM documento WHERE id = ? AND percorso_id = ?",
+                  (citazione["documento_id"], percorso_id))
+
+
 def _fonte(a: Archivio, p: dict) -> str:
     cit = p["citazione"]
     if not isinstance(cit, dict) or not str(cit.get("testo") or "").strip():
         fonte = "proposta dell'assistente AI, senza citazione"
     else:
-        doc = a.riga("SELECT nome_originale, pagine FROM documento WHERE id = ?", (cit.get("documento_id"),))
+        doc = documento_citato(a, p["percorso_id"], cit)  # G25-04
         nome = doc["nome_originale"] if doc else "documento non identificato"
         # R14 (audit giro 1): un documento senza pagine fisse (Word, testo) non ha "pagina 1"
         dove = f"p. {cit.get('pagina')}" if (doc and doc["pagine"]) else "testo unico"

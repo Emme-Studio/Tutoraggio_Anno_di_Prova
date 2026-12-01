@@ -3144,5 +3144,49 @@
   "a": "            return \"non_trovata\", f\"testo presente {dove}\"",
   "test": "tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico",
   "atteso": "testo presente"
+ },
+ {
+  "id": "G25-01",
+  "file": "tutorprova/static/app.js",
+  "da": "          if (S.pid !== pid || generazioneVista !== generazione || verifica.valore() !== valore) {",
+  "a": "          if (false) {",
+  "test": "tests/test_ui.py::test_g25_01_salva_cartella_dopo_cambio_di_percorso",
+  "atteso": "assert not '"
+ },
+ {
+  "id": "G25-02",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (mio !== numero || valore !== cart.value) return false;\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g25_02_avanti_solo_per_la_cartella_verificata",
+  "atteso": "Locator expected to be disabled"
+ },
+ {
+  "id": "G25-03",
+  "file": "tutorprova/rotte.py",
+  "da": "        if not isinstance(serv, str) or serv not in {x[\"id\"] for x in SERVIZI_AI}:",
+  "a": "        if False:",
+  "test": "tests/test_giro25.py::test_g25_03_servizio_atteso_obbligatorio",
+  "atteso": "AssertionError"
+ },
+ {
+  "id": "G25-03-coordinatore",
+  "file": "tutorprova/ai/coordinatore.py",
+  "da": "    if servizio_atteso is not None and servizio != servizio_atteso:",
+  "a": "    if False:",
+  "test": "tests/test_giro25.py::test_g25_03_coordinatore_controlla_il_servizio",
+  "atteso": [
+   "DID NOT RAISE",
+   "Expected regex: 'è cambiato'"
+  ],
+  "nota": "Senza il controllo la chiamata al servizio sbagliato parte; il servizio finto risponde «{}» e il coordinatore fallisce dopo, sul piano vuoto: anche questo è il rosso atteso."
+ },
+ {
+  "id": "G25-04",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return a.riga(\"SELECT id, nome_originale, pagine FROM documento WHERE id = ? AND percorso_id = ?\",\n                  (citazione[\"documento_id\"], percorso_id))",
+  "a": "    return a.riga(\"SELECT id, nome_originale, pagine FROM documento WHERE id = ?\",\n                  (citazione[\"documento_id\"],))",
+  "test": "tests/test_giro25.py::test_g25_04_documento_di_un_altro_percorso",
+  "atteso": "RISERVATO"
  }
 ]

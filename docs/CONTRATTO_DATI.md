@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 25
+# Contratto dei dati — versione 26
 
+> v26 (01/12/2026): D-059, correzioni del giro di audit 25: il documento di una citazione si cerca solo nel percorso
+> della proposta; la richiesta all'assistente porta il servizio di destinazione visto dall'utente. Modifiche marcate
+> «(v26)».
 > v25 (01/12/2026): D-058, decisione del committente (verdetto solo in negativo): il programma non dichiara mai che
 > una citazione dell'assistente è nel documento. Modifiche marcate «(v25)».
 > v24 (01/12/2026): D-057, correzioni del giro di audit 24: la motivazione della deroga si può dare con il cambio
@@ -181,6 +184,10 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   verificata. Il valore `trovata` resta nei dati (compatibilità) con il significato «il brano compare nel testo letto
   dal programma», non «il brano è nel documento»; l'interfaccia non mostra mai «trovata» e la nota di un brano
   presente in un'altra pagina parla del testo letto dal programma.
+  (v26, D-059) Il documento di una citazione si risolve solo fra i documenti del percorso della proposta
+  (`proposte.documento_citato`): uno di un altro percorso è «documento non identificato» e il suo nome non compare
+  nella proposta, nell'elenco dell'API né nella fonte. Una richiesta al coordinatore dall'API porta `servizio_atteso`
+  (il servizio che l'utente vede); se diverso da quello delle impostazioni non parte nessuna chiamata (409).
 - **I7 — Documenti originali intatti.** Il programma non scrive mai nel percorso del file scelto
   dall'utente; lavora su una copia con sha256 verificato dopo la copia.
 - **I8 — Integrità dello scambio.** Un file di scambio con hash non corrispondente, schema
