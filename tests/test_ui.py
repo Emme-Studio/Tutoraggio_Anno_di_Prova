@@ -1518,3 +1518,115 @@ def test_g29_05_note_del_piano_con_il_titolo_del_compito(pagina):
     expect(piano).to_have_count(2)
     expect(piano.nth(0)).to_have_text(f"{a['titolo']}: Da completare entro venerdì")
     expect(piano.nth(1)).to_have_text(f"{b['titolo']}: Rinviare alla prossima settimana")
+
+
+# ---------------------------------------------------------------- audit giro 30 (all'interfaccia, §4.1)
+
+def _ritarda_letture(pagina, frammento):
+    """Le prossime letture (GET) il cui indirizzo contiene `frammento` partono subito ma la loro risposta arriva solo
+    al rilascio esplicito (`window.__sospese[i]()`), nell'ordine scelto dal test."""
+    pagina.evaluate("""(frammento) => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => {
+            if (metodo !== "GET" || !url.includes(frammento)) return originale(metodo, url, corpo);
+            const p = originale(metodo, url, corpo);
+            return new Promise((ok, ko) => window.__sospese.push(() => p.then(ok, ko)));
+        };
+    }""", frammento)
+
+
+def test_g30_01_passo4_salta_non_si_sovrappone_ad_avanti(pagina, tmp_path):
+    """G30-01 (audit giro 30): sul commit congelato, al passo 4, mentre «Avanti» salvava la cartella, «Salta» e
+    «Verifica» restavano attivi: premendo «Salta» il programma diceva «La condivisione resta spenta» e poi il
+    salvataggio precedente attivava la cartella. Ora le operazioni del passo sono serializzate."""
+    cart = tmp_path / "scambio"
+    cart.mkdir()
+    post(pagina, "/api/profilo", {"ruolo": "tutor", "nome": "Maria Rossi"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo percorso", exact=True).click()
+    pagina.get_by_label("Nome del neoassunto").fill("Luca")
+    pagina.get_by_role("button", name="Avanti").click()
+    expect(pagina.get_by_role("heading", name="4. Cartella di scambio con il collega")).to_be_visible()
+    pagina.get_by_label("Cartella di scambio").fill(str(cart))
+    pagina.get_by_role("button", name="Verifica").click()
+    expect(pagina.get_by_role("button", name="Avanti")).to_be_enabled()
+    _trattieni_api(pagina, "/api/percorsi/")
+    pagina.get_by_role("button", name="Avanti").click()
+    salta = pagina.get_by_role("button", name="Salta: la condivisione resta spenta")
+    try:
+        salta.click(timeout=1500)
+        premuto = True
+    except PlaywrightTimeout:
+        premuto = False
+        expect(salta).to_be_disabled()
+        expect(pagina.get_by_role("button", name="Verifica")).to_be_disabled()
+    _rilascia_api(pagina)
+    expect(pagina.get_by_role("heading", name=re.compile("^5\\."))).to_be_visible()
+    salvata = _percorsi(pagina)[0]["cartella_scambio"]
+    detta_spenta = pagina.get_by_text("La condivisione resta spenta").count() > 0
+    if premuto and detta_spenta:
+        assert not salvata, ("condivisione attiva dopo «Salta»", salvata)
+    assert salvata == str(cart)
+
+
+def test_g30_02_risposta_vecchia_non_ripresenta_la_proposta_approvata(pagina):
+    """G30-02 (audit giro 30): sul commit congelato una lettura delle proposte partita prima dell'approvazione e
+    arrivata dopo ripresentava come modificabile la proposta già approvata. Ora vale solo la lettura più recente."""
+    pid = prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": _punto_json("Prima?")})
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": _punto_json("Seconda?")})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    prop = pagina.locator(".proposta")
+    expect(prop.get_by_label("Domanda")).to_have_value("Prima?")
+    _ritarda_letture(pagina, "/ai/proposte")
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+    pagina.get_by_label("Risposta della chat").fill(_punto_json("Terza?"))
+    pagina.get_by_role("button", name="Importa la risposta").click()     # lettura A: vede ancora «Prima?»
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    prop.get_by_role("button", name="Approva").click()                   # lettura B, dopo l'approvazione
+    pagina.wait_for_function("() => window.__sospese.length === 2")
+    pagina.evaluate("""async () => {
+        const attendi = ms => new Promise(r => setTimeout(r, ms));
+        window.__sospese[1](); await attendi(600);   // prima la lettura più recente
+        window.__sospese[0](); await attendi(600);   // poi quella vecchia
+        window.api = window.__originaleApi;
+    }""")
+    expect(prop.get_by_label("Domanda")).to_have_value("Seconda?")
+    expect(prop).to_contain_text("Proposta 1 di 2")
+
+
+def test_g30_01_condivisione_spegni_non_si_sovrappone_a_salva(pagina, tmp_path):
+    """G30-01, stessa forma trovata dall'autore (§4.2): sul commit congelato, in Condivisione, mentre «Salva la
+    cartella» era in corso «Spegni la condivisione» restava attivo: lo spegnimento poteva arrivare prima e il
+    salvataggio più vecchio riattivava la condivisione. Ora le due operazioni sono serializzate."""
+    vecchia, nuova = tmp_path / "vecchia", tmp_path / "nuova"
+    vecchia.mkdir()
+    nuova.mkdir()
+    prepara(pagina, "tutor", cartella_scambio=str(vecchia))
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Condivisione").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(nuova))
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => metodo === "PATCH" && corpo && corpo.cartella_scambio
+            ? new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)))
+            : originale(metodo, url, corpo);
+    }""")
+    pagina.get_by_role("button", name="Salva la cartella").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    spegni = pagina.get_by_role("button", name="Spegni la condivisione")
+    try:
+        spegni.click(timeout=1500)
+        premuto = True
+    except PlaywrightTimeout:
+        premuto = False
+        expect(spegni).to_be_disabled()
+    if premuto:
+        pagina.wait_for_timeout(800)  # lo spegnimento (non trattenuto) arriva prima del salvataggio
+    _rilascia_api(pagina)
+    salvata = _percorsi(pagina)[0]["cartella_scambio"]
+    if premuto:
+        assert not salvata, ("condivisione riattivata dopo lo spegnimento", salvata)
+    assert salvata == str(nuova)

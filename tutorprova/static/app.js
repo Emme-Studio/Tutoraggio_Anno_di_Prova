@@ -254,10 +254,10 @@ function contestoScrittura(ambito) {
 // G29-01/02/03 (audit giro 29): il blocco copre l'intera operazione (scrittura, rilettura e ridisegno), non solo la
 // richiesta di scrittura: `fn` deve contenere tutto ciò che può sostituire i campi bloccati.
 // G29-06 (audit giro 29, criterio F3): mentre i controlli sono disabilitati, accanto compare il motivo.
-async function bloccaDurante(elementi, fn) {
+async function bloccaDurante(elementi, fn, testo = "Salvataggio in corso: i campi si riattivano appena è finito.") {
   const el = elementi.filter(Boolean);
   const prima = el.map(e => e.disabled);
-  const motivo = h("p", { class: "piccolo stato-blocco", role: "status" }, "Salvataggio in corso: i campi si riattivano appena è finito.");
+  const motivo = h("p", { class: "piccolo stato-blocco", role: "status" }, testo);
   if (el.length && el[el.length - 1].isConnected) el[el.length - 1].after(motivo);
   el.forEach(e => { e.disabled = true; });
   try { return await fn(); } finally { el.forEach((e, i) => { e.disabled = prima[i]; }); motivo.remove(); }
@@ -589,15 +589,25 @@ function vistaPasso4() {
   const cart = h("input", { type: "text", id: "cartella", autocomplete: "off", value: (percorso() && percorso().cartella_scambio) || "" });
   const esito = h("p", { "aria-live": "polite" });
   const pid = S.pid;  // G25-02: il percorso di questo passo
-  const avanti = h("button", { type: "button", disabled: true, onclick: async () => {
+  // G30-01 (audit giro 30): le scritture del passo (Avanti, Salta) sono serializzate: mentre una è in corso tutti i
+  // comandi del passo sono bloccati (anche Verifica e Indietro) e una verifica finita nel frattempo non riabilita Avanti
+  let occupato = false;
+  let scheda = null;
+  const operazione = async fn => {
+    if (occupato) return;
+    occupato = true;
+    try { await bloccaDurante([...scheda.querySelectorAll("input, button")], fn); }
+    catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    finally { occupato = false; }
+  };
+  const avanti = h("button", { type: "button", disabled: true, onclick: () => {
     errore.hidden = true;
     const valore = verifica.valore();  // G25-02: si salva solo la cartella verificata, così com'era
     if (valore === null || S.pid !== pid) { avanti.disabled = true; errore.textContent = "Verifica di nuovo la cartella prima di continuare."; errore.hidden = false; return; }
-    try { await bloccaDurante([cart, avanti], async () => { await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); }); }  // G28, G29-03
-    catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    return operazione(async () => { await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); });  // G28, G29-03
   } }, "Avanti");
   const verifica = verificaLegata(cart, esito, () => { avanti.disabled = true; });
-  return h("div", { class: "scheda" },
+  scheda = h("div", { class: "scheda" },
     h("h2", {}, "4. Cartella di scambio con il collega"),
     h("p", {}, "Il programma condivide i dati con il collega scrivendo un piccolo file in una cartella che entrambi vedete (Google Drive, OneDrive…). Nessun dato passa da internet per opera del programma."),
     istruzioniCartella(),
@@ -605,22 +615,22 @@ function vistaPasso4() {
     h("div", { class: "barra" },
       // G26-01 (audit giro 26): lo stato di «Avanti» dipende dalla cartella verificata ora, non dall'esito della singola
       // risposta (una risposta superata non disabilita il pulsante abilitato da una verifica più recente)
-      h("button", { type: "button", class: "secondario", onclick: async () => { avanti.disabled = true; await verifica.verifica(); avanti.disabled = verifica.valore() === null; } }, "Verifica"),
+      h("button", { type: "button", class: "secondario", onclick: async () => { if (occupato) return; avanti.disabled = true; await verifica.verifica(); if (!occupato) avanti.disabled = verifica.valore() === null; } }, "Verifica"),
       avanti,
-      h("button", { type: "button", class: "secondario", onclick: async () => {
+      h("button", { type: "button", class: "secondario", onclick: () => {
         errore.hidden = true;
-        try {
-          const pid = S.pid;
+        return operazione(async () => {  // G30-01
           if (percorso() && percorso().cartella_scambio) await spegniCondivisione(pid);  // G24-02
           avvisa("La condivisione resta spenta: potrai attivarla più tardi dalla sezione Condivisione.");
           vaiAlPasso(5);
-        } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+        });
       } }, "Salta: la condivisione resta spenta")),
     h("p", { class: "piccolo" }, "«Avanti» si attiva dopo una verifica riuscita: serve una cartella esistente in cui si possa scrivere."),
     esito, errore,
     // G24-04 (audit giro 24): il passo 3 corregge i dati del percorso: solo per chi li può modificare
     percorso() && percorso().puo_modificare_dati
-      ? h("p", {}, h("button", { type: "button", class: "secondario", onclick: () => vaiAlPasso(3) }, "Indietro")) : null);
+      ? h("p", {}, h("button", { type: "button", class: "secondario", onclick: () => { if (!occupato) vaiAlPasso(3); } }, "Indietro")) : null);
+  return scheda;
 }
 
 function vistaPasso5() {
@@ -977,7 +987,16 @@ async function vistaCondivisione() {
     c.avvisi.forEach(a => stato.push(h("p", { class: "avviso" }, a)));
     (c.ultima_sincronizzazione && c.ultima_sincronizzazione.avvisi || []).forEach(a => stato.push(h("p", { class: "avviso" }, a)));
   }
-  return h("div", {}, h("h2", {}, "Condivisione con il collega"),
+  // G30-01, stessa forma (§4.2): «Salva la cartella» e «Spegni la condivisione» sono serializzati; mentre uno è in
+  // corso i comandi della vista sono bloccati, così uno spegnimento non può essere seguito da un salvataggio più vecchio
+  let occupato = false;
+  let radice = null;
+  const operazione = fn => carica(async () => {
+    if (occupato) return;
+    occupato = true;
+    try { await bloccaDurante([...radice.querySelectorAll("input, button")], fn); } finally { occupato = false; }
+  });
+  radice = h("div", {}, h("h2", {}, "Condivisione con il collega"),
     h("div", { class: "scheda" }, stato,
       h("button", { disabled: !c.attiva, onclick: () => carica(async () => {
         const cs = contestoScrittura();  // G27-03
@@ -991,7 +1010,7 @@ async function vistaCondivisione() {
       campo("Cartella di scambio", cart),
       h("div", { class: "barra" },
         h("button", { class: "secondario", onclick: () => verifica.verifica() }, "Verifica"),
-        h("button", { onclick: () => carica(async () => {
+        h("button", { onclick: () => operazione(async () => {
           const valore = cart.value, generazione = generazioneVista, cs = contestoScrittura(cart.closest(".scheda"));
           if (!(await verifica.verifica())) return;
           // G25-01: se durante la verifica sono cambiati percorso, sezione o cartella, non si salva nulla
@@ -1003,8 +1022,9 @@ async function vistaCondivisione() {
           await ricarica();
           if (S.pid === pid) { avvisa("Cartella di scambio salvata."); avviaSync(); aggiornaDopoScrittura(cs); }
         }) }, "Salva la cartella"),
-        c.attiva ? h("button", { class: "secondario", onclick: () => carica(async () => { const cs = contestoScrittura(); await spegniCondivisione(pid); aggiornaDopoScrittura(cs); }) }, "Spegni la condivisione") : null),
+        c.attiva ? h("button", { class: "secondario", onclick: () => operazione(async () => { const cs = contestoScrittura(); await spegniCondivisione(pid); aggiornaDopoScrittura(cs); }) }, "Spegni la condivisione") : null),
       esito));
+  return radice;
 }
 
 // ------------------------------------------------------------------ assistente AI
@@ -1055,9 +1075,14 @@ async function vistaAssistente() {
   // G28-03 (audit giro 28): l'arrivo di nuove proposte non sostituisce quella che l'utente sta correggendo; la
   // sostituisce solo la sua approvazione o il suo rifiuto (`consumata`)
   const correzioniInCorso = () => [...zonaProposte.querySelectorAll("input, textarea, select")].some(el => campiModificati.has(el));
+  // G30-02 (audit giro 30): vale solo la lettura avviata per ultima; una risposta più vecchia arrivata dopo non
+  // sostituisce lo stato più recente (per esempio ripresentando una proposta già approvata)
+  let ultimaLettura = 0;
   const aggiornaProposte = consumata => carica(async () => {
     if (!consumata && correzioniInCorso()) { avvisa("Sono arrivate nuove proposte: le vedrai dopo aver approvato o rifiutato quella che stai correggendo."); return; }
+    const mia = ++ultimaLettura;
     const nuova = await vistaProposte(aggiornaProposte);
+    if (mia !== ultimaLettura) return;
     if (!consumata && correzioniInCorso()) { avvisa("Sono arrivate nuove proposte: le vedrai dopo aver approvato o rifiutato quella che stai correggendo."); return; }
     zonaProposte.replaceChildren(nuova);
   });

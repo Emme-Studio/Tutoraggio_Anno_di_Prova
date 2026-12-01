@@ -3194,10 +3194,11 @@
  {
   "id": "G26-01",
   "file": "tutorprova/static/app.js",
-  "da": "onclick: async () => { avanti.disabled = true; await verifica.verifica(); avanti.disabled = verifica.valore() === null; }",
-  "a": "onclick: async () => { avanti.disabled = true; avanti.disabled = !(await verifica.verifica()); }",
+  "da": "avanti.disabled = true; await verifica.verifica(); if (!occupato) avanti.disabled = verifica.valore() === null; }",
+  "a": "avanti.disabled = true; avanti.disabled = !(await verifica.verifica()); }",
   "test": "tests/test_ui.py::test_g26_01_verifiche_in_ordine_inverso",
-  "atteso": "Locator expected to be enabled"
+  "atteso": "Locator expected to be enabled",
+  "nota": "Riposizionata nel giro 30: il gestore di Verifica ora controlla anche il turno del passo (G30-01)."
  },
  {
   "id": "G26-02",
@@ -3413,5 +3414,39 @@
   "a": "",
   "test": "tests/test_ui.py::test_g29_01_checklist_bloccata_fino_al_ridisegno",
   "atteso": "Salvataggio in corso"
+ },
+ {
+  "id": "G30-01",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (occupato) return;\n    occupato = true;\n    try { await bloccaDurante([...scheda.querySelectorAll(\"input, button\")], fn); }",
+  "a": "    occupato = true;\n    try { await bloccaDurante([], fn); }",
+  "test": "tests/test_ui.py::test_g30_01_passo4_salta_non_si_sovrappone_ad_avanti",
+  "atteso": "condivisione attiva dopo",
+  "nota": "Due difese sovrapposte (comandi bloccati, turno unico): si perturbano insieme. Il controllo di Verifica (`if (!occupato)`) non ha un test dedicato: dichiarato nella rimediazione."
+ },
+ {
+  "id": "G30-01-condivisione",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (occupato) return;\n    occupato = true;\n    try { await bloccaDurante([...radice.querySelectorAll(\"input, button\")], fn); } finally { occupato = false; }",
+  "a": "    try { await bloccaDurante([], fn); } finally { occupato = false; }",
+  "test": "tests/test_ui.py::test_g30_01_condivisione_spegni_non_si_sovrappone_a_salva",
+  "atteso": "condivisione riattivata",
+  "nota": "Stessa forma in Condivisione; difese sovrapposte perturbate insieme."
+ },
+ {
+  "id": "G30-02",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (mia !== ultimaLettura) return;\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g30_02_risposta_vecchia_non_ripresenta_la_proposta_approvata",
+  "atteso": "Seconda?"
+ },
+ {
+  "id": "G30-03",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "\"di norma non superano 6 ore complessive\"",
+  "a": "\"almeno 6 ore complessive\"",
+  "test": "tests/test_giro30.py::test_g30_03_regole_e_fonti_delle_ore_formative",
+  "atteso": "assert"
  }
 ]

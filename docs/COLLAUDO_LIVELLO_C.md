@@ -103,5 +103,6 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H22 | (audit giro 27) Con due punti aperti: scrivere la risposta al primo senza chiuderlo, poi aggiungere un nuovo punto | il nuovo punto risulta aggiunto (messaggio «Salvataggio completato…»), il modulo si svuota, la risposta al primo punto è ancora scritta | | |
 | H23 | (audit giro 28) Documenti: scrivere un motivo in una voce, premere «Segna non disponibile» e provare subito a correggere il motivo | durante il salvataggio la voce è grigia e non accetta testo; poi mostra «Non disponibile — da richiedere a …» con il motivo inviato | | |
 | H24 | (audit giro 29) Procedura guidata, passo 3: compilare, premere «Avanti» e osservare i campi | i campi restano grigi con la scritta «Salvataggio in corso: i campi si riattivano appena è finito.» finché non compare il passo 4 | | |
+| H25 | (audit giro 30) Passo 4: verificare una cartella, premere «Avanti» e subito provare «Salta» | durante il salvataggio «Salta», «Verifica» e «Indietro» sono grigi; si arriva al passo 5 con la cartella salvata, senza il messaggio «La condivisione resta spenta» | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

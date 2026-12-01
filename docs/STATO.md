@@ -731,3 +731,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro30/` (codice.zip 1 917 225 byte, sha256 beb02c51…; CONTESTO.md df760db2…).
   Conversazione https://chatgpt.com/c/6b0f3711-17dc-83eb-bc5d-07f05b7a685a. Prompt verificato nel compositore (una
   sola occorrenza, «n. 30», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 30 (ChatGPT, commit 7af17e1) — esito
+
+- Verdetto 8/10 (giro 29: 8,5), **non idoneo**. Nessun Critico; 2 Alti (passo 4: «Salta» e «Verifica» attivi durante
+  il salvataggio di «Avanti», con condivisione attivata dopo «resta spenta»; risposta vecchia che ripresenta una
+  proposta approvata), 1 Medio (regola e fonte delle ore formative non sorvegliate dai test). Sintesi:
+  `LAVORI/AUDIT/giro30/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 30:** D-064 (operazioni incompatibili serializzate al passo 4 e in Condivisione; letture
+  delle proposte ordinate; matrice delle ore formative nei test). Tabella in `LAVORI/AUDIT/giro30/RIMEDIAZIONE.md`.
+  Test rossi in `LAVORI/AUDIT/giro30/ROSSO_SU_d2b4bce.txt` (3 falliti; G30-03 riguarda la sorveglianza).
+- Suite: 1180 test verdi su Linux. Prove di discriminazione: 410/410 (4 nuove, 1 riposizionata). Contratto v26.
+- Invariante «I13»: risposta del committente ancora in attesa.
