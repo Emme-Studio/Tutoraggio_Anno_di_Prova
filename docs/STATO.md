@@ -577,3 +577,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro23/ROSSO_SU_467b52c.txt` (G23-01 e G23-02 riprodotti nel browser).
 - Suite: 1132 test verdi su Linux. Prove di discriminazione: 362 (9 nuove, 2 riposizionate). Modelli di audit al
   contratto v23.
+- **CI rev29 (9760116): verde su tutto al primo tentativo.** 1132/1132 su ubuntu, windows, macos (nessun test
+  saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 24 (verifica)
+  preparato su questo codice.
