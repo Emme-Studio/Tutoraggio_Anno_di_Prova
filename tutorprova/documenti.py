@@ -468,6 +468,12 @@ def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, perco
     if ext not in ESTENSIONI_AMMESSE:
         raise ErroreDominio(f"Formato '{ext or '(nessuna estensione)'}' non ammesso. Formati ammessi: "
                             + ", ".join(ESTENSIONI_AMMESSE) + ".")
+    if dominio.estensione_originale(nome_originale) != ext:
+        # G22-01 (audit giro 22): il formato si riconosce dal file, il controllo d'integrità dal nome originale: le due
+        # estensioni devono coincidere, altrimenti un caricamento accettato lascerebbe un archivio non valido
+        raise ErroreDominio("L'estensione del nome del file non è valida (contiene caratteri non ammessi o non "
+                            "corrisponde al formato): rinomina il file con un'estensione semplice, per esempio "
+                            "«.pdf» o «.txt», e riprova.")
     try:
         sha_origine = _sha256(sorgente)
     except OSError as e:
@@ -519,6 +525,7 @@ def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_f
     nome = _nome_sanificato(originale)
     if not Path(nome).suffix:
         raise ErroreDominio("Il nome del file non ha estensione: impossibile riconoscere il formato.")
+    # G22-01 (audit giro 22): l'estensione sanificata e quella del nome originale si confrontano in carica_documento
     if not contenuto:
         raise ErroreDominio("Il file ricevuto è vuoto.")
     with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:

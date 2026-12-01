@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 21
+# Contratto dei dati — versione 22
 
+> v22 (01/12/2026): D-055, correzioni del giro di audit 22: D-054 vale per ogni canale (natura riservata mai
+> assegnata creando o modificando un compito); estensione del nome originale con regola unica, coerente col formato
+> del file; codici di blocco dei servizi mostrati solo in forma chiusa. Modifiche marcate «(v22)».
 > v21 (01/12/2026): D-054, applicazione della decisione del committente D-050 dopo i giri 18–21: le date proposte
 > dall'assistente sono sempre «inserite dall'utente»; avvisi dell'estrazione conservati (schema 3); caratteri di
 > controllo del documento neutralizzati; testo leggibile con regola unica; niente anni a due cifre. Modifiche marcate
@@ -279,6 +282,14 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   segno di controllo). Il documento conserva gli avvisi dell'estrazione (`avvisi`, elenco JSON canonico di testi).
   Un testo è «disponibile» se contiene almeno una lettera o una cifra. Un anno a due cifre non rende una data «nel
   brano».
+  (v22, D-055) **Nature riservate:** «documento», «norma» e «stimata» le assegna solo il programma (modello
+  nazionale, scadenze calcolate dal percorso, archivi precedenti alla v21). Creando un compito (da interfaccia, API o
+  proposta) la natura è «utente» o «nessuna»; modificandolo, una natura riservata si conserva solo se resta quella del
+  compito con la stessa data (e, per «documento», la stessa fonte). **Estensione:** l'estensione del nome originale di
+  un documento (`dominio.estensione_originale`, la regola usata anche dal controllo d'integrità) coincide con quella
+  del file caricato; un nome la cui estensione la sanificazione cambierebbe si rifiuta. **Messaggi:** un valore
+  ricevuto da un servizio AI entra in un messaggio d'errore solo se è un codice in forma chiusa e non contiene la
+  chiave.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

@@ -543,3 +543,17 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   (codice fb3c64a + evidenze CI). Pacchetto `LAVORI/AUDIT/giro22/` (codice.zip 1 812 244 byte, sha256 2ac16d83…;
   CONTESTO.md 53477b6f…). Conversazione https://chatgpt.com/c/6b0ea57f-ab58-83ed-9c56-8a523e78723c. Prompt
   verificato nel compositore (una sola occorrenza, «n. 22», contratto v21) e allegati presenti prima dell'invio.
+
+## Audit giro 22 (ChatGPT, commit 85da033) — esito (verifica dopo D-054)
+
+- Verdetto 7/10, **non idoneo**. 1 rilievo Critico (un nome con un carattere non ammesso nell'estensione, «.téxt»,
+  era accettato come testo ma lasciava un archivio non valido e un backup non ripristinabile), 1 Alto (D-054
+  applicata solo alle proposte: creando o modificando un compito si poteva ancora assegnare la natura «documento»),
+  2 Medi (motivo del blocco di Gemini nel messaggio d'errore senza filtro; test delle fonti normative solo
+  sintattico, non ostativo per il revisore). Il revisore non raccomanda di riaprire D-054. Sintesi:
+  `LAVORI/AUDIT/giro22/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 22:** decisione tecnica D-055 (nature riservate per ogni canale; regola unica
+  dell'estensione; codici di blocco in forma chiusa; matrice dei riferimenti normativi nei test); contratto dei dati
+  v22; nuovo limite dichiarato sullo scambio. Tabella in `LAVORI/AUDIT/giro22/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro22/ROSSO_SU_9129961.txt`.
+- Suite: 1112 test verdi su Linux. Prove di discriminazione: 353 (10 nuove). Modelli di audit al contratto v22.

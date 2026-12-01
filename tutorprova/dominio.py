@@ -20,6 +20,9 @@ RUOLI = ("tutor", "neoassunto")
 PROPRIETARI = ("tutor", "neoassunto", "entrambi", "scuola")
 STATI = ("da_fare", "in_corso", "fatto", "non_applicabile")
 NATURE = ("documento", "norma", "stimata", "utente", "nessuna")
+# G22-02 (audit giro 22), D-054: nature che solo il programma assegna (modello nazionale, scadenze calcolate, archivi
+# precedenti alla v21); creando o modificando un compito non si assegnano, si conservano soltanto
+NATURE_RISERVATE = ("documento", "norma", "stimata")
 ORIGINI = ("modello_nazionale", "utente", "ai_approvato")
 CATEGORIE_ORE = tuple(mn.ORE_NAZIONALI)
 CATEGORIE_DEL_RUOLO = {"tutor": {"peer_to_peer"}, "neoassunto": {"incontri", "laboratori", "online"}}
@@ -568,6 +571,9 @@ def crea_compito(a: Archivio, ruolo: str, percorso_id: str, dati: dict, origine:
     if origine == "utente" and (d.get("fonte") is None or (isinstance(d["fonte"], str) and not d["fonte"].strip())):
         d["fonte"] = f"inserito a mano dal {ruolo}"
     d = valida_definizione(d)
+    if d["natura_scadenza"] in NATURE_RISERVATE:  # G22-02 (audit giro 22): D-054 vale per ogni canale
+        raise ErroreDominio(f"Un nuovo compito non può avere una scadenza di natura «{d['natura_scadenza']}»: quella "
+                            "natura la assegna solo il programma. Inserisci la data come tua (natura «utente»).")
     cid = nuovo_id()
     # G14-03 (audit giro 14): l'ordine nuovo si calcola e si valida in Python, prima dell'inserimento
     ultimo = valida_ordine(a.riga("SELECT COALESCE(MAX(ordine), 0) AS o FROM compito WHERE percorso_id = ?",
@@ -599,13 +605,19 @@ def registra_proprietario(a: Archivio, cid: str, rev: int, proprietario: str) ->
 SENZA_PAGINE_FISSE = (".docx", ".txt", ".md")  # testo estratto come testo unico (pagina 1)
 
 
+def estensione_originale(nome_originale: str) -> str:
+    """G22-01 (audit giro 22): estensione del nome originale di un documento, in minuscolo («» se manca). È la regola
+    unica: la usano il caricamento (che rifiuta un file il cui formato non coincide) e il controllo d'integrità."""
+    nome = str(nome_originale or "")
+    return "." + nome.rsplit(".", 1)[-1].lower() if "." in nome else ""
+
+
 def limite_pagine_testo(pagine, nome_originale: str) -> int:
     """G6-03 (audit giro 6): numero massimo di righe di testo estratto di un documento (relazione documento-testo).
     PDF: le sue pagine; Word, testo e Markdown: un testo unico; altri formati o PDF non leggibili: nessuna."""
     if pagine is not None:
         return pagine
-    suffisso = str(nome_originale or "").rsplit(".", 1)[-1].lower() if "." in str(nome_originale or "") else ""
-    return 1 if f".{suffisso}" in SENZA_PAGINE_FISSE else 0
+    return 1 if estensione_originale(nome_originale) in SENZA_PAGINE_FISSE else 0
 
 
 def valida_storia_proprietario(storia, rev: int, proprietario: str) -> None:
@@ -658,6 +670,14 @@ def modifica_compito(a: Archivio, ruolo: str, cid: str, dati: dict) -> dict:
     if not scadenza_derivata_coerente({**d, "codice_modello": c["codice_modello"]}, leggi_percorso(a, c["percorso_id"])):
         raise ErroreDominio("Questa scadenza la calcola il programma dal percorso (natura «norma» o «stimata»): per "
                             "una data diversa lascia che diventi «inserita a mano».")
+    if d["natura_scadenza"] in NATURE_RISERVATE and not (
+            d["natura_scadenza"] == c["natura_scadenza"] and d["scadenza"] == c["scadenza"]
+            and (d["natura_scadenza"] != "documento" or d["fonte"] == c["fonte"])):
+        # G22-02 (audit giro 22), D-054: una natura riservata non si assegna e non si sposta su un'altra data o (per
+        # «documento») su un'altra fonte; si conserva solo se resta quella del compito
+        cosa = "la data e la fonte restano quelle" if d["natura_scadenza"] == "documento" else "la data resta quella"
+        raise ErroreDominio(f"La natura «{d['natura_scadenza']}» della scadenza si conserva solo se {cosa} del "
+                            "compito: per cambiarle registra la data come tua (natura «utente»).")
     nuova = prossima_revisione(c["rev_definizione"], "questo compito")  # G14-02
     a.esegui(
         """UPDATE compito SET fase=?, titolo=?, descrizione=?, proprietario=?, scadenza=?, natura_scadenza=?, fonte=?,

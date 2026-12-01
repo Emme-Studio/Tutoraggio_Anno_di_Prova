@@ -7,6 +7,7 @@ Nessuna chiamata parte se l'assistente è spento (C28). Nessun messaggio d'error
 from __future__ import annotations
 
 import json
+import re
 import socket
 import urllib.error
 import urllib.request
@@ -186,6 +187,9 @@ def _non_raggiungibile(servizio: str):
     raise ErroreDominio(f"{ETICHETTE[servizio]}: servizio non raggiungibile. Controlla la connessione a internet.", 502)
 
 
+_CODICE_BLOCCO = re.compile(r"[A-Z][A-Z_]{0,39}")  # G22-03: forma chiusa dei codici di blocco mostrati
+
+
 def _inatteso(servizio: str, cosa: str):
     raise ErroreDominio(f"{ETICHETTE[servizio]}: risposta inattesa ({cosa}).", 502)
 
@@ -250,9 +254,13 @@ def _gemini(sistema, utente, modello, chiave):
     except (KeyError, IndexError, TypeError):
         feedback = dati.get("promptFeedback") if isinstance(dati, dict) else None
         blocco = feedback.get("blockReason") if isinstance(feedback, dict) else None
-        if not isinstance(blocco, str):
-            blocco = None
-        _inatteso("gemini", f"richiesta bloccata: {blocco}" if blocco else "mancano candidates[0].content.parts")
+        if blocco is not None and blocco != "":
+            # G22-03 (audit giro 22): un valore ricevuto dal servizio entra nel messaggio solo se è un codice in forma
+            # chiusa (come quelli documentati, per esempio SAFETY) e non contiene la chiave; altrimenti non si mostra
+            if isinstance(blocco, str) and _CODICE_BLOCCO.fullmatch(blocco) and not (chiave and chiave in blocco):
+                _inatteso("gemini", f"richiesta bloccata: {blocco}")
+            _inatteso("gemini", "richiesta bloccata dal servizio")
+        _inatteso("gemini", "mancano candidates[0].content.parts")
     testo = _unisci_testi("gemini", parti, lambda p: not p.get("thought"))
     if not testo.strip():
         _inatteso("gemini", "testo vuoto")

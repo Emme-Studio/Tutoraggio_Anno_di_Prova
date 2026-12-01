@@ -1,0 +1,109 @@
+# tests/test_giro22.py (versione finale) sul codice di 9129961 (fb3c64a, rev27: 9129961 differisce solo per pacchetto, evidenze CI e STATO.md), prima di ogni correzione — 2026-12-01T11:07:51Z
+# Comando: python3 -m pytest tests/test_giro22.py -q -p no:cacheprovider -rf --tb=line (in un worktree separato di 9129961)
+
+FFF.FFFF....FFFFFFFF.FF..FFFFFF.F.                                       [100%]
+=================================== FAILURES ===================================
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:38: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:38: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+------------------------------ Captured log call -------------------------------
+WARNING  pypdf._reader:_utils.py:494 invalid pdf header: b'Conse'
+WARNING  pypdf._reader:_utils.py:499 EOF marker not found
+/tmp/wt22/tests/test_giro22.py:38: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:38: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:38: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:38: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:49: Failed: DID NOT RAISE ErroreDominio
+E   AttributeError: module 'tutorprova.dominio' has no attribute 'estensione_originale'
+/tmp/wt22/tests/test_giro22.py:69: AttributeError: module 'tutorprova.dominio' has no attribute 'estensione_originale'
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:88: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:88: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:88: Failed: DID NOT RAISE ErroreDominio
+E   AssertionError: {"aggiornato_il":"2026-12-01T11:07:52+00:00","codice_modello":null,"consegna_a":"","creato_da":"tutor","descrizione":"","documento_tipo":null,"eliminato":0,"fase":"avvio","fonte":"inserito a mano dal tutor","id":"3084070d-a973-4f34-8fc0-233fc33a93fe","natura_scadenza":"documento","note":"","ordine":24,"ore":null,"origine":"utente","percorso_id":"9ef2f6bd-a12c-482c-be75-8743449efbae","proprietario":"tutor","rev_definizione":1,"rev_stato_neoassunto":0,"rev_stato_tutor":0,"rifdef_stato_neoassunto":0,"rifdef_stato_tutor":0,"scadenza":"2026-12-03","stato_neoassunto":"da_fare","stato_tutor":"da_fare","titolo":"Data falsa"}
+      
+    assert 201 == 400
+     +  where 201 = <WrapperTestResponse streamed [201 CREATED]>.status_code
+/tmp/wt22/tests/test_giro22.py:99: AssertionError: {"aggiornato_il":"2026-12-01T11:07:52+00:00","codice_modello":null,"consegna_a":"","creato_da":"tutor","descrizione":"","documento_tipo":null,"eliminato":0,"fase":"avvio","fonte":"inserito a mano dal tutor","id":"3084070d-a973-4f34-8fc0-233fc33a93fe","natura_scadenza":"documento","note":"","ordine":24,"ore":null,"origine":"utente","percorso_id":"9ef2f6bd-a12c-482c-be75-8743449efbae","proprietario":"tutor","rev_definizione":1,"rev_stato_neoassunto":0,"rev_stato_tutor":0,"rifdef_stato_neoassunto":0,"rifdef_stato_tutor":0,"scadenza":"2026-12-03","stato_neoassunto":"da_fare","stato_tutor":"da_fare","titolo":"Data falsa"}
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:111: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:111: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:111: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:139: Failed: DID NOT RAISE ErroreDominio
+E   Failed: DID NOT RAISE ErroreDominio
+/tmp/wt22/tests/test_giro22.py:139: Failed: DID NOT RAISE ErroreDominio
+E   AssertionError: assert ('KEY-TEST-123' not in 'Google Gemi...Y-TEST-123).'
+      
+      'KEY-TEST-123' is contained here:
+        bloccata: KEY-TEST-123).)
+/tmp/wt22/tests/test_giro22.py:170: AssertionError: assert ('KEY-TEST-123' not in 'Google Gemi...Y-TEST-123).'
+E   AssertionError: assert ('KEY-TEST-123' not in 'Google Gemi...Y-TEST-123).'
+      
+      'KEY-TEST-123' is contained here:
+        a: SAFETY KEY-TEST-123).)
+/tmp/wt22/tests/test_giro22.py:170: AssertionError: assert ('KEY-TEST-123' not in 'Google Gemi...Y-TEST-123).'
+E   AssertionError: assert ('sicurezza' not in 'Google Gemi... sicurezza).'
+      
+      'sicurezza' is contained here:
+        bloccata: sicurezza). or 'sicurezza' == 7)
+/tmp/wt22/tests/test_giro22.py:171: AssertionError: assert ('sicurezza' not in 'Google Gemi... sicurezza).'
+E   AssertionError: assert ('SAFETY\n' not in 'Google Gemi...: SAFETY\n).'
+      
+      'SAFETY\n' is contained here:
+        bloccata: SAFETY
+        ). or 'SAFETY\n' == 7)
+/tmp/wt22/tests/test_giro22.py:171: AssertionError: assert ('SAFETY\n' not in 'Google Gemi...: SAFETY\n).'
+E   AssertionError: assert ('XXXXXXXXXXX...XXXXXXXXXXXX' not in 'Google Gemi...XXXXXXXXXX).'
+      
+      'XXXXXXXXXXXXXXXXXX...XXXXXXXXXXXXXXXXXXX' is contained here:
+        bloccata: XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX). or 'XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX' == 7)
+/tmp/wt22/tests/test_giro22.py:171: AssertionError: assert ('XXXXXXXXXXX...XXXXXXXXXXXX' not in 'Google Gemi...XXXXXXXXXX).'
+E   AssertionError: assert ('KEY-TEST-123' not in 'Google Gemi...tent.parts).'
+      
+      'KEY-TEST-123' is contained here:
+        ent.parts). and 'richiesta bloccata' in 'Google Gemini: risposta inattesa (mancano candidates[0].content.parts).')
+     +  where 'Google Gemini: risposta inattesa (mancano candidates[0].content.parts).' = str(ErroreDominio('Google Gemini: risposta inattesa (mancano candidates[0].content.parts).'))
+     +    where ErroreDominio('Google Gemini: risposta inattesa (mancano candidates[0].content.parts).') = <ExceptionInfo ErroreDominio('Google Gemini: risposta inattesa (mancano candidates[0].content.parts).') tblen=3>.value
+/tmp/wt22/tests/test_giro22.py:170: AssertionError: assert ('KEY-TEST-123' not in 'Google Gemi...tent.parts).'
+E   AssertionError: assert 'ABC_DEF_GHI' not in 'Google Gemi...BC_DEF_GHI).'
+      
+      'ABC_DEF_GHI' is contained here:
+        bloccata: ABC_DEF_GHI).
+/tmp/wt22/tests/test_giro22.py:187: AssertionError: assert 'ABC_DEF_GHI' not in 'Google Gemi...BC_DEF_GHI).'
+=========================== short test summary info ============================
+FAILED tests/test_giro22.py::test_g22_01_estensione_che_la_sanificazione_cambierebbe[verbale.t\xe9xt]
+FAILED tests/test_giro22.py::test_g22_01_estensione_che_la_sanificazione_cambierebbe[verbale.t!xt]
+FAILED tests/test_giro22.py::test_g22_01_estensione_che_la_sanificazione_cambierebbe[verbale.p\xe8df]
+FAILED tests/test_giro22.py::test_g22_01_estensione_che_la_sanificazione_cambierebbe[verbale.T\xc8XT]
+FAILED tests/test_giro22.py::test_g22_01_estensione_che_la_sanificazione_cambierebbe[verbale. txt]
+FAILED tests/test_giro22.py::test_g22_01_estensione_che_la_sanificazione_cambierebbe[verbale.m~d]
+FAILED tests/test_giro22.py::test_g22_01_nome_originale_diverso_dal_file - Fa...
+FAILED tests/test_giro22.py::test_g22_01_regola_unica_dell_estensione - Attri...
+FAILED tests/test_giro22.py::test_g22_02_creazione_con_natura_riservata[documento]
+FAILED tests/test_giro22.py::test_g22_02_creazione_con_natura_riservata[norma]
+FAILED tests/test_giro22.py::test_g22_02_creazione_con_natura_riservata[stimata]
+FAILED tests/test_giro22.py::test_g22_02_creazione_dall_api - AssertionError:...
+FAILED tests/test_giro22.py::test_g22_02_modifica_verso_natura_riservata[documento]
+FAILED tests/test_giro22.py::test_g22_02_modifica_verso_natura_riservata[norma]
+FAILED tests/test_giro22.py::test_g22_02_modifica_verso_natura_riservata[stimata]
+FAILED tests/test_giro22.py::test_g22_02_natura_storica_non_si_sposta[modifica0]
+FAILED tests/test_giro22.py::test_g22_02_natura_storica_non_si_sposta[modifica1]
+FAILED tests/test_giro22.py::test_g22_03_motivo_del_blocco_non_documentato[KEY-TEST-123]
+FAILED tests/test_giro22.py::test_g22_03_motivo_del_blocco_non_documentato[SAFETY KEY-TEST-123]
+FAILED tests/test_giro22.py::test_g22_03_motivo_del_blocco_non_documentato[sicurezza]
+FAILED tests/test_giro22.py::test_g22_03_motivo_del_blocco_non_documentato[SAFETY\n]
+FAILED tests/test_giro22.py::test_g22_03_motivo_del_blocco_non_documentato[XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX]
+FAILED tests/test_giro22.py::test_g22_03_motivo_del_blocco_non_documentato[7]
+FAILED tests/test_giro22.py::test_g22_03_chiave_maiuscola_mai_mostrata - Asse...
+24 failed, 10 passed in 1.21s

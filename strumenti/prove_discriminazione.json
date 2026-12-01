@@ -798,10 +798,11 @@
  {
   "id": "G4-03-modifica",
   "file": "tutorprova/dominio.py",
-  "da": "    if not scadenza_derivata_coerente({**d, \"codice_modello\": c[\"codice_modello\"]}, leggi_percorso(a, c[\"percorso_id\"])):",
-  "a": "    if False:",
+  "da": "    if not scadenza_derivata_coerente({**d, \"codice_modello\": c[\"codice_modello\"]}, leggi_percorso(a, c[\"percorso_id\"])):\n        raise ErroreDominio(\"Questa scadenza la calcola il programma dal percorso (natura «norma» o «stimata»): per \"\n                            \"una data diversa lascia che diventi «inserita a mano».\")\n    if d[\"natura_scadenza\"] in NATURE_RISERVATE and not (\n            d[\"natura_scadenza\"] == c[\"natura_scadenza\"] and d[\"scadenza\"] == c[\"scadenza\"]\n            and (d[\"natura_scadenza\"] != \"documento\" or d[\"fonte\"] == c[\"fonte\"])):\n        # G22-02 (audit giro 22), D-054: una natura riservata non si assegna e non si sposta su un'altra data o (per\n        # «documento») su un'altra fonte; si conserva solo se resta quella del compito\n        cosa = \"la data e la fonte restano quelle\" if d[\"natura_scadenza\"] == \"documento\" else \"la data resta quella\"\n        raise ErroreDominio(f\"La natura «{d['natura_scadenza']}» della scadenza si conserva solo se {cosa} del \"\n                            \"compito: per cambiarle registra la data come tua (natura «utente»).\")\n",
+  "a": "",
   "test": "tests/test_giro4.py::test_g4_03_scadenza_di_norma_resta_con_l_anno_in_sospeso",
-  "atteso": "DID NOT RAISE"
+  "atteso": "DID NOT RAISE",
+  "nota": "G22-02: la regola delle nature riservate (blocco adiacente) protegge la stessa proprietà nel caso del test (data di norma spostata); le due difese si perturbano insieme."
  },
  {
   "id": "G4-03-ui",
@@ -2884,7 +2885,91 @@
   "da": "                natura = \"utente\"\n",
   "a": "                natura = \"documento\" if p[\"verifica_citazione\"] == \"trovata\" and invariata and citata else \"utente\"\n",
   "test": "tests/test_giro21.py::test_d054_data_proposta_sempre_inserita_da_te",
-  "atteso": "assert 'documento' == 'utente'",
-  "nota": "Ripristina la regola precedente (senza nemmeno la conferma)."
+  "atteso": [
+   "assert 'documento' == 'utente'",
+   "quella natura la assegna solo il programma"
+  ],
+  "nota": "Ripristina la regola precedente (senza nemmeno la conferma). Da G22-02 la seconda difesa (crea_compito rifiuta la natura «documento») fa fallire l'approvazione: entrambe le ragioni dichiarate."
+ },
+ {
+  "id": "G22-01",
+  "file": "tutorprova/documenti.py",
+  "da": "    if dominio.estensione_originale(nome_originale) != ext:",
+  "a": "    if False:",
+  "test": "tests/test_giro22.py::test_g22_01_estensione_che_la_sanificazione_cambierebbe",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G22-01-originale",
+  "file": "tutorprova/documenti.py",
+  "da": "    if dominio.estensione_originale(nome_originale) != ext:",
+  "a": "    if False:",
+  "test": "tests/test_giro22.py::test_g22_01_nome_originale_diverso_dal_file",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G22-01-regola",
+  "file": "tutorprova/dominio.py",
+  "da": "    return \".\" + nome.rsplit(\".\", 1)[-1].lower() if \".\" in nome else \"\"",
+  "a": "    return \".\" + nome.rsplit(\".\", 1)[-1] if \".\" in nome else \"\"",
+  "test": "tests/test_giro22.py::test_g22_01_regola_unica_dell_estensione",
+  "atteso": "assert"
+ },
+ {
+  "id": "G22-02",
+  "file": "tutorprova/dominio.py",
+  "da": "    if d[\"natura_scadenza\"] in NATURE_RISERVATE:  # G22-02",
+  "a": "    if False:  # G22-02",
+  "test": "tests/test_giro22.py::test_g22_02_creazione_con_natura_riservata",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G22-02-api",
+  "file": "tutorprova/dominio.py",
+  "da": "    if d[\"natura_scadenza\"] in NATURE_RISERVATE:  # G22-02",
+  "a": "    if False:  # G22-02",
+  "test": "tests/test_giro22.py::test_g22_02_creazione_dall_api",
+  "atteso": "assert 201 == 400"
+ },
+ {
+  "id": "G22-02-modifica",
+  "file": "tutorprova/dominio.py",
+  "da": "    if d[\"natura_scadenza\"] in NATURE_RISERVATE and not (",
+  "a": "    if False and not (",
+  "test": "tests/test_giro22.py::test_g22_02_modifica_verso_natura_riservata",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G22-02-fonte",
+  "file": "tutorprova/dominio.py",
+  "da": "            and (d[\"natura_scadenza\"] != \"documento\" or d[\"fonte\"] == c[\"fonte\"])):",
+  "a": "            ):",
+  "test": "tests/test_giro22.py::test_g22_02_natura_storica_non_si_sposta",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G22-03",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "            if isinstance(blocco, str) and _CODICE_BLOCCO.fullmatch(blocco) and not (chiave and chiave in blocco):",
+  "a": "            if isinstance(blocco, str):",
+  "test": "tests/test_giro22.py::test_g22_03_motivo_del_blocco_non_documentato",
+  "atteso": "KEY-TEST-123"
+ },
+ {
+  "id": "G22-03-chiave",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "            if isinstance(blocco, str) and _CODICE_BLOCCO.fullmatch(blocco) and not (chiave and chiave in blocco):",
+  "a": "            if isinstance(blocco, str) and _CODICE_BLOCCO.fullmatch(blocco):",
+  "test": "tests/test_giro22.py::test_g22_03_chiave_maiuscola_mai_mostrata",
+  "atteso": "ABC_DEF_GHI"
+ },
+ {
+  "id": "G22-04",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "f\"{FONTE_DM} art. 12 c. 1\",",
+  "a": "f\"{FONTE_DM} art. 99 c. 1\",",
+  "test": "tests/test_giro22.py::test_g22_04_riferimenti_normativi_del_modello",
+  "atteso": "art. 99",
+  "nota": "La perturbazione del revisore (art. 12 → art. 99 in N01): test_modello.py::test_fonti la lasciava passare."
  }
 ]

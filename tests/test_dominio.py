@@ -61,8 +61,10 @@ def test_scadenza_bilancio_nel_percorso(archivio, percorso_tutor):
 def test_ricalcolo_non_tocca_scadenze_documentate(archivio, percorso_tutor):
     pid = percorso_tutor["id"]
     cs = {c["codice_modello"]: c for c in dominio.elenco_compiti(archivio, "tutor", pid)}
-    dominio.modifica_compito(archivio, "tutor", cs["N07"]["id"],
-                             {"scadenza": "2026-12-14", "natura_scadenza": "documento", "fonte": "Decreto p. 4"})
+    # G22-02 (D-054): la natura «documento» non si assegna più modificando un compito; resta negli archivi precedenti
+    # alla v21, che qui si simulano scrivendola direttamente
+    archivio.esegui("UPDATE compito SET scadenza = ?, natura_scadenza = 'documento', fonte = ? WHERE id = ?",
+                    ("2026-12-14", "Decreto p. 4", cs["N07"]["id"]))
     dominio.aggiorna_percorso(archivio, "tutor", pid, {"data_presa_servizio": "2026-10-01"})
     cs = {c["codice_modello"]: c for c in dominio.elenco_compiti(archivio, "tutor", pid)}
     assert cs["N07"]["scadenza"] == "2026-12-14"           # documento: intatta
