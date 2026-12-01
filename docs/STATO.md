@@ -727,3 +727,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Invariante «I13»: sottoposta al committente il 01/12 (messaggio in chat), risposta in attesa.
 - **CI rev36 (9eb2936):** 1176/1176 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 30 preparato su questo codice.
+- **Audit giro 30 inviato** a ChatGPT (sforzo Alto) alle ~22:15 del 01/12 sul commit 7af17e1 (codice 9eb2936 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro30/` (codice.zip 1 917 225 byte, sha256 beb02c51…; CONTESTO.md df760db2…).
+  Conversazione https://chatgpt.com/c/6b0f3711-17dc-83eb-bc5d-07f05b7a685a. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 30», contratto v26) e allegati presenti prima dell'invio.

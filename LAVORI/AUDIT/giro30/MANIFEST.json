@@ -1,0 +1,14 @@
+{
+ "giro": 30,
+ "commit": "7af17e1",
+ "file": {
+  "codice.zip": {
+   "byte": 1917225,
+   "sha256": "beb02c51df0a0b40d08f9f2fbad36a5c773947cf29d919a5f38d0e80efada59f"
+  },
+  "CONTESTO.md": {
+   "byte": 24078,
+   "sha256": "df760db267f6a5611abf3533a886f44cc32eeebe6223d2d91008f884faa95879"
+  }
+ }
+}
