@@ -451,3 +451,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev23 (4091647): verde su tutto al primo tentativo.** 1003/1003 su ubuntu, windows, macos (nessun test
   saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Giro 18 non ancora preparato:
   in attesa della decisione del committente (STOP §5.2).
+- **Decisione del committente (D-050):** si tiene il contratto e si continuano gli audit per altri 4 giri (18–21);
+  senza convergenza al giro 21, si passa all'alternativa del revisore (testo estratto mai sufficiente da solo).
