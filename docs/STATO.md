@@ -336,3 +336,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 555 test verdi su Linux. Prove di discriminazione: 240 (11 nuove). Modelli di audit al contratto v11.
 - **CI rev17 (650e938): verde su tutto al primo tentativo.** 555/555 su ubuntu, windows, macos; eseguibili con
   `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 12 preparato su questo codice.
+- **Audit giro 12 inviato** a ChatGPT (sforzo Alto) alle ~02:35 del 01/12 sul commit 278b060 (codice 650e938 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro12/` (codice.zip 1 696 336 byte, sha256 81f7d599…; CONTESTO.md e59b6e5c…).
+  Conversazione https://chatgpt.com/c/6b0e23d9-b954-83eb-9b98-8b10a66590cd. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 12», contratto v11) e allegati presenti prima dell'invio.
