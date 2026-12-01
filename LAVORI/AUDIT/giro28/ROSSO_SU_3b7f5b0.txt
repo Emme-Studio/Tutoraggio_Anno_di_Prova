@@ -1,0 +1,246 @@
+Esecuzione dei test del giro 28 sul commit congelato 3b7f5b0 (codice di 180f47b), 2026-12-01T19:47:14Z
+Comando: python3 -m pytest -q -rf tests/test_giro28.py tests/test_ui.py -k g28 (worktree /tmp/wt28, con tests/test_giro28.py e la sezione «audit giro 28» di tests/test_ui.py aggiunti, compreso il test della stessa forma trovata dall'autore nella finestra del compito)
+
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+____________ test_g28_04_finestra_del_colloquio_comprende_gli_esami ____________
+
+    def test_g28_04_finestra_del_colloquio_comprende_gli_esami():
+        """Sul commit congelato la descrizione del compito N23 diceva solo «tra la fine delle attività didattiche e la
+        conclusione dell'anno scolastico», senza gli esami di qualifica e di Stato."""
+        n23 = next(c for c in mn.COMPITI if c["codice_modello"] == "N23")
+>       assert "compresi gli esami di qualifica e di Stato" in n23["descrizione"], n23["descrizione"]
+E       AssertionError: Colloquio (art. 13 c. 2) e, contestualmente, test finale (art. 13 c. 3), tra la fine delle attività didattiche e la conclusione dell'anno scolastico.
+E       assert 'compresi gli esami di qualifica e di Stato' in "Colloquio (art. 13 c. 2) e, contestualmente, test finale (art. 13 c. 3), tra la fine delle attività didattiche e la conclusione dell'anno scolastico."
+
+tests/test_giro28.py:15: AssertionError
+________ test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde _________
+
+pagina = <Page url='http://127.0.0.1:42199/'>
+
+    def test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde(pagina):
+        """G28-01 (audit giro 28): sul commit congelato, nella stessa voce della checklist, il motivo scritto dopo il
+        clic su «Segna non disponibile» veniva sostituito da quello inviato quando arrivava la risposta. Ora, finché la
+        scrittura è in corso, la voce non accetta modifiche; quello che si riesce a scrivere non si perde."""
+        prepara(pagina, "tutor")
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Documenti").click()
+        campo = pagina.locator("#chi-ptof")
+        campo.fill("prima")
+        _trattieni_api(pagina, "/checklist")
+        pagina.locator('fieldset[data-tipo="ptof"]').get_by_role("button", name="Segna non disponibile").click()
+        scritto = _scrivi_durante_attesa(campo, "seconda")
+        if not scritto:
+            expect(campo).to_be_disabled()
+        _rilascia_api(pagina)
+        if scritto:
+>           expect(pagina.locator("#chi-ptof")).to_have_value("seconda")
+E           AssertionError: Locator expected to have Value 'seconda'
+E           Actual value: prima 
+E           Call log:
+E             - Expect "to_have_value" locator("#chi-ptof") with timeout 5000ms
+E             - waiting for locator("#chi-ptof")
+E               14 × locator resolved to <input type="text" id="chi-ptof"/>
+E                  - unexpected value "prima"
+E           
+E           Aria snapshot:
+E           - 'textbox "Se non lo hai: a chi richiederlo, oppure perché non serve"': prima
+
+tests/test_ui.py:1326: AssertionError
+_____________ test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde _____________
+
+pagina = <Page url='http://127.0.0.1:59687/'>
+
+    def test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde(pagina):
+        """G28-02a (audit giro 28): sul commit congelato una chiave API scritta mentre il salvataggio della precedente era
+        in corso veniva cancellata, e il messaggio diceva che il testo non era stato toccato."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        campo = pagina.get_by_label("Chiave API")
+        campo.fill("prima-chiave-di-prova")
+        _trattieni_api(pagina, "/api/chiavi")
+        pagina.get_by_role("button", name="Salva la chiave").click()
+        scritto = _scrivi_durante_attesa(campo, "seconda-chiave-di-prova")
+        if not scritto:
+            expect(campo).to_be_disabled()
+        _rilascia_api(pagina)
+        if scritto:
+>           expect(pagina.get_by_label("Chiave API")).to_have_value("seconda-chiave-di-prova")
+E           AssertionError: Locator expected to have Value 'seconda-chiave-di-prova'
+E           Actual value:  
+E           Call log:
+E             - Expect "to_have_value" get_by_label("Chiave API") with timeout 5000ms
+E             - waiting for get_by_label("Chiave API")
+E               14 × locator resolved to <input type="password" id="chiave-api" autocomplete="off"/>
+E                  - unexpected value ""
+E           
+E           Aria snapshot:
+E           - textbox "Chiave API Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."
+
+tests/test_ui.py:1346: AssertionError
+___________ test_g28_02_risposta_incollata_dopo_il_clic_non_si_perde ___________
+
+pagina = <Page url='http://127.0.0.1:42189/'>
+
+    def test_g28_02_risposta_incollata_dopo_il_clic_non_si_perde(pagina):
+        """G28-02b (audit giro 28): sul commit congelato una seconda risposta incollata nel ponte mentre l'importazione
+        della prima era in corso veniva cancellata."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+        campo = pagina.get_by_label("Risposta della chat")
+        campo.fill(_punto_json("Prima domanda?"))
+        _trattieni_api(pagina, "/ai/ponte/importa")
+        pagina.get_by_role("button", name="Importa la risposta").click()
+        seconda = _punto_json("Seconda domanda?")
+        scritto = _scrivi_durante_attesa(campo, seconda)
+        if not scritto:
+            expect(campo).to_be_disabled()
+        _rilascia_api(pagina)
+        if scritto:
+>           expect(pagina.get_by_label("Risposta della chat")).to_have_value(seconda)
+E           AssertionError: Locator expected to have Value '```json
+E           {"piano": [], "punti_aperti": [{"domanda": "Seconda domanda?", "cosa_dicono_documenti": "", "a_chi_chiedere": "DS"}]}
+E           ```'
+E           Actual value:  
+E           Call log:
+E             - Expect "to_have_value" get_by_label("Risposta della chat") with timeout 5000ms
+E             - waiting for get_by_label("Risposta della chat")
+E               14 × locator resolved to <textarea id="risposta-incollata"></textarea>
+E                  - unexpected value ""
+E           
+E           Aria snapshot:
+E           - textbox "Risposta della chat"
+
+tests/test_ui.py:1368: AssertionError
+___________ test_g28_03_nuove_proposte_non_cancellano_le_correzioni ____________
+
+pagina = <Page url='http://127.0.0.1:50749/'>
+
+    def test_g28_03_nuove_proposte_non_cancellano_le_correzioni(pagina):
+        """G28-03 (audit giro 28): sul commit congelato l'arrivo di nuove proposte ricostruiva la proposta corrente e
+        cancellava le correzioni dell'utente, che poteva poi approvarla credendo che le contenesse. Ora la proposta in
+        correzione resta, e un messaggio dice che le nuove si vedranno dopo."""
+        pid = prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+        post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": _punto_json("Domanda originale?")})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        prop = pagina.locator(".proposta")
+        expect(prop).to_contain_text("Proposta 1 di 1")
+        prop.get_by_label("Domanda").fill("Domanda corretta da me?")
+        pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+        pagina.get_by_label("Risposta della chat").fill(_punto_json("Altra domanda?"))
+        pagina.get_by_role("button", name="Importa la risposta").click()
+        expect(pagina.get_by_text("1 proposte importate")).to_be_visible()
+>       expect(pagina.get_by_text("Sono arrivate nuove proposte")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_text("Sono arrivate nuove proposte") with timeout 5000ms
+E         - waiting for get_by_text("Sono arrivate nuove proposte")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status: "1 proposte importate: nessuna è ancora un dato."
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)" [selected]
+E           - option "OpenAI"
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - paragraph: "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Ponte copia-incolla" [level=3]
+E         - list:
+E           - listitem: Scegli cosa far fare e i documenti, poi premi «Prepara messaggio».
+E           - listitem: Copia il messaggio e incollalo nella chat che usi di solito.
+E           - listitem: Copia la risposta della chat e incollala qui sotto.
+E         - text: Cosa deve fare l'assistente
+E         - combobox "Cosa deve fare l'assistente":
+E           - option "estrattore scadenze — Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano."
+E           - option "lettore documenti — Risponde a una domanda usando i documenti caricati, con citazioni."
+E           - option "pianificatore — Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni." [selected]
+E         - text: Istruzione (facoltativa)
+E         - textbox "Istruzione (facoltativa)"
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - button "Prepara messaggio"
+E         - heading "Incolla la risposta" [level=4]
+E         - text: Risposta della chat
+E         - textbox "Risposta della chat"
+E         - button "Importa la risposta"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: "Proposta 1 di 2 — tipo: punto aperto — da: pianificatore"
+E         - paragraph: "Nessuna citazione: la proposta non si può verificare sul documento."
+E         - paragraph: Puoi correggere i campi prima di approvare. Nulla entra nei tuoi dati finché non premi «Approva».
+E         - text: Domanda
+E         - textbox "Domanda": Domanda originale?
+E         - text: Cosa dicono i documenti
+E         - textbox "Cosa dicono i documenti"
+E         - text: A chi chiedere
+E         - textbox "A chi chiedere": DS
+E         - button "Approva"
+E         - button "Rifiuta"
+
+tests/test_ui.py:1388: AssertionError
+_______ test_g28_compito_testo_scritto_dopo_il_salvataggio_non_si_perde ________
+
+pagina = <Page url='http://127.0.0.1:42809/'>
+
+    def test_g28_compito_testo_scritto_dopo_il_salvataggio_non_si_perde(pagina):
+        """G28, stessa forma trovata dall'autore (§4.2): sul commit congelato, nella finestra «Nuovo compito», un titolo
+        corretto dopo aver premuto «Salva» spariva con la finestra quando arrivava la risposta, e il compito restava con il
+        titolo vecchio. Ora la finestra non accetta modifiche finché il salvataggio è in corso."""
+        pid = prepara(pagina, "tutor")
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Nuovo compito").click()
+        dlg = pagina.get_by_role("dialog")
+        campo = dlg.get_by_label("Titolo")
+        campo.fill("Titolo inviato")
+        _trattieni_api(pagina, "/compiti")
+        dlg.get_by_role("button", name="Salva").click()
+        scritto = _scrivi_durante_attesa(campo, "Titolo corretto dopo")
+        if not scritto:
+            expect(campo).to_be_disabled()
+        _rilascia_api(pagina)
+        titoli = [c["titolo"] for c in compiti(pagina, pid)]
+        if scritto:
+>           assert "Titolo corretto dopo" in titoli, ("titolo corretto perso", titoli)
+E           AssertionError: ('titolo corretto perso', ['Designazione del tutor da parte del dirigente', 'Primo incontro di accoglienza tra tutor e... d'istituto", 'Leggere il Codice di comportamento dei dipendenti pubblici', 'Bilancio iniziale delle competenze', ...])
+E           assert 'Titolo corretto dopo' in ['Designazione del tutor da parte del dirigente', 'Primo incontro di accoglienza tra tutor e neoassunto', 'Messa a dis...i d'istituto", 'Leggere il Codice di comportamento dei dipendenti pubblici', 'Bilancio iniziale delle competenze', ...]
+
+tests/test_ui.py:1412: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro28.py::test_g28_04_finestra_del_colloquio_comprende_gli_esami
+FAILED tests/test_ui.py::test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde
+FAILED tests/test_ui.py::test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde
+FAILED tests/test_ui.py::test_g28_02_risposta_incollata_dopo_il_clic_non_si_perde
+FAILED tests/test_ui.py::test_g28_03_nuove_proposte_non_cancellano_le_correzioni
+FAILED tests/test_ui.py::test_g28_compito_testo_scritto_dopo_il_salvataggio_non_si_perde
+6 failed, 55 deselected in 27.14s

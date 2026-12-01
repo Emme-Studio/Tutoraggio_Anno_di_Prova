@@ -13,7 +13,7 @@ from pathlib import Path
 import pytest
 
 playwright_sync = pytest.importorskip("playwright.sync_api")
-from playwright.sync_api import expect, sync_playwright  # noqa: E402
+from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_playwright  # noqa: E402
 
 from tutorprova import avvio, dominio, scambio  # noqa: E402
 from tutorprova import modello_nazionale as mn  # noqa: E402
@@ -1288,3 +1288,124 @@ def test_g27_03_checklist_salva_una_voce_senza_cancellare_le_altre(pagina):
     pagina.locator('fieldset[data-tipo="ptof"]').get_by_role("button", name="Non pertinente").click()
     expect(pagina.locator('fieldset[data-tipo="ptof"]').get_by_text("Segnato come non pertinente: già pubblicato sul sito")).to_be_visible()
     expect(pagina.locator("#chi-decreto_nomina")).to_have_value("segreteria, da chiedere lunedì")
+
+
+# ---------------------------------------------------------------- audit giro 28 (all'interfaccia, §4.1)
+
+def _scrivi_durante_attesa(campo, testo):
+    """Prova a scrivere in un campo mentre la scrittura precedente è ancora in corso. Restituisce False se il campo
+    non accetta testo (disabilitato), True se il testo è stato scritto."""
+    try:
+        campo.fill(testo, timeout=1500)
+        return True
+    except PlaywrightTimeout:
+        return False
+
+
+def _punto_json(domanda):
+    risposta = {"piano": [], "punti_aperti": [{"domanda": domanda, "cosa_dicono_documenti": "", "a_chi_chiedere": "DS"}]}
+    return "```json\n" + json.dumps(risposta) + "\n```"
+
+
+def test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde(pagina):
+    """G28-01 (audit giro 28): sul commit congelato, nella stessa voce della checklist, il motivo scritto dopo il
+    clic su «Segna non disponibile» veniva sostituito da quello inviato quando arrivava la risposta. Ora, finché la
+    scrittura è in corso, la voce non accetta modifiche; quello che si riesce a scrivere non si perde."""
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Documenti").click()
+    campo = pagina.locator("#chi-ptof")
+    campo.fill("prima")
+    _trattieni_api(pagina, "/checklist")
+    pagina.locator('fieldset[data-tipo="ptof"]').get_by_role("button", name="Segna non disponibile").click()
+    scritto = _scrivi_durante_attesa(campo, "seconda")
+    if not scritto:
+        expect(campo).to_be_disabled()
+    _rilascia_api(pagina)
+    if scritto:
+        expect(pagina.locator("#chi-ptof")).to_have_value("seconda")
+    expect(pagina.locator('fieldset[data-tipo="ptof"]').get_by_text("Non disponibile — da richiedere a prima")).to_be_visible()
+
+
+def test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde(pagina):
+    """G28-02a (audit giro 28): sul commit congelato una chiave API scritta mentre il salvataggio della precedente era
+    in corso veniva cancellata, e il messaggio diceva che il testo non era stato toccato."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    campo = pagina.get_by_label("Chiave API")
+    campo.fill("prima-chiave-di-prova")
+    _trattieni_api(pagina, "/api/chiavi")
+    pagina.get_by_role("button", name="Salva la chiave").click()
+    scritto = _scrivi_durante_attesa(campo, "seconda-chiave-di-prova")
+    if not scritto:
+        expect(campo).to_be_disabled()
+    _rilascia_api(pagina)
+    if scritto:
+        expect(pagina.get_by_label("Chiave API")).to_have_value("seconda-chiave-di-prova")
+    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+
+
+def test_g28_02_risposta_incollata_dopo_il_clic_non_si_perde(pagina):
+    """G28-02b (audit giro 28): sul commit congelato una seconda risposta incollata nel ponte mentre l'importazione
+    della prima era in corso veniva cancellata."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+    campo = pagina.get_by_label("Risposta della chat")
+    campo.fill(_punto_json("Prima domanda?"))
+    _trattieni_api(pagina, "/ai/ponte/importa")
+    pagina.get_by_role("button", name="Importa la risposta").click()
+    seconda = _punto_json("Seconda domanda?")
+    scritto = _scrivi_durante_attesa(campo, seconda)
+    if not scritto:
+        expect(campo).to_be_disabled()
+    _rilascia_api(pagina)
+    if scritto:
+        expect(pagina.get_by_label("Risposta della chat")).to_have_value(seconda)
+    expect(pagina.get_by_text("1 proposte importate")).to_be_visible()
+
+
+def test_g28_03_nuove_proposte_non_cancellano_le_correzioni(pagina):
+    """G28-03 (audit giro 28): sul commit congelato l'arrivo di nuove proposte ricostruiva la proposta corrente e
+    cancellava le correzioni dell'utente, che poteva poi approvarla credendo che le contenesse. Ora la proposta in
+    correzione resta, e un messaggio dice che le nuove si vedranno dopo."""
+    pid = prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": _punto_json("Domanda originale?")})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    prop = pagina.locator(".proposta")
+    expect(prop).to_contain_text("Proposta 1 di 1")
+    prop.get_by_label("Domanda").fill("Domanda corretta da me?")
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+    pagina.get_by_label("Risposta della chat").fill(_punto_json("Altra domanda?"))
+    pagina.get_by_role("button", name="Importa la risposta").click()
+    expect(pagina.get_by_text("1 proposte importate")).to_be_visible()
+    expect(pagina.get_by_text("Sono arrivate nuove proposte")).to_be_visible()
+    expect(prop.get_by_label("Domanda")).to_have_value("Domanda corretta da me?")
+
+
+def test_g28_compito_testo_scritto_dopo_il_salvataggio_non_si_perde(pagina):
+    """G28, stessa forma trovata dall'autore (§4.2): sul commit congelato, nella finestra «Nuovo compito», un titolo
+    corretto dopo aver premuto «Salva» spariva con la finestra quando arrivava la risposta, e il compito restava con il
+    titolo vecchio. Ora la finestra non accetta modifiche finché il salvataggio è in corso."""
+    pid = prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo compito").click()
+    dlg = pagina.get_by_role("dialog")
+    campo = dlg.get_by_label("Titolo")
+    campo.fill("Titolo inviato")
+    _trattieni_api(pagina, "/compiti")
+    dlg.get_by_role("button", name="Salva").click()
+    scritto = _scrivi_durante_attesa(campo, "Titolo corretto dopo")
+    if not scritto:
+        expect(campo).to_be_disabled()
+    _rilascia_api(pagina)
+    titoli = [c["titolo"] for c in compiti(pagina, pid)]
+    if scritto:
+        assert "Titolo corretto dopo" in titoli, ("titolo corretto perso", titoli)
+    assert "Titolo inviato" in titoli

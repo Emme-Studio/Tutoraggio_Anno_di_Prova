@@ -116,8 +116,9 @@ COMPITI = [
        f"Organizzazione suggerita dal programma, collegata a {FONTE_DM} art. 3", "Si registrano nella sezione Giorni."),
     # G3-14 (audit giro 3): colloquio (art. 13 c. 2) e test finale (c. 3, contestuale) detti entrambi
     _c("N23", "valutazione", "Colloquio e test finale davanti al Comitato di valutazione", "neoassunto",
-       f"{FONTE_DM} art. 13 c. 1-3", "Colloquio (art. 13 c. 2) e, contestualmente, test finale (art. 13 c. 3), tra la "
-       "fine delle attività didattiche e la conclusione dell'anno scolastico."),
+       f"{FONTE_DM} art. 13 c. 1-3", "Colloquio (art. 13 c. 2) e, contestualmente, test finale (art. 13 c. 3), tra il "
+       "termine delle attività didattiche, compresi gli esami di qualifica e di Stato, e la conclusione dell'anno "
+       "scolastico (art. 13 c. 1)."),  # G28-04 (audit giro 28): gli esami rientrano nel termine delle attività
     _c("N24", "valutazione", "Provvedimento del dirigente sull'esito del percorso", "scuola", f"{FONTE_DM} art. 14 c. 6",
        "Adottato e comunicato entro il 31 agosto.", scadenza_regola="31_agosto"),
 ]

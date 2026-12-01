@@ -101,5 +101,6 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H20 | (audit giro 8) Ponte: bloccare gli appunti (per esempio browser con permesso negato) e premere «Copia» | messaggio rosso «Copia automatica non riuscita: il testo è selezionato…»; il testo nel riquadro è selezionato | | |
 | H21 | (D-058) Ponte: approvare una proposta la cui citazione compare nel documento | la proposta dice «Riferimento indicato dall'assistente…, controllalo sull'originale»; il compito ha nella fonte «[riferimento indicato dall'assistente, da controllare sull'originale]» | | |
 | H22 | (audit giro 27) Con due punti aperti: scrivere la risposta al primo senza chiuderlo, poi aggiungere un nuovo punto | il nuovo punto risulta aggiunto (messaggio «Salvataggio completato…»), il modulo si svuota, la risposta al primo punto è ancora scritta | | |
+| H23 | (audit giro 28) Documenti: scrivere un motivo in una voce, premere «Segna non disponibile» e provare subito a correggere il motivo | durante il salvataggio la voce è grigia e non accetta testo; poi mostra «Non disponibile — da richiedere a …» con il motivo inviato | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

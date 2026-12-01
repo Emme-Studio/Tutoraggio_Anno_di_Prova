@@ -689,3 +689,21 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro28/` (codice.zip 1 892 844 byte, sha256 a1437ba7…; CONTESTO.md bcdca530…).
   Conversazione https://chatgpt.com/c/6b0f1dcd-4c40-83eb-89a0-295aee2aad43. Prompt verificato nel compositore (una
   sola occorrenza, «n. 28», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 28 (ChatGPT, commit cb4d762) — esito
+
+- Verdetto 8/10 (giro 27: 7,5), **non idoneo**. Nessun Critico; 3 Alti (checklist: motivo scritto dopo il clic
+  sostituito nella stessa voce; chiave API e risposta del ponte scritte durante il salvataggio cancellate; nuove
+  proposte che cancellano le correzioni a quella corrente); 1 Medio (N23: la finestra del colloquio non dice che il
+  termine delle attività comprende gli esami di qualifica e di Stato, art. 13 c. 1). Sintesi:
+  `LAVORI/AUDIT/giro28/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 28:** D-062. I campi che una scrittura consuma sono disabilitati finché la scrittura è in
+  corso (`bloccaDurante`), in ogni sito in cui una risposta sostituisce, chiude o svuota qualcosa: checklist, chiave,
+  ponte, proposte, finestra del compito, chiusura di un punto, passi 1–4 della procedura guidata. Nuove proposte non
+  sostituiscono quella in correzione. N23 corretto. Tabella in `LAVORI/AUDIT/giro28/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro28/ROSSO_SU_3b7f5b0.txt` (6 falliti).
+- **G28-04 riscontrato solo su fonti secondarie** (due articoli di Orizzonte Scuola concordi). Il testo primario
+  dell'art. 13 non è stato aperto da me: da verificare dal committente, come gli artt. 5 e 14.
+- Suite: 1170 test verdi su Linux. Prove di discriminazione: 399/399 (7 nuove). Contratto dei dati invariato (v26).
+- Invariante sulle operazioni asincrone («I13» nella proposta del revisore): **non scritta**; da sottoporre al
+  committente.

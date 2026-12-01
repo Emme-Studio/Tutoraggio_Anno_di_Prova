@@ -3298,5 +3298,62 @@
   "a": "  if (false) {",
   "test": "tests/test_ui.py::test_g27_03_checklist_salva_una_voce_senza_cancellare_le_altre",
   "atteso": "segreteria, da chiedere lunedì"
+ },
+ {
+  "id": "G28-01",
+  "file": "tutorprova/static/app.js",
+  "da": "bloccaDurante([voce], () => api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
+  "a": "bloccaDurante([], () => api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
+  "test": "tests/test_ui.py::test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde",
+  "atteso": "seconda"
+ },
+ {
+  "id": "G28-blocco",
+  "file": "tutorprova/static/app.js",
+  "da": "  el.forEach(e => { e.disabled = true; });\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde",
+  "atteso": "seconda",
+  "nota": "Il blocco comune: senza, nessun campo consumato da una scrittura è protetto."
+ },
+ {
+  "id": "G28-02-chiave",
+  "file": "tutorprova/static/app.js",
+  "da": "bloccaDurante([chiave, ev.currentTarget]",
+  "a": "bloccaDurante([ev.currentTarget]",
+  "test": "tests/test_ui.py::test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde",
+  "atteso": "seconda-chiave-di-prova"
+ },
+ {
+  "id": "G28-02-ponte",
+  "file": "tutorprova/static/app.js",
+  "da": "bloccaDurante([incolla, sub, ev.currentTarget]",
+  "a": "bloccaDurante([sub, ev.currentTarget]",
+  "test": "tests/test_ui.py::test_g28_02_risposta_incollata_dopo_il_clic_non_si_perde",
+  "atteso": "Seconda domanda"
+ },
+ {
+  "id": "G28-03",
+  "file": "tutorprova/static/app.js",
+  "da": "  const correzioniInCorso = () => [...zonaProposte.querySelectorAll(\"input, textarea, select\")].some(el => campiModificati.has(el));",
+  "a": "  const correzioniInCorso = () => false;",
+  "test": "tests/test_ui.py::test_g28_03_nuove_proposte_non_cancellano_le_correzioni",
+  "atteso": "Locator expected to be visible"
+ },
+ {
+  "id": "G28-compito",
+  "file": "tutorprova/static/app.js",
+  "da": "await bloccaDurante(campiForm, () => nuovo ?",
+  "a": "await bloccaDurante([], () => nuovo ?",
+  "test": "tests/test_ui.py::test_g28_compito_testo_scritto_dopo_il_salvataggio_non_si_perde",
+  "atteso": "titolo corretto perso"
+ },
+ {
+  "id": "G28-04",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "\"termine delle attività didattiche, compresi gli esami di qualifica e di Stato, e la conclusione dell'anno \"",
+  "a": "\"termine delle attività didattiche e la conclusione dell'anno \"",
+  "test": "tests/test_giro28.py::test_g28_04_finestra_del_colloquio_comprende_gli_esami",
+  "atteso": "compresi gli esami di qualifica e di Stato"
  }
 ]

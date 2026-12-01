@@ -106,6 +106,10 @@ avvisi con cosa fare; la modifica si applica da sola alla sincronizzazione succe
 il motivo di una voce della checklist) e arrivano aggiornamenti del collega, o termina un salvataggio fatto prima, la
 sezione non viene ridisegnata: un messaggio ti dice che vedrai i dati aggiornati dopo aver salvato (o riaprendo la
 sezione). Lo stesso vale se nel frattempo sei passato a un altro percorso.
+Mentre un salvataggio è in corso, i campi che sta salvando (per esempio il motivo di una voce della checklist, la
+chiave API, la risposta incollata, la proposta che approvi) restano grigi per un attimo: così quello che correggi
+non viene sostituito dalla risposta del salvataggio precedente. Se arrivano nuove proposte mentre ne stai
+correggendo una, le vedrai dopo averla approvata o rifiutata.
 
 ## 6. Assistente AI (facoltativo)
 
