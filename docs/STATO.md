@@ -334,3 +334,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Test di composizione nuovo: dopo importazioni, approvazioni, rifiuto e coordinatore l'archivio è valido e il backup
   si ripristina identico.
 - Suite: 555 test verdi su Linux. Prove di discriminazione: 240 (11 nuove). Modelli di audit al contratto v11.
+- **CI rev17 (650e938): verde su tutto al primo tentativo.** 555/555 su ubuntu, windows, macos; eseguibili con
+  `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 12 preparato su questo codice.
