@@ -763,3 +763,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Incidente di processo: modifica di `app.js` durante la suite; suite fermata prima delle prove, nessuna
   perturbazione rimasta, tutto rieseguito (dettaglio nella rimediazione).
 - Invariante «I13»: risposta del committente ancora in attesa.
+- **CI rev38 (3524a2a):** 1184/1184 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 32 preparato su questo codice.
