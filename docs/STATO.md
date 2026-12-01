@@ -470,3 +470,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev24 (f5a6630): verde su tutto al primo tentativo.** 1013/1013 su ubuntu, windows, macos (nessun test
   saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 19 preparato su
   questo codice.
+- **Audit giro 19 inviato** (secondo dei 4 giri di D-050) a ChatGPT (sforzo Alto) alle ~09:00 del 01/12 sul commit
+  6ff9141 (codice f5a6630 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro19/` (codice.zip 1 778 253 byte, sha256
+  5fecf6d1…; CONTESTO.md 53ab58ca…). Conversazione https://chatgpt.com/c/6b0e7dd0-9184-83eb-8372-c5368702725f.
+  Prompt verificato nel compositore (una sola occorrenza, «n. 19», contratto v18) e allegati presenti prima dell'invio.
