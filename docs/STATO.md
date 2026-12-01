@@ -509,3 +509,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Test rossi in `LAVORI/AUDIT/giro20/ROSSO_SU_223b627.txt`.
 - Suite: 1048 test verdi su Linux. Prove di discriminazione: 334 (9 nuove, 4 riposizionate). Modelli di audit al
   contratto v20.
+- **CI rev26 (3c9cc53): verde su tutto al primo tentativo.** 1048/1048 su ubuntu, windows, macos (nessun test
+  saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 21 (l'ultimo di
+  D-050) preparato su questo codice.
