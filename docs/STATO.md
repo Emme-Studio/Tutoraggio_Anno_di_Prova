@@ -560,3 +560,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev28 (6d81526): verde su tutto al primo tentativo.** 1112/1112 su ubuntu, windows, macos (nessun test
   saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 23 (verifica)
   preparato su questo codice.
+- **Audit giro 23 inviato** (verifica) a ChatGPT (sforzo Alto) alle ~11:45 del 01/12 sul commit 62ec0ab (codice
+  6d81526 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro23/` (codice.zip 1 826 644 byte, sha256 7bd656a3…;
+  CONTESTO.md 1b7590dd…). Conversazione https://chatgpt.com/c/6b0eb20e-ab14-83ed-ae8b-d191c583c239. Prompt
+  verificato nel compositore (una sola occorrenza, «n. 23», contratto v22) e allegati presenti prima dell'invio.
