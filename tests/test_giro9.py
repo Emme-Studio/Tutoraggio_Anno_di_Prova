@@ -423,7 +423,8 @@ def test_g9_07_collaudo_c1_e_h15():
 def test_g9_08_gemini_senza_promessa_di_gratuita():
     from tutorprova import rotte
     nome = next(s["nome"] for s in rotte.SERVIZI_AI if s["id"] == "gemini")
-    assert nome != "Google Gemini (piano gratuito)" and "disponibile" in nome
+    # G10-06 (audit giro 10): l'etichetta ora dichiara la condizione dei termini nel SEE (test_giro10)
+    assert nome != "Google Gemini (piano gratuito)" and "piano gratuito" not in nome
 
 
 def test_g9_09_nessuna_costante_inutilizzata_in_esporta():

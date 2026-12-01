@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 9
+# Contratto dei dati — versione 10
 
+> v10 (01/12/2026): allineato alle correzioni del giro di audit 10 (D-042: strutture annidate, revisioni e istanti,
+> ingressi e risposte dell'assistente, atomicità delle proposte). Modifiche marcate «(v10)».
 > v9 (30/11/2026): allineato alle correzioni del giro di audit 9 (D-041: ogni campo, ogni canale, solo valori del
 > suo tipo). Modifiche marcate «(v9)».
 > v8 (30/11/2026): allineato alle correzioni del giro di audit 8 (D-040: la stessa proprietà su tutti i canali).
@@ -186,6 +188,14 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   `dominio.valida_flag` (solo 0, 1 o booleano JSON: "false", 2, 1.0 si rifiutano); una data è `AAAA-MM-GG` esatto
   (niente «20261031» né «2026-W44-6»); codice del modello assente o uno dei 24 codici, ordine intero non negativo. Il
   nome originale di un documento è un testo canonico su una riga sola, al massimo 255 caratteri.
+  (v10, D-042) **Anche dentro le strutture:** revisioni intere (stati e riferimenti ≥ 0; definizione, percorso e
+  record scambiati ≥ 1, `dominio.valida_revisione`); istanti solo nel formato del programma (data e ora ISO con il
+  fuso); una proposta AI ha contenuto oggetto con testi ammessi a ogni livello e citazioni con `documento_id` testo
+  non vuoto, `pagina` intera ≥ 1, `testo` testo (`dominio.valida_struttura_proposta`, alla creazione e nel ripristino);
+  le proposte di una risposta AI si creano tutte o nessuna e con i soli campi dello schema; istruzione, richiesta,
+  testo incollato, documenti scelti, nome del modello, cartelle e file degli ingressi dell'assistente e della
+  condivisione passano dalle regole uniche; anno scolastico e presa di servizio devono permettere il calcolo delle
+  scadenze derivate; una risposta di un servizio di forma inattesa è sempre «risposta inattesa».
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).

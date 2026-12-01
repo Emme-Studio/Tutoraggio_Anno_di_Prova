@@ -295,3 +295,22 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro10/` (codice.zip 1 661 947 byte, sha256 0ad995bd…; CONTESTO.md 314f9627…).
   Conversazione https://chatgpt.com/c/6b0e06cd-395c-83ed-9c99-861eb9efa9a9. Prompt verificato nel compositore
   (una sola occorrenza, «n. 10», contratto v9) e allegati presenti prima dell'invio.
+
+## Audit giro 10 (ChatGPT, commit 72a0188) — esito
+
+- Verdetto 7,0/10 (giro 9: 7,5), **non ancora idoneo**, giro 11 necessario. 8 rilievi oggettivi (0 Critici, 5 Alti,
+  2 Medi, 1 Basso). Tema: validazione profonda sui campi di primo livello ma non dentro le strutture (JSON delle
+  proposte, risposte dei servizi, revisioni e istanti nel ripristino); importazione di una risposta AI non atomica;
+  ingressi dell'assistente fuori dalle regole uniche; condizione dei termini di Gemini nel SEE non dichiarata.
+  Sintesi: `LAVORI/AUDIT/giro10/RISPOSTA_CHATGPT_SINTESI.md`. Il revisore non ha potuto eseguire la suite completa
+  (dipendenze non installabili): limite dichiarato.
+- Arbitrato: E2 superato (105/105); ogni rilievo di codice riprodotto con un test rosso sul codice di 72a0188
+  (`LAVORI/AUDIT/giro10/ROSSO_SU_72a0188.txt`); G10-06 verificato sulle versioni archiviate dei termini di Gemini API.
+- **Rimediazione del giro 10:** decisione tecnica D-042; contratto dei dati v10. Tabella in
+  `LAVORI/AUDIT/giro10/RIMEDIAZIONE.md`. Trovati dall'autore (§4.2): cartelle, file e motivazione della condivisione
+  convertiti con `str()`; indirizzo di Ollama; campi estranei nelle risposte del modello; una fixture di test con un
+  istante senza fuso.
+- **Da sottoporre al committente (non bloccante per la correzione):** lettura dei termini di Gemini API per questo
+  programma, ed eventuale scelta di togliere Gemini dai servizi proposti.
+- Suite: 539 test verdi su Linux. Prove di discriminazione: 229 (23 nuove), esito in `LAVORI/DISCRIMINAZIONE.md`.
+  Modelli di audit al contratto v10.

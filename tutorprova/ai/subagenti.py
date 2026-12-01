@@ -165,6 +165,9 @@ def _controlla(valore, schema: dict, percorso: str, errori: list[str]) -> None:
     if "enum" in schema and valore not in schema["enum"]:
         errori.append(f"{percorso}: valore {valore!r} non ammesso (ammessi: {', '.join(schema['enum'])}).")
     if isinstance(valore, str):
+        if dominio.RE_CONTROLLO.search(valore):  # G10-03 (audit giro 10): la regola unica dei testi
+            errori.append(f"{percorso}: contiene caratteri non ammessi (invisibili o di controllo).")
+            return
         if schema.get("minLength") and not valore.strip():
             errori.append(f"{percorso}: non può essere vuoto.")
         if schema.get("format") == "data":
@@ -204,7 +207,7 @@ _RE_RECINTO = re.compile(r"```[a-zA-Z]*\s*\n?(.*?)```", re.S)
 def estrai_json(testo: str):
     """Primo oggetto JSON del testo, anche in un recinto ```json o preceduto da altro testo.
     Solleva ErroreDominio se non c'è un oggetto JSON valido."""
-    testo = testo or ""
+    testo = dominio.valida_testo(testo, "risposta da importare")  # G10-04: un numero o una lista → messaggio
     candidati = [m.group(1) for m in _RE_RECINTO.finditer(testo)] + [testo]
     dec = json.JSONDecoder()
     ultimo = ""

@@ -30,7 +30,9 @@ SERVIZI_AI = [
      "avviso_copia": True},
     {"id": "openai", "nome": "OpenAI", "in_rete": True},
     {"id": "anthropic", "nome": "Anthropic", "in_rete": True},
-    {"id": "gemini", "nome": "Google Gemini (piano gratuito disponibile; limiti e costi li decide Google)",
+    # G10-06 (audit giro 10): i termini aggiuntivi di Gemini API ammettono solo i servizi a pagamento per le
+    # applicazioni messe a disposizione di utenti nel SEE, in Svizzera e nel Regno Unito
+    {"id": "gemini", "nome": "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)",
      "in_rete": True},
     # G2-04 (audit giro 2): l'API locale di Ollama può usare anche modelli cloud, quindi l'avviso privacy vale
     # anche per Ollama: un indirizzo locale non garantisce che l'elaborazione resti sul computer.
@@ -330,7 +332,8 @@ def registra(app) -> None:
 
     @app.post("/api/verifica-cartella")
     def api_verifica_cartella():
-        testo = str(corpo().get("cartella") or "").strip().strip('"')
+        # G10-04, stessa forma (§4.2): un valore non testuale non si converte in un percorso («[]»)
+        testo = dominio.valida_testo(corpo().get("cartella"), "cartella").strip('"')
         if not testo:
             return jsonify(ok=False, messaggio="Scrivi o incolla il percorso della cartella.")
         p = Path(testo).expanduser()
@@ -393,15 +396,17 @@ def registra(app) -> None:
         a = arch()
         r = ruolo()
         d = corpo()
-        testo = str(d.get("cartella") or "").strip().strip('"')
+        testo = dominio.valida_testo(d.get("cartella"), "cartella di scambio").strip('"')  # G10-04, §4.2
         if not testo:
             raise ErroreDominio("Scrivi o incolla il percorso della cartella di scambio.")
+        nome_file = dominio.valida_testo(d.get("file"), "file da importare")
+        motivazione = dominio.valida_testo(d.get("motivazione_deroga"), "motivazione della deroga")
         cart = Path(testo).expanduser()
         if not cart.is_dir():
             raise ErroreDominio(f"La cartella '{cart}' non esiste o non è raggiungibile.", 404)
         remoto = scambio.altro_ruolo(r)
-        if d.get("file"):
-            file = cart / Path(str(d["file"])).name
+        if nome_file:
+            file = cart / Path(nome_file).name
         else:
             trovati = sorted(f for f in cart.glob(f"*__{remoto}.tpx.json")
                              if not a.riga("SELECT 1 FROM percorso WHERE id = ?", (f.name.split("__")[0],)))
@@ -413,7 +418,7 @@ def registra(app) -> None:
                 raise ErroreDominio("Nella cartella ci sono più percorsi del collega: indica il nome del file da "
                                     "importare. Trovati: " + ", ".join(f.name for f in trovati), 409)
             file = trovati[0]
-        ris = scambio.importa_percorso(a, cart, file, str(d.get("motivazione_deroga") or ""))
+        ris = scambio.importa_percorso(a, cart, file, motivazione)
         return jsonify(ris), 201
 
     # ------------------------------------------------------------ esportazioni
@@ -486,8 +491,11 @@ def registra(app) -> None:
             if serv not in ids_servizi or type(v) is not bool:
                 raise ErroreDominio("La conferma dell'avviso privacy deve essere sì/no per un servizio esistente.")
         for serv, v in (d.get("ai_modello") or {}).items():
-            if serv not in ids_servizi or not isinstance(v, str) or not v.strip():
+            if serv not in ids_servizi:
                 raise ErroreDominio("Il nome del modello deve essere un testo, per un servizio esistente.")
+            # G10-04 (audit giro 10): la regola unica dei testi (un surrogato rompeva la scrittura delle impostazioni)
+            d["ai_modello"][serv] = dominio.valida_testo(v, "nome del modello", "Il nome del modello deve essere un "
+                                                                               "testo, per un servizio esistente.")
         if "ollama_url" in d and not servizi.url_locale(d["ollama_url"]):
             raise ErroreDominio("Per Ollama indica un indirizzo sul tuo computer, per esempio http://127.0.0.1:11434 "
                                 "(un indirizzo di rete invierebbe i documenti fuori dal computer).")

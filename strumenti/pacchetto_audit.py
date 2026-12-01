@@ -40,7 +40,9 @@ def file_inclusi() -> list[Path]:
     # R15 (audit giro 1): le evidenze di sviluppo citate dalla documentazione (incarichi, esiti, bivi dei
     # subagenti) fanno parte del pacchetto; le schermate e i pacchetti di audit no.
     for f in sorted((RADICE / "LAVORI").rglob("*")):
-        if not f.is_file() or f.suffix not in (".md", ".json"):
+        # G10-08 (audit giro 10): anche i registri .txt (per esempio i test rossi sul commit auditato), citati
+        # dalla documentazione come evidenza
+        if not f.is_file() or f.suffix not in (".md", ".json", ".txt"):
             continue
         if "AUDIT" in f.parts and f.name in ("CONTESTO.md", "PROMPT.md", "MANIFEST.json"):
             continue  # G2-09: degli audit precedenti si includono risposte e rimediazioni, non i pacchetti generati

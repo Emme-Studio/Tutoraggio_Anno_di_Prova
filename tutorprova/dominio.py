@@ -282,7 +282,8 @@ def _valida_anno(anno: str) -> str:
     if not isinstance(anno, str):  # G7-05 (audit giro 7): tipi JSON inattesi → messaggio, non errore imprevisto
         anno = ""
     m = _RE_ANNO.match(anno.strip())
-    if not m or (int(m.group(1)) + 1) % 100 != int(m.group(2)):
+    # G10-05 (audit giro 10): l'anno di inizio deve permettere i calcoli derivati (31 agosto dell'anno dopo)
+    if not m or not 1 <= int(m.group(1)) <= 9998 or (int(m.group(1)) + 1) % 100 != int(m.group(2)):
         raise ErroreDominio("L'anno scolastico va scritto come AAAA/AA, per esempio 2026/27.")
     return anno.strip()
 
@@ -321,6 +322,12 @@ def normalizza_percorso(dati: dict, completo: bool = False) -> dict:
         out["percentuale_orario"] = perc
     if completo or "data_presa_servizio" in dati:
         out["data_presa_servizio"] = _data(dati.get("data_presa_servizio"), "data_presa_servizio")
+        if out["data_presa_servizio"]:
+            try:  # G10-05 (audit giro 10): la data deve permettere il calcolo della scadenza del secondo mese
+                scadenza_secondo_mese(out["data_presa_servizio"])
+            except ValueError:
+                raise ErroreDominio("La data di presa di servizio non permette di calcolare le scadenze "
+                                    "(fuori dall'intervallo di date gestibile).")
     for k in _TESTI_PERCORSO:
         if completo or k in dati:
             out[k] = valida_testo(dati.get(k), k)
@@ -928,12 +935,88 @@ def completa_avvio(a: Archivio, percorso_id: str) -> dict:
 _RE_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 
+_RE_ISTANTE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]{1,6})?[+-][0-9]{2}:[0-9]{2}")
+
+
 def _istante(valore) -> bool:
+    """G10-01 (audit giro 10): un istante persistente è nel formato che il programma scrive (adesso()): data e ora
+    ISO con il fuso orario. Una sola data, un'ora senza fuso o un testo qualunque non sono istanti."""
+    if not isinstance(valore, str) or not _RE_ISTANTE.fullmatch(valore):
+        return False
     try:
-        datetime.fromisoformat(str(valore))
+        datetime.fromisoformat(valore)
         return True
     except ValueError:
         return False
+
+
+def valida_revisione(valore, minimo: int = 0) -> int:
+    """G10-01 (audit giro 10): regola unica delle revisioni persistenti: intero (non booleano) ≥ minimo."""
+    if type(valore) is not int or valore < minimo:
+        raise ErroreDominio(f"revisione non valida ({valore!r}: deve essere un intero ≥ {minimo})")
+    return valore
+
+
+def valida_citazione(c, obbligatoria: bool = False) -> dict | None:
+    """G10-02 (audit giro 10): struttura di una citazione persistente o proposta: un oggetto con documento_id (testo
+    non vuoto), pagina (intero ≥ 1) e testo (testo), con i testi secondo la regola unica. Distinta dalla verifica
+    documentale: un id testuale di un documento inesistente è una citazione «non trovata», non un dato non valido."""
+    if c is None and not obbligatoria:
+        return None
+    if not isinstance(c, dict):
+        raise ErroreDominio("Citazione non valida: deve essere un oggetto con documento, pagina e testo.")
+    valida_testo(c.get("documento_id"), "documento della citazione", "Citazione non valida: manca il documento.")
+    if type(c.get("pagina")) is not int or c["pagina"] < 1:
+        raise ErroreDominio("Citazione non valida: la pagina deve essere un numero intero da 1 in su.")
+    if not isinstance(c.get("testo"), str):
+        raise ErroreDominio("Citazione non valida: il testo citato deve essere un testo.")
+    controlla_testo(c["testo"], "testo della citazione")
+    return c
+
+
+def valida_testi_annidati(valore, etichetta: str = "contenuto") -> None:
+    """G10-02/03 (audit giro 10): ogni testo dentro una struttura JSON (oggetti ed elenchi a qualunque profondità)
+    segue la regola unica dei testi; chiavi solo testo; altri valori solo numeri finiti, booleani o null."""
+    if isinstance(valore, str):
+        controlla_testo(valore, etichetta)
+    elif isinstance(valore, dict):
+        for k, v in valore.items():
+            if not isinstance(k, str):
+                raise ErroreDominio(f"Il campo «{etichetta}» contiene un nome di campo non testuale.")
+            controlla_testo(k, etichetta)
+            valida_testi_annidati(v, f"{etichetta}.{k}")
+    elif isinstance(valore, list):
+        for i, v in enumerate(valore):
+            valida_testi_annidati(v, f"{etichetta}[{i}]")
+    elif isinstance(valore, float) and not math.isfinite(valore):
+        raise ErroreDominio(f"Il campo «{etichetta}» contiene un numero non finito.")
+    elif valore is not None and not isinstance(valore, (bool, int, float)):
+        raise ErroreDominio(f"Il campo «{etichetta}» contiene un valore non ammesso.")
+
+
+def valida_struttura_proposta(contenuto, citazione) -> None:
+    """G10-02 (audit giro 10): regola unica della struttura di una proposta AI, usata alla creazione e nel ripristino:
+    contenuto oggetto con testi ammessi a ogni livello; citazione e citazioni (se presenti) con la struttura valida."""
+    if not isinstance(contenuto, dict):
+        raise ErroreDominio("Proposta non valida: il contenuto deve essere un oggetto.")
+    valida_testi_annidati(contenuto)
+    valida_citazione(citazione)
+    if "citazioni" in contenuto:
+        if not isinstance(contenuto["citazioni"], list):
+            raise ErroreDominio("Proposta non valida: le citazioni devono essere un elenco.")
+        for c in contenuto["citazioni"]:
+            valida_citazione(c, obbligatoria=True)
+
+
+def valida_elenco_documenti(valore) -> list[str] | None:
+    """G10-04 (audit giro 10): documenti scelti per l'assistente: assente, oppure un elenco di identificativi testuali
+    (senza ripetizioni, nell'ordine dato)."""
+    if valore is None:
+        return None
+    if not isinstance(valore, list):
+        raise ErroreDominio("I documenti scelti devono essere un elenco.")
+    ids = [valida_testo(x, "documento scelto", "Un documento scelto non ha identificativo.") for x in valore]
+    return list(dict.fromkeys(ids))
 
 
 def testo_canonico(valore, etichetta: str = "testo") -> bool:
@@ -1013,8 +1096,7 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
             valida_uuid4(p["id"], "proposta")
             contenuto = _json.loads(p["contenuto"])
             citazione = _json.loads(p["citazione"]) if p["citazione"] is not None else None
-            if not isinstance(contenuto, dict) or (citazione is not None and not isinstance(citazione, dict)):
-                raise ValueError("struttura")
+            valida_struttura_proposta(contenuto, citazione)  # G10-02: la stessa regola della creazione
             if not _istante(p["creata_il"]) or (p["decisa_il"] is not None and not _istante(p["decisa_il"])):
                 raise ValueError("istante")
             if (p["stato"] == "in_attesa") != (p["decisa_il"] is None):
@@ -1051,6 +1133,12 @@ def valida_integrita(a: Archivio) -> list[str]:
             continue
         if p["creato_da"] not in RUOLI or p["avvio_completato"] not in (0, 1):
             errori.append(f"{etichetta}: autore o stato dell'avvio non validi")
+        try:  # G10-01 (audit giro 10)
+            valida_revisione(p["rev"], 1)
+            if not _istante(p["aggiornato_il"]):
+                raise ErroreDominio("istante di aggiornamento non valido")
+        except ErroreDominio as e:
+            errori.append(f"{etichetta}: {e.messaggio}")
         if not testo_canonico(p["motivazione_deroga"]):  # G9-03
             errori.append(f"{etichetta}: motivazione della deroga non valida")
         try:
@@ -1085,6 +1173,13 @@ def valida_integrita(a: Archivio) -> list[str]:
             if valida_codice_modello(c["codice_modello"]) != c["codice_modello"] \
                     or valida_ordine(c["ordine"]) != c["ordine"]:
                 raise ErroreDominio("codice del modello o ordine non validi")
+            # G10-01 (audit giro 10): revisioni e istante con la regola unica
+            valida_revisione(c["rev_definizione"], 1)
+            for r_ in RUOLI:
+                valida_revisione(c[f"rev_stato_{r_}"])
+                valida_revisione(c[f"rifdef_stato_{r_}"])
+            if not _istante(c["aggiornato_il"]):
+                raise ErroreDominio("istante di aggiornamento non valido")
             diversi = [k for k in ("titolo", "descrizione", "fonte", "consegna_a", "note") if d[k] != c[k]]
             if diversi:  # G9-03: testi che il programma non scriverebbe mai così (spazi ai bordi)
                 raise ErroreDominio("valori non canonici in " + ", ".join(diversi))

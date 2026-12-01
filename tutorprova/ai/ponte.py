@@ -22,8 +22,10 @@ def prepara(a: Archivio, percorso_id: str, subagente: str, istruzione: str, docu
     imp = servizi.richiedi_ai_attiva()
     sub = _sub(subagente)
     dominio.leggi_percorso(a, percorso_id)
+    istruzione = dominio.valida_testo(istruzione, "istruzione")  # G10-04 (audit giro 10): regole uniche
+    documenti_ids = dominio.valida_elenco_documenti(documenti_ids)
     max_car = int(imp.get("max_caratteri_documento") or 60000)
-    parti = [sub["prompt_sistema"], f"RICHIESTA:\n{(istruzione or '').strip() or '(nessuna istruzione aggiuntiva)'}",
+    parti = [sub["prompt_sistema"], f"RICHIESTA:\n{istruzione or '(nessuna istruzione aggiuntiva)'}",
              f"DATA DI OGGI: {date.today().isoformat()}",
              "SCHEMA JSON DELLA RISPOSTA:\n" + json.dumps(sub["schema"], ensure_ascii=False, indent=2),
              "ESEMPIO DI RISPOSTA (solo per mostrare la forma: i contenuti vanno ricavati dai testi forniti):\n"
@@ -32,7 +34,7 @@ def prepara(a: Archivio, percorso_id: str, subagente: str, istruzione: str, docu
     if sub["usa_documenti"]:
         if not documenti_ids:
             raise ErroreDominio(f"Il subagente '{subagente}' ha bisogno di almeno un documento: scegline uno.")
-        testo, copertura = subagenti.blocco_documenti(a, percorso_id, list(dict.fromkeys(documenti_ids)), max_car)
+        testo, copertura = subagenti.blocco_documenti(a, percorso_id, documenti_ids, max_car)
         dichiarazioni = []
         for c in copertura:
             nome = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (c["documento_id"],))["nome_originale"]

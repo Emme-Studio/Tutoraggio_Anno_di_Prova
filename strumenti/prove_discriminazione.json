@@ -1713,9 +1713,205 @@
  {
   "id": "G9-08",
   "file": "tutorprova/rotte.py",
-  "da": "\"Google Gemini (piano gratuito disponibile; limiti e costi li decide Google)\"",
+  "da": "\"Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)\"",
   "a": "\"Google Gemini (piano gratuito)\"",
   "test": "tests/test_giro9.py::test_g9_08_gemini_senza_promessa_di_gratuita",
-  "atteso": "AssertionError"
+  "atteso": "AssertionError",
+  "nota": "giro 10: etichetta cambiata da G10-06; la perturbazione ripristina la promessa di gratuità del giro 8"
+ },
+ {
+  "id": "G10-01-istante",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, str) or not _RE_ISTANTE.fullmatch(valore):",
+  "a": "    if not isinstance(valore, str):",
+  "test": "tests/test_giro10.py::test_g10_01_istante_solo_nel_formato_del_programma",
+  "atteso": "assert not"
+ },
+ {
+  "id": "G10-01-istante-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, str) or not _RE_ISTANTE.fullmatch(valore):",
+  "a": "    if not isinstance(valore, str):",
+  "test": "tests/test_giro10.py::test_g10_01_ripristino_rifiuta_revisioni_e_istanti_non_validi",
+  "atteso": "aggiornato_il'",
+  "nota": "stessa perturbazione, osservata sul canale del ripristino"
+ },
+ {
+  "id": "G10-01-compito",
+  "file": "tutorprova/dominio.py",
+  "da": "            if not _istante(c[\"aggiornato_il\"]):",
+  "a": "            if False:",
+  "test": "tests/test_giro10.py::test_g10_01_ripristino_rifiuta_revisioni_e_istanti_non_validi",
+  "atteso": "'compito.aggiornato_il'"
+ },
+ {
+  "id": "G10-01-percorso",
+  "file": "tutorprova/dominio.py",
+  "da": "            valida_revisione(p[\"rev\"], 1)\n            if not _istante(p[\"aggiornato_il\"]):",
+  "a": "            if False:",
+  "test": "tests/test_giro10.py::test_g10_01_ripristino_rifiuta_revisioni_e_istanti_non_validi",
+  "atteso": [
+   "'percorso.rev'",
+   "'percorso.aggiornato_il'"
+  ]
+ },
+ {
+  "id": "G10-01-stati",
+  "file": "tutorprova/dominio.py",
+  "da": "                valida_revisione(c[f\"rev_stato_{r_}\"])",
+  "a": "                pass",
+  "test": "tests/test_giro10.py::test_g10_01_ripristino_rifiuta_revisioni_e_istanti_non_validi",
+  "atteso": "'compito.rev_stato_tutor'"
+ },
+ {
+  "id": "G10-02-ripristino",
+  "file": "tutorprova/dominio.py",
+  "da": "            valida_struttura_proposta(contenuto, citazione)  # G10-02: la stessa regola della creazione",
+  "a": "            pass  # G10-02",
+  "test": "tests/test_giro10.py::test_g10_02_ripristino_rifiuta_proposte_inutilizzabili",
+  "atteso": "'citazione.documento_id'"
+ },
+ {
+  "id": "G10-02-crea",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    dominio.valida_struttura_proposta(contenuto, citazione)  # G10-02: la regola unica, anche del ripristino",
+  "a": "    pass  # G10-02",
+  "test": "tests/test_giro10.py::test_g10_02_crea_usa_la_stessa_regola",
+  "atteso": [
+   "DID NOT RAISE",
+   "ProgrammingError"
+  ]
+ },
+ {
+  "id": "G10-02-pagina",
+  "file": "tutorprova/dominio.py",
+  "da": "    if type(c.get(\"pagina\")) is not int or c[\"pagina\"] < 1:",
+  "a": "    if False:",
+  "test": "tests/test_giro10.py::test_g10_02_ripristino_rifiuta_proposte_inutilizzabili",
+  "atteso": "'citazione.pagina'"
+ },
+ {
+  "id": "G10-02-annidati",
+  "file": "tutorprova/dominio.py",
+  "da": "    valida_testi_annidati(contenuto)\n",
+  "a": "    pass\n",
+  "test": "tests/test_giro10.py::test_g10_02_ripristino_rifiuta_proposte_inutilizzabili",
+  "atteso": "'contenuto.titolo'"
+ },
+ {
+  "id": "G10-03-atomica",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "@dominio.atomica\ndef proposte_da_uscita",
+  "a": "def proposte_da_uscita",
+  "test": "tests/test_giro10.py::test_g10_03_importazione_atomica_con_errore_alla_seconda_scrittura",
+  "atteso": "assert"
+ },
+ {
+  "id": "G10-03-controllo",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        if dominio.RE_CONTROLLO.search(valore):  # G10-03",
+  "a": "        if False:  # G10-03",
+  "test": "tests/test_giro10.py::test_g10_03_risposta_con_testo_non_ammesso_rifiutata_senza_scritture",
+  "atteso": "punti_aperti[1].cosa_dicono_documenti",
+  "nota": "la regola di creazione (valida_struttura_proposta) rifiuterebbe comunque: il test esige il rifiuto dal controllo della risposta, con il punto esatto"
+ },
+ {
+  "id": "G10-03-campi",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "            contenuto = {k: pa[k] for k in (\"domanda\", \"cosa_dicono_documenti\", \"a_chi_chiedere\") if k in pa}\n            out.append(crea(a, percorso_id, subagente, \"punto_aperto\", contenuto, None))",
+  "a": "            out.append(crea(a, percorso_id, subagente, \"punto_aperto\", pa, None))",
+  "test": "tests/test_giro10.py::test_g10_03_campi_estranei_del_modello_non_salvati",
+  "atteso": "assert"
+ },
+ {
+  "id": "G10-04-ponte",
+  "file": "tutorprova/ai/ponte.py",
+  "da": "    istruzione = dominio.valida_testo(istruzione, \"istruzione\")  # G10-04 (audit giro 10): regole uniche",
+  "a": "    pass",
+  "test": "tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G10-04-elenco",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not isinstance(valore, list):\n        raise ErroreDominio(\"I documenti scelti devono essere un elenco.\")",
+  "a": "    if False:\n        raise ErroreDominio(\"I documenti scelti devono essere un elenco.\")",
+  "test": "tests/test_giro10.py::test_g10_04_prepara_documenti_non_validi",
+  "atteso": "TypeError"
+ },
+ {
+  "id": "G10-04-coordinatore",
+  "file": "tutorprova/ai/coordinatore.py",
+  "da": "    richiesta = dominio.valida_testo(richiesta, \"richiesta\", \"Scrivi cosa vuoi chiedere all'assistente.\")",
+  "a": "    pass",
+  "test": "tests/test_giro10.py::test_g10_04_coordinatore_ingressi_non_validi",
+  "atteso": "AttributeError"
+ },
+ {
+  "id": "G10-04-modello",
+  "file": "tutorprova/rotte.py",
+  "da": "            d[\"ai_modello\"][serv] = dominio.valida_testo(v, \"nome del modello\", \"Il nome del modello deve essere un \"",
+  "a": "            d[\"ai_modello\"][serv] = v; (lambda *x: None)(v, \"nome del modello\", \"Il nome del modello deve essere un \"",
+  "test": "tests/test_giro10.py::test_g10_04_matrice_api_assistente",
+  "atteso": "'ai_modello.openai'"
+ },
+ {
+  "id": "G10-04-cartella",
+  "file": "tutorprova/rotte.py",
+  "da": "        testo = dominio.valida_testo(corpo().get(\"cartella\"), \"cartella\").strip('\"')",
+  "a": "        testo = str(corpo().get(\"cartella\") or \"\").strip().strip('\"')",
+  "test": "tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G10-05-anno",
+  "file": "tutorprova/dominio.py",
+  "da": "not 1 <= int(m.group(1)) <= 9998 or ",
+  "a": "",
+  "test": "tests/test_giro10.py::test_g10_05_percorso_con_date_non_calcolabili",
+  "atteso": [
+   "ValueError",
+   "DID NOT RAISE"
+  ]
+ },
+ {
+  "id": "G10-05-presa",
+  "file": "tutorprova/dominio.py",
+  "da": "                scadenza_secondo_mese(out[\"data_presa_servizio\"])",
+  "a": "                pass",
+  "test": "tests/test_giro10.py::test_g10_05_percorso_con_date_non_calcolabili",
+  "atteso": "ValueError"
+ },
+ {
+  "id": "G10-06",
+  "file": "tutorprova/rotte.py",
+  "da": "\"Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)\"",
+  "a": "\"Google Gemini (piano gratuito disponibile; limiti e costi li decide Google)\"",
+  "test": "tests/test_giro10.py::test_g10_06_gemini_condizioni_nel_see_dichiarate",
+  "atteso": "assert"
+ },
+ {
+  "id": "G10-07-testi",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "            if not isinstance(t, str):\n                _inatteso(servizio, \"blocco di testo non valido\")",
+  "a": "            if False:\n                _inatteso(servizio, \"blocco di testo non valido\")",
+  "test": "tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi",
+  "atteso": "TypeError"
+ },
+ {
+  "id": "G10-07-feedback",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        blocco = feedback.get(\"blockReason\") if isinstance(feedback, dict) else None",
+  "a": "        blocco = (feedback or {}).get(\"blockReason\")",
+  "test": "tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi",
+  "atteso": "AttributeError"
+ },
+ {
+  "id": "G10-08",
+  "file": "strumenti/pacchetto_audit.py",
+  "da": "f.suffix not in (\".md\", \".json\", \".txt\")",
+  "a": "f.suffix not in (\".md\", \".json\")",
+  "test": "tests/test_giro10.py::test_g10_08_evidenze_dei_test_rossi_nel_pacchetto",
+  "atteso": "assert"
  }
 ]

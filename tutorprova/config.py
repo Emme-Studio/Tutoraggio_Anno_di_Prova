@@ -44,7 +44,7 @@ IMPOSTAZIONI_PREDEFINITE = {
     "ai_servizio": "ponte",      # ponte | openai | anthropic | gemini | ollama
     # D-014: valori proposti, modificabili dall'utente. Verificati sulle pagine ufficiali il 30/11/2026:
     # developers.openai.com/api/docs/models (gpt-6-luna: modello piccolo a basso costo, scelto come valore proposto; non un confronto con tutti i modelli), ai.google.dev pricing
-    # (gemini-3.8-flash, free tier); Anthropic: claude-haiku-5-5. Ollama: modello installato dall'utente.
+    # (gemini-3.8-flash; G10-06: nel SEE solo servizi a pagamento per i termini Google); Anthropic: claude-haiku-5-5. Ollama: modello installato dall'utente.
     "ai_modello": {
         "openai": "gpt-6-luna",
         "anthropic": "claude-haiku-5-5",

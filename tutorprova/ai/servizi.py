@@ -13,6 +13,7 @@ import urllib.request
 from urllib.parse import urlsplit
 
 from .. import APP_SLUG, APP_VERSION, config
+from .. import dominio
 from ..dominio import ErroreDominio
 
 SERVIZI_CON_CHIAVE = ("openai", "anthropic", "gemini")
@@ -84,8 +85,10 @@ HOST_LOCALI = {"127.0.0.1", "localhost", "::1"}
 def url_locale(url: str) -> bool:
     """R09 (audit giro 1): nella v1 Ollama è ammesso solo sul computer stesso (indirizzo di loopback)."""
     from urllib.parse import urlsplit
+    if not isinstance(url, str) or dominio.RE_CONTROLLO.search(url):  # G10-04, §4.2: solo testo ammesso
+        return False
     try:
-        parti = urlsplit(str(url or ""))
+        parti = urlsplit(url)
         return parti.scheme in ("http", "https") and (parti.hostname or "") in HOST_LOCALI
     except ValueError:
         return False
@@ -189,6 +192,22 @@ def _inatteso(servizio: str, cosa: str):
 
 # ------------------------------------------------------------------ adattatori
 
+def _unisci_testi(servizio: str, elementi, includi) -> str:
+    """G10-07 (audit giro 10): testo di una risposta da un elenco di blocchi: l'elenco deve essere un elenco, ogni
+    blocco scelto deve avere un testo di tipo testo; qualunque altra forma è una «risposta inattesa», mai un errore
+    imprevisto."""
+    if not isinstance(elementi, list):
+        _inatteso(servizio, "elenco dei blocchi di testo non valido")
+    testi = []
+    for b in elementi:
+        if isinstance(b, dict) and includi(b):
+            t = b.get("text", "")
+            if not isinstance(t, str):
+                _inatteso(servizio, "blocco di testo non valido")
+            testi.append(t)
+    return "".join(testi)
+
+
 def _openai(sistema, utente, modello, chiave):
     dati = _post("openai", _base("openai") + "/chat/completions",
                  {"Authorization": f"Bearer {chiave}"},
@@ -209,10 +228,10 @@ def _anthropic(sistema, utente, modello, chiave):
                  {"x-api-key": chiave, "anthropic-version": ANTHROPIC_VERSION},
                  {"model": modello, "max_tokens": MAX_TOKEN_RISPOSTA, "system": sistema,
                   "messages": [{"role": "user", "content": utente}]}, chiave)
-    blocchi = dati.get("content")
+    blocchi = dati.get("content") if isinstance(dati, dict) else None
     if not isinstance(blocchi, list):
         _inatteso("anthropic", "manca content")
-    testo = "".join(b.get("text", "") for b in blocchi if isinstance(b, dict) and b.get("type") == "text")
+    testo = _unisci_testi("anthropic", blocchi, lambda b: b.get("type") == "text")
     if not testo.strip():
         _inatteso("anthropic", "nessun blocco di testo")
     return testo
@@ -227,9 +246,12 @@ def _gemini(sistema, utente, modello, chiave):
     try:
         parti = dati["candidates"][0]["content"]["parts"]
     except (KeyError, IndexError, TypeError):
-        blocco = (dati.get("promptFeedback") or {}).get("blockReason") if isinstance(dati, dict) else None
+        feedback = dati.get("promptFeedback") if isinstance(dati, dict) else None
+        blocco = feedback.get("blockReason") if isinstance(feedback, dict) else None
+        if not isinstance(blocco, str):
+            blocco = None
         _inatteso("gemini", f"richiesta bloccata: {blocco}" if blocco else "mancano candidates[0].content.parts")
-    testo = "".join(p.get("text", "") for p in parti if isinstance(p, dict) and not p.get("thought"))
+    testo = _unisci_testi("gemini", parti, lambda p: not p.get("thought"))
     if not testo.strip():
         _inatteso("gemini", "testo vuoto")
     return testo

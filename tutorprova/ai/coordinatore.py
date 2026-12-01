@@ -82,8 +82,9 @@ def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_
     imp, servizio, modello, chiave = _servizio_pronto()
     if ruolo not in dominio.RUOLI:
         raise ErroreDominio("Ruolo non valido.")
-    if not (richiesta or "").strip():
-        raise ErroreDominio("Scrivi cosa vuoi chiedere all'assistente.")
+    # G10-04 (audit giro 10): regole uniche, prima di qualunque chiamata al servizio
+    richiesta = dominio.valida_testo(richiesta, "richiesta", "Scrivi cosa vuoi chiedere all'assistente.")
+    documenti_ids = dominio.valida_elenco_documenti(documenti_ids)
     dominio.leggi_percorso(a, percorso_id)
     disponibili = subagenti.elenco_documenti(a, percorso_id)
     if documenti_ids is not None:

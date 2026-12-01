@@ -1,0 +1,57 @@
+# Esecuzione 1: tests/test_giro10.py sul codice di 72a0188 (c5fe807), prima di ogni correzione.
+FAILED tests/test_giro10.py::test_g10_01_ripristino_rifiuta_revisioni_e_istanti_non_validi
+FAILED tests/test_giro10.py::test_g10_01_istante_solo_nel_formato_del_programma
+FAILED tests/test_giro10.py::test_g10_02_ripristino_rifiuta_proposte_inutilizzabili
+FAILED tests/test_giro10.py::test_g10_02_crea_usa_la_stessa_regola
+FAILED tests/test_giro10.py::test_g10_03_risposta_con_testo_non_ammesso_rifiutata_senza_scritture[\ud800]
+FAILED tests/test_giro10.py::test_g10_03_risposta_con_testo_non_ammesso_rifiutata_senza_scritture[a\x01b]
+FAILED tests/test_giro10.py::test_g10_03_risposta_con_testo_non_ammesso_rifiutata_senza_scritture[a\ufffeb]
+FAILED tests/test_giro10.py::test_g10_03_importazione_atomica_con_errore_alla_seconda_scrittura
+FAILED tests/test_giro10.py::test_g10_03_campi_estranei_del_modello_non_salvati
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[istruzione0]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[istruzione1]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[True]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[0]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[5]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[1.5]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[istruzione6]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[a\x01b]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[a\ufffeb]
+FAILED tests/test_giro10.py::test_g10_04_prepara_istruzione_non_valida[a\ud800b]
+FAILED tests/test_giro10.py::test_g10_04_prepara_documenti_non_validi[ids0]
+FAILED tests/test_giro10.py::test_g10_04_prepara_documenti_non_validi[ids1]
+FAILED tests/test_giro10.py::test_g10_04_prepara_documenti_non_validi[5]
+FAILED tests/test_giro10.py::test_g10_04_prepara_documenti_non_validi[ids7]
+FAILED tests/test_giro10.py::test_g10_04_importa_testo_non_valido[True]
+FAILED tests/test_giro10.py::test_g10_04_importa_testo_non_valido[5]
+FAILED tests/test_giro10.py::test_g10_04_importa_testo_non_valido[1.5]
+FAILED tests/test_giro10.py::test_g10_04_importa_testo_non_valido[testo6]
+FAILED tests/test_giro10.py::test_g10_04_coordinatore_ingressi_non_validi[123-None]
+FAILED tests/test_giro10.py::test_g10_04_coordinatore_ingressi_non_validi[a\ud800-None]
+FAILED tests/test_giro10.py::test_g10_04_coordinatore_ingressi_non_validi[a\x01-None]
+FAILED tests/test_giro10.py::test_g10_04_coordinatore_ingressi_non_validi[Domanda-ids4]
+FAILED tests/test_giro10.py::test_g10_04_matrice_api_assistente
+FAILED tests/test_giro10.py::test_g10_05_percorso_con_date_non_calcolabili[campi0]
+FAILED tests/test_giro10.py::test_g10_05_percorso_con_date_non_calcolabili[campi1]
+FAILED tests/test_giro10.py::test_g10_05_percorso_con_date_non_calcolabili[campi2]
+FAILED tests/test_giro10.py::test_g10_05_percorso_con_date_non_calcolabili[campi3]
+FAILED tests/test_giro10.py::test_g10_05_modifica_e_scambio_stessa_regola
+FAILED tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi[anthropic-dati0]
+FAILED tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi[anthropic-dati1]
+FAILED tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi[anthropic-testo]
+FAILED tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi[gemini-dati3]
+FAILED tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi[gemini-dati4]
+FAILED tests/test_giro10.py::test_g10_07_risposte_anomale_dei_servizi[gemini-dati6]
+FAILED tests/test_giro10.py::test_g10_06_gemini_condizioni_nel_see_dichiarate
+FAILED tests/test_giro10.py::test_g10_08_evidenze_dei_test_rossi_nel_pacchetto
+45 failed, 50 passed in 3.03s
+# Esecuzione 2 (test aggiunto dopo, cercando la stessa forma): rotte.py di c5fe807 rimesso al suo posto,
+# resto del codice corretto; poi rotte.py ripristinato con verifica sha256.
+FAILED tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo[/api/verifica-cartella-corpo0]
+FAILED tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo[/api/verifica-cartella-corpo1]
+FAILED tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo[/api/verifica-cartella-corpo2]
+FAILED tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo[/api/scambio/importa-corpo3]
+FAILED tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo[/api/scambio/importa-corpo4]
+FAILED tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo[/api/scambio/importa-corpo5]
+FAILED tests/test_giro10.py::test_g10_04_cartelle_e_file_solo_testo[/api/scambio/importa-corpo6]
+7 failed, 95 deselected in 0.52s

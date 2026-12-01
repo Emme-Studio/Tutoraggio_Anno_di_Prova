@@ -104,6 +104,7 @@ def crea(a: Archivio, percorso_id: str, subagente: str, tipo: str, contenuto: di
     dominio.leggi_percorso(a, percorso_id)
     if tipo not in TIPI:
         raise ErroreDominio(f"Tipo di proposta non valido: '{tipo}'.")
+    dominio.valida_struttura_proposta(contenuto, citazione)  # G10-02: la regola unica, anche del ripristino
     contenuto = json.loads(json.dumps(contenuto))  # copia: non si modifica l'oggetto del chiamante
     if tipo == "risposta" and isinstance(contenuto.get("citazioni"), list) and contenuto["citazioni"] \
             and citazione is None:
@@ -256,20 +257,29 @@ def rifiuta(a: Archivio, proposta_id: str) -> dict:
     return leggi(a, proposta_id)
 
 
+def _solo_citazione(c):
+    """Dei campi di una citazione inviata dal modello si tengono solo quelli dello schema (G10-03)."""
+    return {k: c.get(k) for k in ("documento_id", "pagina", "testo")} if isinstance(c, dict) else c
+
+
+@dominio.atomica
 def proposte_da_uscita(a: Archivio, percorso_id: str, subagente: str, dati: dict) -> list[dict]:
-    """Trasforma l'uscita VALIDA di un subagente in proposte (mai in dati definitivi)."""
+    """Trasforma l'uscita VALIDA di un subagente in proposte (mai in dati definitivi).
+    G10-03 (audit giro 10): tutte le proposte di una risposta o nessuna (una transazione), e di ogni elemento si tengono
+    solo i campi dello schema: un campo estraneo inviato dal modello non entra nell'archivio."""
     out = []
     if subagente == "estrattore_scadenze":
         for c in dati["compiti"]:
             contenuto = {k: c[k] for k in ("titolo", "descrizione", "proprietario", "fase", "scadenza", "consegna_a")}
-            out.append(crea(a, percorso_id, subagente, "nuovo_compito", contenuto, c.get("citazione")))
+            out.append(crea(a, percorso_id, subagente, "nuovo_compito", contenuto, _solo_citazione(c.get("citazione"))))
     elif subagente == "lettore_documenti":
-        contenuto = {"risposta": dati["risposta"], "citazioni": dati["citazioni"],
+        contenuto = {"risposta": dati["risposta"], "citazioni": [_solo_citazione(c) for c in dati["citazioni"]],
                      "non_riscontrato": dati["non_riscontrato"]}
         out.append(crea(a, percorso_id, subagente, "risposta", contenuto, None))
     elif subagente == "pianificatore":
         for pa in dati["punti_aperti"]:
-            out.append(crea(a, percorso_id, subagente, "punto_aperto", pa, None))
+            contenuto = {k: pa[k] for k in ("domanda", "cosa_dicono_documenti", "a_chi_chiedere") if k in pa}
+            out.append(crea(a, percorso_id, subagente, "punto_aperto", contenuto, None))
         if dati["piano"]:
             out.append(crea(a, percorso_id, subagente, "risposta", {"piano": dati["piano"]}, None))
     else:
