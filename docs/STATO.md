@@ -709,3 +709,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   committente.
 - **CI rev35 (0f07474):** 1170/1170 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 29 preparato su questo codice.
+- **Audit giro 29 inviato** a ChatGPT (sforzo Alto) alle ~21:25 del 01/12 sul commit e35bd4a (codice 0f07474 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro29/` (codice.zip 1 905 678 byte, sha256 8d79d2f2…; CONTESTO.md 20999dc1…).
+  Conversazione https://chatgpt.com/c/6b0f2c26-163c-83eb-bfb0-97f246e96762. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 29», contratto v26) e allegati presenti prima dell'invio.
