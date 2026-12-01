@@ -580,3 +580,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev29 (9760116): verde su tutto al primo tentativo.** 1132/1132 su ubuntu, windows, macos (nessun test
   saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 24 (verifica)
   preparato su questo codice.
+- **Audit giro 24 inviato** (verifica) a ChatGPT (sforzo Alto) alle ~12:50 del 01/12 sul commit 9e2cdb5 (codice
+  9760116 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro24/` (codice.zip 1 841 179 byte, sha256 7d6b3fad…;
+  CONTESTO.md 0338c2da…). Conversazione https://chatgpt.com/c/6b0ec185-2820-83ed-88c0-b8f33af7af7a. Prompt
+  verificato nel compositore (una sola occorrenza, «n. 24», contratto v23) e allegati presenti prima dell'invio.
