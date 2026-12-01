@@ -636,3 +636,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Quesito per il committente** (non bloccante): il revisore propone un'invariante del contratto sulle operazioni
   asincrone, da approvare.
 - Suite: 1154 test verdi su Linux. Prove di discriminazione: 379 (5 nuove). Modelli di audit al contratto v26.
+- **CI rev32 (5be4a20): rossa su Windows** per un difetto del test G25-01 (comando eseguito prima del caricamento
+  dello stato della pagina; su Linux la pagina era già pronta). Corretto il test, rieseguiti suite (1154) e prova
+  G25-01; nuovo commit.

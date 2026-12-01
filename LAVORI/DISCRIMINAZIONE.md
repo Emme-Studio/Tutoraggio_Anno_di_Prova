@@ -5,6 +5,13 @@ che diventa il commit rev32, dopo la suite completa (1154 verdi) e senza altri p
 l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono quelle dei file di produzione dopo il
 ripristino. Nessuna prova ritirata né riposizionata.
 
+**Dopo il commit rev32:** la CI su Windows ha fallito `test_g25_01_salva_cartella_dopo_cambio_di_percorso` per un
+difetto del test (comando eseguito prima che la pagina avesse caricato lo stato). Corretto il test (attesa del
+caricamento); rieseguiti la suite completa (1154 verdi) e la prova G25-01 (DISCRIMINA, riga qui sotto); le altre righe
+sono della prima esecuzione, che non dipende da quel test.
+
+{"id": "G25-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "e44bc1dd61d5d5ea5e41d3e760634177a28211d1a6f0e88a04a0b04c51aba422"}
+
 {"id": "C01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fcfaffedc09ebf8a08d46ba818479cb743bacdeafe6a71b185a1183613635e6e"}
 {"id": "C02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fcfaffedc09ebf8a08d46ba818479cb743bacdeafe6a71b185a1183613635e6e"}
 {"id": "C03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}

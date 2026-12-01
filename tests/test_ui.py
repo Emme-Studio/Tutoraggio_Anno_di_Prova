@@ -1031,6 +1031,7 @@ def test_g25_01_salva_cartella_dopo_cambio_di_percorso(pagina, tmp_path):
         post(pagina, f"/api/percorsi/{b}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione"})
     post(pagina, f"/api/percorsi/{b}/avvio-completato")
     pagina.goto(pagina.url_base + "/")
+    expect(pagina.locator("#contenuto h2")).to_be_visible()   # stato caricato (su Windows la prima risposta tarda)
     pagina.evaluate(f"() => {{ S.pid = {json.dumps(a)}; disegna(); }}")
     pagina.get_by_role("button", name="Condivisione").click()
     pagina.get_by_label("Cartella di scambio").fill(str(cart_a))
