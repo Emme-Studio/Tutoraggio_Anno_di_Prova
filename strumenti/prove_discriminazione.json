@@ -1110,7 +1110,7 @@
  {
   "id": "G6-04-annidate",
   "file": "tutorprova/documenti.py",
-  "da": "celle.append(\" \".join(_blocchi_docx(c._tc, genitore)).strip())",
+  "da": "celle.append(\" \".join(_blocchi_docx(c._tc, genitore, visti)).strip())",
   "a": "celle.append(c.text.strip().replace(\"\\n\", \" \"))",
   "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
   "atteso": "SCADENZA NIDIFICATA"
@@ -1126,7 +1126,7 @@
  {
   "id": "G6-04-caselle",
   "file": "tutorprova/documenti.py",
-  "da": "            righe.extend(_caselle_docx(el, genitore))",
+  "da": "            righe.extend(_caselle_docx(el, genitore, visti))",
   "a": "            pass",
   "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
   "atteso": "CASELLA"
@@ -2343,16 +2343,16 @@
  {
   "id": "G15-01-connettore",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        return True  # connettore fra due numeri, spazi o no",
-  "a": "        return False  # connettore fra due numeri, spazi o no",
+  "da": "            connettori += 1",
+  "a": "            return False  # connettore",
   "test": "tests/test_giro15.py::test_g15_01_numero_legato_prima",
   "atteso": "assert not True"
  },
  {
   "id": "G15-01-connettore-dopo",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        return True  # connettore fra due numeri, spazi o no",
-  "a": "        return False  # connettore fra due numeri, spazi o no",
+  "da": "            connettori += 1",
+  "a": "            return False  # connettore",
   "test": "tests/test_giro15.py::test_g15_01_numero_legato_dopo",
   "atteso": "assert not True",
   "nota": "Stessa perturbazione, verificata anche dopo il numero («2026 / 2027»)."
@@ -2360,8 +2360,8 @@
  {
   "id": "G15-01-punteggiatura",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    return c in _PUNTEGGIATURA and len(vicino) == len(lato) and len(resto) == len(vicino) - 1",
-  "a": "    return False",
+  "da": "            punteggiatura += 1",
+  "a": "            return False  # punteggiatura",
   "test": "tests/test_giro15.py::test_g15_01_numero_legato_prima",
   "atteso": "assert not True",
   "nota": "Rosso sui casi «1.2», «1,2», «1:2», «1;2» (i connettori restano fermati)."
@@ -2369,8 +2369,8 @@
  {
   "id": "G15-01-spazi",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    return c in _PUNTEGGIATURA and len(vicino) == len(lato) and len(resto) == len(vicino) - 1",
-  "a": "    return c in _PUNTEGGIATURA",
+  "da": "    return connettori > 0 or (punteggiatura > 0 and spazi == 0)",
+  "a": "    return connettori > 0 or punteggiatura > 0",
   "test": "tests/test_giro15.py::test_g15_01_separatori_di_frase_restano_trovati",
   "atteso": "assert False",
   "nota": "Discrimina nell'altra direzione: senza la condizione «senza spazi» la punteggiatura di frase («1. 2 dicembre», «2026, 2 copie») toglierebbe citazioni vere."
@@ -2387,8 +2387,8 @@
  {
   "id": "G15-01-approvazione",
   "file": "tutorprova/ai/proposte.py",
-  "da": "        return True  # connettore fra due numeri, spazi o no",
-  "a": "        return False  # connettore fra due numeri, spazi o no",
+  "da": "            connettori += 1",
+  "a": "            return False  # connettore",
   "test": "tests/test_giro15.py::test_g15_01_approvazione_non_attribuisce_al_documento_una_data_falsa",
   "atteso": "assert",
   "nota": "Stessa perturbazione fino al compito approvato."
@@ -2419,5 +2419,66 @@
   "test": "tests/test_giro15.py::test_g15_02_temporaneo_collegato_a_quello_del_collega",
   "atteso": "DID NOT RAISE",
   "nota": "Tre difese si coprono: il controllo del nome (_destinazione), O_EXCL e O_NOFOLLOW. La prova le toglie insieme (il temporaneo torna a _dentro, che risolve il collegamento, e si apre seguendolo)."
+ },
+ {
+  "id": "G16-01",
+  "file": "tutorprova/documenti.py",
+  "da": "            else:\n                visita(figlio)\n\n    visita(paragrafo)",
+  "a": "            else:\n                pass\n\n    visita(paragrafo)",
+  "test": "tests/test_giro16.py::test_g16_01_contenitori_inline_letti",
+  "atteso": "assert",
+  "nota": "Senza la visita dei contenitori il controllo di completezza toglie tutto il testo: rosso perché la data intera non c'è."
+ },
+ {
+  "id": "G16-01-controllo",
+  "file": "tutorprova/documenti.py",
+  "da": "    if non_letti:",
+  "a": "    if False:",
+  "test": "tests/test_giro16.py::test_g16_01_struttura_non_riconosciuta_nessun_testo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G16-01-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "            else:\n                visita(figlio)\n\n    visita(paragrafo)",
+  "a": "            elif tag in (_W + \"r\", _W + \"hyperlink\"):\n                visita(figlio)\n            elif visti is not None:\n                visti.update(figlio.iter(_W + \"t\"))\n\n    visita(paragrafo)",
+  "test": "tests/test_giro16.py::test_g16_01_fino_al_compito_approvato",
+  "atteso": "assert",
+  "nota": "Simula un lettore per elenco (solo run e collegamenti, come Paragraph.text) che crede di aver letto tutto: le due difese (lettura completa e controllo di completezza) si coprono, la prova le aggira insieme."
+ },
+ {
+  "id": "G16-01-esclusioni",
+  "file": "tutorprova/documenti.py",
+  "da": "_ESCLUSI_NEL_PARAGRAFO = frozenset({_W + \"del\", _W + \"moveFrom\",",
+  "a": "_ESCLUSI_NEL_PARAGRAFO = frozenset({_W + \"moveFrom\",",
+  "test": "tests/test_giro16.py::test_g16_01_esclusioni_dichiarate",
+  "atteso": "assert",
+  "nota": "Direzione opposta: il testo cancellato con le revisioni non deve entrare."
+ },
+ {
+  "id": "G16-02",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return connettori > 0 or (punteggiatura > 0 and spazi == 0)",
+  "a": "    return connettori == 1 or (punteggiatura == 1 and spazi == 0)",
+  "test": "tests/test_giro16.py::test_g16_02_connettori_composti",
+  "atteso": "assert not True",
+  "nota": "Ripristina la regola a un solo carattere del giro 15."
+ },
+ {
+  "id": "G16-02-approvazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return connettori > 0 or (punteggiatura > 0 and spazi == 0)",
+  "a": "    return connettori == 1 or (punteggiatura == 1 and spazi == 0)",
+  "test": "tests/test_giro16.py::test_g16_02_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G16-02-spazi",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    return connettori > 0 or (punteggiatura > 0 and spazi == 0)",
+  "a": "    return connettori > 0 or punteggiatura > 0",
+  "test": "tests/test_giro16.py::test_g16_02_date_autonome_restano_trovate",
+  "atteso": "assert",
+  "nota": "Direzione opposta: la punteggiatura di frase seguita da spazio non lega («1. 2 dicembre»)."
  }
 ]

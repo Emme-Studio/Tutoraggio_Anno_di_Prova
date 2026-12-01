@@ -413,3 +413,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro16/` (codice.zip 1 744 277 byte, sha256 55f96a20…; CONTESTO.md 02cc71d3…).
   Conversazione https://chatgpt.com/c/6b0e5898-6108-83ed-91e9-aaa8b4850735. Prompt verificato nel compositore
   (una sola occorrenza, «n. 16», contratto v15) e allegati presenti prima dell'invio.
+
+## Audit giro 16 (ChatGPT, commit 13a96b9) — esito
+
+- Verdetto 7,0/10 (giro 15: 7,5), **non ancora idoneo**. 2 rilievi Critici: testo dei Word con buchi (controllo di
+  contenuto dentro un paragrafo omesso: «2[1] dicembre» → «2 dicembre») e connettori numerici di due caratteri
+  («1 -- 2»). G15-02 risolto secondo il revisore. Sintesi: `LAVORI/AUDIT/giro16/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 16:** decisione tecnica D-048 (testo letto per esclusione con controllo di completezza;
+  sequenze di connettori); contratto dei dati v16; nuovo limite dichiarato nel contesto d'audit (fedeltà
+  dell'estrazione dei PDF). Tabella in `LAVORI/AUDIT/giro16/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro16/ROSSO_SU_2ace224.txt`.
+- Suite: 980 test verdi su Linux. Prove di discriminazione: 294 (7 nuove, 7 riposizionate). Modelli di audit al
+  contratto v16.

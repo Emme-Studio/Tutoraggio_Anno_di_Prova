@@ -1,0 +1,480 @@
+# tests/test_giro16.py sul codice di 2ace224 (dca7818, rev21), prima di ogni correzione — 2026-12-01T05:41:15Z
+# Comando: python3 -m pytest tests/test_giro16.py -q -p no:cacheprovider -rf --tb=line
+
+FFFFFF.FFF.F.FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF. [ 40%]
+.FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF..FF. [ 80%]
+.FF..FF..FF.FFFFFFFFFFFF.........F                                       [100%]
+=================================== FAILURES ===================================
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: (['Consegna il 2 dicembre 2026'], [])
+    assert (['Consegna il 2 dicembre 2026'] and 'Consegna il 21 dicembre 2026' in 'Consegna il 2 dicembre 2026')
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:72: AssertionError: (['Consegna il 2 dicembre 2026'], [])
+E   AssertionError: assert (not ['Consegna il 2\ndicembre 2026'] or not 'Consegna il 2\ndicembre 2026')
+     +  where 'Consegna il 2\ndicembre 2026' = <built-in method strip of str object at 0x7febcfa82600>()
+     +    where <built-in method strip of str object at 0x7febcfa82600> = 'Consegna il 2\ndicembre 2026'.strip
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:90: AssertionError: assert (not ['Consegna il 2\ndicembre 2026'] or not 'Consegna il 2\ndicembre 2026')
+E   AssertionError: assert 'trovata' == 'non_trovata'
+      
+      - non_trovata
+      ? ----
+      + trovata
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:131: AssertionError: assert 'trovata' == 'non_trovata'
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 -- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 - - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 -/ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 - / 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 -⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 - ⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 -+ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 - + 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 -~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 - ~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 -– 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 - – 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 /- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 // 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / / 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 /⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / ⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 /+ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / + 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 /~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / ~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 /– 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / – 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄ - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄/ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄ / 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄ ⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄+ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄ + 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄ ~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄– 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ⁄ – 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 +- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 + - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 +/ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 + / 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 +⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 + ⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ++ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 + + 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 +~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 + ~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 +– 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 + – 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~ - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~/ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~ / 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~ ⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~+ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~ + 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~ ~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~– 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 ~ – 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 –- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 – - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 –/ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 – / 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 –⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 – ⁄ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 –+ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 – + 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 –~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 – ~ 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 –– 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 – – 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Consegna entro il 2 dicembre 2026.-2027 in segreteria', 'entro il 2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:155: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1-.2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Consegna entro il 2 dicembre 2026, -2027 in segreteria', 'entro il 2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:155: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1- ,2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 .- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1...2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1..2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1…2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 -- 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 - - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / / 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function _contiene at 0x7febcfa5ccc0>('Scadenza 1 / - 2 dicembre 2026', '2 dicembre 2026')
+     +    where <function _contiene at 0x7febcfa5ccc0> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:153: AssertionError: assert not True
+E   AssertionError: assert 'trovata' == 'non_trovata'
+      
+      - non_trovata
+      ? ----
+      + trovata
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro16.py:185: AssertionError: assert 'trovata' == 'non_trovata'
+=========================== short test summary info ============================
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:sdt] - As...
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:smartTag]
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:customXml]
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:fldSimple]
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:ins] - As...
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:moveTo]
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:dir] - As...
+FAILED tests/test_giro16.py::test_g16_01_contenitori_inline_letti[w:bdo] - As...
+FAILED tests/test_giro16.py::test_g16_01_struttura_non_riconosciuta_nessun_testo
+FAILED tests/test_giro16.py::test_g16_01_fino_al_compito_approvato - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ -- 0] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ - - 0] - Assert...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ -/ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ - / ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ -\u2044 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ - \u2044 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ -+ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ - + ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ -~ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ - ~ ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ -\u2013 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ - \u2013 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ /- ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / - 0] - Assert...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ // ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / / 0] - Assert...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ /\u2044 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / \u2044 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ /+ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / + ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ /~ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / ~ ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ /\u2013 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / \u2013 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044- ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044 - ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044/ ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044 / ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044\u2044 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044 \u2044 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044+ ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044 + ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044~ ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044 ~ ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044\u2013 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2044 \u2013 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ +- ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ + - ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ +/ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ + / ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ +\u2044 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ + \u2044 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ++ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ + + ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ +~ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ + ~ ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ +\u2013 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ + \u2013 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~- ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~ - ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~/ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~ / ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~\u2044 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~ \u2044 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~+ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~ + ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~~ ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~ ~ ] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~\u2013 ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ ~ \u2013 ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013- ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013 - ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013/ ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013 / ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013\u2044 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013 \u2044 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013+ ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013 + ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013~ ] - Ass...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013 ~ ] - As...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013\u2013 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ \u2013 \u2013 ]
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[.-] - AssertionE...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[-.] - AssertionE...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[, -] - Assertion...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[- ,] - Assertion...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ .- ] - Assertio...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[...] - Assertion...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[..] - AssertionE...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[\u2026] - Assert...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ -- 1] - Asserti...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ - - 1] - Assert...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / / 1] - Assert...
+FAILED tests/test_giro16.py::test_g16_02_connettori_composti[ / - 1] - Assert...
+FAILED tests/test_giro16.py::test_g16_02_fino_al_compito_approvato - Assertio...
+95 failed, 83 passed in 0.56s

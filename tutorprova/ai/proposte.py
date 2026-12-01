@@ -59,7 +59,7 @@ def _probante(c: str) -> bool:
 # carattere non alfanumerico (trattini, barre di ogni tipo, segni matematici, «~», «|», «*», «^», …) è un connettore:
 # lega ciò che ha accanto. La punteggiatura di frase lega due cifre solo se non ci sono spazi («1.2», «1,5», «10:30»).
 _NEUTRI = frozenset("()[]{}<>\"'.,;:!?…")
-_PUNTEGGIATURA = frozenset(".,;:")
+_PUNTEGGIATURA = frozenset(".,;:…")
 
 
 def _attaccato(ch: str) -> bool:
@@ -69,22 +69,29 @@ def _attaccato(ch: str) -> bool:
 
 
 def _numero_legato(lato: str, verso_sinistra: bool) -> bool:
-    """Vero se `lato` (il testo da un lato di un estremo numerico della citazione) contiene, subito accanto, un altro
-    numero legato da un connettore (con o senza spazi) o da punteggiatura senza spazi: «1 / 2», «1⁄2», «1 × 2»,
-    «1.2», «2026-2027»."""
-    vicino = lato.rstrip() if verso_sinistra else lato.lstrip()
-    if not vicino:
+    """Vero se `lato` (il testo da un lato di un estremo numerico della citazione) porta, attraverso una sequenza di
+    spazi, connettori e punteggiatura, a un'altra cifra legata: «1 / 2», «1⁄2», «1 × 2», «1 -- 2», «1 / / 2», «1.-2»,
+    «1.2», «1...2», «2026-2027». G16-02 (audit giro 16): la sequenza ha qualunque lunghezza. Lega se contiene almeno
+    un connettore, oppure solo punteggiatura senza spazi; parentesi, virgolette e «! ?» la interrompono."""
+    s = lato[::-1] if verso_sinistra else lato
+    connettori = punteggiatura = spazi = 0
+    i = 0
+    while i < len(s):
+        ch = s[i]
+        if ch.isspace():
+            spazi += 1
+        elif ch.isalnum() or ch == "_":
+            break
+        elif ch in _PUNTEGGIATURA:
+            punteggiatura += 1
+        elif ch in _NEUTRI:
+            return False  # parentesi, virgolette, apostrofo, «! ?»: separano
+        else:
+            connettori += 1
+        i += 1
+    if i >= len(s) or not s[i].isdigit():
         return False
-    c = vicino[-1] if verso_sinistra else vicino[0]
-    if c.isalnum() or c == "_":
-        return False  # un'altra parola o un altro numero separati da spazi: confine di parola normale
-    resto = (vicino[:-1].rstrip() if verso_sinistra else vicino[1:].lstrip())
-    if not resto or not (resto[-1] if verso_sinistra else resto[0]).isdigit():
-        return False
-    if c not in _NEUTRI:
-        return True  # connettore fra due numeri, spazi o no
-    # punteggiatura di frase: lega solo se attaccata a entrambe le cifre
-    return c in _PUNTEGGIATURA and len(vicino) == len(lato) and len(resto) == len(vicino) - 1
+    return connettori > 0 or (punteggiatura > 0 and spazi == 0)
 
 
 def _occorrenza_intera(p: str, c: str, i: int) -> bool:

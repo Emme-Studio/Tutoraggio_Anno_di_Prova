@@ -52,11 +52,14 @@ incarichi ed esiti dei subagenti (`LAVORI/*/`), risposte e rimediazioni dei giri
 ritieni la dichiarazione insufficiente):** servizi AI reali mai chiamati (solo server finti locali);
 portachiavi reale provato solo in CI; nessun collaudo a occhio ancora eseguito
 (`docs/COLLAUDO_LIVELLO_C.md`); licenza provvisoria da rivedere con un legale; le date annuali
-dell'anno di prova non sono nel programma per scelta (D-015).
+dell'anno di prova non sono nel programma per scelta (D-015). La verifica delle citazioni confronta il testo
+**estratto**: per i Word è letto per intero dentro ogni paragrafo, con esclusioni dichiarate e un controllo di
+completezza (D-048); per i PDF dipende da pypdf, senza una verità con cui confrontarlo (un PDF che disegna i
+caratteri in un ordine diverso da quello di lettura può dare un testo diverso da quello visibile).
 
 ## 4. Criteri di accettazione
 
-I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v15) in
+I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v16) in
 `docs/CONTRATTO_DATI.md` §2. Vanno verificati uno per uno **sul codice**, non sulla
 documentazione. In aggiunta:
 

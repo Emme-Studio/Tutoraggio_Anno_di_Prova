@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 15
+# Contratto dei dati — versione 16
 
+> v16 (01/12/2026): allineato alle correzioni del giro di audit 16 (D-048: testo dei Word senza buchi, legami
+> numerici di qualunque lunghezza). Modifiche marcate «(v16)».
 > v15 (01/12/2026): allineato alle correzioni del giro di audit 15 (D-047: confini della citazione come regola,
 > scrittura nella cartella di scambio solo sul proprio nome). Modifiche marcate «(v15)».
 > v14 (01/12/2026): allineato alle correzioni del giro di audit 14 (D-046: citazioni come unità intere, solo
@@ -238,6 +240,11 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   spazi. Vale anche per la data «nel brano». Nella cartella di scambio il programma scrive solo il proprio file, sul
   suo nome nominale: mai attraverso un collegamento simbolico (rifiuto 409 con messaggio), mai aprendo un temporaneo
   già esistente.
+  (v16, D-048) Il testo estratto da un Word contiene tutto il testo di ogni paragrafo fuori dalle esclusioni
+  dichiarate (revisioni cancellate o spostate, copie di riserva, caselle lette a parte); se resta testo in una
+  struttura non riconosciuta, il documento non ha testo (con avviso), mai un testo con buchi. Un estremo numerico
+  della citazione non è legato a un'altra cifra da una sequenza di connettori di qualunque lunghezza («1 -- 2»,
+  «1 / / 2», «1.-2»), né da punteggiatura senza spazi.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
