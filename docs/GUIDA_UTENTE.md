@@ -134,9 +134,10 @@ trovi la copertura di ogni documento (la stessa frase che riceve la chat): «nes
 quel documento non è stato fornito (per esempio una scansione senza testo). Puoi correggere i campi, poi
 **Approva** o **Rifiuta**, una alla volta.
 Una proposta approvata senza citazione verificata porta la scritta «[citazione non verificata]»
-nella fonte. Una data conta come «letta nel documento» solo se la citazione è verificata, la data compare nel
-brano citato **e** tu spunti la casella «Confermo che la data è la scadenza di questo compito ed è
-scritta nel brano citato»; in ogni altro caso la data la confermi tu approvando (natura «utente»).
+nella fonte. Una data proposta dall'assistente si registra sempre come **inserita da te** (natura «utente»),
+anche quando la citazione è verificata: la citazione resta nella fonte come riferimento, da controllare sul documento
+originale. Il programma non presenta mai una data come «letta nel documento» sulla sola base del testo estratto
+(decisione D-054).
 **Ollama** si collega solo a un indirizzo del tuo computer.
 
 ## 7. Esportazioni e backup (Impostazioni)

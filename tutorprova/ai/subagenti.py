@@ -249,7 +249,8 @@ def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict
     senza_pagine = doc["pagine"] is None and limite == 1
     righe = [r for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? ORDER BY pagina",
                                 (documento_id,)) if 1 <= r["pagina"] <= limite]
-    con_testo = [r for r in righe if r["testo"].strip()]
+    from ..documenti import testo_leggibile
+    con_testo = [r for r in righe if testo_leggibile(r["testo"])]  # G21-03: la regola unica del testo disponibile
     pagine_con_testo = {r["pagina"] for r in con_testo}
     senza_testo = [] if senza_pagine else [p for p in range(1, limite + 1) if p not in pagine_con_testo]
     blocchi, incluse, usati, parziale = [], [], 0, False

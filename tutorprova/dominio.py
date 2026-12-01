@@ -1126,6 +1126,37 @@ def testo_canonico(valore, etichetta: str = "testo") -> bool:
         return False
 
 
+def _avviso_pulito(x) -> str:
+    return " ".join(RE_CONTROLLO.sub(" ", str(x)).split())
+
+
+def avvisi_json(avvisi) -> str:
+    """G21-02 (audit giro 21): gli avvisi dell'estrazione conservati con il documento: un elenco JSON di testi su una
+    riga, senza caratteri non ammessi (un messaggio d'errore di una libreria può contenerne)."""
+    import json as _json
+    return _json.dumps([t for t in (_avviso_pulito(x) for x in (avvisi or [])) if t], ensure_ascii=False)
+
+
+def avvisi_da_json(valore) -> list[str]:
+    import json as _json
+    try:
+        dati = _json.loads(valore) if isinstance(valore, str) else None
+    except ValueError:
+        return []
+    return dati if isinstance(dati, list) and all(isinstance(x, str) for x in dati) else []
+
+
+def avvisi_validi(valore) -> bool:
+    """G21-02: regola d'integrità degli avvisi conservati: è il JSON che avvisi_json scriverebbe."""
+    import json as _json
+    try:
+        dati = _json.loads(valore) if isinstance(valore, str) else None
+    except ValueError:
+        return False
+    return (isinstance(dati, list) and all(isinstance(x, str) and x and testo_canonico(x) for x in dati)
+            and avvisi_json(dati) == valore)
+
+
 def nome_file_valido(nome) -> bool:
     """Nome originale di un documento: testo canonico, non vuoto, al massimo 255 caratteri, su una riga sola (niente
     a capo né tabulazioni, ammessi invece nei testi liberi). G6-07 e G9-06: una regola per caricamento e ripristino."""
@@ -1179,7 +1210,8 @@ def _valida_altre_entita(a: Archivio, prof: dict | None, errori: list[str]) -> N
         if not _RE_UUID4.fullmatch(str(d["id"])) or d["tipo"] not in mn.TIPI_DOCUMENTO \
                 or not _RE_SHA256.match(str(d["sha256"])) or d["byte"] < 0 \
                 or (d["pagine"] is not None and d["pagine"] < 1) or d["caricato_da"] not in RUOLI \
-                or not _istante(d["caricato_il"]) or not nome_file_valido(d["nome_originale"]):
+                or not _istante(d["caricato_il"]) or not nome_file_valido(d["nome_originale"]) \
+                or not avvisi_validi(d["avvisi"]):  # G21-02
             errori.append(f"documento {d['id']}: dati non validi")
         try:
             valida_file_interno(d["id"], d["file_interno"])

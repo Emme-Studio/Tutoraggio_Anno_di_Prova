@@ -1,5 +1,9 @@
-# Contratto dei dati — versione 20
+# Contratto dei dati — versione 21
 
+> v21 (01/12/2026): D-054, applicazione della decisione del committente D-050 dopo i giri 18–21: le date proposte
+> dall'assistente sono sempre «inserite dall'utente»; avvisi dell'estrazione conservati (schema 3); caratteri di
+> controllo del documento neutralizzati; testo leggibile con regola unica; niente anni a due cifre. Modifiche marcate
+> «(v21)».
 > v20 (01/12/2026): allineato alle correzioni del giro di audit 20 (D-053: segmenti alterati non citabili, risposte
 > dei servizi senza elementi saltati). Modifiche marcate «(v20)».
 > v19 (01/12/2026): allineato alle correzioni del giro di audit 19 (D-052: formattazione che cambia il valore o la
@@ -268,10 +272,18 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   (v20, D-053) Nessun segmento con formattazione che ne cambia il valore è evidenza documentale: nel testo estratto
   sta fra i segni U+FFF9 e U+FFFB e la verifica non lo cita mai, né in tutto né in parte. Una risposta di un servizio
   con un elemento che non è un oggetto, o con un blocco di testo scelto senza testo, è rifiutata per intero.
+  (v21, D-054) **Sostituisce, per le date proposte dall'assistente, le condizioni di I11 sulla natura «documento»:**
+  nessun percorso del programma assegna più la natura «documento»; una data approvata da una proposta ha natura
+  «utente», con la citazione e l'esito della verifica nella fonte. Il valore «documento» resta ammesso nei dati già
+  esistenti. I caratteri U+FFF9, U+FFFA, U+FFFB del documento diventano U+FFFC (nessun carattere del documento è un
+  segno di controllo). Il documento conserva gli avvisi dell'estrazione (`avvisi`, elenco JSON canonico di testi).
+  Un testo è «disponibile» se contiene almeno una lettera o una cifra. Un anno a due cifre non rende una data «nel
+  brano».
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
-- **I11 — (v2) Provenienza delle date AI.** Natura `documento` solo se: citazione verificata (riverificata
+- **I11 — (v2; v21: D-054) Provenienza delle date AI.** **Da v21 il programma non assegna più la natura `documento`:
+  una data proposta dall'assistente è sempre `utente` (vedi sopra).** Regola storica, valida fino a v20: natura `documento` solo se: citazione verificata (riverificata
   all'approvazione su **tutte** le citazioni), data invariata, data presente nel brano e conferma esplicita
   dell'utente che è la scadenza del compito. Altrimenti `utente`.
 - **I9 — Fusione idempotente e commutativa.** Applicare lo stesso file di scambio due volte dà lo

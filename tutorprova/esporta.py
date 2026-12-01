@@ -26,6 +26,7 @@ PRIMA_RIGA_DATI = 3
 TABELLE_BACKUP = ("profilo", "percorso", "compito", "storia_proprietario", "attivita_oraria", "giorni_servizio", "documento",
                   "testo_pagina", "checklist", "punto_aperto", "proposta_ai")  # ordine compatibile con le chiavi esterne
 SCHEMA_BACKUP = f"tutorprova.backup/{SCHEMA_VERSIONE}"
+SCHEMI_BACKUP_AMMESSI = (SCHEMA_BACKUP, "tutorprova.backup/2")
 AVVERTENZA_BACKUP = ("Il backup contiene i dati e il testo estratto dei documenti, ma NON i file dei documenti "
                      "caricati (copie interne): vanno conservati a parte o ricaricati.")
 
@@ -232,7 +233,8 @@ def _controlla_tipi(tabella: str, riga: dict, info: dict) -> None:
 
 
 def ripristina_json(a: Archivio, dati: dict) -> None:
-    if not isinstance(dati, dict) or dati.get("schema") != SCHEMA_BACKUP:
+    # G21-02: un backup dello schema 2 (senza gli avvisi dei documenti) resta ripristinabile, con avvisi vuoti
+    if not isinstance(dati, dict) or dati.get("schema") not in SCHEMI_BACKUP_AMMESSI:
         raise ErroreDominio("Il file non è un backup di questa versione del programma "
                             f"(atteso schema '{SCHEMA_BACKUP}', trovato {dati.get('schema')!r}): ripristino annullato."
                             if isinstance(dati, dict) else "Il file di backup non è valido: ripristino annullato.")

@@ -286,9 +286,10 @@ MARCATORE_DATA_NON_CITATA = "[data non presente nella citazione]"
 
 
 def data_nella_citazione(scadenza: str, testo: str) -> bool:
-    """R02 (audit giro 1): una scadenza è "letta nel documento" solo se la data compare nel brano citato.
-    Forme riconosciute: 31/10/2026, 31-10-2026, 31.10.2026 (anche 31/10/26 e senza zeri), 2026-10-31,
-    31 ottobre 2026, 1° ottobre 2026."""
+    """R02 (audit giro 1): la data compare nel brano citato? Da D-054 serve solo al contrassegno «[data non presente
+    nella citazione]» nella fonte, non più alla natura della scadenza.
+    Forme riconosciute: 31/10/2026, 31-10-2026, 31.10.2026 (anche senza zeri), 2026-10-31, 31 ottobre 2026,
+    1° ottobre 2026. G21-04 (audit giro 21): non l'anno a due cifre («31/10/26»), che non determina il secolo."""
     # G8-03 (audit giro 8): una data non valida non è «nella citazione» e non solleva eccezioni
     if not isinstance(scadenza, str):
         return False
@@ -301,9 +302,8 @@ def data_nella_citazione(scadenza: str, testo: str) -> bool:
     forme = {f"{y:04d}-{m:02d}-{d:02d}"}
     for gg in {str(d), f"{d:02d}"}:
         for mm in {str(m), f"{m:02d}"}:
-            for aa in {str(y), f"{y % 100:02d}"}:
-                for sep in "/-.":
-                    forme.add(f"{gg}{sep}{mm}{sep}{aa}")
+            for sep in "/-.":
+                forme.add(f"{gg}{sep}{mm}{sep}{y}")
         forme.add(f"{gg} {MESI[m - 1]} {y}")
     if d == 1:
         forme.add(f"1° {MESI[m - 1]} {y}")
@@ -324,7 +324,9 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
         _riverifica_alla_decisione(a, p)
         contenuto = dict(p["contenuto"])
         modifiche = dict(modifiche or {})
-        conferma_data = modifiche.pop("conferma_data_documentale", False) is True
+        # D-054: la conferma della data documentale non ha più effetto (la natura è sempre «utente»); si accetta e
+        # si ignora per compatibilità con le versioni precedenti dell'interfaccia
+        modifiche.pop("conferma_data_documentale", None)
         for k in ("citazione", "citazioni", "nota_verifica"):
             modifiche.pop(k, None)  # la citazione è quella verificata: non si cambia in approvazione
         # G11-01 (audit giro 11): si modificano solo i campi che l'utente vede nell'editor della proposta; il contenuto
@@ -345,15 +347,14 @@ def approva(a: Archivio, ruolo: str, proposta_id: str, modifiche: dict | None = 
             scadenza = dominio._data(grezza, "scadenza")
             natura, fonte = "nessuna", _fonte(a, p)
             if scadenza:
-                # R02 (audit giro 1): "documento" solo se la citazione è verificata, la data è quella proposta
-                # e compare nel brano citato; in ogni altro caso la data la conferma l'utente approvando.
+                # D-054 (decisione del committente D-050, dopo i giri 18-21 senza convergenza): una data proposta
+                # dall'assistente si registra sempre come inserita dall'utente che approva. La citazione e l'esito
+                # della verifica restano nella fonte come riferimento; il testo estratto da solo non fa mai di una
+                # data una data «letta nel documento». (Prima: R02, G2-06 con la conferma esplicita.)
                 cit = p["citazione"] if isinstance(p["citazione"], dict) else {}
                 invariata = scadenza == (p["contenuto"].get("scadenza") or None)
                 citata = data_nella_citazione(scadenza, str(cit.get("testo") or ""))
-                # G2-06 (audit giro 2): la presenza della data nel brano non prova che sia la scadenza di QUESTO
-                # compito; serve anche la conferma esplicita dell'utente.
-                natura = "documento" if (p["verifica_citazione"] == "trovata" and invariata and citata
-                                         and conferma_data) else "utente"
+                natura = "utente"
                 if p["verifica_citazione"] == "trovata" and invariata and not citata:
                     fonte += " " + MARCATORE_DATA_NON_CITATA
             dati = {k: contenuto.get(k) for k in ("fase", "titolo", "descrizione", "proprietario", "consegna_a")}

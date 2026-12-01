@@ -516,3 +516,20 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   commit 493a1d5 (codice 3c9cc53 + evidenze CI). Pacchetto `LAVORI/AUDIT/giro21/` (codice.zip 1 799 003 byte, sha256
   929e7396…; CONTESTO.md 873cce43…). Conversazione https://chatgpt.com/c/6b0e9838-18ec-83ed-a939-6e9ceb4c800b.
   Prompt verificato nel compositore (una sola occorrenza, «n. 21», contratto v20) e allegati presenti prima dell'invio.
+
+## Audit giro 21 (ChatGPT, commit 493a1d5) — esito (giro 4 di 4 secondo D-050) e passaggio a D-054
+
+- Verdetto 8/10, **non idoneo**. 1 rilievo Critico (un carattere U+FFFB scritto nel documento chiudeva il segmento
+  alterato: il resto della frase barrata tornava citabile, fino alla natura «documento») e 3 Medi (avvisi
+  dell'estrazione persi alla rilettura e nel backup; testo di soli segni contato come testo; anno a due cifre
+  ambiguo). Sintesi: `LAVORI/AUDIT/giro21/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Nessuna convergenza al quarto giro: si applica l'alternativa 1 decisa dal committente con D-050 → D-054.** La
+  data proposta dall'assistente si registra sempre come «inserita da te» (natura «utente»); il testo estratto non
+  basta mai da solo; la citazione resta nella fonte come riferimento da controllare sull'originale. La casella di
+  conferma della data è tolta dall'interfaccia.
+- **Rimediazione del giro 21:** i quattro rilievi sono comunque corretti (segni del documento neutralizzati in
+  ingresso; avvisi conservati con il documento, schema 3 con migrazione; `testo_leggibile`; anno solo a quattro
+  cifre). Contratto dei dati v21 (I11 riscritto). Tabella in `LAVORI/AUDIT/giro21/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro21/ROSSO_SU_a3d11e8.txt`.
+- Suite: 1078 test verdi su Linux. Prove di discriminazione: 343 (10 nuove, 1 ritirata — G2-06, resa obsoleta da
+  D-054 —, 3 riposizionate). Modelli di audit al contratto v21.

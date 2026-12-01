@@ -466,7 +466,8 @@ def test_contrassegno(archivio, percorso_tutor, doc):
     c = proposte.approva(archivio, "tutor", buona["id"], {"conferma_data_documentale": True})["creato"]
     assert "[citazione non verificata]" not in c["fonte"] and "[data non presente" not in c["fonte"]
     assert c["fonte"].startswith("Decreto.pdf p. 2: «va consegnato entro il 31 ottobre 2026»")
-    assert c["scadenza"] == "2026-10-31" and c["natura_scadenza"] == "documento"
+    # D-054: anche con citazione trovata, data nel brano e conferma la data è «inserita da te»
+    assert c["scadenza"] == "2026-10-31" and c["natura_scadenza"] == "utente"
     # citazione vera ma senza la data: la data non è "letta nel documento"
     senza_data = proposte.crea(archivio, pid, "estrattore_scadenze", "nuovo_compito", _contenuto_ai(doc),
                                _compito_ai(doc)["citazione"])
@@ -752,7 +753,8 @@ def test_ponte_pianificatore_scarta_compiti_ignoti(archivio, percorso_tutor):
 
 def test_data_nella_citazione():
     f = proposte.data_nella_citazione
-    for testo in ("entro il 31/10/2026", "entro il 31-10-26", "il 31 ottobre 2026", "data 2026-10-31", "31.10.2026"):
+    # G21-04: l'anno a due cifre («31-10-26») non basta più
+    for testo in ("entro il 31/10/2026", "entro il 31-10-2026", "il 31 ottobre 2026", "data 2026-10-31", "31.10.2026"):
         assert f("2026-10-31", testo), testo
     assert f("2026-10-01", "dal 1° ottobre 2026") and f("2026-10-01", "entro l'1/10/2026")
     for testo in ("entro il 30 ottobre 2026", "131/10/2026", "31/10/20261", "va consegnato", ""):
@@ -783,7 +785,7 @@ def test_g2_06_senza_conferma_la_data_e_dell_utente(archivio, percorso_tutor, do
     # la conferma non si può usare per sostituire la citazione verificata
     c = proposte.approva(archivio, "tutor", p["id"], {"conferma_data_documentale": True,
                                                      "citazione": {"documento_id": doc, "pagina": 9, "testo": "x"}})["creato"]
-    assert c["natura_scadenza"] == "documento" and "p. 2" in c["fonte"]
+    assert c["natura_scadenza"] == "utente" and "p. 2" in c["fonte"]  # D-054
 
 
 def test_g2_03_riverifica_di_tutte_le_citazioni(archivio, percorso_tutor, doc):

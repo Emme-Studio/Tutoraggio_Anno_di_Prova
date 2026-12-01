@@ -8,7 +8,7 @@ from pathlib import Path
 
 from . import modello_nazionale as _mn
 
-SCHEMA_VERSIONE = 2
+SCHEMA_VERSIONE = 3
 
 
 def _in(valori) -> str:
@@ -128,7 +128,8 @@ CREATE TABLE IF NOT EXISTS documento (
     pagine INTEGER,
     file_interno TEXT NOT NULL CHECK (file_interno LIKE 'documenti/%' AND instr(file_interno, '..') = 0),
     caricato_il TEXT NOT NULL,
-    caricato_da TEXT NOT NULL
+    caricato_da TEXT NOT NULL,
+    avvisi TEXT NOT NULL DEFAULT '[]'  -- G21-02 (schema 3): avvisi dell'estrazione, elenco JSON di testi
 );
 
 CREATE TABLE IF NOT EXISTS testo_pagina (
@@ -248,6 +249,19 @@ class Archivio:
                 raise
             finally:
                 c.execute("PRAGMA foreign_keys = ON")
+            da = 2
+        if da == 2:
+            # G21-02 (audit giro 21): 2 -> 3, avvisi dell'estrazione conservati con il documento. La ricostruzione
+            # 1 -> 2 usa già lo schema attuale: la colonna si aggiunge solo se manca.
+            c.execute("BEGIN IMMEDIATE")
+            try:
+                if "avvisi" not in [r[1] for r in c.execute("PRAGMA table_info(documento)")]:
+                    c.execute("ALTER TABLE documento ADD COLUMN avvisi TEXT NOT NULL DEFAULT '[]'")
+                c.execute("UPDATE meta SET valore = '3' WHERE chiave = 'schema_versione'")
+                c.execute("COMMIT")
+            except Exception:
+                c.execute("ROLLBACK")
+                raise
 
     def esegui(self, sql: str, parametri: tuple | dict = ()) -> sqlite3.Cursor:
         with self._lock:

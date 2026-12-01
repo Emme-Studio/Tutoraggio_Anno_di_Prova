@@ -487,8 +487,8 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     assert not any(c["titolo"] == "Consegnare il bilancio" for c in compiti(pagina, pid))
     foto(pagina, "09_assistente_proposta")
     prop.get_by_label("Titolo").fill("Consegnare il bilancio iniziale")
-    # G2-06: la data vale "letta nel documento" solo spuntando la conferma
-    prop.get_by_label("Confermo che la data è la scadenza di questo compito ed è scritta nel brano citato").check()
+    # D-054: nessuna conferma da spuntare; la data si registra come inserita da te
+    expect(prop).to_contain_text("la data si registra come inserita da te")
     prop.get_by_role("button", name="Approva").click()
     expect(prop).to_contain_text("Proposta 1 di 1")
     expect(prop).to_contain_text("NON trovata nel documento")
@@ -497,7 +497,7 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     creati = [c for c in compiti(pagina, pid) if c["origine"] == "ai_approvato"]
     assert [c["titolo"] for c in creati] == ["Consegnare il bilancio iniziale"]
     assert "[citazione non verificata]" not in creati[0]["fonte"]
-    assert creati[0]["natura_scadenza"] == "documento" and "testo unico" in creati[0]["fonte"]
+    assert creati[0]["natura_scadenza"] == "utente" and "testo unico" in creati[0]["fonte"]  # D-054
     pagina.get_by_role("button", name="Scadenzario").click()
     expect(pagina.get_by_text("Consegnare il bilancio iniziale")).to_be_visible()
 

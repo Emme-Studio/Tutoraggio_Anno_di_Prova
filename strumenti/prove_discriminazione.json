@@ -277,10 +277,11 @@
  {
   "id": "R02",
   "file": "tutorprova/ai/proposte.py",
-  "da": "natura = \"documento\" if (p[\"verifica_citazione\"] == \"trovata\" and invariata and citata",
-  "a": "natura = \"documento\" if (True or invariata and citata",
+  "da": "                if p[\"verifica_citazione\"] == \"trovata\" and invariata and not citata:",
+  "a": "                if False:",
   "test": "tests/test_ai.py::test_contrassegno",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "D-054: la natura non dipende più dalla data nel brano; resta sorvegliato il contrassegno «[data non presente nella citazione]»."
  },
  {
   "id": "R03",
@@ -499,14 +500,6 @@
   "a": "  const nuovo = (p.ruolo === \"tutor\" && S.stato.percorsi.length < 3)",
   "test": "tests/test_ui.py::test_g2_05_campo_deroga_solo_per_l_anno_pieno",
   "atteso": "Timeout"
- },
- {
-  "id": "G2-06",
-  "file": "tutorprova/ai/proposte.py",
-  "da": "                                         and conferma_data) else \"utente\"",
-  "a": "                                         ) else \"utente\"",
-  "test": "tests/test_ai.py::test_g2_06_senza_conferma_la_data_e_dell_utente",
-  "atteso": "assert"
  },
  {
   "id": "G2-07",
@@ -1094,8 +1087,8 @@
  {
   "id": "G6-03-copertura",
   "file": "tutorprova/documenti.py",
-  "da": "con_testo = [r for r in righe if 1 <= r[\"pagina\"] <= totali and r[\"testo\"].strip()]",
-  "a": "con_testo = [r for r in righe if r[\"testo\"].strip()]",
+  "da": "con_testo = [r for r in righe if 1 <= r[\"pagina\"] <= totali and testo_leggibile(r[\"testo\"])]",
+  "a": "con_testo = [r for r in righe if testo_leggibile(r[\"testo\"])]",
   "test": "tests/test_giro6.py::test_g6_03_copertura_non_supera_le_pagine",
   "atteso": "assert 2 <= 1"
  },
@@ -1225,7 +1218,7 @@
  {
   "id": "G7-02-incluse",
   "file": "tutorprova/ai/subagenti.py",
-  "da": "    con_testo = [r for r in righe if r[\"testo\"].strip()]",
+  "da": "    con_testo = [r for r in righe if testo_leggibile(r[\"testo\"])]",
   "a": "    con_testo = righe",
   "test": "tests/test_giro7.py::test_g7_02_pagina_senza_testo_non_contata_come_inclusa",
   "atteso": "assert"
@@ -2811,5 +2804,87 @@
   "a": "            t = b.get(\"text\", \"\")",
   "test": "tests/test_giro20.py::test_g20_02_blocchi_malformati_rifiutati",
   "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G21-01",
+  "file": "tutorprova/documenti.py",
+  "da": "                parti.append((figlio.text or \"\").translate(_NEUTRALIZZA))  # G21-01",
+  "a": "                parti.append(figlio.text or \"\")  # G21-01",
+  "test": "tests/test_giro21.py::test_g21_01_segno_di_fine_nel_documento_non_chiude_il_segmento",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "G21-01-docx",
+  "file": "tutorprova/documenti.py",
+  "da": "                parti.append((figlio.text or \"\").translate(_NEUTRALIZZA))  # G21-01",
+  "a": "                parti.append(figlio.text or \"\")  # G21-01",
+  "test": "tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[docx-\\ufffb]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G21-01-txt",
+  "file": "tutorprova/documenti.py",
+  "da": "    return [testo.strip().translate(_NEUTRALIZZA)], None, avvisi",
+  "a": "    return [testo.strip()], None, avvisi",
+  "test": "tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[txt-\\ufffb]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G21-02",
+  "file": "tutorprova/documenti.py",
+  "da": "    doc[\"avvisi\"] = dominio.avvisi_da_json(doc.get(\"avvisi\"))  # G21-02: quelli conservati col documento",
+  "a": "    doc[\"avvisi\"] = []",
+  "test": "tests/test_giro21.py::test_g21_02_avvisi_conservati_con_il_documento",
+  "atteso": "assert"
+ },
+ {
+  "id": "G21-02-integrita",
+  "file": "tutorprova/dominio.py",
+  "da": "                or not avvisi_validi(d[\"avvisi\"]):  # G21-02",
+  "a": "                or False:  # G21-02",
+  "test": "tests/test_giro21.py::test_g21_02_integrita_degli_avvisi",
+  "atteso": "assert [] != []"
+ },
+ {
+  "id": "G21-02-canonico",
+  "file": "tutorprova/dominio.py",
+  "da": "            and avvisi_json(dati) == valore)",
+  "a": "            )",
+  "test": "tests/test_giro21.py::test_g21_02_integrita_degli_avvisi",
+  "atteso": "assert [] != []",
+  "nota": "Rosso sul caso «[\" spazi \"]» non canonico… o sul NUL: la regola dei testi e quella del JSON canonico si sorvegliano insieme ai casi."
+ },
+ {
+  "id": "G21-02-migrazione",
+  "file": "tutorprova/db.py",
+  "da": "                    c.execute(\"ALTER TABLE documento ADD COLUMN avvisi TEXT NOT NULL DEFAULT '[]'\")",
+  "a": "                    pass",
+  "test": "tests/test_giro21.py::test_g21_02_migrazione_da_schema_2",
+  "atteso": "assert"
+ },
+ {
+  "id": "G21-03",
+  "file": "tutorprova/documenti.py",
+  "da": "    return isinstance(testo, str) and any(ch.isalnum() for ch in testo)",
+  "a": "    return isinstance(testo, str) and bool(testo.strip())",
+  "test": "tests/test_giro21.py::test_g21_03_solo_segni_non_e_testo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G21-04",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "            for sep in \"/-.\":\n                forme.add(f\"{gg}{sep}{mm}{sep}{y}\")",
+  "a": "            for sep in \"/-.\":\n                forme.add(f\"{gg}{sep}{mm}{sep}{y}\")\n                forme.add(f\"{gg}{sep}{mm}{sep}{y % 100:02d}\")",
+  "test": "tests/test_giro21.py::test_g21_04_anno_a_due_cifre_ambiguo",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "D-054",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "                natura = \"utente\"\n",
+  "a": "                natura = \"documento\" if p[\"verifica_citazione\"] == \"trovata\" and invariata and citata else \"utente\"\n",
+  "test": "tests/test_giro21.py::test_d054_data_proposta_sempre_inserita_da_te",
+  "atteso": "assert 'documento' == 'utente'",
+  "nota": "Ripristina la regola precedente (senza nemmeno la conferma)."
  }
 ]

@@ -56,7 +56,7 @@ def _estrai_pdf(percorso: Path) -> tuple[list[str], int | None, list[str]]:
     testi: list[str] = []
     for i, pagina in enumerate(lettore.pages, start=1):
         try:
-            testi.append((pagina.extract_text() or "").strip())
+            testi.append((pagina.extract_text() or "").strip().translate(_NEUTRALIZZA))  # G21-01
         except Exception as e:  # noqa: BLE001
             testi.append("")
             avvisi.append(f"errore nell'estrazione della pagina {i}: {e}")
@@ -86,6 +86,15 @@ SEGNAPOSTO = "\ufffc"  # U+FFFC: sostituisce un oggetto che non si può rapprese
 INIZIO_ALTERATO = "\ufff9"  # U+FFF9 INTERLINEAR ANNOTATION ANCHOR
 FINE_ALTERATO = "\ufffb"  # U+FFFB INTERLINEAR ANNOTATION TERMINATOR
 SEGNI = (SEGNAPOSTO, INIZIO_ALTERATO, FINE_ALTERATO)
+# G21-01 (audit giro 21): i caratteri di questo blocco che arrivano DAL DOCUMENTO non possono fare da segni di
+# controllo: diventano il segnaposto (in ogni formato, prima di ogni altro uso del testo).
+_NEUTRALIZZA = str.maketrans({"\ufff9": SEGNAPOSTO, "\ufffa": SEGNAPOSTO, "\ufffb": SEGNAPOSTO})
+
+
+def testo_leggibile(testo) -> bool:
+    """G21-03 (audit giro 21): regola unica del «testo disponibile»: resta almeno una lettera o una cifra fuori dai
+    segni del programma (un testo fatto solo di segnaposto o di spazi non è un testo)."""
+    return isinstance(testo, str) and any(ch.isalnum() for ch in testo)
 _ESCLUSI = frozenset({_W + "del", _W + "moveFrom", _MC_FALLBACK})  # cancellato, spostato altrove, copia di riserva
 _TESTO_SPECIALE = {_W + "tab": "\t", _W + "ptab": "\t", _W + "br": "\n", _W + "cr": "\n",
                    _W + "noBreakHyphen": "-", _W + "softHyphen": ""}
@@ -233,7 +242,7 @@ def _testo_paragrafo(paragrafo, visti: set | None, segnaposti: list | None = Non
             if not isinstance(tag, str) or tag in _ESCLUSI or tag in _SENZA_CONTENUTO:
                 continue  # commenti XML; contenuti esclusi; marcatori senza contenuto
             if tag == _W + "t":
-                parti.append(figlio.text or "")
+                parti.append((figlio.text or "").translate(_NEUTRALIZZA))  # G21-01
                 if visti is not None:
                     visti.add(figlio)
             elif tag in _TESTO_SPECIALE:
@@ -399,7 +408,7 @@ def _estrai_testo_semplice(percorso: Path) -> tuple[list[str], int | None, list[
     except UnicodeDecodeError:
         testo = grezzo.decode("cp1252", errors="replace")
         avvisi.append("il file non è in UTF-8: letto come Windows-1252, alcuni caratteri potrebbero essere errati.")
-    return [testo.strip()], None, avvisi  # come il Word: nessuna pagina fissa (R14)
+    return [testo.strip().translate(_NEUTRALIZZA)], None, avvisi  # come il Word: nessuna pagina fissa (R14)
 
 
 def estrai_testo(percorso: Path) -> tuple[list[str], int | None, list[str]]:
@@ -434,7 +443,7 @@ def estrai_testo(percorso: Path) -> tuple[list[str], int | None, list[str]]:
 def _copertura_da_righe(doc: dict, righe: list[dict]) -> dict:
     totali = dominio.limite_pagine_testo(doc["pagine"], doc["nome_originale"])
     # G6-03: una riga fuori dalle pagine del documento non conta (non esiste)
-    con_testo = [r for r in righe if 1 <= r["pagina"] <= totali and r["testo"].strip()]
+    con_testo = [r for r in righe if 1 <= r["pagina"] <= totali and testo_leggibile(r["testo"])]  # G21-03
     return {"pagine_totali": totali, "pagine_con_testo": len(con_testo),
             "caratteri": sum(len(r["testo"]) for r in con_testo)}
 
@@ -489,16 +498,16 @@ def carica_documento(a: Archivio, ruolo: str, percorso_id: str, tipo: str, perco
     try:
         with a.transazione():
             a.esegui("INSERT INTO documento (id, percorso_id, tipo, nome_originale, sha256, byte, pagine, "
-                     "file_interno, caricato_il, caricato_da) VALUES (?,?,?,?,?,?,?,?,?,?)",
+                     "file_interno, caricato_il, caricato_da, avvisi) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                      (did, percorso_id, tipo, nome_originale, sha_origine, dimensione, pagine, relativo,
-                      dominio.adesso(), ruolo))
+                      dominio.adesso(), ruolo, dominio.avvisi_json(avvisi)))  # G21-02: conservati
             for n, t in enumerate(testi, start=1):
                 a.esegui("INSERT INTO testo_pagina (documento_id, pagina, testo) VALUES (?,?,?)", (did, n, t))
             dominio.imposta_checklist(a, percorso_id, tipo, "caricato")
     except Exception:
         destinazione.unlink(missing_ok=True)  # la copia appena creata da questa chiamata, non un dato dell'utente
         raise
-    return leggi_documento(a, did, avvisi)
+    return leggi_documento(a, did)
 
 
 def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_file: str,
@@ -518,7 +527,7 @@ def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_f
         return carica_documento(a, ruolo, percorso_id, tipo, provvisorio, nome_originale=originale)
 
 
-def leggi_documento(a: Archivio, documento_id: str, avvisi: list[str] | None = None) -> dict:
+def leggi_documento(a: Archivio, documento_id: str) -> dict:
     doc = a.riga("SELECT * FROM documento WHERE id = ?", (documento_id,))
     if not doc:
         raise ErroreDominio("Documento non trovato.", 404)
@@ -526,7 +535,7 @@ def leggi_documento(a: Archivio, documento_id: str, avvisi: list[str] | None = N
         "SELECT pagina, testo FROM testo_pagina WHERE documento_id = ?", (documento_id,)))
     doc["pagine_totali"] = cop["pagine_totali"]
     doc["pagine_estratte"] = cop["pagine_con_testo"]
-    doc["avvisi"] = list(avvisi or [])
+    doc["avvisi"] = dominio.avvisi_da_json(doc.get("avvisi"))  # G21-02: quelli conservati col documento
     return doc
 
 

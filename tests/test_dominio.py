@@ -196,7 +196,9 @@ def test_migrazione_da_schema_1(tmp_path):
     f = tmp_path / "v1.sqlite3"
     _archivio_v1(f)
     a = Archivio(f)
-    assert a.riga("SELECT valore FROM meta WHERE chiave='schema_versione'")["valore"] == "2"
+    # G21-02: la catena delle migrazioni arriva allo schema 3 (avvisi dei documenti, vuoti per i documenti esistenti)
+    assert a.riga("SELECT valore FROM meta WHERE chiave='schema_versione'")["valore"] == "3"
+    assert a.riga("SELECT avvisi FROM documento WHERE id='d1'")["avvisi"] == "[]"
     assert a.riga("SELECT stato_tutor FROM compito WHERE id='c1'")["stato_tutor"] == "fatto"
     assert a.riga("SELECT motivazione_deroga FROM percorso WHERE id='p1'")["motivazione_deroga"] == ""
     assert a.righe("PRAGMA foreign_key_check") == []

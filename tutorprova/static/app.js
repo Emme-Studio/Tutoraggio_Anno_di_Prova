@@ -487,7 +487,7 @@ function rigaChecklist(pid, v, docs, aggiorna) {
         msg.hidden = true;
         if (!file.files.length) return errore("Scegli prima un file con il pulsante «Scegli il file…».");
         const fd = new FormData(); fd.append("tipo", v.tipo); fd.append("file", file.files[0]);
-        try { const d = await api("POST", `/api/percorsi/${pid}/documenti`, fd); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); await aggiorna(); }
+        try { const d = await api("POST", `/api/percorsi/${pid}/documenti`, fd); avvisa(`Caricato «${d.nome_originale}»: ${d.copertura_testo}.`); (d.avvisi || []).forEach(x => avvisa(x, "avviso")); await aggiorna(); }
         catch (e) { errore(e.message); }
       } }, "Carica il file")),
     h("div", { class: "azioni-voce" },
@@ -918,7 +918,7 @@ async function vistaProposte(aggiorna) {
   else if (p.verifica_citazione === "non_trovata") esito = h("p", { class: "errore" }, "Citazione NON trovata nel documento: controllala prima di approvare.");
   else esito = h("p", { class: "avviso" }, "Nessuna citazione: la proposta non si può verificare sul documento.");
   const campi = {};
-  let editor, conferma = null;
+  let editor;
   if (p.tipo === "nuovo_compito") {
     campi.titolo = h("input", { type: "text", value: c.titolo });
     campi.descrizione = h("textarea", {}, c.descrizione || "");
@@ -928,11 +928,9 @@ async function vistaProposte(aggiorna) {
     campi.consegna_a = h("input", { type: "text", value: c.consegna_a || "" });
     editor = [campo("Titolo", campi.titolo), campo("Descrizione", campi.descrizione), campo("Chi lo deve fare", campi.proprietario), campo("Fase", campi.fase),
       campo("Scadenza", campi.scadenza), campo("Consegna a", campi.consegna_a)];
-    if (c.scadenza && p.verifica_citazione === "trovata") {
-      // G2-06 (audit giro 2): la data vale "letta nel documento" solo con la conferma esplicita dell'utente
-      conferma = h("input", { type: "checkbox", id: "conferma-data" });
-      editor.push(h("p", {}, h("label", { class: "in-linea" }, conferma, "Confermo che la data è la scadenza di questo compito ed è scritta nel brano citato"),
-        h("div", { class: "piccolo" }, "Senza conferma la data si registra come inserita da te (natura «utente»).")));
+    if (c.scadenza) {
+      // D-054: una data proposta dall'assistente si registra sempre come inserita da te
+      editor.push(h("p", { class: "piccolo" }, "Approvando, la data si registra come inserita da te (natura «utente»): la citazione resta nella fonte come riferimento, da controllare sul documento originale."));
     }
   } else if (p.tipo === "punto_aperto") {
     campi.domanda = h("input", { type: "text", value: c.domanda });
@@ -957,7 +955,7 @@ async function vistaProposte(aggiorna) {
         const mod = {};
         try {
           for (const [k, el] of Object.entries(campi)) { const v = "iso" in el ? el.iso : el.value; const orig = c[k] ?? ""; if (v !== orig && !(v === "" && orig === null)) mod[k] = v || null; }
-          if (conferma && conferma.checked) mod.conferma_data_documentale = true; await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); aggiorna(); }
+          await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); aggiorna(); }
         catch (e) { errore.textContent = e.message; errore.hidden = false; }
       } }, "Approva"),
       h("button", { class: "secondario", onclick: async () => {

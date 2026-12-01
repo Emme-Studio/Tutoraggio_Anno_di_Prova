@@ -1,0 +1,116 @@
+# tests/test_giro21.py sul codice di a3d11e8 (3c9cc53, rev26: a3d11e8 differisce solo per pacchetto e STATO.md), prima di ogni correzione — 2026-12-01T10:14:27Z
+# Comando: python3 -m pytest tests/test_giro21.py -q -p no:cacheprovider -rf --tb=line
+
+FFFF.FFF.FF.FFFFFFFFFFFFFFFF                                             [100%]
+=================================== FAILURES ===================================
+E   AssertionError: Testo ordinario.
+      ￹￻ Entro il 20 dicembre 2026 ￻
+    assert not True
+     +  where True = <function _contiene at 0x7fce38764b80>('Testo ordinario.\n\ufff9\ufffb Entro il 20 dicembre 2026 \ufffb', 'Entro il 20 dicembre 2026')
+     +    where <function _contiene at 0x7fce38764b80> = proposte._contiene
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:49: AssertionError: Testo ordinario.
+E   AssertionError: 'Consegna\ufff9 il 2 dicembre 2026'
+    assert 'Consegna￼ il 2 dicembre 2026' in 'Consegna\ufff9 il 2 dicembre 2026'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:66: AssertionError: 'Consegna\ufff9 il 2 dicembre 2026'
+E   AssertionError: 'Consegna\ufffa il 2 dicembre 2026'
+    assert 'Consegna￼ il 2 dicembre 2026' in 'Consegna\ufffa il 2 dicembre 2026'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:66: AssertionError: 'Consegna\ufffa il 2 dicembre 2026'
+E   AssertionError: 'Consegna\ufffb il 2 dicembre 2026'
+    assert 'Consegna￼ il 2 dicembre 2026' in 'Consegna\ufffb il 2 dicembre 2026'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:66: AssertionError: 'Consegna\ufffb il 2 dicembre 2026'
+E   AssertionError: 'Consegna\ufff9 il 2 dicembre 2026'
+    assert 'Consegna￼ il 2 dicembre 2026' in 'Consegna\ufff9 il 2 dicembre 2026'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:66: AssertionError: 'Consegna\ufff9 il 2 dicembre 2026'
+E   AssertionError: 'Consegna\ufffa il 2 dicembre 2026'
+    assert 'Consegna￼ il 2 dicembre 2026' in 'Consegna\ufffa il 2 dicembre 2026'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:66: AssertionError: 'Consegna\ufffa il 2 dicembre 2026'
+E   AssertionError: 'Consegna\ufffb il 2 dicembre 2026'
+    assert 'Consegna￼ il 2 dicembre 2026' in 'Consegna\ufffb il 2 dicembre 2026'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:66: AssertionError: 'Consegna\ufffb il 2 dicembre 2026'
+E   AssertionError: assert [] == ['1 elementi ... verificate.']
+      
+      Right contains one more item: '1 elementi non rappresentabili come testo (sym) sono indicati con un segnaposto: le frasi che li contengono non risultano come citazioni verificate.'
+      Use -v to get more diff
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:94: AssertionError: assert [] == ['1 elementi ... verificate.']
+E   AssertionError: assert 'tutorprova.backup/2' == 'tutorprova.backup/3'
+      
+      - tutorprova.backup/3
+      ?                   ^
+      + tutorprova.backup/2
+      ?                   ^
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:102: AssertionError: assert 'tutorprova.backup/2' == 'tutorprova.backup/3'
+E   sqlite3.OperationalError: no such column: "avvisi"
+/home/claude/tutoraggio_anno_di_prova/tutorprova/db.py:254: sqlite3.OperationalError: no such column: "avvisi"
+E   sqlite3.OperationalError: no such column: avvisi
+/home/claude/tutoraggio_anno_di_prova/tutorprova/db.py:254: sqlite3.OperationalError: no such column: avvisi
+E   sqlite3.OperationalError: no such column: avvisi
+/home/claude/tutoraggio_anno_di_prova/tutorprova/db.py:254: sqlite3.OperationalError: no such column: avvisi
+E   sqlite3.OperationalError: no such column: avvisi
+/home/claude/tutoraggio_anno_di_prova/tutorprova/db.py:254: sqlite3.OperationalError: no such column: avvisi
+E   sqlite3.OperationalError: no such column: avvisi
+/home/claude/tutoraggio_anno_di_prova/tutorprova/db.py:254: sqlite3.OperationalError: no such column: avvisi
+E   sqlite3.OperationalError: no such column: avvisi
+/home/claude/tutoraggio_anno_di_prova/tutorprova/db.py:254: sqlite3.OperationalError: no such column: avvisi
+E   AssertionError: {'id': '46c76c59-d27b-4079-a864-d6002e8e65b4', 'percorso_id': 'ff09e09c-c772-4bda-b418-d1b9660fd430', 'tipo': 'ptof', 'nome_originale': 'solo_simbolo.docx', ...}
+    assert 1 == 0
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:162: AssertionError: {'id': '46c76c59-d27b-4079-a864-d6002e8e65b4', 'percorso_id': 'ff09e09c-c772-4bda-b418-d1b9660fd430', 'tipo': 'ptof', 'nome_originale': 'solo_simbolo.docx', ...}
+E   AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:170: AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+E   AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:170: AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+E   AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:170: AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+E   AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:170: AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+E   AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:170: AttributeError: module 'tutorprova.documenti' has no attribute 'testo_leggibile'
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7fce387651c0>('2026-10-31', 'entro il 31/10/26')
+     +    where <function data_nella_citazione at 0x7fce387651c0> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:183: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7fce387651c0>('2126-10-31', 'entro il 31/10/26')
+     +    where <function data_nella_citazione at 0x7fce387651c0> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:183: AssertionError: assert not True
+E   AssertionError: assert not True
+     +  where True = <function data_nella_citazione at 0x7fce387651c0>('1926-10-31', 'entro il 31-10-26')
+     +    where <function data_nella_citazione at 0x7fce387651c0> = proposte.data_nella_citazione
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:183: AssertionError: assert not True
+E   AssertionError: assert 'documento' == 'utente'
+      
+      - utente
+      + documento
+/home/claude/tutoraggio_anno_di_prova/tests/test_giro21.py:201: AssertionError: assert 'documento' == 'utente'
+=========================== short test summary info ============================
+FAILED tests/test_giro21.py::test_g21_01_segno_di_fine_nel_documento_non_chiude_il_segmento
+FAILED tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[docx-\ufff9]
+FAILED tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[docx-\ufffa]
+FAILED tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[docx-\ufffb]
+FAILED tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[txt-\ufff9]
+FAILED tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[txt-\ufffa]
+FAILED tests/test_giro21.py::test_g21_01_segni_del_documento_neutralizzati[txt-\ufffb]
+FAILED tests/test_giro21.py::test_g21_02_avvisi_conservati_con_il_documento
+FAILED tests/test_giro21.py::test_g21_02_avvisi_nel_backup - AssertionError: ...
+FAILED tests/test_giro21.py::test_g21_02_migrazione_da_schema_2 - sqlite3.Ope...
+FAILED tests/test_giro21.py::test_g21_02_integrita_degli_avvisi[non json] - s...
+FAILED tests/test_giro21.py::test_g21_02_integrita_degli_avvisi[{}] - sqlite3...
+FAILED tests/test_giro21.py::test_g21_02_integrita_degli_avvisi[[1]] - sqlite...
+FAILED tests/test_giro21.py::test_g21_02_integrita_degli_avvisi[["a\\u0000"]]
+FAILED tests/test_giro21.py::test_g21_02_integrita_degli_avvisi[[" spazi "]]
+FAILED tests/test_giro21.py::test_g21_03_solo_segni_non_e_testo - AssertionEr...
+FAILED tests/test_giro21.py::test_g21_03_regola_del_testo_leggibile[\ufffc-False]
+FAILED tests/test_giro21.py::test_g21_03_regola_del_testo_leggibile[ \ufff9\ufffb \n-False]
+FAILED tests/test_giro21.py::test_g21_03_regola_del_testo_leggibile[-False]
+FAILED tests/test_giro21.py::test_g21_03_regola_del_testo_leggibile[a-True]
+FAILED tests/test_giro21.py::test_g21_03_regola_del_testo_leggibile[\ufffc7-True]
+FAILED tests/test_giro21.py::test_g21_04_anno_a_due_cifre_ambiguo[2026-10-31-entro il 31/10/26]
+FAILED tests/test_giro21.py::test_g21_04_anno_a_due_cifre_ambiguo[2126-10-31-entro il 31/10/26]
+FAILED tests/test_giro21.py::test_g21_04_anno_a_due_cifre_ambiguo[1926-10-31-entro il 31-10-26]
+FAILED tests/test_giro21.py::test_d054_data_proposta_sempre_inserita_da_te - ...
+25 failed, 3 passed in 0.84s
+
+# Aggiunta (due casi di JSON non canonico negli avvisi), sempre sul codice di a3d11e8:
+=========================== short test summary info ============================
+FAILED tests/test_giro21.py::test_g21_02_integrita_degli_avvisi[["\\u00e0"]]
+FAILED tests/test_giro21.py::test_g21_02_integrita_degli_avvisi[["a",  "b"]]
+2 failed, 28 deselected in 0.30s
