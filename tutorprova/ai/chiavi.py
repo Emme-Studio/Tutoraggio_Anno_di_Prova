@@ -2,11 +2,16 @@
 
 from __future__ import annotations
 
+import threading
+
 from .. import APP_SLUG
 from ..dominio import ErroreDominio
 from .servizi import ETICHETTE, SERVIZI_CON_CHIAVE, chiave_ammessa
 
 _SESSIONE: dict[str, str] = {}
+# G31-01 (audit giro 31): salvataggio, lettura ed eliminazione di una chiave sono serializzati: un'eliminazione non
+# può essere seguita, a metà, dal completamento di un salvataggio iniziato prima
+_BLOCCO_CHIAVI = threading.RLock()
 
 
 def _controlla(servizio: str) -> bool:
@@ -37,15 +42,16 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
     if not chiave_ammessa(chiave):
         raise ErroreDominio("La chiave API contiene caratteri non ammessi (spazi, a capo, lettere accentate o "
                             "caratteri invisibili): copiala di nuovo dalla pagina del servizio.")
-    kr = _kr()
-    if kr is not None:
-        try:
-            kr.set_password(APP_SLUG, servizio, chiave)
-            _SESSIONE.pop(servizio, None)
-            return {"persistente": True, "avviso": ""}
-        except Exception:
-            pass
-    _SESSIONE[servizio] = chiave
+    with _BLOCCO_CHIAVI:
+        kr = _kr()
+        if kr is not None:
+            try:
+                kr.set_password(APP_SLUG, servizio, chiave)
+                _SESSIONE.pop(servizio, None)
+                return {"persistente": True, "avviso": ""}
+            except Exception:
+                pass
+        _SESSIONE[servizio] = chiave
     return {"persistente": False,
             "avviso": f"Il portachiavi di sistema non è disponibile: la chiave di {ETICHETTE[servizio]} "
                       "vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio."}
@@ -54,15 +60,16 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
 def leggi_chiave(servizio: str) -> str | None:
     if not _controlla(servizio):
         return None
-    if servizio in _SESSIONE:
-        return _SESSIONE[servizio]
-    kr = _kr()
-    if kr is not None:
-        try:
-            return kr.get_password(APP_SLUG, servizio) or None
-        except Exception:
-            return None
-    return None
+    with _BLOCCO_CHIAVI:
+        if servizio in _SESSIONE:
+            return _SESSIONE[servizio]
+        kr = _kr()
+        if kr is not None:
+            try:
+                return kr.get_password(APP_SLUG, servizio) or None
+            except Exception:
+                return None
+        return None
 
 
 def _senza_portachiavi(e: Exception) -> bool:
@@ -77,6 +84,11 @@ def elimina_chiave(servizio: str) -> None:
     """G2-10 (audit giro 2): l'eliminazione si dichiara riuscita solo se la chiave non è più leggibile."""
     if not _controlla(servizio):
         return
+    with _BLOCCO_CHIAVI:
+        _elimina(servizio)
+
+
+def _elimina(servizio: str) -> None:
     _SESSIONE.pop(servizio, None)
     kr = _kr()
     if kr is None:

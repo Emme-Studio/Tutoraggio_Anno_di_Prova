@@ -1630,3 +1630,86 @@ def test_g30_01_condivisione_spegni_non_si_sovrappone_a_salva(pagina, tmp_path):
     if premuto:
         assert not salvata, ("condivisione riattivata dopo lo spegnimento", salvata)
     assert salvata == str(nuova)
+
+
+# ---------------------------------------------------------------- audit giro 31 (all'interfaccia, §4.1)
+
+def test_g31_01_elimina_chiave_non_si_sovrappone_al_salvataggio(pagina):
+    """G31-01 (audit giro 31): sul commit congelato, mentre una chiave si stava salvando, «Elimina la chiave» restava
+    attivo: l'eliminazione poteva arrivare prima e il salvataggio più vecchio rimetteva la chiave. Ora salvataggio ed
+    eliminazione si escludono."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+    post(pagina, "/api/chiavi/openai", {"chiave": "vecchia-chiave-di-prova"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+    pagina.get_by_label("Chiave API").fill("nuova-chiave-di-prova")
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => metodo === "POST" && url.startsWith("/api/chiavi/")
+            ? new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)))
+            : originale(metodo, url, corpo);
+    }""")
+    pagina.get_by_role("button", name="Salva la chiave").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    elimina = pagina.get_by_role("button", name="Elimina la chiave")
+    try:
+        elimina.click(timeout=1500)
+        premuto = True
+        pagina.wait_for_timeout(800)  # l'eliminazione (non trattenuta) arriva prima del salvataggio
+    except PlaywrightTimeout:
+        premuto = False
+        expect(elimina).to_be_disabled()
+    _rilascia_api(pagina)
+    presente = pagina.request.get(pagina.url_base + "/api/chiavi").json()["openai"]
+    if premuto:
+        assert not presente, "chiave ancora salvata dopo «Elimina la chiave»"
+    assert presente
+
+
+def test_g31_02_rilettura_vecchia_non_sovrascrive_lo_stato(pagina):
+    """G31-02 (audit giro 31): sul commit congelato `ricarica()` teneva l'ultima risposta arrivata, non quella
+    dell'ultima richiesta: una rilettura partita prima dello spegnimento dell'assistente e arrivata dopo lo faceva
+    risultare di nuovo acceso. Ora vale l'ultima richiesta avviata."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    _ritarda_letture(pagina, "/api/stato")
+    attiva = pagina.evaluate("""async () => {
+        const attendi = ms => new Promise(r => setTimeout(r, ms));
+        const vecchia = ricarica();                                        // vede l'assistente acceso
+        await attendi(300);
+        await window.__originaleApi("POST", "/api/impostazioni", { ai_attiva: false });
+        const recente = ricarica();                                        // vede l'assistente spento
+        await attendi(300);
+        window.__sospese[1](); await recente;                              // prima la risposta recente
+        window.__sospese[0](); await vecchia;                              // poi quella vecchia
+        window.api = window.__originaleApi;
+        return S.stato.impostazioni.ai_attiva;
+    }""")
+    assert attiva is False, "lo stato mostra l'assistente acceso dopo lo spegnimento"
+
+
+def test_g31_02_rilettura_vecchia_dei_compiti_non_ridisegna(pagina):
+    """G31-02, stessa forma trovata dall'autore (§4.2): sul commit congelato, nello scadenzario, la rilettura dei
+    compiti seguita al cambio di stato di un compito, arrivata dopo quella seguita al cambio di un secondo compito,
+    ridisegnava la tabella con lo stato vecchio del secondo. Ora vale la rilettura avviata per ultima."""
+    pid = prepara(pagina, "tutor")
+    miei = [c for c in compiti(pagina, pid) if c["puo_cambiare_stato"]][:2]
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    _ritarda_letture(pagina, f"/api/percorsi/{pid}/compiti")
+    pagina.get_by_label(f"Stato di «{miei[0]['titolo']}»").select_option("in_corso")
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.get_by_label(f"Stato di «{miei[1]['titolo']}»").select_option("fatto")
+    pagina.wait_for_function("() => window.__sospese.length === 2")
+    pagina.evaluate("""async () => {
+        const attendi = ms => new Promise(r => setTimeout(r, ms));
+        window.__sospese[1](); await attendi(600);   // prima la rilettura più recente
+        window.__sospese[0](); await attendi(600);   // poi quella vecchia
+        window.api = window.__originaleApi;
+    }""")
+    expect(pagina.get_by_label(f"Stato di «{miei[1]['titolo']}»")).to_have_value("fatto")
+    expect(pagina.get_by_label(f"Stato di «{miei[0]['titolo']}»")).to_have_value("in_corso")

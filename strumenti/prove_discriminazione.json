@@ -3057,14 +3057,14 @@
  {
   "id": "G24-01-compiti",
   "file": "tutorprova/static/app.js",
-  "da": "  let compiti = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n  const corpo = h(\"tbody\", {});\n  const info = h(\"p\", { class: \"piccolo\", \"aria-live\": \"polite\" });\n  const ricaricaCompiti = async () => { compiti = await api(\"GET\", `/api/percorsi/${pid}/compiti`); aggiornaTabella(); };\n  const aggiornaTabella = () => {\n    const fil = compiti.filter(c => {",
-  "a": "  let compiti = window.__ultimi = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n  const corpo = h(\"tbody\", {});\n  const info = h(\"p\", { class: \"piccolo\", \"aria-live\": \"polite\" });\n  const ricaricaCompiti = async () => { compiti = await api(\"GET\", `/api/percorsi/${pid}/compiti`); aggiornaTabella(); };\n  const aggiornaTabella = () => {\n    const fil = window.__ultimi.filter(c => {",
+  "da": "  let compiti = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n  const corpo = h(\"tbody\", {});\n  const info = h(\"p\", { class: \"piccolo\", \"aria-live\": \"polite\" });\n  // G31-02, stessa forma (§4.2): vale la rilettura avviata per ultima; una più vecchia arrivata dopo non ridisegna\n  let ultimaLetturaCompiti = 0;\n  const ricaricaCompiti = async () => {\n    const mia = ++ultimaLetturaCompiti;\n    const nuovi = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n    if (mia !== ultimaLetturaCompiti) return;\n    compiti = nuovi;\n    aggiornaTabella();\n  };\n  const aggiornaTabella = () => {\n    const fil = compiti.filter(c => {",
+  "a": "  let compiti = window.__ultimi = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n  const corpo = h(\"tbody\", {});\n  const info = h(\"p\", { class: \"piccolo\", \"aria-live\": \"polite\" });\n  // G31-02, stessa forma (§4.2): vale la rilettura avviata per ultima; una più vecchia arrivata dopo non ridisegna\n  let ultimaLetturaCompiti = 0;\n  const ricaricaCompiti = async () => {\n    const mia = ++ultimaLetturaCompiti;\n    const nuovi = await api(\"GET\", `/api/percorsi/${pid}/compiti`);\n    if (mia !== ultimaLetturaCompiti) return;\n    compiti = nuovi;\n    aggiornaTabella();\n  };\n  const aggiornaTabella = () => {\n    const fil = window.__ultimi.filter(c => {",
   "test": "tests/test_ui.py::test_g24_01_risposta_tardiva_di_un_altro_percorso",
   "atteso": [
    "righe di un altro percorso",
    "} <= {"
   ],
-  "nota": "Riproduce la raccolta globale dei compiti (S.compiti) del commit 6e29949: l'ultima risposta arrivata, di qualunque percorso, alimenta i filtri."
+  "nota": "Riproduce la raccolta globale dei compiti (S.compiti) del commit 6e29949: l'ultima risposta arrivata, di qualunque percorso, alimenta i filtri. Riposizionata nel giro 31 (rilettura ordinata dei compiti)."
  },
  {
   "id": "G24-02",
@@ -3321,10 +3321,11 @@
  {
   "id": "G28-02-chiave",
   "file": "tutorprova/static/app.js",
-  "da": "bloccaDurante([chiave, ev.currentTarget]",
-  "a": "bloccaDurante([ev.currentTarget]",
+  "da": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"input, button\")];",
+  "a": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"button\")];",
   "test": "tests/test_ui.py::test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde",
-  "atteso": "seconda-chiave-di-prova"
+  "atteso": "seconda-chiave-di-prova",
+  "nota": "Riposizionata nel giro 31: i comandi della chiave sono bloccati insieme (G31-01); qui si toglie il campo."
  },
  {
   "id": "G28-02-ponte",
@@ -3448,5 +3449,37 @@
   "a": "\"almeno 6 ore complessive\"",
   "test": "tests/test_giro30.py::test_g30_03_regole_e_fonti_delle_ore_formative",
   "atteso": "assert"
+ },
+ {
+  "id": "G31-01-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"input, button\")];",
+  "a": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"input, button\")].filter(e => e.textContent !== \"Elimina la chiave\");",
+  "test": "tests/test_ui.py::test_g31_01_elimina_chiave_non_si_sovrappone_al_salvataggio",
+  "atteso": "chiave ancora salvata"
+ },
+ {
+  "id": "G31-01-portachiavi",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    with _BLOCCO_CHIAVI:\n        _elimina(servizio)",
+  "a": "    _elimina(servizio)",
+  "test": "tests/test_giro31.py::test_g31_01_eliminazione_non_annullata_da_un_salvataggio_precedente",
+  "atteso": "is None"
+ },
+ {
+  "id": "G31-02",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (mia !== ultimaRicarica) return;\n    S.stato = stato;",
+  "a": "    S.stato = stato;",
+  "test": "tests/test_ui.py::test_g31_02_rilettura_vecchia_non_sovrascrive_lo_stato",
+  "atteso": "assistente acceso dopo lo spegnimento"
+ },
+ {
+  "id": "G31-02-compiti",
+  "file": "tutorprova/static/app.js",
+  "da": "    if (mia !== ultimaLetturaCompiti) return;\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g31_02_rilettura_vecchia_dei_compiti_non_ridisegna",
+  "atteso": "fatto"
  }
 ]

@@ -179,9 +179,24 @@ function annoCorrente() {
 
 // ------------------------------------------------------------------ avvio
 
+// G31-02 (audit giro 31): vale la risposta dell'ultima richiesta avviata, non l'ultima arrivata; chi aspetta una
+// rilettura superata aspetta anche quella più recente, così trova sempre lo stato aggiornato
+let ultimaRicarica = 0;
+let promessaRicarica = null;
 async function ricarica() {
-  S.stato = await api("GET", "/api/stato");
-  if (!S.pid || !percorso()) S.pid = S.stato.percorsi.length ? S.stato.percorsi[0].id : null;
+  const mia = ++ultimaRicarica;
+  const promessa = (async () => {
+    const stato = await api("GET", "/api/stato");
+    if (mia !== ultimaRicarica) return;
+    S.stato = stato;
+    if (!S.pid || !percorso()) S.pid = S.stato.percorsi.length ? S.stato.percorsi[0].id : null;
+  })();
+  promessaRicarica = promessa;
+  await promessa;
+  for (let attesa = promessaRicarica; attesa !== promessa; attesa = promessaRicarica) {
+    await attesa.catch(() => {});
+    if (attesa === promessaRicarica) break;
+  }
 }
 
 async function inizio() {
@@ -729,7 +744,15 @@ async function vistaScadenzario() {
   let compiti = await api("GET", `/api/percorsi/${pid}/compiti`);
   const corpo = h("tbody", {});
   const info = h("p", { class: "piccolo", "aria-live": "polite" });
-  const ricaricaCompiti = async () => { compiti = await api("GET", `/api/percorsi/${pid}/compiti`); aggiornaTabella(); };
+  // G31-02, stessa forma (§4.2): vale la rilettura avviata per ultima; una più vecchia arrivata dopo non ridisegna
+  let ultimaLetturaCompiti = 0;
+  const ricaricaCompiti = async () => {
+    const mia = ++ultimaLetturaCompiti;
+    const nuovi = await api("GET", `/api/percorsi/${pid}/compiti`);
+    if (mia !== ultimaLetturaCompiti) return;
+    compiti = nuovi;
+    aggiornaTabella();
+  };
   const aggiornaTabella = () => {
     const fil = compiti.filter(c => {
       if (S.filtri.miei && !c.puo_cambiare_stato) return false;
@@ -774,9 +797,12 @@ function rigaCompito(c, n, aggiornaTabella, ricaricaCompiti) {
     onchange: async ev => {
       const nuovo = ev.target.value;
       try {
-        const r = await api("POST", `/api/compiti/${c.id}/stato`, { stato: nuovo });
-        Object.assign(c, r);
-        await ricaricaCompiti();  // G24-01: i compiti del percorso della vista, non del percorso selezionato ora
+        // G31, stessa forma (§4.2): lo stato non si cambia di nuovo finché il cambio precedente non è salvato e riletto
+        await bloccaDurante([sel], async () => {
+          const r = await api("POST", `/api/compiti/${c.id}/stato`, { stato: nuovo });
+          Object.assign(c, r);
+          await ricaricaCompiti();  // G24-01: i compiti del percorso della vista, non del percorso selezionato ora
+        }, "Salvataggio dello stato in corso…");
       } catch (e) { avvisa(e.message, "errore"); aggiornaTabella(); }
     },
   });
@@ -1058,12 +1084,15 @@ async function vistaAssistente() {
     }) }, "Salva la scelta"), msgImp));
   if (info && ["openai", "anthropic", "gemini"].includes(servizio)) {
     const chiave = h("input", { type: "password", autocomplete: "off", id: "chiave-api" });
+    // G31-01 (audit giro 31): salvataggio ed eliminazione della chiave si escludono: mentre uno è in corso sono
+    // bloccati il campo e entrambi i pulsanti
+    const comandiChiave = () => [...chiave.closest(".scheda").querySelectorAll("input, button")];
     radice.append(h("div", { class: "scheda" }, h("h3", {}, `Chiave API di ${info.nome}`),
       h("p", {}, chiaviPresenti[servizio] ? h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).") : "Nessuna chiave salvata."),
       campo("Chiave API", chiave, "Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."),
       h("div", { class: "barra" },
-        h("button", { onclick: ev => carica(async () => { const c = contestoScrittura(chiave.closest(".scheda")); const r = await bloccaDurante([chiave, ev.currentTarget], () => api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value })); chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); aggiornaDopoScrittura(c); }) }, "Salva la chiave"),
-        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("DELETE", `/api/chiavi/${servizio}`); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null)));
+        h("button", { onclick: () => carica(async () => { const c = contestoScrittura(chiave.closest(".scheda")); const r = await bloccaDurante(comandiChiave(), () => api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value })); chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); aggiornaDopoScrittura(c); }) }, "Salva la chiave"),
+        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await bloccaDurante(comandiChiave(), () => api("DELETE", `/api/chiavi/${servizio}`)); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null)));
   }
   // ---- richiesta
   const scelti = new Set();

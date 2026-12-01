@@ -750,3 +750,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro31/` (codice.zip 1 926 970 byte, sha256 f254cc22…; CONTESTO.md a74cfb61…).
   Conversazione https://chatgpt.com/c/6b0f4864-e5b0-83ed-ac78-6d20429fcd9f. Prompt verificato nel compositore (una
   sola occorrenza, «n. 31», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 31 (ChatGPT, commit 278a0f5) — esito
+
+- Verdetto 8/10 (giro 30: 8), **non idoneo**. Nessun Critico, nessun Medio o Basso; 2 Alti (chiave eliminata che può
+  ricomparire per un salvataggio precedente; `ricarica()` che applica una risposta vecchia allo stato globale).
+  Sintesi: `LAVORI/AUDIT/giro31/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 31:** D-065 (chiavi serializzate nel modulo e nell'interfaccia; riletture dello stato e
+  dei compiti ordinate; selettore dello stato bloccato fino alla rilettura). Tabella in
+  `LAVORI/AUDIT/giro31/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro31/ROSSO_SU_e8038d2.txt` (4 falliti).
+- Suite: 1184 test verdi su Linux. Prove di discriminazione: 414/414 (4 nuove, 2 riposizionate). Contratto v26.
+- Incidente di processo: modifica di `app.js` durante la suite; suite fermata prima delle prove, nessuna
+  perturbazione rimasta, tutto rieseguito (dettaglio nella rimediazione).
+- Invariante «I13»: risposta del committente ancora in attesa.
