@@ -371,3 +371,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   sorvegliavano non esiste più). Modelli di audit al contratto v13.
 - **CI rev19 (81d0b6b): verde su tutto al primo tentativo.** 613/613 su ubuntu, windows, macos; eseguibili con
   `AUTOTEST OK 0.1.0`. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 14 preparato su questo codice.
+- **Audit giro 14 inviato** a ChatGPT (sforzo Alto) alle ~04:35 del 01/12 sul commit 8cb6999 (codice 81d0b6b +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro14/` (codice.zip 1 717 050 byte, sha256 1c12a4d6…; CONTESTO.md dd339d2d…).
+  Conversazione https://chatgpt.com/c/6b0e3fd4-14bc-83eb-a580-0878ffb09f8d. Prompt verificato nel compositore
+  (una sola occorrenza, «n. 14», contratto v13) e allegati presenti prima dell'invio.
