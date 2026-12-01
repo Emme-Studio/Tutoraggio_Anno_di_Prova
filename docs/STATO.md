@@ -765,3 +765,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Invariante «I13»: risposta del committente ancora in attesa.
 - **CI rev38 (3524a2a):** 1184/1184 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 32 preparato su questo codice.
+- **Audit giro 32 inviato** a ChatGPT (sforzo Alto) alle ~00:15 del 02/12 sul commit 4521eff (codice 3524a2a +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro32/` (codice.zip 1 936 707 byte, sha256 6c231c15…; CONTESTO.md 113d302f…).
+  Conversazione https://chatgpt.com/c/6b0f5457-7820-83ed-8c98-a44093cdd5fe. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 32», contratto v26) e allegati presenti prima dell'invio.
