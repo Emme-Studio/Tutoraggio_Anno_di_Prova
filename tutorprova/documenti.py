@@ -70,48 +70,80 @@ _W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
 _MC_FALLBACK = "{http://schemas.openxmlformats.org/markup-compatibility/2006}Fallback"
 
 
-# G16-01 (audit giro 16): il testo di un paragrafo è TUTTO il testo che contiene, tranne le esclusioni dichiarate
-# (testo cancellato o spostato altrove con le revisioni, copia di riserva mc:Fallback, caselle di testo lette a parte,
-# proprietà). Non un elenco dei contenitori ammessi: un contenitore non previsto (controllo di contenuto, smartTag,
-# campo, testo inserito…) sarebbe omesso in silenzio, e un'omissione dentro una frase crea un testo falso («2[1]
-# dicembre» → «2 dicembre»).
-_ESCLUSI_NEL_PARAGRAFO = frozenset({_W + "del", _W + "moveFrom", _W + "txbxContent", _MC_FALLBACK,
-                                    _W + "pPr", _W + "rPr"})
-_TESTO_SPECIALE = {_W + "tab": "\t", _W + "br": "\n", _W + "cr": "\n", _W + "noBreakHyphen": "-"}
+# G16-01/G17 (audit giri 16-17): l'estrazione dei Word ha tre proprietà, ciascuna con una regola sola.
+# (1) Nessun contenuto escluso entra: _ESCLUSI vale per i paragrafi, per le caselle di testo e per il controllo.
+# (2) Nessun contenuto si omette in silenzio: dentro un paragrafo ogni elemento è testo decodificato, oppure un
+#     marcatore senza contenuto dichiarato, oppure un contenitore da attraversare; tutto il resto (simboli, campi data,
+#     numeri di pagina, rimandi alle note, formule, disegni, elementi sconosciuti) lascia un SEGNAPOSTO, che separa ciò
+#     che ha accanto (un connettore per la verifica delle citazioni) invece di unirlo: «2[simbolo] dicembre» non
+#     diventa mai «2 dicembre». (3) Solo le intestazioni e i piè di pagina attivi entrano, una volta sola.
+_MC = "{http://schemas.openxmlformats.org/markup-compatibility/2006}"
+SEGNAPOSTO = "￼"  # U+FFFC: sostituisce un oggetto che non si può rappresentare come testo
+_ESCLUSI = frozenset({_W + "del", _W + "moveFrom", _MC_FALLBACK})  # cancellato, spostato altrove, copia di riserva
+_TESTO_SPECIALE = {_W + "tab": "\t", _W + "ptab": "\t", _W + "br": "\n", _W + "cr": "\n",
+                   _W + "noBreakHyphen": "-", _W + "softHyphen": ""}
+_SENZA_CONTENUTO = frozenset(_W + n for n in (
+    "pPr", "rPr", "sdtPr", "sdtEndPr", "smartTagPr", "customXmlPr", "fldChar", "instrText", "delInstrText",
+    "lastRenderedPageBreak", "bookmarkStart", "bookmarkEnd", "proofErr", "commentRangeStart", "commentRangeEnd",
+    "commentReference", "permStart", "permEnd", "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart",
+    "moveToRangeEnd", "customXmlInsRangeStart", "customXmlInsRangeEnd", "customXmlDelRangeStart",
+    "customXmlDelRangeEnd", "customXmlMoveFromRangeStart", "customXmlMoveFromRangeEnd", "customXmlMoveToRangeStart",
+    "customXmlMoveToRangeEnd", "annotationRef", "separator", "continuationSeparator", "footnoteRef", "endnoteRef"))
+# contenitori che portano testo nei loro figli (si attraversano); markup compatibility: solo la scelta principale
+_CONTENITORI = frozenset(_W + n for n in (
+    "r", "hyperlink", "sdt", "sdtContent", "smartTag", "customXml", "fldSimple", "ins", "moveTo", "dir", "bdo")) \
+    | {_MC + "AlternateContent", _MC + "Choice"}
+# oggetti che possono contenere caselle di testo: segnaposto qui, contenuto letto a parte da _caselle_docx
+_OGGETTI = frozenset({_W + "pict", _W + "drawing", _W + "object"})
 
 
-def _testo_paragrafo(paragrafo, visti: set | None) -> str:
+def _escluso(el, fino_a=None) -> bool:
+    """Vero se el sta dentro un contenuto escluso, cercando fra gli antenati fino a `fino_a` (escluso). Una funzione
+    sola per le caselle di testo e per il controllo; i paragrafi applicano la stessa _ESCLUSI scendendo."""
+    for a in el.iterancestors():
+        if a is fino_a:
+            return False
+        if a.tag in _ESCLUSI:
+            return True
+    return False
+
+
+def _testo_paragrafo(paragrafo, visti: set | None, segnaposti: list | None = None) -> str:
     parti: list[str] = []
 
     def visita(el):
         for figlio in el:
             tag = figlio.tag
-            if not isinstance(tag, str) or tag in _ESCLUSI_NEL_PARAGRAFO:
-                continue
+            if not isinstance(tag, str) or tag in _ESCLUSI or tag in _SENZA_CONTENUTO:
+                continue  # commenti XML; contenuti esclusi; marcatori senza contenuto
             if tag == _W + "t":
                 parti.append(figlio.text or "")
                 if visti is not None:
                     visti.add(figlio)
             elif tag in _TESTO_SPECIALE:
                 parti.append(_TESTO_SPECIALE[tag])
-            else:
+            elif tag in _CONTENITORI:
                 visita(figlio)
+            else:  # oggetto o elemento che non si sa rendere come testo: un segnaposto, mai un buco
+                parti.append(SEGNAPOSTO)
+                if segnaposti is not None and tag not in _OGGETTI:
+                    segnaposti.append(tag.rsplit("}", 1)[-1])
 
     visita(paragrafo)
     return "".join(parti)
 
 
-def _blocchi_docx(contenitore, genitore, visti: set | None = None) -> list[str]:
+def _blocchi_docx(contenitore, genitore, visti: set | None = None, segnaposti: list | None = None) -> list[str]:
     """G6-04 (audit giro 6): righe di testo di un contenitore Word (corpo, cella, intestazione, casella di testo),
     in ordine: paragrafi, tabelle (anche annidate nelle celle), controlli di contenuto e caselle di testo."""
     from docx.table import Table
     righe: list[str] = []
     for el in contenitore.iterchildren():
         if el.tag == _W + "p":
-            t = _testo_paragrafo(el, visti).strip()
+            t = _testo_paragrafo(el, visti, segnaposti).strip()
             if t:
                 righe.append(t)
-            righe.extend(_caselle_docx(el, genitore, visti))
+            righe.extend(_caselle_docx(el, genitore, visti, segnaposti))
         elif el.tag == _W + "tbl":
             for riga in Table(el, genitore).rows:
                 celle = []
@@ -122,67 +154,91 @@ def _blocchi_docx(contenitore, genitore, visti: set | None = None) -> list[str]:
                     if c._tc is precedente:
                         continue
                     precedente = c._tc
-                    celle.append(" ".join(_blocchi_docx(c._tc, genitore, visti)).strip())
+                    celle.append(" ".join(_blocchi_docx(c._tc, genitore, visti, segnaposti)).strip())
                 if any(celle):
                     righe.append(" | ".join(celle))
         elif el.tag == _W + "sdt":
             contenuto = el.find(_W + "sdtContent")
             if contenuto is not None:
-                righe.extend(_blocchi_docx(contenuto, genitore, visti))
+                righe.extend(_blocchi_docx(contenuto, genitore, visti, segnaposti))
         elif el.tag in (_W + "customXml", _W + "sdtContent"):
-            righe.extend(_blocchi_docx(el, genitore, visti))
+            righe.extend(_blocchi_docx(el, genitore, visti, segnaposti))
     return righe
 
 
-def _caselle_docx(paragrafo, genitore, visti: set | None = None) -> list[str]:
-    """Testo delle caselle di testo ancorate a un paragrafo. Word scrive spesso la stessa casella due volte (versione
-    moderna e versione di riserva in mc:Fallback): si legge solo la prima."""
+def _caselle_docx(paragrafo, genitore, visti: set | None = None, segnaposti: list | None = None) -> list[str]:
+    """Testo delle caselle di testo ancorate a un paragrafo, con la stessa regola delle esclusioni dei paragrafi
+    (G17-01): mai una casella dentro un testo cancellato o spostato altrove, né la copia di riserva mc:Fallback.
+    Una casella dentro un'altra casella si legge attraverso quella esterna."""
     righe: list[str] = []
     for casella in paragrafo.iter(_W + "txbxContent"):
-        antenati = [x.tag for x in casella.iterancestors()]
-        if _MC_FALLBACK in antenati or antenati.count(_W + "txbxContent"):
+        if _escluso(casella, paragrafo) or any(x.tag == _W + "txbxContent"
+                                               for x in _antenati_fino_a(casella, paragrafo)):
             continue
-        righe.extend(_blocchi_docx(casella, genitore, visti))
+        righe.extend(_blocchi_docx(casella, genitore, visti, segnaposti))
     return righe
 
 
-_ESCLUSI_DAL_CONTROLLO = frozenset({_W + "del", _W + "moveFrom", _MC_FALLBACK})
+def _antenati_fino_a(el, fino_a):
+    for x in el.iterancestors():
+        if x is fino_a:
+            return
+        yield x
 
 
 def _testo_non_letto(radice, visti: set) -> int:
-    """G16-01: caratteri di testo di una parte del Word che l'estrazione non ha attraversato (fuori dalle esclusioni
-    dichiarate). Diverso da zero = struttura non riconosciuta: il testo estratto avrebbe dei buchi."""
-    mancanti = 0
+    """G16-01/G17-01: confronto del testo attraversato con tutto il testo della parte. Conta i caratteri di testo
+    corrente (fuori da _ESCLUSI) NON attraversati e quelli attraversati ma esclusi (un contenuto escluso entrato):
+    diverso da zero = estrazione non fedele."""
+    difformi = 0
     for t in radice.iter(_W + "t"):
-        if t in visti or not (t.text or "").strip():
+        if not (t.text or "").strip():
             continue
-        if any(a.tag in _ESCLUSI_DAL_CONTROLLO for a in t.iterancestors()):
-            continue
-        mancanti += len(t.text.strip())
-    return mancanti
+        if _escluso(t) == (t in visti):
+            difformi += len(t.text.strip())
+    return difformi
 
 
 def _estrai_docx(percorso: Path) -> tuple[list[str], int | None, list[str]]:
     import docx
     d = docx.Document(str(percorso))
     visti: set = set()
-    righe = _blocchi_docx(d.element.body, d, visti)
+    segnaposti: list[str] = []
+    righe = _blocchi_docx(d.element.body, d, visti, segnaposti)
     non_letti = _testo_non_letto(d.element.body, visti)
-    # G6-04: intestazioni e piè di pagina definiti in ogni sezione (quelli «collegati al precedente» sono gli stessi)
+    # G17-03 (audit giro 17): solo le varianti ATTIVE di intestazioni e piè di pagina (quella normale sempre; la prima
+    # pagina se la sezione ha «Prima pagina diversa»; le pagine pari se il documento ha «Pari e dispari diverse»), con
+    # la definizione propria o ereditata dalle sezioni precedenti, ciascuna una volta sola. Limite dichiarato: una
+    # variante attiva può non comparire su nessuna pagina (dipende dall'impaginazione, che il programma non calcola).
+    pari = d.settings.odd_and_even_pages_header_footer
+    lette: set = set()
     for sezione in d.sections:
-        for nome, parte in (("Intestazione", sezione.first_page_header), ("Intestazione", sezione.header),
-                            ("Intestazione", sezione.even_page_header), ("Piè di pagina", sezione.first_page_footer),
-                            ("Piè di pagina", sezione.footer), ("Piè di pagina", sezione.even_page_footer)):
-            if parte.is_linked_to_previous:
+        prima = sezione.different_first_page_header_footer
+        for nome, parte, attiva in (("Intestazione", sezione.header, True),
+                                    ("Intestazione", sezione.first_page_header, prima),
+                                    ("Intestazione", sezione.even_page_header, pari),
+                                    ("Piè di pagina", sezione.footer, True),
+                                    ("Piè di pagina", sezione.first_page_footer, prima),
+                                    ("Piè di pagina", sezione.even_page_footer, pari)):
+            if not attiva:
                 continue
-            righe.extend(f"[{nome}] {r}" for r in _blocchi_docx(parte._element, parte, visti))
-            non_letti += _testo_non_letto(parte._element, visti)
+            radice = parte._element  # definizione propria o ereditata
+            if radice in lette:
+                continue
+            lette.add(radice)
+            righe.extend(f"[{nome}] {r}" for r in _blocchi_docx(radice, parte, visti, segnaposti))
+            non_letti += _testo_non_letto(radice, visti)
     if non_letti:
         # nel dubbio nessun testo: un testo con buchi farebbe risultare «trovate» frasi che il documento non contiene
         return [""], None, [f"il Word contiene testo in strutture non riconosciute ({non_letti} caratteri): per non "
                             "conservare un testo incompleto, il testo non è stato estratto. Salvalo come PDF e "
                             "caricalo di nuovo, oppure caricalo come file di testo."]
-    return ["\n".join(righe)], None, []
+    avvisi = []
+    if segnaposti:
+        tipi = ", ".join(sorted(set(segnaposti)))
+        avvisi.append(f"{len(segnaposti)} elementi non rappresentabili come testo ({tipi}) sono indicati con un "
+                      "segnaposto: le frasi che li contengono non risultano come citazioni verificate.")
+    return ["\n".join(righe)], None, avvisi
 
 
 def _estrai_testo_semplice(percorso: Path) -> tuple[list[str], int | None, list[str]]:

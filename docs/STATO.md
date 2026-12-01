@@ -432,3 +432,19 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro17/` (codice.zip 1 755 585 byte, sha256 e692d257…; CONTESTO.md 2906dfb3…).
   Conversazione https://chatgpt.com/c/6b0e62c9-88e8-83eb-879d-71aa8f3c2a10. Prompt verificato nel compositore
   (una sola occorrenza, «n. 17», contratto v16) e allegati presenti prima dell'invio.
+
+## Audit giro 17 (ChatGPT, commit 3dceff1) — esito
+
+- Verdetto 7,0/10 (giro 16: 7,0), **non ancora idoneo**. 3 rilievi Critici, tutti nell'estrazione dei Word: casella
+  di testo cancellata con le revisioni letta come corrente; simbolo `w:sym` omesso («2[simbolo] dicembre» → «2
+  dicembre»); intestazione della prima pagina non attiva letta come contenuto. G16-02 risolto. Il revisore propone
+  un'alternativa di contratto che spetta al committente. Sintesi: `LAVORI/AUDIT/giro17/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 17:** decisione tecnica D-049 (tre proprietà dell'estrazione sorvegliate separatamente:
+  esclusioni con regola unica, segnaposto invece di omissioni, controllo nei due sensi; solo intestazioni attive);
+  contratto dei dati v17. Tabella in `LAVORI/AUDIT/giro17/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro17/ROSSO_SU_a4310a6.txt`.
+- Suite: 1003 test verdi su Linux. Prove di discriminazione: 306 (12 nuove, 9 riposizionate). Modelli di audit al
+  contratto v17.
+- **STOP (§5.2) prima del giro 18:** quesito al committente sull'alternativa di contratto del revisore (testo
+  estratto mai sufficiente da solo per la natura «documento»). Cinque giri consecutivi (13–17) hanno trovato rilievi
+  Critici nella stessa catena estrazione → citazione → natura «documento».

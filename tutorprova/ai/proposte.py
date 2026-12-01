@@ -8,7 +8,7 @@ import re
 import unicodedata
 from datetime import date
 
-from .. import dominio
+from .. import documenti, dominio
 from ..db import Archivio
 from ..dominio import ErroreDominio, adesso, nuovo_id
 
@@ -127,7 +127,7 @@ def _contiene(pagina: str, citato: str) -> bool:
     intera (confini di parola e di numero); nel dubbio la citazione non è trovata (un falso «trovata» attribuirebbe al
     documento una frase che non contiene)."""
     c = _normalizza(citato)
-    if not _probante(c):
+    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata
         return False
     return _contiene_intera(_normalizza(pagina), c)
 

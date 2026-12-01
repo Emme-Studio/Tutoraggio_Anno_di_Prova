@@ -1110,7 +1110,7 @@
  {
   "id": "G6-04-annidate",
   "file": "tutorprova/documenti.py",
-  "da": "celle.append(\" \".join(_blocchi_docx(c._tc, genitore, visti)).strip())",
+  "da": "celle.append(\" \".join(_blocchi_docx(c._tc, genitore, visti, segnaposti)).strip())",
   "a": "celle.append(c.text.strip().replace(\"\\n\", \" \"))",
   "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
   "atteso": "SCADENZA NIDIFICATA"
@@ -1118,7 +1118,7 @@
  {
   "id": "G6-04-intestazioni",
   "file": "tutorprova/documenti.py",
-  "da": "            if parte.is_linked_to_previous:\n                continue",
+  "da": "            if not attiva:\n                continue",
   "a": "            if True:\n                continue",
   "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
   "atteso": "SCADENZA TESTATA"
@@ -1126,7 +1126,7 @@
  {
   "id": "G6-04-caselle",
   "file": "tutorprova/documenti.py",
-  "da": "            righe.extend(_caselle_docx(el, genitore, visti))",
+  "da": "            righe.extend(_caselle_docx(el, genitore, visti, segnaposti))",
   "a": "            pass",
   "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
   "atteso": "CASELLA"
@@ -1134,8 +1134,8 @@
  {
   "id": "G6-04-riserva",
   "file": "tutorprova/documenti.py",
-  "da": "        if _MC_FALLBACK in antenati or antenati.count",
-  "a": "        if False or antenati.count",
+  "da": "_ESCLUSI = frozenset({_W + \"del\", _W + \"moveFrom\", _MC_FALLBACK})",
+  "a": "_ESCLUSI = frozenset({_W + \"del\", _W + \"moveFrom\"})",
   "test": "tests/test_giro6.py::test_g6_04_word_intestazioni_tabelle_nidificate",
   "atteso": "versione di riserva"
  },
@@ -2080,16 +2080,16 @@
  {
   "id": "G13-01",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    c = _normalizza(citato)\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
-  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
+  "da": "    c = _normalizza(citato)\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
   "test": "tests/test_giro13.py::test_g13_01_trattini_che_cambiano_il_senso",
   "atteso": "assert not"
  },
  {
   "id": "G13-01-approvazione",
   "file": "tutorprova/ai/proposte.py",
-  "da": "    c = _normalizza(citato)\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
-  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c):\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
+  "da": "    c = _normalizza(citato)\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina), c)",
+  "a": "    c = _normalizza(citato).replace(\"-\", \"\")\n    if not _probante(c) or documenti.SEGNAPOSTO in c:  # G17-02: una citazione con una parte ignota non è verificata\n        return False\n    return _contiene_intera(_normalizza(pagina).replace(\"-\", \"\"), c)",
   "test": "tests/test_giro13.py::test_g13_01_approvazione_non_attribuisce_al_documento_una_data_falsa",
   "atteso": "assert",
   "nota": "stessa perturbazione fino al compito approvato"
@@ -2423,11 +2423,11 @@
  {
   "id": "G16-01",
   "file": "tutorprova/documenti.py",
-  "da": "            else:\n                visita(figlio)\n\n    visita(paragrafo)",
-  "a": "            else:\n                pass\n\n    visita(paragrafo)",
+  "da": "            elif tag in _CONTENITORI:\n                visita(figlio)",
+  "a": "            elif tag in (_W + \"r\", _W + \"hyperlink\"):\n                visita(figlio)",
   "test": "tests/test_giro16.py::test_g16_01_contenitori_inline_letti",
   "atteso": "assert",
-  "nota": "Senza la visita dei contenitori il controllo di completezza toglie tutto il testo: rosso perché la data intera non c'è."
+  "nota": "Un lettore per elenco (solo run e collegamenti, come Paragraph.text): i contenitori non previsti diventano segnaposto invece del loro testo, e la data intera non c'è."
  },
  {
   "id": "G16-01-controllo",
@@ -2440,17 +2440,17 @@
  {
   "id": "G16-01-approvazione",
   "file": "tutorprova/documenti.py",
-  "da": "            else:\n                visita(figlio)\n\n    visita(paragrafo)",
-  "a": "            elif tag in (_W + \"r\", _W + \"hyperlink\"):\n                visita(figlio)\n            elif visti is not None:\n                visti.update(figlio.iter(_W + \"t\"))\n\n    visita(paragrafo)",
+  "da": "            elif tag in _CONTENITORI:\n                visita(figlio)",
+  "a": "            elif tag in (_W + \"r\", _W + \"hyperlink\"):\n                visita(figlio)\n            elif tag in _CONTENITORI:\n                visti.update(figlio.iter(_W + \"t\"))",
   "test": "tests/test_giro16.py::test_g16_01_fino_al_compito_approvato",
   "atteso": "assert",
-  "nota": "Simula un lettore per elenco (solo run e collegamenti, come Paragraph.text) che crede di aver letto tutto: le due difese (lettura completa e controllo di completezza) si coprono, la prova le aggira insieme."
+  "nota": "Simula un lettore per elenco che omette i contenitori non previsti e crede di averli letti: aggira insieme le tre difese (lettura completa, segnaposto, controllo)."
  },
  {
   "id": "G16-01-esclusioni",
   "file": "tutorprova/documenti.py",
-  "da": "_ESCLUSI_NEL_PARAGRAFO = frozenset({_W + \"del\", _W + \"moveFrom\",",
-  "a": "_ESCLUSI_NEL_PARAGRAFO = frozenset({_W + \"moveFrom\",",
+  "da": "_ESCLUSI = frozenset({_W + \"del\", _W + \"moveFrom\", _MC_FALLBACK})",
+  "a": "_ESCLUSI = frozenset({_W + \"moveFrom\", _MC_FALLBACK})",
   "test": "tests/test_giro16.py::test_g16_01_esclusioni_dichiarate",
   "atteso": "assert",
   "nota": "Direzione opposta: il testo cancellato con le revisioni non deve entrare."
@@ -2480,5 +2480,104 @@
   "test": "tests/test_giro16.py::test_g16_02_date_autonome_restano_trovate",
   "atteso": "assert",
   "nota": "Direzione opposta: la punteggiatura di frase seguita da spazio non lega («1. 2 dicembre»)."
+ },
+ {
+  "id": "G17-01",
+  "file": "tutorprova/documenti.py",
+  "da": "        if a.tag in _ESCLUSI:\n            return True",
+  "a": "        if a.tag == _MC_FALLBACK:\n            return True",
+  "test": "tests/test_giro17.py::test_g17_01_casella_esclusa_non_entra",
+  "atteso": "assert",
+  "nota": "La regola unica delle esclusioni (_escluso, usata dalle caselle e dal controllo) torna a escludere solo la copia di riserva: la casella cancellata entra e il controllo non la segnala."
+ },
+ {
+  "id": "G17-01-controllo",
+  "file": "tutorprova/documenti.py",
+  "da": "        if _escluso(t) == (t in visti):",
+  "a": "        if not _escluso(t) and t not in visti:",
+  "test": "tests/test_giro17.py::test_g17_01_controllo_nei_due_sensi",
+  "atteso": "assert 0 > 0"
+ },
+ {
+  "id": "G17-01-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "        if a.tag in _ESCLUSI:\n            return True",
+  "a": "        if a.tag == _MC_FALLBACK:\n            return True",
+  "test": "tests/test_giro17.py::test_g17_01_fino_al_compito_approvato",
+  "atteso": "assert",
+  "nota": "La regola unica delle esclusioni (_escluso, usata dalle caselle e dal controllo) torna a escludere solo la copia di riserva: la casella cancellata entra e il controllo non la segnala."
+ },
+ {
+  "id": "G17-02",
+  "file": "tutorprova/documenti.py",
+  "da": "                parti.append(SEGNAPOSTO)\n",
+  "a": "                pass\n",
+  "test": "tests/test_giro17.py::test_g17_02_oggetto_non_reso_lascia_un_segnaposto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G17-02-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "                parti.append(SEGNAPOSTO)\n",
+  "a": "                pass\n",
+  "test": "tests/test_giro17.py::test_g17_02_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G17-02-avviso",
+  "file": "tutorprova/documenti.py",
+  "da": "    if segnaposti:",
+  "a": "    if False:",
+  "test": "tests/test_giro17.py::test_g17_02_oggetto_non_reso_lascia_un_segnaposto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G17-02-citazione",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if not _probante(c) or documenti.SEGNAPOSTO in c:",
+  "a": "    if not _probante(c):",
+  "test": "tests/test_giro17.py::test_g17_02_citazione_con_segnaposto_non_verificata",
+  "atteso": "assert not True"
+ },
+ {
+  "id": "G17-02-marcatori",
+  "file": "tutorprova/documenti.py",
+  "da": "\"lastRenderedPageBreak\", \"bookmarkStart\", \"bookmarkEnd\",",
+  "a": "\"lastRenderedPageBreak\", \"bookmarkEnd\",",
+  "test": "tests/test_giro17.py::test_g17_02_marcatori_senza_contenuto_non_separano",
+  "atteso": "assert",
+  "nota": "Direzione opposta: un marcatore senza contenuto non deve diventare un segnaposto (spezzerebbe citazioni vere)."
+ },
+ {
+  "id": "G17-03",
+  "file": "tutorprova/documenti.py",
+  "da": "            if not attiva:\n                continue",
+  "a": "            if False:\n                continue",
+  "test": "tests/test_giro17.py::test_g17_03_intestazione_prima_pagina_inattiva",
+  "atteso": "assert"
+ },
+ {
+  "id": "G17-03-pari",
+  "file": "tutorprova/documenti.py",
+  "da": "            if not attiva:\n                continue",
+  "a": "            if False:\n                continue",
+  "test": "tests/test_giro17.py::test_g17_03_intestazione_pari_inattiva",
+  "atteso": "assert"
+ },
+ {
+  "id": "G17-03-approvazione",
+  "file": "tutorprova/documenti.py",
+  "da": "            if not attiva:\n                continue",
+  "a": "            if False:\n                continue",
+  "test": "tests/test_giro17.py::test_g17_03_fino_al_compito_approvato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G17-03-una-volta",
+  "file": "tutorprova/documenti.py",
+  "da": "            if radice in lette:\n                continue",
+  "a": "            if False:\n                continue",
+  "test": "tests/test_giro17.py::test_g17_03_varianti_attive_lette_una_volta",
+  "atteso": "assert"
  }
 ]

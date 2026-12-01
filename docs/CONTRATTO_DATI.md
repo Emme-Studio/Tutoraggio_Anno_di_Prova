@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 16
+# Contratto dei dati — versione 17
 
+> v17 (01/12/2026): allineato alle correzioni del giro di audit 17 (D-049: estrazione dei Word con regola unica
+> delle esclusioni, segnaposto invece di omissioni, controllo nei due sensi, solo intestazioni attive). Modifiche
+> marcate «(v17)».
 > v16 (01/12/2026): allineato alle correzioni del giro di audit 16 (D-048: testo dei Word senza buchi, legami
 > numerici di qualunque lunghezza). Modifiche marcate «(v16)».
 > v15 (01/12/2026): allineato alle correzioni del giro di audit 15 (D-047: confini della citazione come regola,
@@ -245,6 +248,10 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
   struttura non riconosciuta, il documento non ha testo (con avviso), mai un testo con buchi. Un estremo numerico
   della citazione non è legato a un'altra cifra da una sequenza di connettori di qualunque lunghezza («1 -- 2»,
   «1 / / 2», «1.-2»), né da punteggiatura senza spazi.
+  (v17, D-049) Nel testo estratto da un Word non entra nulla di escluso (revisioni cancellate o spostate, copie
+  di riserva: una regola sola per paragrafi, caselle e controllo) e nulla si omette in silenzio: ogni elemento che
+  il programma non sa rendere come testo lascia il segnaposto U+FFFC, che separa ciò che ha accanto. Una citazione
+  che contiene il segnaposto non è verificata. Entrano solo le intestazioni e i piè di pagina attivi, una volta.
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
