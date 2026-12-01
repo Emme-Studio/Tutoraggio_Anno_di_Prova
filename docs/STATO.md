@@ -682,3 +682,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   ripristinata (impronta identica a quella registrata) e prove rieseguite da capo. Regola per i prossimi giri: non
   interrompere l'esecuzione delle prove; se serve, attendere la fine.
 - Invariante sulle operazioni asincrone: riproposta dal revisore, **non scritta**; da sottoporre al committente.
+- **CI rev34 (180f47b):** 1164/1164 su ubuntu, macOS e windows (macOS di nuovo eseguito dopo i commit precedenti);
+  eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS (macOS al secondo tentativo, il primo annullato senza runner).
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 28 preparato su questo codice.
