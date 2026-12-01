@@ -60,3 +60,23 @@ Gemini e la firma degli eseguibili.
 ## Non eseguito
 
 - Collaudo di livello C: a carico del committente.
+
+## Modifica successiva al giro 24: D-058 (decisione del committente, 01/12/2026)
+
+Dopo l'elenco dei 37 Critici dei giri 1–24 (`LAVORI/AUDIT/ELENCO_CRITICI.md`, 18 nel gruppo «data attribuita al
+documento»), il committente ha deciso di cambiare l'impostazione della verifica delle citazioni prima del giro 25:
+**verdetto solo in negativo**. Il programma non dichiara mai che una citazione è nel documento.
+
+| Voce | Prima | Dopo |
+|---|---|---|
+| Proposta con brano presente nel testo letto | «Citazione trovata a pagina N» | «Riferimento indicato dall'assistente a pagina N: il programma non attesta che il brano sia nel documento, controllalo sull'originale.» |
+| Fonte del compito approvato, brano presente | nessuna avvertenza | `[riferimento indicato dall'assistente, da controllare sull'originale]` |
+| Brano non presente o citazione mancante | «Citazione NON trovata nel documento», `[citazione non verificata]` | invariato |
+| Brano presente in un'altra pagina | nota «testo presente a pagina N» | «lo stesso brano compare a pagina N del testo letto dal programma: controlla sull'originale» |
+
+- Test: `tests/test_d058.py` (3: due rossi su 01ea051, uno protettivo); modificati `tests/test_ai.py`
+  (`test_verifica_citazione_non_trovata_e_assente`, `test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico`: testo
+  della nota) e `tests/test_ui.py::test_assistente_ponte_fino_all_approvazione` (attendeva «Citazione trovata»). Rosso
+  in `LAVORI/D058/ROSSO_SU_01ea051.txt` (5 falliti, 70 passati).
+- Prove: D-058, D-058-ui, D-058-nota (nuove); G2-07-residuo riposizionata.
+- Contratto dei dati v25 (I6); guida utente; criteri (C23); collaudo di livello C (G2 aggiornata, H21 nuova).

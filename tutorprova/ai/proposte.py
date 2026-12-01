@@ -18,6 +18,11 @@ MODIFICABILI = {"nuovo_compito": {"titolo", "descrizione", "proprietario", "fase
                 "punto_aperto": {"domanda", "cosa_dicono_documenti", "a_chi_chiedere"},
                 "risposta": set()}
 MARCATORE_NON_VERIFICATA = "[citazione non verificata]"
+# D-058 (decisione del committente, 01/12/2026): il programma non dichiara mai che una citazione è nel documento. Quando
+# il brano compare nel testo letto, la fonte lo presenta come riferimento dell'assistente da controllare sull'originale;
+# quando non compare, avvisa. Un errore dell'estrazione produce così al più un avviso in più o in meno, mai una
+# rassicurazione falsa.
+MARCATORE_RIFERIMENTO = "[riferimento indicato dall'assistente, da controllare sull'originale]"
 MIN_CARATTERI_CITAZIONE = 10  # una citazione più corta non prova nulla
 
 _VIRGOLETTE = str.maketrans({"“": '"', "”": '"', "„": '"', "«": '"', "»": '"', "‘": "'", "’": "'", "‚": "'",
@@ -167,8 +172,9 @@ def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tupl
             continue
         if _contiene(r["testo"], citazione["testo"]):
             # residuo G2-07 (audit giro 3): un documento senza pagine non ha una "pagina 1" da mostrare
-            dove = f"a pagina {r['pagina']}" if doc["pagine"] else "nel testo unico del documento"
-            return "non_trovata", f"testo presente {dove}"
+            # D-058: detto del testo letto dal programma, non del documento
+            dove = f"a pagina {r['pagina']} del testo" if doc["pagine"] else "nel testo unico"
+            return "non_trovata", f"lo stesso brano compare {dove} letto dal programma: controlla sull'originale"
     return "non_trovata", "" if esiste else "il documento non ha la pagina indicata"
 
 
@@ -277,6 +283,8 @@ def _fonte(a: Archivio, p: dict) -> str:
         fonte = f"{nome} {dove}: «{str(cit['testo']).strip()}»"
     if p["verifica_citazione"] != "trovata":
         fonte += " " + MARCATORE_NON_VERIFICATA
+    else:
+        fonte += " " + MARCATORE_RIFERIMENTO  # D-058: mai una citazione presentata come verificata
     return fonte
 
 

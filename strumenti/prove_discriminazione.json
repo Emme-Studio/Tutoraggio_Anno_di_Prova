@@ -708,8 +708,8 @@
  {
   "id": "G2-07-residuo",
   "file": "tutorprova/ai/proposte.py",
-  "da": "            dove = f\"a pagina {r['pagina']}\" if doc[\"pagine\"] else \"nel testo unico del documento\"",
-  "a": "            dove = f\"a pagina {r['pagina']}\"",
+  "da": "            dove = f\"a pagina {r['pagina']} del testo\" if doc[\"pagine\"] else \"nel testo unico\"",
+  "a": "            dove = f\"a pagina {r['pagina']} del testo\"",
   "test": "tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico",
   "atteso": "assert"
  },
@@ -3120,5 +3120,29 @@
   "a": "return [`${a}-${String(m + 1).padStart(2, \"0\")}`",
   "test": "tests/test_ui.py::test_g24_05_mesi_di_un_anno_sotto_il_1000",
   "atteso": "0099-09"
+ },
+ {
+  "id": "D-058",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    else:\n        fonte += \" \" + MARCATORE_RIFERIMENTO  # D-058: mai una citazione presentata come verificata\n",
+  "a": "",
+  "test": "tests/test_d058.py::test_d058_citazione_presente_e_solo_un_riferimento",
+  "atteso": "assert False"
+ },
+ {
+  "id": "D-058-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "esito = h(\"p\", { id: \"esito-citazione\" }, `Riferimento indicato dall'assistente ${dove(cit)}: il programma non attesta che il brano sia nel documento, controllalo sull'originale.`);",
+  "a": "esito = h(\"p\", { class: \"ok-testo\" }, `Citazione trovata ${dove(cit)}`);",
+  "test": "tests/test_ui.py::test_assistente_ponte_fino_all_approvazione",
+  "atteso": "Riferimento indicato dall'assistente"
+ },
+ {
+  "id": "D-058-nota",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "            return \"non_trovata\", f\"lo stesso brano compare {dove} letto dal programma: controlla sull'originale\"",
+  "a": "            return \"non_trovata\", f\"testo presente {dove}\"",
+  "test": "tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico",
+  "atteso": "testo presente"
  }
 ]

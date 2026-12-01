@@ -388,7 +388,7 @@ def test_verifica_citazione_non_trovata_e_assente(archivio, percorso_tutor, doc)
     assert inventata["verifica_citazione"] == "non_trovata"
     altra = crea({"documento_id": doc, "pagina": 1, "testo": "Le attività di peer to peer sono riportate nel registro"})
     assert altra["verifica_citazione"] == "non_trovata"
-    assert altra["contenuto"]["nota_verifica"] == "testo presente a pagina 3"
+    assert altra["contenuto"]["nota_verifica"] == "lo stesso brano compare a pagina 3 del testo letto dal programma: controlla sull'originale"  # D-058
     pagina_assente = crea({"documento_id": doc, "pagina": 99, "testo": "il bilancio iniziale delle competenze"})
     assert pagina_assente["verifica_citazione"] == "non_trovata"
     doc_ignoto = crea({"documento_id": "inesistente", "pagina": 2, "testo": "il bilancio iniziale delle competenze"})
@@ -850,7 +850,7 @@ def test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico(archivio, percorso_tuto
     pid = percorso_tutor["id"]
     cit = {"documento_id": doc, "pagina": 1, "testo": "va consegnato entro il 31 ottobre 2026"}  # è a pagina 2
     p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [cit]}, None)
-    assert p["contenuto"]["nota_verifica"] == "testo presente a pagina 2"
+    assert p["contenuto"]["nota_verifica"] == "lo stesso brano compare a pagina 2 del testo letto dal programma: controlla sull'originale"  # D-058
     archivio.esegui("DELETE FROM documento WHERE id = ?", (doc,))  # il documento sparisce prima della decisione
     r = proposte.approva(archivio, "tutor", p["id"], None)["proposta"]
     assert r["verifica_citazione"] == "non_trovata" and "nota_verifica" not in r["contenuto"]
@@ -859,7 +859,8 @@ def test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico(archivio, percorso_tuto
     archivio.esegui("UPDATE documento SET pagine = NULL WHERE id = ?", (did,))
     cit = {"documento_id": did, "pagina": 2, "testo": "va consegnato entro il 31 ottobre 2026"}
     p = proposte.crea(archivio, pid, "lettore_documenti", "risposta", {"risposta": "r", "citazioni": [cit]}, None)
-    assert p["contenuto"]["nota_verifica"] == "testo presente nel testo unico del documento"
+    assert p["contenuto"]["nota_verifica"] == ("lo stesso brano compare nel testo unico letto dal programma: "
+                                                "controlla sull'originale")  # D-058
 
 
 

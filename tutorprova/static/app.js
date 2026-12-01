@@ -978,7 +978,9 @@ async function vistaProposte(aggiorna) {
   const cit = p.citazione;
   let esito;
   const dove = x => x.senza_pagine ? "nel testo unico" : `a pagina ${x.pagina}`;  // G2-07 (audit giro 2)
-  if (p.verifica_citazione === "trovata") esito = h("p", { class: "ok-testo" }, `Citazione trovata ${dove(cit)}`);
+  // D-058 (decisione del committente): il programma non dichiara mai che la citazione è nel documento; avvisa solo
+  // quando non la trova nel testo che ha letto
+  if (p.verifica_citazione === "trovata") esito = h("p", { id: "esito-citazione" }, `Riferimento indicato dall'assistente ${dove(cit)}: il programma non attesta che il brano sia nel documento, controllalo sull'originale.`);
   else if (p.verifica_citazione === "non_trovata") esito = h("p", { class: "errore" }, "Citazione NON trovata nel documento: controllala prima di approvare.");
   else esito = h("p", { class: "avviso" }, "Nessuna citazione: la proposta non si può verificare sul documento.");
   const campi = {};

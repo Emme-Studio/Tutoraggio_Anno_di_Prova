@@ -605,3 +605,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   annullato da GitHub dopo ~15 minuti senza eseguire passi (code dei runner macOS); rieseguito solo quel job, verde.
   1141/1141 su ubuntu, windows, macos (nessun test saltato); eseguibili con `AUTOTEST OK 0.1.0`. Evidenze in
   `LAVORI/CI_EVIDENZE.md`.
+
+## Decisione del committente D-058 (01/12/2026, pomeriggio)
+
+- Dopo l'elenco dei 37 Critici dei giri 1–24 (`LAVORI/AUDIT/ELENCO_CRITICI.md`) il committente ha deciso: **(A)** gli
+  audit continuano fino al criterio di arresto, senza tetto di giri; **(B)** prima del giro 25 si ripensa
+  l'impostazione della verifica delle citazioni (gruppo B, giri 7–21). Fra le tre alternative proposte ha scelto la
+  2, **verdetto solo in negativo**: il programma non dichiara mai che una citazione è nel documento; se il brano
+  compare nel testo letto lo presenta come riferimento da controllare sull'originale, se non compare avvisa.
+- Attuazione: D-058, contratto dei dati v25. Registro in coda a `LAVORI/AUDIT/giro24/RIMEDIAZIONE.md`; rosso in
+  `LAVORI/D058/ROSSO_SU_01ea051.txt`. Suite: 1144 test verdi su Linux. Prove di discriminazione: 374 (3 nuove, 1
+  riposizionata).

@@ -1,0 +1,71 @@
+# Test di D-058 sul codice di 01ea051 (3104cae, rev30), prima della modifica — 2026-12-01T14:41:31Z
+# Comando: python3 -m pytest tests/test_d058.py tests/test_ai.py tests/test_ui.py::test_assistente_ponte_fino_all_approvazione -q -p no:cacheprovider -rf --tb=line (worktree separato di 01ea051 con i test nella versione nuova)
+
+FF...................................F.................................. [ 96%]
+F.F                                                                      [100%]
+=================================== FAILURES ===================================
+E   AssertionError: circolare.txt testo unico: «va consegnato entro il 31 ottobre 2026»
+    assert False
+     +  where False = <built-in method endswith of str object at 0x7f326c074bb0>("[riferimento indicato dall'assistente, da controllare sull'originale]")
+     +    where <built-in method endswith of str object at 0x7f326c074bb0> = 'circolare.txt testo unico: «va consegnato entro il 31 ottobre 2026»'.endswith
+/tmp/wt58/tests/test_d058.py:34: AssertionError: circolare.txt testo unico: «va consegnato entro il 31 ottobre 2026»
+E   AttributeError: module 'tutorprova.ai.proposte' has no attribute 'MARCATORE_RIFERIMENTO'
+/tmp/wt58/tests/test_d058.py:40: AttributeError: module 'tutorprova.ai.proposte' has no attribute 'MARCATORE_RIFERIMENTO'
+E   assert 'testo presente a pagina 3' == "lo stesso br...ull'originale"
+      
+      - lo stesso brano compare a pagina 3 del testo letto dal programma: controlla sull'originale
+      + testo presente a pagina 3
+/tmp/wt58/tests/test_ai.py:391: assert 'testo presente a pagina 3' == "lo stesso br...ull'originale"
+E   assert 'testo presente a pagina 2' == "lo stesso br...ull'originale"
+      
+      - lo stesso brano compare a pagina 2 del testo letto dal programma: controlla sull'originale
+      + testo presente a pagina 2
+/tmp/wt58/tests/test_ai.py:853: assert 'testo presente a pagina 2' == "lo stesso br...ull'originale"
+E   AssertionError: Locator expected to contain text 'Riferimento indicato dall'assistente nel testo unico'
+    Actual value: Proposta 1 di 2 — tipo: nuovo compito — da: estrattore scadenze«va consegnato entro il 31 ottobre 2026»decreto.txt, testo unicoCitazione trovata nel testo unicoPuoi correggere i campi prima di approvare. Nulla entra nei tuoi dati finché non premi «Approva».TitoloDescrizioneChi lo deve fareTutorNeoassuntoEntrambiScuolaFaseAvvioBilancio e pattoConsegne finaliFormazionePeer to peerValutazioneScadenzaConsegna aApprovando, la data si registra come inserita da te (natura «utente»): la citazione resta nella fonte come riferimento, da controllare sul documento originale.ApprovaRifiuta 
+    Call log:
+      - Expect "to_contain_text" locator(".proposta") with timeout 5000ms
+      - waiting for locator(".proposta")
+        14 × locator resolved to <div class="scheda proposta" data-proposta="b04dcbb3-b9b1-448e-80df-e8bd6d4fc850">…</div>
+           - unexpected value "Proposta 1 di 2 — tipo: nuovo compito — da: estrattore scadenze«va consegnato entro il 31 ottobre 2026»decreto.txt, testo unicoCitazione trovata nel testo unicoPuoi correggere i campi prima di approvare. Nulla entra nei tuoi dati finché non premi «Approva».TitoloDescrizioneChi lo deve fareTutorNeoassuntoEntrambiScuolaFaseAvvioBilancio e pattoConsegne finaliFormazionePeer to peerValutazioneScadenzaConsegna aApprovando, la data si registra come inserita da te (natura «utente»): la citazione resta nella fonte come riferimento, da controllare sul documento originale.ApprovaRifiuta"
+    
+    Aria snapshot:
+    - paragraph: "Proposta 1 di 2 — tipo: nuovo compito — da: estrattore scadenze"
+    - blockquote: «va consegnato entro il 31 ottobre 2026» decreto.txt, testo unico
+    - paragraph: Citazione trovata nel testo unico
+    - paragraph: Puoi correggere i campi prima di approvare. Nulla entra nei tuoi dati finché non premi «Approva».
+    - text: Titolo
+    - textbox "Titolo": Consegnare il bilancio
+    - text: Descrizione
+    - textbox "Descrizione"
+    - text: Chi lo deve fare
+    - combobox "Chi lo deve fare":
+      - option "Tutor"
+      - option "Neoassunto" [selected]
+      - option "Entrambi"
+      - option "Scuola"
+    - text: Fase
+    - combobox "Fase":
+      - option "Avvio"
+      - option "Bilancio e patto" [selected]
+      - option "Consegne finali"
+      - option "Formazione"
+      - option "Peer to peer"
+      - option "Valutazione"
+    - text: Scadenza
+    - textbox "Scadenza":
+      - /placeholder: gg/mm/aaaa
+      - text: 31/10/2026
+    - text: Consegna a
+    - textbox "Consegna a"
+    - paragraph: "Approvando, la data si registra come inserita da te (natura «utente»): la citazione resta nella fonte come riferimento, da controllare sul documento originale."
+    - button "Approva"
+    - button "Rifiuta"
+/tmp/wt58/tests/test_ui.py:485: AssertionError: Locator expected to contain text 'Riferimento indicato dall'assistente nel testo unico'
+=========================== short test summary info ============================
+FAILED tests/test_d058.py::test_d058_citazione_presente_e_solo_un_riferimento
+FAILED tests/test_d058.py::test_d058_marcatore_unico - AttributeError: module...
+FAILED tests/test_ai.py::test_verifica_citazione_non_trovata_e_assente - asse...
+FAILED tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico
+FAILED tests/test_ui.py::test_assistente_ponte_fino_all_approvazione - Assert...
+5 failed, 70 passed in 28.54s

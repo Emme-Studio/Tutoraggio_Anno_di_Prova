@@ -481,7 +481,9 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     pagina.get_by_role("button", name="Importa la risposta").click()
     prop = pagina.locator(".proposta")
     expect(prop).to_contain_text("Proposta 1 di 2")
-    expect(prop).to_contain_text("Citazione trovata nel testo unico")  # G2-07: il .txt non ha pagine
+    # D-058: mai «Citazione trovata»; riferimento da controllare (G2-07: il .txt non ha pagine)
+    expect(prop).to_contain_text("Riferimento indicato dall'assistente nel testo unico")
+    expect(prop).not_to_contain_text("Citazione trovata")
     expect(prop).not_to_contain_text("a pagina 1")
     # nulla è ancora un dato
     assert not any(c["titolo"] == "Consegnare il bilancio" for c in compiti(pagina, pid))

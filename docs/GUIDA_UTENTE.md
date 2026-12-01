@@ -125,16 +125,18 @@ avvisi con cosa fare; la modifica si applica da sola alla sincronizzazione succe
   compare l'avviso sulla privacy. Se vuoi che resti tutto sul computer, usa un modello scaricato e
   disattiva il cloud nelle impostazioni di Ollama.
 
-L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato del documento e se il
-programma l'ha ritrovato davvero nel documento («Citazione trovata a pagina N», oppure «nel testo
-unico» per Word e file di testo, che non hanno numeri di pagina; altrimenti «NON trovata nel
-documento»). Del Word il programma legge corpo, tabelle, caselle di testo, intestazioni e piè di pagina, ma non le
+L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato e il documento indicato. Il
+programma **non dice mai** che il brano è nel documento: se lo trova nel testo che ha letto, lo presenta come
+«Riferimento indicato dall'assistente», da controllare sull'originale; se non lo trova, ti avvisa («Citazione NON
+trovata nel documento»). Il testo che il programma legge da un file può essere incompleto, per questo un riscontro
+positivo non vale come verifica (decisione D-058). Del Word il programma legge corpo, tabelle, caselle di testo, intestazioni e piè di pagina, ma non le
 note e i commenti: una scadenza scritta solo in una nota non arriva all'assistente. Sotto il messaggio preparato
 trovi la copertura di ogni documento (la stessa frase che riceve la chat): «nessun testo disponibile» vuol dire che
 quel documento non è stato fornito (per esempio una scansione senza testo). Puoi correggere i campi, poi
 **Approva** o **Rifiuta**, una alla volta.
-Una proposta approvata senza citazione verificata porta la scritta «[citazione non verificata]»
-nella fonte. Una data proposta dall'assistente si registra sempre come **inserita da te** (natura «utente»),
+Nella fonte del compito approvato la citazione porta sempre un'avvertenza: «[riferimento indicato dall'assistente,
+da controllare sull'originale]» se il brano compare nel testo letto, «[citazione non verificata]» se non compare o
+manca. Una data proposta dall'assistente si registra sempre come **inserita da te** (natura «utente»),
 anche quando la citazione è verificata: la citazione resta nella fonte come riferimento, da controllare sul documento
 originale. Il programma non presenta mai una data come «letta nel documento» sulla sola base del testo estratto
 (decisione D-054).

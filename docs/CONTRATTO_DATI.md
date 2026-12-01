@@ -1,5 +1,7 @@
-# Contratto dei dati — versione 24
+# Contratto dei dati — versione 25
 
+> v25 (01/12/2026): D-058, decisione del committente (verdetto solo in negativo): il programma non dichiara mai che
+> una citazione dell'assistente è nel documento. Modifiche marcate «(v25)».
 > v24 (01/12/2026): D-057, correzioni del giro di audit 24: la motivazione della deroga si può dare con il cambio
 > d'anno di un percorso (dato locale). Le altre correzioni del giro riguardano l'interfaccia e non i dati. Modifiche
 > marcate «(v24)».
@@ -174,6 +176,11 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
 - **I6 — Proposte AI.** Nessuna proposta diventa dato senza approvazione esplicita, una per una.
   Una proposta approvata con `verifica_citazione ≠ trovata` produce un compito la cui fonte
   contiene il contrassegno `[citazione non verificata]`.
+  (v25, D-058) Con `verifica_citazione = trovata` la fonte contiene il contrassegno
+  `[riferimento indicato dall'assistente, da controllare sull'originale]`: nessuna fonte presenta una citazione come
+  verificata. Il valore `trovata` resta nei dati (compatibilità) con il significato «il brano compare nel testo letto
+  dal programma», non «il brano è nel documento»; l'interfaccia non mostra mai «trovata» e la nota di un brano
+  presente in un'altra pagina parla del testo letto dal programma.
 - **I7 — Documenti originali intatti.** Il programma non scrive mai nel percorso del file scelto
   dall'utente; lavora su una copia con sha256 verificato dopo la copia.
 - **I8 — Integrità dello scambio.** Un file di scambio con hash non corrispondente, schema

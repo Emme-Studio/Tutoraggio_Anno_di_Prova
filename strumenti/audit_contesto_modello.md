@@ -58,11 +58,14 @@ completezza nei due sensi, con un segnaposto per ciò che non si sa rendere come
 intestazioni e dei piè di pagina si leggono le varianti attive, ma il programma non calcola l'impaginazione (una
 variante attiva potrebbe non comparire su nessuna pagina); la formattazione degli stili di tabella non è
 considerata (D-052); per i PDF dipende da pypdf, senza una verità con cui confrontarlo (un PDF che disegna i
-caratteri in un ordine diverso da quello di lettura può dare un testo diverso da quello visibile).
+caratteri in un ordine diverso da quello di lettura può dare un testo diverso da quello visibile). **Da D-058 (decisione del
+committente) il programma non dichiara mai che una citazione è nel documento:** se il brano compare nel testo
+letto lo presenta come riferimento da controllare sull'originale, se non compare avvisa. I limiti dell'estrazione
+qui sopra producono quindi al più un avviso in più o in meno, non un'attestazione falsa.
 
 ## 4. Criteri di accettazione
 
-I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v24) in
+I criteri C01–C35 sono in `docs/CRITERI_ACCETTAZIONE.md` e le invarianti I1–I12 (contratto dei dati v25) in
 `docs/CONTRATTO_DATI.md` §2. Vanno verificati uno per uno **sul codice**, non sulla
 documentazione. In aggiunta:
 
@@ -72,7 +75,7 @@ documentazione. In aggiunta:
 | A2 | Nessuna data annuale o dato di una scuola specifica inserito nel codice | ricerca testuale |
 | A3 | Sicurezza locale: server solo su 127.0.0.1, protezione da richieste di altri siti (Host, Origin, intestazione), chiavi API mai su disco | leggere `server.py`, `avvio.py`, `ai/chiavi.py`, `config.py` |
 | A4 | Ogni rifiuto all'utente ha un messaggio leggibile, mai un'azione muta | rotte, `dominio.py`, interfaccia |
-| A5 | L'AI non crea mai dati senza approvazione esplicita una per una; le citazioni sono verificate dal codice | `ai/proposte.py`, `ai/coordinatore.py`, `ai/ponte.py` |
+| A5 | L'AI non crea mai dati senza approvazione esplicita una per una; le citazioni sono confrontate dal codice con il testo letto e mai presentate come verificate (D-058) | `ai/proposte.py`, `ai/coordinatore.py`, `ai/ponte.py` |
 | A6 | Test che sorvegliano davvero ciò che dichiarano (un test che non può fallire è un difetto) | per i criteri principali indica una perturbazione del codice che il test NON intercetterebbe |
 
 ### 4-bis. Criteri di forma (codice e interfaccia)

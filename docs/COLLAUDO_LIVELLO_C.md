@@ -72,7 +72,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | N. | Azione | Esito atteso | Win | Mac |
 |---|---|---|---|---|
 | G1 | Aprire Assistente senza attivarlo | spiegazione e interruttore; nessuna richiesta parte | | |
-| G2 | Attivare, servizio "Ponte copia-incolla", estrattore scadenze sul decreto → Prepara messaggio → incollarlo in ChatGPT gratuito → incollare la risposta | compaiono proposte con citazione e "citazione trovata a pagina N" (o "NON trovata") | | |
+| G2 | Attivare, servizio "Ponte copia-incolla", estrattore scadenze sul decreto → Prepara messaggio → incollarlo in ChatGPT gratuito → incollare la risposta | compaiono proposte con citazione e «Riferimento indicato dall'assistente a pagina N: il programma non attesta…» (o «Citazione NON trovata nel documento»); mai «citazione trovata» (D-058) | | |
 | G3 | Approvare una proposta, rifiutarne un'altra | solo l'approvata diventa compito, con fonte che cita il documento | | |
 | G4 | Con una chiave API propria (OpenAI, Anthropic o Gemini gratuito): inserire la chiave, chiudere e riaprire il programma | la chiave è ancora presente (portachiavi del sistema) e non compare in nessun file della cartella dati | | |
 | G5 | Richiesta libera "Quali scadenze ci sono nel decreto?" | prima del primo invio compare l'avviso privacy; poi piano del Coordinatore e proposte da approvare | | |
@@ -99,5 +99,6 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H18 | (audit giro 8) Caricare un Word con un commento; Assistente → Ponte → Prepara messaggio | la copertura del Word dice «testo letto da corpo, tabelle, … note e commenti esclusi», mai «incluso per intero»; la stessa frase in Documenti | | |
 | H19 | (audit giro 8) Esportare l'Excel con un compito intitolato «#N/A» | in Excel la cella mostra il testo «#N/A» (allineato a sinistra come testo), non un errore | | |
 | H20 | (audit giro 8) Ponte: bloccare gli appunti (per esempio browser con permesso negato) e premere «Copia» | messaggio rosso «Copia automatica non riuscita: il testo è selezionato…»; il testo nel riquadro è selezionato | | |
+| H21 | (D-058) Ponte: approvare una proposta la cui citazione compare nel documento | la proposta dice «Riferimento indicato dall'assistente…, controllalo sull'originale»; il compito ha nella fonte «[riferimento indicato dall'assistente, da controllare sull'originale]» | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

@@ -29,7 +29,7 @@
 | C20 | Esportazione .ics: un evento per compito con scadenza, nessuno per scadenze nulle | A | `test_esporta.py::test_ics` | includere i compiti senza data |
 | C21 | Backup e ripristino JSON: il ripristino riproduce lo stesso archivio (confronto canonico) | A | `test_esporta.py::test_backup_roundtrip` | omettere i punti aperti dal backup |
 | C22 | I6: nessuna proposta AI diventa compito senza approvazione; approvazione una per una | A | `test_ai.py::test_nessun_effetto_senza_approvazione` | creare il compito alla ricezione |
-| C23 | Verifica citazione: testo citato cercato nel testo estratto della pagina indicata (normalizzando spazi); esito `trovata`/`non_trovata` | A | `test_ai.py::test_verifica_citazione` | restituire sempre `trovata` |
+| C23 | Verifica citazione: testo citato cercato nel testo estratto della pagina indicata (normalizzando spazi); esito `trovata`/`non_trovata` (D-058: `trovata` vuol dire «presente nel testo letto», mai mostrato come verifica) | A | `test_ai.py::test_verifica_citazione` | restituire sempre `trovata` |
 | C24 | I6: approvazione di proposta non verificata → fonte con `[citazione non verificata]` | A | `test_ai.py::test_contrassegno` | omettere il contrassegno |
 | C25 | Coordinatore: un piano che nomina un subagente inesistente è rifiutato con messaggio | A | `test_ai.py::test_piano_subagente_ignoto` | eseguire il piano senza validarlo |
 | C26 | Ogni provider (OpenAI, Anthropic, Gemini, Ollama) costruisce la richiesta corretta ed estrae il testo dalla risposta: provato contro un **server finto locale** (non contro i servizi reali — dichiarato) | A | `test_ai.py::test_provider_*` | sbagliare il campo della risposta |
