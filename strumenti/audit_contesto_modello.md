@@ -38,11 +38,11 @@ codice (`docs/CONTRATTO_DATI.md`, `docs/CRITERI_ACCETTAZIONE.md`), registro dell
 
 **Fonte di verità:** il codice in `tutorprova/` è la fonte; non ci sono file generati da altri file.
 **Prova di esecuzione:** la suite si lancia dalla radice con `python -m pytest -q`
-(raccolta attuale: {{N_TEST}}); la CI GitHub la esegue su Ubuntu, Windows e macOS
+(raccolta attuale: {{N_TEST}}); la CI GitHub è configurata per eseguirla su Ubuntu, Windows e macOS
 (`.github/workflows/ci.yml`) e compila gli eseguibili (`build.yml`).
 
-**Evidenze allegate nell'archivio:** esiti della CI su Ubuntu, Windows e macOS per il commit del codice
-(`LAVORI/CI_EVIDENZE.md`), esito integrale delle prove di discriminazione (`LAVORI/DISCRIMINAZIONE.md`),
+**Evidenze allegate nell'archivio:** esiti della CI per il commit del codice, con i sistemi su cui la suite è
+stata eseguita davvero e i job non eseguiti dichiarati (`LAVORI/CI_EVIDENZE.md`), esito integrale delle prove di discriminazione (`LAVORI/DISCRIMINAZIONE.md`),
 schermate dell'interfaccia prese da Chromium con Playwright dai test UI (`docs/schermate/*.jpg`, utili per T5),
 incarichi ed esiti dei subagenti (`LAVORI/*/`), risposte e rimediazioni dei giri di audit precedenti
 (`LAVORI/AUDIT/giro*/`). Esclusi per dimensione: le schermate PNG citate in
