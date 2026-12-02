@@ -784,3 +784,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   l'esecuzione completa e rieseguite). Contratto v26.
 - Invariante «I13»: risposta del committente ancora in attesa. Da proporgli insieme, come opzione più forte, la
   precondizione di revisione nel server.
+- **CI rev39 (2876cc6):** 1187/1187 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 33 preparato su questo codice.
