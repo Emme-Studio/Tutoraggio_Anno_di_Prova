@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 
 from . import APP_SLUG
+from . import dominio
 
 
 def cartella_dati() -> Path:
@@ -64,7 +65,7 @@ def leggi_impostazioni() -> dict:
     dati = json.loads(json.dumps(IMPOSTAZIONI_PREDEFINITE))
     if p.exists():
         try:
-            salvate = json.loads(p.read_text(encoding="utf-8"))
+            salvate = dominio.carica_json(p.read_text(encoding="utf-8"))  # G48-03, stessa forma
         except (OSError, ValueError):
             salvate = {}
         for k, v in salvate.items():

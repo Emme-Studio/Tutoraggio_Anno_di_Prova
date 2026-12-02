@@ -8,6 +8,7 @@ from __future__ import annotations
 import calendar
 import contextlib
 import functools
+import json as _json
 import math
 import re
 import uuid
@@ -38,6 +39,43 @@ class ErroreDominio(Exception):
         super().__init__(messaggio)
         self.messaggio = messaggio
         self.codice = codice
+
+
+class JSONNonAmmesso(ValueError):
+    """G48-02, G48-03 (audit giro 48): testo che il decodificatore standard di Python accetterebbe ma che non è JSON
+    univoco: una chiave ripetuta nello stesso oggetto, una costante fuori dalla grammatica (NaN, Infinity,
+    -Infinity) o un annidamento troppo profondo per essere decodificato. È un ValueError, così chi già intercetta il
+    JSON non valido rifiuta anche questi casi con il proprio messaggio."""
+
+
+def _oggetto_senza_ripetizioni(coppie):
+    oggetto = {}
+    for chiave, valore in coppie:
+        if chiave in oggetto:
+            raise JSONNonAmmesso(f"la chiave {chiave[:40]!r} compare due volte nello stesso oggetto")
+        oggetto[chiave] = valore
+    return oggetto
+
+
+def _costante_non_json(nome):
+    raise JSONNonAmmesso(f"«{nome}» non è un valore ammesso dal formato JSON")
+
+
+def _numero_json(testo: str) -> float:
+    valore = float(testo)
+    if not math.isfinite(valore):  # «1e400» è JSON valido ma diventerebbe infinito: stessa forma di NaN e Infinity
+        raise JSONNonAmmesso(f"il numero {testo[:40]} è fuori dall'intervallo rappresentabile")
+    return valore
+
+
+def carica_json(testo: str):
+    """G48-02, G48-03: decodifica rigorosa, per ogni JSON che arriva da fuori (risposte dei servizi e del ponte, file
+    di scambio, backup, impostazioni). Solleva JSONNonAmmesso, che è un ValueError, oltre agli errori di sintassi."""
+    try:
+        return _json.loads(testo, object_pairs_hook=_oggetto_senza_ripetizioni, parse_constant=_costante_non_json,
+                           parse_float=_numero_json)
+    except RecursionError:
+        raise JSONNonAmmesso("strutture annidate troppo in profondità") from None
 
 
 def atomica(funzione):

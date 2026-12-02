@@ -1057,3 +1057,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 48 inviato** a ChatGPT il 2026-12-02 alle 19:52 circa, sul commit 118b5ab (codice a41a983 + evidenze CI).
   Allegati `codice.zip` (2 098 652 byte, sha256 53061f6aba566c46…) e `CONTESTO.md` (sha256 4d54d78d5234f38e…).
   Conversazione https://chatgpt.com/c/6b1068a7-b428-83ed-84de-f95cbfc14206. Prompt identico al giro 47 tranne il numero.
+
+## Audit giro 48 (ChatGPT, commit 118b5ab, contratto v27) — esito
+
+- Verdetto 8,0/10 (giro 47: 8,7), **non ancora idoneo**. 3 Alti (contenitore aperto senza chiave ignorato dal parser;
+  chiavi ripetute e costanti non JSON accettate; ripristino del primo avvio che cancella il testo scritto nel frattempo,
+  violazione di I13), 1 Medio (annidamento eccessivo → RecursionError), 1 Basso (testo del ripristino). Sintesi:
+  `LAVORI/AUDIT/giro48/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 48:** D-084. Tabella in `LAVORI/AUDIT/giro48/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro48/ROSSO_SU_118b5ab.txt` (38 falliti, 4 verdi: 3 di controllo e il passo 5, già protetto da D-072).
+- Suite: 1339 test verdi su Linux (1338 prima delle prove, 1339 dopo il test aggiunto per G38-02-piu-chiavi). Prove
+  di discriminazione: 519/519 (18 nuove, 4 riposizionate; G38-02-piu-chiavi rieseguita sul test nuovo), esito in
+  `LAVORI/DISCRIMINAZIONE.md`. Contratto v27.

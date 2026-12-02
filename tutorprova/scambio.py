@@ -233,7 +233,7 @@ def _leggi_documento(file: Path, percorso_id: str | None, ruolo_atteso: str) -> 
         raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: lettura): non si legge come testo "
                             f"UTF-8 ({e}). Nessuna modifica applicata.")
     try:
-        doc = json.loads(testo)
+        doc = dominio.carica_json(testo)  # G48-02, G48-03, stessa forma
     except ValueError as e:
         raise ErroreDominio(f"File di scambio '{nome}' rifiutato (controllo: JSON valido): il contenuto è "
                             f"danneggiato o incompleto ({e}). Nessuna modifica applicata.")

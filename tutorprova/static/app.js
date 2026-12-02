@@ -538,6 +538,16 @@ function vistaWizard() {
 
 function vaiAlPasso(n) { S.wizard.passo = n; disegna(); }
 
+// G48-04 (audit giro 48): un'operazione del primo avvio che alla fine ridisegna la schermata (disegna, vaiAlPasso)
+// blocca tutti i controlli della schermata, non solo quelli del proprio riquadro: un campo di un altro riquadro
+// lasciato attivo perderebbe ciò che vi si scrive quando arriva la risposta (I13). Il controllo che ha avviato
+// l'operazione va per ultimo, così il motivo del blocco compare accanto a lui.
+function controlliSchermata(principale) {
+  const radice = document.getElementById("contenuto");
+  const tutti = radice ? [...radice.querySelectorAll("input, textarea, select, button")] : [];
+  return principale ? [...tutti.filter(e => e !== principale), principale] : tutti;
+}
+
 function vistaPasso1() {
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   const nome = h("input", { type: "text", id: "nome", autocomplete: "name" });
@@ -549,7 +559,7 @@ function vistaPasso1() {
     errore.hidden = true;
     if (!scelto) { errore.textContent = "Scegli il tuo ruolo: tutor oppure neoassunto."; errore.hidden = false; return; }
     if (!nome.value.trim()) { errore.textContent = "Scrivi il tuo nome."; errore.hidden = false; return; }
-    try { await bloccaDurante([...ev.currentTarget.elements], async () => { await api("POST", "/api/profilo", { ruolo: scelto.value, nome: nome.value }); await ricarica(); vaiAlPasso(2); }); }  // G28, G29-03
+    try { await bloccaDurante(controlliSchermata(ev.currentTarget.querySelector("button[type=submit]")), async () => { await api("POST", "/api/profilo", { ruolo: scelto.value, nome: nome.value }); await ricarica(); vaiAlPasso(2); }); }  // G28, G29-03, G48-04
     catch (e) { mostraErrore(errore, e.message); }
   } },
     h("h2", {}, "1. Chi sei?"),
@@ -565,15 +575,18 @@ function schedaRipristino() {
   const file = h("input", { type: "file", accept: ".json,application/json" });
   const msg = h("p", { "aria-live": "polite" });
   return h("div", { class: "scheda" }, h("h2", {}, "Oppure: ripristina un backup"),
-    h("p", { class: "piccolo" }, "Se hai un backup scaricato da questo programma (per esempio da un altro computer), ripristinalo qui, prima di creare il profilo: il programma riparte con tutti i tuoi dati."),
+    // G48-05 (audit giro 48): il backup non contiene i file dei documenti (esporta.AVVERTENZA_BACKUP)
+    h("p", { class: "piccolo" }, "Se hai un backup scaricato da questo programma (per esempio da un altro computer), ripristinalo qui, prima di creare il profilo. Si recuperano i dati dell'archivio e il testo estratto dei documenti, ma non i file originali dei documenti, che andranno ricaricati."),
     campo("File di backup (.json)", sceltaFile(file)),
-    h("button", { class: "secondario", onclick: async () => {
+    h("button", { class: "secondario", onclick: async ev => {
       msg.className = "";
       if (!file.files.length) { msg.textContent = "Scegli prima il file di backup."; msg.className = "errore"; return; }
       const fd = new FormData(); fd.append("file", file.files[0]);
       try {
-        const r = await api("POST", "/api/ripristina", fd);
-        await ricarica(); S.forzaWizard = false; avvisa(r.messaggio); disegna(); avviaSync();
+        await bloccaDurante(controlliSchermata(ev.currentTarget), async () => {  // G48-04: fino al cambio di schermata
+          const r = await api("POST", "/api/ripristina", fd);
+          await ricarica(); S.forzaWizard = false; avvisa(r.messaggio); disegna(); avviaSync();
+        });
       } catch (e) { msg.textContent = e.message; msg.className = "errore"; if (!msg.isConnected) avvisa(e.message, "errore"); }
     } }, "Ripristina"), msg);
 }
@@ -597,7 +610,7 @@ function vistaPasso2() {
       h("button", { type: "button", class: "secondario", onclick: async () => verificaCartella(cart.value, esito) }, "Verifica"),
       h("button", { type: "button", onclick: async ev => {
         errore.hidden = true;
-        const bloccati = [...ev.currentTarget.closest(".scheda").querySelectorAll("input, textarea, select, button")];  // G28, stessa forma
+        const bloccati = controlliSchermata(ev.currentTarget);  // G28, stessa forma; G48-04: anche «Nuovo percorso»
         try {
           await bloccaDurante(bloccati, async () => {  // G28, G29-03: fino alla schermata successiva
             const r = await api("POST", "/api/scambio/importa", { cartella: cart.value, file: file.value || undefined, motivazione_deroga: derogaImp.value });
@@ -686,7 +699,7 @@ function vistaPasso3() {
   // G23-01, stessa forma: un secondo invio durante il primo non crea un secondo percorso (regola unica in api(), G26-02)
   return h("form", { class: "scheda", onsubmit: async ev => {
     ev.preventDefault(); errore.hidden = true;
-    const campiForm = [...ev.currentTarget.elements];  // G28, stessa forma
+    const campiForm = controlliSchermata(ev.currentTarget.querySelector("button[type=submit]"));  // G28; G48-04
     try {
       const dati = {
         anno_scolastico: f.anno.value, scuola: f.scuola.value, nome_tutor: f.tutor.value, nome_neoassunto: f.neo.value,
@@ -737,7 +750,8 @@ function vistaPasso4() {
   const operazione = async fn => {
     if (occupato) return;
     occupato = true;
-    try { await bloccaDurante([...scheda.querySelectorAll("input, button")], fn, TESTO_BLOCCO, `cartella:${pid}`); }
+    const propri = [...scheda.querySelectorAll("input, button")];  // G48-04: e con loro il resto della schermata
+    try { await bloccaDurante(controlliSchermata(propri[propri.length - 1]), fn, TESTO_BLOCCO, `cartella:${pid}`); }
     catch (e) { mostraErrore(errore, e.message); }
     finally { occupato = false; }
   };
@@ -784,7 +798,8 @@ function vistaPasso5() {
     // G29-03, stessa forma: le voci della checklist restano bloccate fino al cambio di schermata
     // G38-02 (audit giro 38): la conclusione ha la chiave del primo avvio, che portano anche le voci (comprese quelle
     // ridisegnate durante la conclusione) e «Indietro»; «Concludi» non si riattiva finché la conclusione non è finita
-    try { await bloccaDurante([concludi], async () => { await api("POST", `/api/percorsi/${pid}/avvio-completato`); await ricarica(); S.forzaWizard = false; S.vista = "scadenzario"; disegna(); avviaSync(); }, "Conclusione del primo avvio in corso…", chiaveAvvio(pid)); }
+    try { await bloccaDurante(controlliSchermata(concludi), async () => {  // G48-04: anche le note delle voci
+      await api("POST", `/api/percorsi/${pid}/avvio-completato`); await ricarica(); S.forzaWizard = false; S.vista = "scadenzario"; disegna(); avviaSync(); }, "Conclusione del primo avvio in corso…", chiaveAvvio(pid)); }
     catch (e) { avvisa(e.message, "errore"); }
   });
   const p = percorso();

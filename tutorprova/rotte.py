@@ -460,7 +460,7 @@ def registra(app) -> None:
         if f is None or not f.filename:
             raise ErroreDominio("Scegli il file di backup da ripristinare.")
         try:
-            dati = json.loads(f.read().decode("utf-8"))
+            dati = dominio.carica_json(f.read().decode("utf-8"))  # G48-02, G48-03, stessa forma
         except (UnicodeDecodeError, ValueError):
             raise ErroreDominio("Il file scelto non è un backup leggibile (non è JSON valido): ripristino annullato.")
         esporta.ripristina_json(arch(), dati)

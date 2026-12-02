@@ -107,7 +107,7 @@ def _base(servizio: str) -> str:
 
 def _dettaglio_errore(corpo: bytes, chiave: str | None) -> str:
     try:
-        dati = json.loads(corpo.decode("utf-8", "replace"))
+        dati = dominio.carica_json(corpo.decode("utf-8", "replace"))  # G48-03, stessa forma: niente RecursionError
         err = dati.get("error") if isinstance(dati, dict) else None
         if isinstance(err, dict):
             err = err.get("message")
@@ -173,7 +173,7 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
     except OSError:
         _non_raggiungibile(servizio)
     try:
-        dati = json.loads(grezzo.decode("utf-8"))
+        dati = dominio.carica_json(grezzo.decode("utf-8"))  # G48-02, G48-03, stessa forma
     except (ValueError, UnicodeDecodeError):
         raise ErroreDominio(f"{nome}: la risposta del servizio non è in un formato leggibile.", 502)
     if not isinstance(dati, dict):

@@ -2448,3 +2448,116 @@ def test_g45_02_ore_mostrate_senza_secondo_arrotondamento(pagina):
     pagina.get_by_role("button", name="Ore").click()
     expect(pagina.locator("tr", has_text="quasi").locator("td").nth(2)).to_have_text("11,9999")
     expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("Mancano 0,011 ore alla soglia.")
+
+
+# ---------------------------------------------------------------- audit giro 48 (all'interfaccia, §4.1)
+
+def _backup_di_un_altro_computer(tmp_path):
+    from tutorprova import esporta
+    altro = Archivio(tmp_path / "altro.sqlite3")
+    dominio.imposta_profilo(altro, "tutor", "Maria Rossi")
+    p = dominio.crea_percorso(altro, "tutor", {"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                               "nome_neoassunto": "Luca Bianchi"})
+    for tipo in OBBLIGATORI:
+        dominio.imposta_checklist(altro, p["id"], tipo, "non_disponibile", "da richiedere")
+    dominio.completa_avvio(altro, p["id"])
+    f = tmp_path / "backup.json"
+    f.write_text(json.dumps(esporta.backup_json(altro), ensure_ascii=False), encoding="utf-8")
+    altro.chiudi()
+    return f
+
+
+def test_g48_04_ripristino_blocca_l_intera_schermata(pagina, tmp_path):
+    """G48-04 (audit giro 48): sul commit congelato, durante il ripristino di un backup il nome del profilo restava
+    scrivibile e quello che vi si scriveva spariva all'arrivo della risposta (I13). Ora tutta la schermata è bloccata
+    fino al cambio di schermata."""
+    f = _backup_di_un_altro_computer(tmp_path)
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="1. Chi sei?")).to_be_visible()
+    scheda = pagina.locator(".scheda", has_text="Oppure: ripristina un backup")
+    scheda.locator("input[type=file]").set_input_files(str(f))
+    _trattieni_api(pagina, "/api/ripristina")
+    scheda.get_by_role("button", name="Ripristina").click()
+    expect(pagina.locator("#nome")).to_be_disabled()
+    expect(pagina.get_by_label("Tutor", exact=True)).to_be_disabled()
+    expect(pagina.get_by_role("button", name="Avanti")).to_be_disabled()
+    assert not _scrivi_durante_attesa(pagina.locator("#nome"), "scritto durante il ripristino")
+    _rilascia_api(pagina)
+    expect(pagina.get_by_text("Tutor: Maria Rossi")).to_be_visible()
+
+
+def test_g48_04_creazione_del_profilo_blocca_il_ripristino(pagina):
+    """G48-04, stessa forma: mentre si crea il profilo il riquadro del ripristino non è utilizzabile."""
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_label("Tutor", exact=True).check()
+    pagina.get_by_label("Il tuo nome").fill("Maria")
+    _trattieni_api(pagina, "/api/profilo")
+    pagina.get_by_role("button", name="Avanti").click()
+    scheda = pagina.locator(".scheda", has_text="Oppure: ripristina un backup")
+    expect(scheda.get_by_role("button", name="Ripristina")).to_be_disabled()
+    expect(scheda.locator("input[type=file]")).to_be_disabled()
+    _rilascia_api(pagina)
+    expect(pagina.get_by_role("heading", name="2. Da dove si parte?")).to_be_visible()
+
+
+def test_g48_04_importazione_blocca_nuovo_percorso(pagina, tmp_path):
+    """G48-04, altra occorrenza indicata dal revisore: durante l'importazione dal collega «Nuovo percorso» (fuori dal
+    riquadro dell'importazione) non è utilizzabile."""
+    pagina.rifiuti_attesi = True
+    post(pagina, "/api/profilo", {"ruolo": "neoassunto", "nome": "Io"})
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="2. Da dove si parte?")).to_be_visible()
+    pagina.get_by_role("button", name="Ho ricevuto un percorso dal collega").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(tmp_path / "vuota"))
+    _trattieni_api(pagina, "/api/scambio/importa")
+    pagina.get_by_role("button", name="Importa il percorso").click()
+    expect(pagina.get_by_role("button", name="Nuovo percorso", exact=True)).to_be_disabled()
+    _rilascia_api(pagina)
+    expect(pagina.locator("p.errore[role=alert]").last).to_contain_text("La cartella")
+    expect(pagina.get_by_role("button", name="Nuovo percorso", exact=True)).to_be_enabled()
+
+
+def test_g48_04_conclusione_blocca_le_note_delle_voci(pagina):
+    """G48-04, stessa forma al passo 5: durante «Concludi» nessun campo delle voci accetta testo."""
+    pid = prepara(pagina, "tutor", completa=False)
+    for t in OBBLIGATORI:
+        post(pagina, f"/api/percorsi/{pid}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione"})
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    concludi = pagina.get_by_role("button", name="Concludi")
+    expect(concludi).to_be_enabled()
+    campi = pagina.locator("#contenuto input[type=text], #contenuto textarea")
+    assert campi.count() > 0
+    _trattieni_api(pagina, "/avvio-completato")
+    concludi.click()
+    for i in range(campi.count()):
+        expect(campi.nth(i)).to_be_disabled()
+    _rilascia_api(pagina)
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+
+
+def test_g48_05_ripristino_dice_cosa_non_recupera(pagina):
+    """G48-05 (audit giro 48): sul commit congelato il testo diceva che il programma ripartiva «con tutti i tuoi dati»,
+    mentre il backup non contiene i file dei documenti."""
+    pagina.goto(pagina.url_base + "/")
+    scheda = pagina.locator(".scheda", has_text="Oppure: ripristina un backup")
+    expect(scheda).to_contain_text("ma non i file originali dei documenti")
+    expect(scheda).not_to_contain_text("tutti i tuoi dati")
+
+
+def test_g48_un_controllo_porta_piu_chiavi(pagina):
+    """D-072 (b), meccanismo isolato: un controllo legato a due operazioni è bloccato da ciascuna. Dal giro 48
+    «Concludi» blocca tutta la schermata (G48-04), quindi il test end-to-end di G38-02 non distingue più se un
+    controllo conserva tutte le sue chiavi: questo sì."""
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    esito = pagina.evaluate("""async () => {
+        const b = h("button", {}, "prova"); document.body.append(b);
+        legaControllo("prova-1", b); legaControllo("prova-2", b);
+        const durante = [];
+        for (const k of ["prova-1", "prova-2"]) await bloccaDurante([], async () => { durante.push(b.disabled); }, "t", k);
+        b.remove();
+        return [b.dataset.chiaveOp, durante];
+    }""")
+    assert esito == ["prova-1 prova-2", [True, True]], esito

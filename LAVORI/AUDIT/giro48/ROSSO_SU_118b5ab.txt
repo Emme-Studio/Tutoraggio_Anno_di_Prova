@@ -1,0 +1,40 @@
+ERROR    tutorprova:rotte.py:98 Errore imprevisto in POST /api/ripristina: RecursionError
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[graffa-aperta-in-fondo]
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[quadra-aperta-in-fondo]
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[virgoletta-aperta-in-fondo]
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[chiave-ripetuta] - F...
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[chiave-ripetuta-annidata]
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[nan] - Failed: DID N...
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[infinity] - Failed: ...
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[numero-infinito] - F...
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[chiave-ripetuta-nel-recinto]
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[elenco-annidato-dopo-la-risposta]
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[annidamento-oltre-il-limite]
+FAILED tests/test_giro48.py::test_g48_estrazione_rifiuta[annidamento-nel-recinto]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[graffa-aperta-in-fondo]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[quadra-aperta-in-fondo]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[virgoletta-aperta-in-fondo]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[chiave-ripetuta]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[chiave-ripetuta-annidata]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[nan] - Failed: D...
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[infinity] - Fail...
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[numero-infinito]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[chiave-ripetuta-nel-recinto]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[elenco-annidato-dopo-la-risposta]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[annidamento-oltre-il-limite]
+FAILED tests/test_giro48.py::test_g48_ponte_nessuna_proposta[annidamento-nel-recinto]
+FAILED tests/test_giro48.py::test_g48_01_secondo_oggetto_interrotto_in_ogni_punto
+FAILED tests/test_giro48.py::test_g48_02_il_messaggio_dice_perche - Failed: D...
+FAILED tests/test_giro48.py::test_g48_servizi_risposta_non_univoca[chiave-ripetuta]
+FAILED tests/test_giro48.py::test_g48_servizi_risposta_non_univoca[annidamento]
+FAILED tests/test_giro48.py::test_g48_servizi_dettaglio_errore_senza_ricorsione
+FAILED tests/test_giro48.py::test_g48_scambio_rifiuta_json_non_univoco - Asse...
+FAILED tests/test_giro48.py::test_g48_ripristino_rifiuta_json_non_univoco[annidamento]
+FAILED tests/test_giro48.py::test_g48_ripristino_rifiuta_json_non_univoco[chiave-ripetuta]
+FAILED tests/test_giro48.py::test_g48_impostazioni_illeggibili_non_fermano_il_programma
+FAILED tests/test_giro48.py::test_g48_carica_json_e_un_value_error - Attribut...
+FAILED tests/test_ui.py::test_g48_04_ripristino_blocca_l_intera_schermata - A...
+FAILED tests/test_ui.py::test_g48_04_creazione_del_profilo_blocca_il_ripristino
+FAILED tests/test_ui.py::test_g48_04_importazione_blocca_nuovo_percorso - Ass...
+FAILED tests/test_ui.py::test_g48_05_ripristino_dice_cosa_non_recupera - Asse...
+38 failed, 4 passed, 97 deselected in 32.50s

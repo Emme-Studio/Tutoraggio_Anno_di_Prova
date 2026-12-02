@@ -3423,11 +3423,11 @@
  {
   "id": "G30-01",
   "file": "tutorprova/static/app.js",
-  "da": "    if (occupato) return;\n    occupato = true;\n    try { await bloccaDurante([...scheda.querySelectorAll(\"input, button\")], fn, TESTO_BLOCCO, `cartella:${pid}`); }",
-  "a": "    occupato = true;\n    try { await bloccaDurante([], fn); }",
+  "da": "    if (occupato) return;\n    occupato = true;\n    const propri = [...scheda.querySelectorAll(\"input, button\")];  // G48-04: e con loro il resto della schermata\n    try { await bloccaDurante(controlliSchermata(propri[propri.length - 1]), fn, TESTO_BLOCCO, `cartella:${pid}`); }",
+  "a": "    occupato = true;\n    const propri = [];\n    try { await bloccaDurante([], fn); }",
   "test": "tests/test_ui.py::test_g30_01_passo4_salta_non_si_sovrappone_ad_avanti",
   "atteso": "condivisione attiva dopo",
-  "nota": "Due difese sovrapposte (comandi bloccati, turno unico): si perturbano insieme. Il controllo di Verifica (`if (!occupato)`) non ha un test dedicato: dichiarato nella rimediazione. Riposizionata nel giro 32 (chiave dell'operazione)."
+  "nota": "Due difese sovrapposte (comandi bloccati, turno unico): si perturbano insieme. Il controllo di Verifica (`if (!occupato)`) non ha un test dedicato: dichiarato nella rimediazione. Riposizionata nel giro 32 (chiave dell'operazione). Riposizionata al giro 48: il blocco ora comprende tutta la schermata (G48-04); la perturbazione è la stessa (nessun turno, nessun blocco)."
  },
  {
   "id": "G30-01-condivisione",
@@ -3706,8 +3706,9 @@
   "file": "tutorprova/static/app.js",
   "da": "  if (!chiavi.includes(chiave)) el.dataset.chiaveOp = [...chiavi, chiave].join(\" \");",
   "a": "  el.dataset.chiaveOp = chiave;",
-  "test": "tests/test_ui.py::test_g38_02_concludi_resta_bloccato_durante_la_conclusione",
-  "atteso": "Locator expected to be disabled"
+  "test": "tests/test_ui.py::test_g48_un_controllo_porta_piu_chiavi",
+  "atteso": "assert",
+  "nota": "Al giro 48 «Concludi» blocca tutta la schermata (G48-04): il test end-to-end di G38-02 non distingue più se un controllo conserva tutte le sue chiavi, perché le voci risultano bloccate comunque. La prova si fa sul meccanismo isolato."
  },
  {
   "id": "G38-01-percorso",
@@ -4030,10 +4031,10 @@
   "id": "G46-03",
   "file": "tutorprova/ai/subagenti.py",
   "da": "    valori, problema = _json_nel_testo(testo)\n    if problema is not None or not valori:",
-  "a": "    valori, problema = _json_nel_testo(testo)\n    if problema is not None and testo.find(\"{\", 1) > 0:\n        valori, problema = [json.JSONDecoder().raw_decode(testo[testo.find(\"{\", 1):])[0]], None\n    if problema is not None or not valori:",
+  "a": "    valori, problema = _json_nel_testo(testo)\n    if problema is not None and testo.find(\"{\", 1) > 0:\n        valori, problema = [__import__(\"json\").JSONDecoder().raw_decode(testo[testo.find(\"{\", 1):])[0]], None\n    if problema is not None or not valori:",
   "test": "tests/test_giro46.py::test_g46_03_json_malformato_rifiutato",
   "atteso": "DID NOT RAISE",
-  "nota": "Riposizionata al giro 47: il codice del giro 46 non esiste più. La perturbazione reintroduce il recupero dell'oggetto annidato quando quello principale è troncato, cioè il difetto di G46-03. Il recinto ha la sua decodifica intera: qui si prova il testo senza recinto."
+  "nota": "Riposizionata al giro 47: il codice del giro 46 non esiste più. La perturbazione reintroduce il recupero dell'oggetto annidato quando quello principale è troncato, cioè il difetto di G46-03. Il recinto ha la sua decodifica intera: qui si prova il testo senza recinto. Al giro 48 la perturbazione importa json da sé: il modulo non lo importa più."
  },
  {
   "id": "G46-01",
@@ -4079,7 +4080,7 @@
  {
   "id": "G47-01-troncato",
   "file": "tutorprova/ai/subagenti.py",
-  "da": "    if problema is None and aperto is not None and _RE_CHIAVE_JSON.search(testo[aperto:]):",
+  "da": "    if problema is None and aperto is not None:  # G48-01",
   "a": "    if False:",
   "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[secondo-oggetto-troncato]",
   "atteso": "DID NOT RAISE",
@@ -4207,5 +4208,156 @@
   "a": "\"tipo_soglia\": \"minimo\"},",
   "test": "tests/test_giro47.py::test_g47_natura_delle_soglie_orarie",
   "atteso": "assert"
+ },
+ {
+  "id": "G48-01",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if problema is None and aperto is not None:  # G48-01",
+  "a": "    if problema is None and aperto is not None and _RE_CHIAVE_JSON.search(testo[aperto:]):",
+  "test": "tests/test_giro48.py::test_g48_estrazione_rifiuta[graffa-aperta-in-fondo]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G48-01-ponte",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if problema is None and aperto is not None:  # G48-01",
+  "a": "    if problema is None and aperto is not None and _RE_CHIAVE_JSON.search(testo[aperto:]):",
+  "test": "tests/test_giro48.py::test_g48_ponte_nessuna_proposta[quadra-aperta-in-fondo]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G48-02-ripetute",
+  "file": "tutorprova/dominio.py",
+  "da": "        if chiave in oggetto:\n            raise JSONNonAmmesso",
+  "a": "        if False:\n            raise JSONNonAmmesso",
+  "test": "tests/test_giro48.py::test_g48_estrazione_rifiuta[chiave-ripetuta]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G48-02-costanti",
+  "file": "tutorprova/dominio.py",
+  "da": "object_pairs_hook=_oggetto_senza_ripetizioni, parse_constant=_costante_non_json,",
+  "a": "object_pairs_hook=_oggetto_senza_ripetizioni,",
+  "test": "tests/test_giro48.py::test_g48_estrazione_rifiuta[nan]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G48-02-numeri",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not math.isfinite(valore):",
+  "a": "    if False:",
+  "test": "tests/test_giro48.py::test_g48_estrazione_rifiuta[numero-infinito]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G48-02-mai-prosa",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        except dominio.JSONNonAmmesso as e:  # G48-02, G48-03: sintassi giusta ma non univoca: mai prosa\n            problema = problema or str(e)\n            continue\n",
+  "a": "",
+  "test": "tests/test_giro48.py::test_g48_estrazione_rifiuta[annidamento-oltre-il-limite]",
+  "atteso": "DID NOT RAISE",
+  "nota": "Senza il ramo dedicato un JSON non univoco ricade fra i tratti malformati, che contano solo se contengono «\"chiave\":»: la chiave ripetuta resterebbe rifiutata, l'annidamento senza chiavi diventerebbe prosa."
+ },
+ {
+  "id": "G48-03",
+  "file": "tutorprova/dominio.py",
+  "da": "    except RecursionError:\n        raise JSONNonAmmesso",
+  "a": "    except ZeroDivisionError:\n        raise JSONNonAmmesso",
+  "test": "tests/test_giro48.py::test_g48_estrazione_rifiuta[annidamento-oltre-il-limite]",
+  "atteso": "RecursionError"
+ },
+ {
+  "id": "G48-03-servizi",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "dominio.carica_json(grezzo.decode(\"utf-8\"))  # G48-02, G48-03, stessa forma",
+  "a": "json.loads(grezzo.decode(\"utf-8\"))",
+  "test": "tests/test_giro48.py::test_g48_servizi_risposta_non_univoca[annidamento]",
+  "atteso": "RecursionError"
+ },
+ {
+  "id": "G48-02-servizi",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "dominio.carica_json(grezzo.decode(\"utf-8\"))  # G48-02, G48-03, stessa forma",
+  "a": "json.loads(grezzo.decode(\"utf-8\"))",
+  "test": "tests/test_giro48.py::test_g48_servizi_risposta_non_univoca[chiave-ripetuta]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G48-03-dettaglio",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "dominio.carica_json(corpo.decode(\"utf-8\", \"replace\"))  # G48-03, stessa forma: niente RecursionError",
+  "a": "json.loads(corpo.decode(\"utf-8\", \"replace\"))",
+  "test": "tests/test_giro48.py::test_g48_servizi_dettaglio_errore_senza_ricorsione",
+  "atteso": "RecursionError"
+ },
+ {
+  "id": "G48-scambio",
+  "file": "tutorprova/scambio.py",
+  "da": "        doc = dominio.carica_json(testo)  # G48-02, G48-03, stessa forma",
+  "a": "        doc = json.loads(testo)",
+  "test": "tests/test_giro48.py::test_g48_scambio_rifiuta_json_non_univoco",
+  "atteso": [
+   "DID NOT RAISE",
+   "Regex pattern did not match",
+   "RecursionError"
+  ],
+  "nota": "Con il decodificatore permissivo il file con la chiave ripetuta passa il controllo del JSON e cade (o no) in un controllo successivo con un altro messaggio: entrambe le ragioni sono ammesse."
+ },
+ {
+  "id": "G48-ripristino",
+  "file": "tutorprova/rotte.py",
+  "da": "            dati = dominio.carica_json(f.read().decode(\"utf-8\"))  # G48-02, G48-03, stessa forma",
+  "a": "            dati = json.loads(f.read().decode(\"utf-8\"))",
+  "test": "tests/test_giro48.py::test_g48_ripristino_rifiuta_json_non_univoco[annidamento]",
+  "atteso": "assert 500 == 400"
+ },
+ {
+  "id": "G48-impostazioni",
+  "file": "tutorprova/config.py",
+  "da": "            salvate = dominio.carica_json(p.read_text(encoding=\"utf-8\"))  # G48-03, stessa forma",
+  "a": "            salvate = json.loads(p.read_text(encoding=\"utf-8\"))",
+  "test": "tests/test_giro48.py::test_g48_impostazioni_illeggibili_non_fermano_il_programma",
+  "atteso": "RecursionError"
+ },
+ {
+  "id": "G48-04-ripristino",
+  "file": "tutorprova/static/app.js",
+  "da": "        await bloccaDurante(controlliSchermata(ev.currentTarget), async () => {  // G48-04: fino al cambio di schermata",
+  "a": "        await bloccaDurante([ev.currentTarget], async () => {",
+  "test": "tests/test_ui.py::test_g48_04_ripristino_blocca_l_intera_schermata",
+  "atteso": "to be disabled"
+ },
+ {
+  "id": "G48-04-schermata",
+  "file": "tutorprova/static/app.js",
+  "da": "  const radice = document.getElementById(\"contenuto\");\n  const tutti",
+  "a": "  const radice = principale && principale.closest(\".scheda\");\n  const tutti",
+  "test": "tests/test_ui.py::test_g48_04_ripristino_blocca_l_intera_schermata",
+  "atteso": "to be disabled",
+  "nota": "Riporta il blocco al solo riquadro del controllo che avvia l'operazione, cioè la forma del difetto."
+ },
+ {
+  "id": "G48-04-profilo",
+  "file": "tutorprova/static/app.js",
+  "da": "controlliSchermata(ev.currentTarget.querySelector(\"button[type=submit]\")), async () => { await api(\"POST\", \"/api/profilo\"",
+  "a": "[...ev.currentTarget.elements], async () => { await api(\"POST\", \"/api/profilo\"",
+  "test": "tests/test_ui.py::test_g48_04_creazione_del_profilo_blocca_il_ripristino",
+  "atteso": "to be disabled"
+ },
+ {
+  "id": "G48-04-importazione",
+  "file": "tutorprova/static/app.js",
+  "da": "        const bloccati = controlliSchermata(ev.currentTarget);  // G28, stessa forma; G48-04: anche «Nuovo percorso»",
+  "a": "        const bloccati = [...ev.currentTarget.closest(\".scheda\").querySelectorAll(\"input, textarea, select, button\")];",
+  "test": "tests/test_ui.py::test_g48_04_importazione_blocca_nuovo_percorso",
+  "atteso": "to be disabled"
+ },
+ {
+  "id": "G48-05",
+  "file": "tutorprova/static/app.js",
+  "da": "Si recuperano i dati dell'archivio e il testo estratto dei documenti, ma non i file originali dei documenti, che andranno ricaricati.",
+  "a": "Il programma riparte con tutti i tuoi dati.",
+  "test": "tests/test_ui.py::test_g48_05_ripristino_dice_cosa_non_recupera",
+  "atteso": "to contain text"
  }
 ]

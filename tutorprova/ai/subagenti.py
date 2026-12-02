@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from datetime import date
 
@@ -243,30 +242,37 @@ def _contenitori(testo: str):
     return chiusi, (inizio if pila else None)
 
 
-def _contiene_oggetto(valore) -> bool:
+def _e_json_strutturato(valore) -> bool:
+    """Vero per un oggetto o per un elenco che contiene un oggetto o un altro elenco: è JSON, non un rimando della
+    prosa come «[1]» o «[2, 3]». G48-03 (audit giro 48): si guarda solo il primo livello, senza ricorsione."""
     if isinstance(valore, dict):
         return True
-    return isinstance(valore, list) and any(_contiene_oggetto(v) for v in valore)
+    return isinstance(valore, list) and any(isinstance(e, (dict, list)) for e in valore)
 
 
 def _json_nel_testo(testo: str):
-    """G47-01: (valori, problema). `valori` sono i valori JSON di primo livello che sono oggetti o elenchi che ne
-    contengono (un elenco come «[1]» o un tratto come «{non è questo}» resta prosa). `problema` descrive il primo tratto
-    che vuole essere JSON (contiene «"chiave":») ma non lo è, o che è rimasto aperto perché la risposta è tagliata; None
-    se non ce n'è."""
+    """G47-01: (valori, problema). `valori` sono i valori JSON di primo livello che sono oggetti o elenchi che
+    contengono oggetti o altri elenchi (un elenco come «[1]» o un tratto come «{non è questo}» resta prosa).
+    `problema` descrive il primo tratto che vuole essere JSON (contiene «"chiave":») ma non lo è, il primo che è JSON
+    non univoco (chiave ripetuta, NaN, annidamento eccessivo: G48-02, G48-03) o un contenitore rimasto aperto,
+    qualunque cosa contenga (G48-01: «{» da solo in fondo alla risposta è una risposta tagliata quanto
+    «{"chiave":»); None se non ce n'è."""
     chiusi, aperto = _contenitori(testo)
     valori, problema = [], None
     for inizio, fine in chiusi:
         tratto = testo[inizio:fine]
         try:
-            valore = json.loads(tratto)
+            valore = dominio.carica_json(tratto)
+        except dominio.JSONNonAmmesso as e:  # G48-02, G48-03: sintassi giusta ma non univoca: mai prosa
+            problema = problema or str(e)
+            continue
         except ValueError as e:
             if problema is None and _RE_CHIAVE_JSON.search(tratto):
                 problema = str(e)
             continue
-        if _contiene_oggetto(valore):
+        if _e_json_strutturato(valore):
             valori.append(valore)
-    if problema is None and aperto is not None and _RE_CHIAVE_JSON.search(testo[aperto:]):
+    if problema is None and aperto is not None:  # G48-01
         problema = "manca la parentesi di chiusura: la risposta sembra tagliata"
     return valori, problema
 
@@ -297,7 +303,7 @@ def estrai_json(testo: str):
         recinto = recinti[0]
         corpo = recinto.group(1).strip()
         try:
-            oggetto = json.loads(corpo)
+            oggetto = dominio.carica_json(corpo)  # G48-02, G48-03
         except ValueError as e:
             raise ErroreDominio("Il blocco JSON della risposta non è valido (" + str(e) + "). Controlla che non siano "
                                 "state sostituite le virgolette o tagliata la fine.") from None
