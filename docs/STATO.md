@@ -894,3 +894,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   - una prima esecuzione della suite è stata fermata prima delle prove, per completare la correzione G38-01;
   - un nuovo test era instabile perché leggeva `S.pid` prima del caricamento della pagina. È stato corretto prima
     dell'esecuzione completa e verificato 10 volte su 10.
+- **CI rev45 (4d93a43):** 1203/1203 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 39 preparato su questo codice.
