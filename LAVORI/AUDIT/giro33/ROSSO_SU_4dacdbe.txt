@@ -1,0 +1,113 @@
+Esecuzione dei test del giro 33 sul commit congelato 4dacdbe (codice di 2876cc6), 2026-12-02T00:34:28Z
+Comando: python3 -m pytest -q -rf tests/test_ui.py -k g33 (worktree /tmp/wt33, con la sezione «audit giro 33» di tests/test_ui.py aggiunta)
+
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_g33_01_salvataggio_della_scelta_blocca_tutti_i_comandi_dell_assistente __
+
+pagina = <Page url='http://127.0.0.1:43231/'>
+
+    def test_g33_01_salvataggio_della_scelta_blocca_tutti_i_comandi_dell_assistente(pagina):
+        """G33-01 (audit giro 33): sul commit congelato il registro dei controlli perdeva gli elementi non ancora inseriti
+        nella pagina: durante «Salva la scelta» «Servizio», «Modello» e «Spegni l'assistente» restavano attivi, e uno
+        spegnimento premuto in quel momento veniva ignorato in silenzio. Ora sono tutti bloccati."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        _trattieni_scritture(pagina, "/api/impostazioni")
+        pagina.get_by_role("button", name="Salva la scelta").click()
+        pagina.wait_for_function("() => window.__sospese.length === 1")
+        spegni = pagina.get_by_role("button", name="Spegni l'assistente")
+        try:
+            spegni.click(timeout=1500)
+            premuto = True
+        except PlaywrightTimeout:
+            premuto = False
+            expect(spegni).to_be_disabled()
+            expect(pagina.locator("select").filter(has=pagina.locator('option[value="openai"]'))).to_be_disabled()
+            expect(pagina.get_by_label("Modello (puoi cambiarlo se il fornitore lo rinomina)")).to_be_disabled()
+        _rilascia_api(pagina)
+        attiva = pagina.request.get(pagina.url_base + "/api/stato").json()["impostazioni"]["ai_attiva"]
+        if premuto:  # se lo spegnimento è stato accettato dall'interfaccia, deve essere avvenuto
+>           assert attiva is False, "spegnimento dell'assistente ignorato in silenzio"
+E           AssertionError: spegnimento dell'assistente ignorato in silenzio
+E           assert True is False
+
+tests/test_ui.py:1836: AssertionError
+___ test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi ____
+
+pagina = <Page url='http://127.0.0.1:50345/'>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-22771/test_g33_02_vista_ridisegnata_0')
+
+    def test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi(pagina, tmp_path):
+        """G33-02 (audit giro 33): sul commit congelato, se la vista Condivisione veniva ridisegnata mentre si salvava la
+        cartella, `legaVista` spostava i comandi in contenitori mai inseriti nella pagina: i pulsanti sparivano e non
+        tornavano. Ora restano al loro posto, bloccati durante l'operazione e attivi dopo."""
+        vecchia, nuova = tmp_path / "vecchia", tmp_path / "nuova"
+        vecchia.mkdir()
+        nuova.mkdir()
+        prepara(pagina, "tutor", cartella_scambio=str(vecchia))
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Condivisione").click()
+        pagina.get_by_label("Cartella di scambio").fill(str(nuova))
+        pagina.evaluate("""() => {
+            const originale = api; window.__originaleApi = originale; window.__sospese = [];
+            window.api = (metodo, url, corpo) => metodo === "PATCH" && corpo && corpo.cartella_scambio
+                ? new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)))
+                : originale(metodo, url, corpo);
+        }""")
+        pagina.get_by_role("button", name="Salva la cartella").click()
+        pagina.wait_for_function("() => window.__sospese.length === 1")
+        pagina.evaluate("() => mostraVista()")                     # ridisegno durante l'operazione
+        salva = pagina.get_by_role("button", name="Salva la cartella")
+>       expect(salva).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_role("button", name="Salva la cartella") with timeout 5000ms
+E         - waiting for get_by_role("button", name="Salva la cartella")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: "Condivisione: il file del collega non c'è ancora (ultimo controllo alle 02/12/2026, 01:33:54)."
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - status: "Salvataggio in corso: i campi si riattivano appena è finito."
+E         - heading "Condivisione con il collega" [level=2]
+E         - term: Cartella
+E         - definition: /tmp/pytest-of-root/pytest-22771/test_g33_02_vista_ridisegnata_0/vecchia
+E         - term: Ultima scrittura del mio file
+E         - definition: 02/12/2026, 01:33:54
+E         - term: Ultima lettura del file del collega
+E         - definition: mai (da quando il programma è aperto)
+E         - term: File del collega presente dal
+E         - definition: non ancora presente
+E         - term: Esito dell'ultima sincronizzazione
+E         - definition: "in attesa del file del collega (02/12/2026, 01:33:54) Il file del neoassunto non c'è ancora nella cartella di scambio: nulla da applicare."
+E         - paragraph: La sincronizzazione parte da sola all'apertura e poi ogni 5 minuti, se la cartella è impostata.
+E         - heading "Cambia la cartella di scambio" [level=3]
+E         - group: Come copiare il percorso della cartella
+E         - text: Cartella di scambio
+E         - paragraph
+
+tests/test_ui.py:1861: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ui.py::test_g33_01_salvataggio_della_scelta_blocca_tutti_i_comandi_dell_assistente
+FAILED tests/test_ui.py::test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi
+2 failed, 73 deselected in 8.06s

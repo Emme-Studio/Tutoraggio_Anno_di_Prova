@@ -3321,11 +3321,11 @@
  {
   "id": "G28-02-chiave",
   "file": "tutorprova/static/app.js",
-  "da": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"input, button\")];",
-  "a": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"button\")];",
+  "da": "const r = await bloccaDurante(comandiChiave(), () => api(\"POST\", `/api/chiavi/${servizio}`, { chiave: chiave.value }), TESTO_BLOCCO, `chiave:${servizio}`);",
+  "a": "const r = await bloccaDurante(comandiChiave().filter(e => e.tagName !== \"INPUT\"), () => api(\"POST\", `/api/chiavi/${servizio}`, { chiave: chiave.value }), TESTO_BLOCCO, null);",
   "test": "tests/test_ui.py::test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde",
   "atteso": "seconda-chiave-di-prova",
-  "nota": "Riposizionata nel giro 31: i comandi della chiave sono bloccati insieme (G31-01); qui si toglie il campo."
+  "nota": "Riposizionata nel giro 33: campo della chiave escluso dal blocco e salvataggio senza chiave dell'operazione (difese sovrapposte, legaVista lega anche il campo)."
  },
  {
   "id": "G28-02-ponte",
@@ -3488,10 +3488,11 @@
  {
   "id": "G32-01",
   "file": "tutorprova/static/app.js",
-  "da": "    h(\"td\", {}, legaControllo(`stato:${c.id}`, sel),",
+  "da": "    h(\"td\", {}, legato(`stato:${c.id}`, sel),",
   "a": "    h(\"td\", {}, sel,",
   "test": "tests/test_ui.py::test_g32_01_filtro_non_sblocca_il_cambio_di_stato",
-  "atteso": "cambi di stato partiti"
+  "atteso": "cambi di stato partiti",
+  "nota": "Riposizionata nel giro 33 (legato al posto di legaControllo)."
  },
  {
   "id": "G32-02",
@@ -3505,10 +3506,28 @@
  {
   "id": "G32-chiavi",
   "file": "tutorprova/static/app.js",
-  "da": "  if (chiave !== null && operazioniAttive.has(chiave)) return undefined;  // la precedente non è finita\n",
-  "a": "  chiave = null;\n",
+  "da": "  if (chiave !== null && operazioneInCorso(chiave)) {  // G33-01: rifiuto esplicito, non silenzioso\n",
+  "a": "  chiave = null;\n  if (false) {\n",
   "test": "tests/test_ui.py::test_g32_proposta_ridisegnata_durante_l_approvazione_resta_bloccata",
   "atteso": "approvazioni della stessa proposta",
-  "nota": "Spegne l'intero meccanismo delle chiavi (rifiuto della seconda operazione e blocco dei controlli legati, difese sovrapposte)."
+  "nota": "Spegne l'intero meccanismo delle chiavi (rifiuto della seconda operazione e blocco dei controlli legati, difese sovrapposte). Riposizionata nel giro 33."
+ },
+ {
+  "id": "G33-01",
+  "file": "tutorprova/static/app.js",
+  "da": "    for (const e of controlliLegati(chiave)) {",
+  "a": "    for (const e of controlliLegati(chiave).slice(-1)) {",
+  "test": "tests/test_ui.py::test_g33_01_salvataggio_della_scelta_blocca_tutti_i_comandi_dell_assistente",
+  "atteso": "ignorato in silenzio",
+  "nota": "Riproduce il registro di 2876cc6, che conservava un solo controllo legato per chiave."
+ },
+ {
+  "id": "G33-02",
+  "file": "tutorprova/static/app.js",
+  "da": "  radice.querySelectorAll(\"input, button, select, textarea\").forEach(e => legaControllo(chiave, e));",
+  "a": "  radice.querySelectorAll(\"input, button, select, textarea\").forEach(e => { legaControllo(chiave, e); if (operazioniAttive.has(chiave)) h(\"span\", {}, e); });",
+  "test": "tests/test_ui.py::test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi",
+  "atteso": "Locator expected to be visible",
+  "nota": "Riproduce lo spostamento dei comandi in un contenitore mai inserito nella pagina (2876cc6)."
  }
 ]

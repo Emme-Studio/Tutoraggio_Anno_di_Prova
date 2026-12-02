@@ -790,3 +790,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro33/` (codice.zip 1 946 179 byte, sha256 9fb49074…; CONTESTO.md 06dd6272…).
   Conversazione https://chatgpt.com/c/6b0f6255-53cc-83ea-b3b0-c6f0883b73c1. Prompt verificato nel compositore (una
   sola occorrenza, «n. 33», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 33 (ChatGPT, commit 7a9ccfa) — esito
+
+- Verdetto 8/10 (giro 32: 8), **non idoneo**. 2 Alti, entrambi nel mio meccanismo per chiave del giro 32 (registro
+  che perdeva i controlli non ancora montati; `legaVista` che spostava i comandi fuori dalla pagina), 1 Basso
+  oggettivo (funzione senza chiamanti). Sintesi: `LAVORI/AUDIT/giro33/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 33:** D-067 (nessun registro: chiave nell'attributo `data-chiave-op` e ricerca nella pagina;
+  legare non sposta mai un controllo; rifiuto esplicito). Tabella in `LAVORI/AUDIT/giro33/RIMEDIAZIONE.md`. Test rossi
+  in `LAVORI/AUDIT/giro33/ROSSO_SU_4dacdbe.txt` (2 falliti). I test nuovi verificano anche disabilitazione e presenza
+  dei comandi, non solo il numero di richieste (lacuna che aveva lasciato passare i difetti).
+- Suite: 1189 test verdi su Linux. Prove di discriminazione: 419/419 (2 nuove, 3 riposizionate). Contratto v26.

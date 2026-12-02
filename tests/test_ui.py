@@ -1806,3 +1806,62 @@ def test_g32_proposta_ridisegnata_durante_l_approvazione_resta_bloccata(pagina):
     _rilascia_api(pagina)
     assert partite == 1, f"{partite} approvazioni della stessa proposta partite"
     expect(prop.get_by_label("Domanda")).to_have_value("Seconda?")
+
+
+# ---------------------------------------------------------------- audit giro 33 (all'interfaccia, §4.1)
+
+def test_g33_01_salvataggio_della_scelta_blocca_tutti_i_comandi_dell_assistente(pagina):
+    """G33-01 (audit giro 33): sul commit congelato il registro dei controlli perdeva gli elementi non ancora inseriti
+    nella pagina: durante «Salva la scelta» «Servizio», «Modello» e «Spegni l'assistente» restavano attivi, e uno
+    spegnimento premuto in quel momento veniva ignorato in silenzio. Ora sono tutti bloccati."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    _trattieni_scritture(pagina, "/api/impostazioni")
+    pagina.get_by_role("button", name="Salva la scelta").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    spegni = pagina.get_by_role("button", name="Spegni l'assistente")
+    try:
+        spegni.click(timeout=1500)
+        premuto = True
+    except PlaywrightTimeout:
+        premuto = False
+        expect(spegni).to_be_disabled()
+        expect(pagina.locator("select").filter(has=pagina.locator('option[value="openai"]'))).to_be_disabled()
+        expect(pagina.get_by_label("Modello (puoi cambiarlo se il fornitore lo rinomina)")).to_be_disabled()
+    _rilascia_api(pagina)
+    attiva = pagina.request.get(pagina.url_base + "/api/stato").json()["impostazioni"]["ai_attiva"]
+    if premuto:  # se lo spegnimento è stato accettato dall'interfaccia, deve essere avvenuto
+        assert attiva is False, "spegnimento dell'assistente ignorato in silenzio"
+    assert attiva is True
+
+
+def test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi(pagina, tmp_path):
+    """G33-02 (audit giro 33): sul commit congelato, se la vista Condivisione veniva ridisegnata mentre si salvava la
+    cartella, `legaVista` spostava i comandi in contenitori mai inseriti nella pagina: i pulsanti sparivano e non
+    tornavano. Ora restano al loro posto, bloccati durante l'operazione e attivi dopo."""
+    vecchia, nuova = tmp_path / "vecchia", tmp_path / "nuova"
+    vecchia.mkdir()
+    nuova.mkdir()
+    prepara(pagina, "tutor", cartella_scambio=str(vecchia))
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Condivisione").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(nuova))
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => metodo === "PATCH" && corpo && corpo.cartella_scambio
+            ? new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)))
+            : originale(metodo, url, corpo);
+    }""")
+    pagina.get_by_role("button", name="Salva la cartella").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.evaluate("() => mostraVista()")                     # ridisegno durante l'operazione
+    salva = pagina.get_by_role("button", name="Salva la cartella")
+    expect(salva).to_be_visible()
+    expect(salva).to_be_disabled()
+    expect(pagina.get_by_role("button", name="Spegni la condivisione")).to_be_visible()
+    _rilascia_api(pagina)
+    expect(salva).to_be_visible()
+    expect(salva).to_be_enabled()
+    assert _percorsi(pagina)[0]["cartella_scambio"] == str(nuova)

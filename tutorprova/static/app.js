@@ -275,30 +275,40 @@ function contestoScrittura(ambito) {
 // lettura): il blocco appartiene all'operazione, non al singolo elemento della pagina. Una seconda operazione sulla
 // stessa chiave non parte finché la prima non è finita: l'ultima scelta dell'utente non può essere superata da una
 // precedente arrivata in ritardo.
-const controlliPerChiave = new Map();   // chiave -> Set di controlli legati
-const operazioniAttive = new Map();     // chiave -> { prima: Map(controllo -> disabled), testo }
+// G33-01/02 (audit giro 33): i controlli legati non stanno in un registro (che perdeva gli elementi non ancora
+// inseriti nella pagina) ma portano la chiave nell'attributo `data-chiave-op`: all'avvio di un'operazione si cercano
+// nella pagina; quelli creati mentre l'operazione è in corso nascono disabilitati. Legare un controllo non lo sposta
+// mai: il motivo del blocco si aggiunge accanto (`legato`) o in testa alla vista (`legaVista`).
+const operazioniAttive = new Map();     // chiave -> { prima: Map(controllo -> disabled), testo, motivi }
 const TESTO_BLOCCO = "Salvataggio in corso: i campi si riattivano appena è finito.";
 
 function motivoBlocco(testo) {
   return h("p", { class: "piccolo stato-blocco", role: "status" }, testo);
 }
 
+function controlliLegati(chiave) {
+  return [...document.querySelectorAll(`[data-chiave-op="${CSS.escape(chiave)}"]`)];
+}
+
 function legaControllo(chiave, el) {
-  let insieme = controlliPerChiave.get(chiave);
-  if (!insieme) controlliPerChiave.set(chiave, insieme = new Set());
-  for (const e of [...insieme]) if (!e.isConnected) insieme.delete(e);
-  insieme.add(el);
+  el.dataset.chiaveOp = chiave;
+  const op = operazioniAttive.get(chiave);
+  if (op && !op.prima.has(el)) { op.prima.set(el, el.disabled); el.disabled = true; }
+  return el;
+}
+
+// Lega un controllo da inserire nella pagina: restituisce il controllo, più il motivo se l'operazione è in corso
+function legato(chiave, el) {
+  legaControllo(chiave, el);
   const op = operazioniAttive.get(chiave);
   if (!op) return el;
-  op.prima.set(el, el.disabled);
-  el.disabled = true;
   const motivo = motivoBlocco(op.testo);
   op.motivi.push(motivo);
   if (el.tagName === "FIELDSET") { el.append(motivo); return el; }
-  return h("span", { class: "controllo-bloccato" }, el, motivo);
+  return [el, motivo];
 }
 
-// Lega in blocco i controlli di una vista già costruita; se l'operazione è in corso, la vista mostra il motivo in testa
+// Lega i controlli di una vista già costruita, lasciandoli dove sono; se l'operazione è in corso il motivo va in testa
 function legaVista(chiave, radice) {
   radice.querySelectorAll("input, button, select, textarea").forEach(e => legaControllo(chiave, e));
   const op = operazioniAttive.get(chiave);
@@ -311,7 +321,10 @@ function operazioneInCorso(chiave) {
 }
 
 async function bloccaDurante(elementi, fn, testo = TESTO_BLOCCO, chiave = null) {
-  if (chiave !== null && operazioniAttive.has(chiave)) return undefined;  // la precedente non è finita
+  if (chiave !== null && operazioneInCorso(chiave)) {  // G33-01: rifiuto esplicito, non silenzioso
+    avvisa("Un salvataggio sulla stessa voce è ancora in corso: attendi che finisca e riprova.", "errore");
+    return undefined;
+  }
   const el = elementi.filter(Boolean);
   const prima = el.map(e => e.disabled);
   const motivo = motivoBlocco(testo);
@@ -320,8 +333,8 @@ async function bloccaDurante(elementi, fn, testo = TESTO_BLOCCO, chiave = null) 
   const op = { prima: new Map(), testo, motivi: [] };
   if (chiave !== null) {
     operazioniAttive.set(chiave, op);
-    for (const e of controlliPerChiave.get(chiave) || []) {
-      if (e.isConnected && !el.includes(e)) { op.prima.set(e, e.disabled); e.disabled = true; }
+    for (const e of controlliLegati(chiave)) {
+      if (!el.includes(e)) { op.prima.set(e, e.disabled); e.disabled = true; }
     }
   }
   try { return await fn(); } finally {
@@ -791,7 +804,7 @@ function rigaChecklist(pid, v, docs, aggiorna) {
         catch (e) { errore(e.message); }
       } }, "Non pertinente")),
     msg);
-  return legaControllo(chiaveVoce, voce);  // G32, stessa forma: una voce ridisegnata durante il salvataggio nasce bloccata
+  return legato(chiaveVoce, voce);  // G32, stessa forma: una voce ridisegnata durante il salvataggio nasce bloccata
 }
 
 // ------------------------------------------------------------------ scadenzario
@@ -873,7 +886,7 @@ function rigaCompito(c, n, aggiornaTabella, ricaricaCompiti) {
     h("td", { class: "chi chi-" + c.proprietario }, NOME_RUOLO[c.proprietario]),
     h("td", {}, c.scadenza ? fmtData(c.scadenza) : "—"), h("td", {}, naturaEl),
     h("td", {}, c.giorni_mancanti === null ? "" : String(c.giorni_mancanti), etichetta ? h("span", { class: "etichetta-giorni" }, etichetta) : null),
-    h("td", {}, legaControllo(`stato:${c.id}`, sel),
+    h("td", {}, legato(`stato:${c.id}`, sel),
       h("span", { class: "piccolo stato-complessivo" }, `Complessivo: ${NOME_STATO[c.stato_complessivo]}`),
       proprio ? null : h("span", { class: "motivo" }, c.motivo_stato)),
     h("td", {}, modulo), h("td", {}, c.consegna_a), h("td", { class: "piccolo" }, c.fonte), h("td", { class: "piccolo" }, c.note),
@@ -1042,8 +1055,8 @@ function cartaPunto(p) {
     h("h3", {}, p.domanda, " ", h("span", { class: "piccolo" }, p.stato === "chiuso" ? "(chiuso)" : "(aperto)")),
     p.cosa_dicono_documenti ? h("p", {}, h("strong", {}, "Cosa dicono i documenti: "), p.cosa_dicono_documenti) : null,
     p.a_chi_chiedere ? h("p", {}, h("strong", {}, "A chi chiedere: "), p.a_chi_chiedere) : null,
-    p.stato === "chiuso" ? h("p", {}, h("strong", {}, "Risposta: "), p.risposta) : (p.puo_modificare ? [legaControllo(`punto:${p.id}`, risposta), errore,
-      legaControllo(`punto:${p.id}`, h("button", { onclick: async ev => {
+    p.stato === "chiuso" ? h("p", {}, h("strong", {}, "Risposta: "), p.risposta) : (p.puo_modificare ? [legato(`punto:${p.id}`, risposta), errore,
+      legato(`punto:${p.id}`, h("button", { onclick: async ev => {
         errore.hidden = true;
         const bloccati = [risposta, ev.currentTarget];  // G28, stessa forma
         if (!risposta.value.trim()) { errore.textContent = "Scrivi la risposta prima di chiudere il punto."; errore.hidden = false; return; }
@@ -1122,7 +1135,7 @@ async function vistaAssistente() {
     radice.append(h("div", { class: "scheda" },
       h("p", {}, "L'assistente è spento. Il programma funziona pienamente anche senza: l'assistente può solo aiutarti a leggere i documenti della scuola e proporre compiti o domande, che tu approvi una per una."),
       h("p", { class: "piccolo" }, "Finché è spento il programma non invia nulla in rete."),
-      legaControllo("impostazioni-ai", h("button", { onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: true }); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Accendi l'assistente"))));
+      legato("impostazioni-ai", h("button", { onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: true }); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Accendi l'assistente"))));
     return radice;
   }
   const chiaviPresenti = await api("GET", "/api/chiavi");
@@ -1134,12 +1147,12 @@ async function vistaAssistente() {
   const msgImp = h("p", { "aria-live": "polite" });
   radice.append(h("div", { class: "scheda" },
     h("div", { class: "barra" }, h("strong", {}, "L'assistente è acceso."),
-      legaControllo("impostazioni-ai", h("button", { class: "secondario", onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente"))),
-    campo("Servizio", legaControllo("impostazioni-ai", selServ)),
-    servizio !== "ponte" ? campo("Modello (puoi cambiarlo se il fornitore lo rinomina)", legaControllo("impostazioni-ai", modello)) : h("p", { class: "piccolo" }, "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."),
+      legato("impostazioni-ai", h("button", { class: "secondario", onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente"))),
+    campo("Servizio", legato("impostazioni-ai", selServ)),
+    servizio !== "ponte" ? campo("Modello (puoi cambiarlo se il fornitore lo rinomina)", legato("impostazioni-ai", modello)) : h("p", { class: "piccolo" }, "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."),
     // G32-02 (audit giro 32): le scritture delle impostazioni dell'assistente (servizio, modello, accensione) sono
     // una sola operazione per volta, fino alla rilettura: due salvataggi non possono arrivare in ordine inverso
-    legaControllo("impostazioni-ai", h("button", { onclick: ev => carica(async () => {
+    legato("impostazioni-ai", h("button", { onclick: ev => carica(async () => {
       const c = contestoScrittura(selServ.closest(".scheda"));  // G27-03
       await bloccaDurante([ev.currentTarget], async () => {
         await api("POST", "/api/impostazioni", { ai_servizio: selServ.value, ...(selServ.value !== "ponte" && selServ.value === servizio ? { ai_modello: { [servizio]: modello.value } } : {}) });
@@ -1322,7 +1335,7 @@ async function vistaProposte(aggiorna) {
       } }, "Rifiuta"));
   // G32, stessa forma (§4.2): campi e pulsanti della proposta sono legati all'operazione sulla proposta; se la
   // scheda viene ridisegnata mentre l'approvazione è in corso, la nuova nasce già bloccata
-  scheda.append(legaControllo(`proposta:${p.id}`, h("fieldset", { class: "senza-bordo" }, editor, errore, h("div", { class: "barra" }, ...pulsanti))));
+  scheda.append(legato(`proposta:${p.id}`, h("fieldset", { class: "senza-bordo" }, editor, errore, h("div", { class: "barra" }, ...pulsanti))));
   return scheda;
 }
 
