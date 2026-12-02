@@ -1088,3 +1088,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   vengono tutti dalla tolleranza del ponte per la prosa intorno al JSON incollato. Il revisore propone in alternativa
   di accettare solo un oggetto JSON completo, al più in un unico blocco ```json, senza testo intorno. Cambia una
   tolleranza voluta: decide il committente.
+- **CI rev56 (eb6b083):** 1375/1375 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS
+  (macOS al terzo tentativo: i primi due annullati senza runner, 0 passi). Sul commit 6ff334b (solo documenti, codice di
+  rev55) il job di test macOS è stato annullato allo stesso modo, senza runner: non è un fallimento dei test.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 50 preparato su questo codice.
