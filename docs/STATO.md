@@ -769,3 +769,18 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro32/` (codice.zip 1 936 707 byte, sha256 6c231c15…; CONTESTO.md 113d302f…).
   Conversazione https://chatgpt.com/c/6b0f5457-7820-83ed-8c98-a44093cdd5fe. Prompt verificato nel compositore (una
   sola occorrenza, «n. 32», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 32 (ChatGPT, commit 4521eff) — esito
+
+- Verdetto 8/10 (giro 31: 8), **non idoneo**. Nessun Critico, nessun Medio o Basso; 2 Alti (il filtro ridisegna lo
+  scadenzario e sblocca il selettore dello stato durante il salvataggio; «Salva la scelta» del servizio non bloccato,
+  due salvataggi in ordine inverso). Sintesi: `LAVORI/AUDIT/giro32/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 32 — strutturale:** D-066. Le operazioni hanno una chiave logica (la risorsa modificata);
+  finché sono in corso, una seconda operazione sulla stessa chiave non parte e ogni controllo legato nasce bloccato
+  anche dopo un ridisegno. Applicato a stato dei compiti, impostazioni dell'assistente, proposte, voci della
+  checklist, punti, viste della cartella, chiave API. Tabella in `LAVORI/AUDIT/giro32/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro32/ROSSO_SU_7cf45a2.txt` (3 falliti).
+- Suite: 1187 test verdi su Linux. Prove di discriminazione: 417/417 (3 nuove, 6 riposizionate; 2 riposizionate dopo
+  l'esecuzione completa e rieseguite). Contratto v26.
+- Invariante «I13»: risposta del committente ancora in attesa. Da proporgli insieme, come opzione più forte, la
+  precondizione di revisione nel server.

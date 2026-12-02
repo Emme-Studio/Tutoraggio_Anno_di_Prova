@@ -1713,3 +1713,96 @@ def test_g31_02_rilettura_vecchia_dei_compiti_non_ridisegna(pagina):
     }""")
     expect(pagina.get_by_label(f"Stato di «{miei[1]['titolo']}»")).to_have_value("fatto")
     expect(pagina.get_by_label(f"Stato di «{miei[0]['titolo']}»")).to_have_value("in_corso")
+
+
+# ---------------------------------------------------------------- audit giro 32 (all'interfaccia, §4.1)
+
+def _trattieni_scritture(pagina, frammento):
+    """Trattiene tutte le scritture il cui indirizzo contiene `frammento` e le conta (`window.__sospese.length`)."""
+    pagina.evaluate("""(frammento) => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => metodo !== "GET" && url.includes(frammento)
+            ? new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)))
+            : originale(metodo, url, corpo);
+    }""", frammento)
+
+
+def test_g32_01_filtro_non_sblocca_il_cambio_di_stato(pagina):
+    """G32-01 (audit giro 32): sul commit congelato, durante il salvataggio dello stato di un compito, un filtro
+    ridisegnava la tabella con un selettore di nuovo attivo, e un secondo cambio partiva prima che il primo fosse
+    salvato (l'ordine delle scelte non era più garantito). Ora il blocco appartiene all'operazione su quel compito."""
+    pid = prepara(pagina, "tutor")
+    mio = next(c for c in compiti(pagina, pid) if c["puo_cambiare_stato"])
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    _trattieni_scritture(pagina, f"/api/compiti/{mio['id']}/stato")
+    pagina.get_by_label(f"Stato di «{mio['titolo']}»").select_option("in_corso")
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.get_by_label("Solo i miei").check()
+    selettore = pagina.get_by_label(f"Stato di «{mio['titolo']}»")
+    try:
+        selettore.select_option("fatto", timeout=1500)
+        scelto = True
+    except PlaywrightTimeout:
+        scelto = False
+        expect(selettore).to_be_disabled()
+        expect(pagina.get_by_text("Salvataggio dello stato in corso…")).to_be_visible()
+    partite = pagina.evaluate("() => window.__sospese.length")
+    _rilascia_api(pagina)
+    assert partite == 1, f"{partite} cambi di stato partiti prima che il primo fosse salvato"
+    expect(pagina.get_by_label(f"Stato di «{mio['titolo']}»")).to_be_enabled()
+    salvato = next(c for c in compiti(pagina, pid) if c["id"] == mio["id"])["stato_tutor"]
+    if scelto:  # se il programma ha accettato la seconda scelta, deve averla salvata (nessun rifiuto silenzioso)
+        assert salvato == "fatto", ("scelta dell'utente persa in silenzio", salvato)
+    assert salvato == "in_corso"
+
+
+def test_g32_02_due_salvataggi_della_scelta_non_si_sovrappongono(pagina):
+    """G32-02 (audit giro 32): sul commit congelato «Salva la scelta» restava attivo durante il salvataggio: una
+    seconda scelta poteva partire prima che la prima fosse salvata e arrivare in ordine inverso. Ora le scritture delle
+    impostazioni dell'assistente sono una sola per volta, fino alla rilettura."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    servizio = pagina.locator("select").filter(has=pagina.locator('option[value="openai"]'))
+    servizio.select_option("openai")
+    _trattieni_scritture(pagina, "/api/impostazioni")
+    pagina.get_by_role("button", name="Salva la scelta").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    try:
+        servizio.select_option("anthropic", timeout=1500)
+        pagina.get_by_role("button", name="Salva la scelta").click(timeout=1500)
+    except PlaywrightTimeout:
+        expect(pagina.get_by_role("button", name="Salva la scelta")).to_be_disabled()
+    partite = pagina.evaluate("() => window.__sospese.length")
+    _rilascia_api(pagina)
+    assert partite == 1, f"{partite} salvataggi della scelta partiti prima che il primo fosse salvato"
+
+
+def test_g32_proposta_ridisegnata_durante_l_approvazione_resta_bloccata(pagina):
+    """G32, stessa forma trovata dall'autore (§4.2): sul commit congelato, se durante l'approvazione di una proposta
+    arrivavano nuove proposte, la scheda veniva ridisegnata con «Approva» di nuovo attivo e una seconda approvazione
+    della stessa proposta poteva partire. Ora la scheda ridisegnata nasce bloccata."""
+    pid = prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": _punto_json("Prima?")})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    prop = pagina.locator(".proposta")
+    expect(prop.get_by_label("Domanda")).to_have_value("Prima?")
+    _trattieni_scritture(pagina, "/approva")
+    prop.get_by_role("button", name="Approva").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+    pagina.get_by_label("Risposta della chat").fill(_punto_json("Seconda?"))
+    pagina.get_by_role("button", name="Importa la risposta").click()
+    expect(prop).to_contain_text("Proposta 1 di 2")           # scheda ridisegnata, ancora sulla prima proposta
+    try:
+        prop.get_by_role("button", name="Approva").click(timeout=1500)
+    except PlaywrightTimeout:
+        expect(prop.get_by_role("button", name="Approva")).to_be_disabled()
+    partite = pagina.evaluate("() => window.__sospese.length")
+    _rilascia_api(pagina)
+    assert partite == 1, f"{partite} approvazioni della stessa proposta partite"
+    expect(prop.get_by_label("Domanda")).to_have_value("Seconda?")

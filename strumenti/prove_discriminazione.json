@@ -3303,11 +3303,11 @@
  {
   "id": "G28-01",
   "file": "tutorprova/static/app.js",
-  "da": "await bloccaDurante([voce], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
-  "a": "await bloccaDurante([], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\"",
+  "da": "await bloccaDurante([voce], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\", nota: chi.value }); await aggiorna(v.tipo); }, TESTO_BLOCCO, chiaveVoce); }",
+  "a": "await bloccaDurante([], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\", nota: chi.value }); await aggiorna(v.tipo); }, TESTO_BLOCCO, null); }",
   "test": "tests/test_ui.py::test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde",
   "atteso": "seconda",
-  "nota": "Riposizionata nel giro 29: il blocco ora comprende scrittura e ridisegno (G29-01)."
+  "nota": "Riposizionata nel giro 32: senza blocco della voce e senza chiave dell'operazione (difese sovrapposte)."
  },
  {
   "id": "G28-blocco",
@@ -3362,18 +3362,20 @@
  {
   "id": "G29-01",
   "file": "tutorprova/static/app.js",
-  "da": "await bloccaDurante([voce], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\", nota: chi.value }); await aggiorna(v.tipo); }); }",
+  "da": "await bloccaDurante([voce], async () => { await api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\", nota: chi.value }); await aggiorna(v.tipo); }, TESTO_BLOCCO, chiaveVoce); }",
   "a": "await bloccaDurante([voce], () => api(\"POST\", `/api/percorsi/${pid}/checklist`, { tipo: v.tipo, esito: \"non_disponibile\", nota: chi.value })); await aggiorna(v.tipo); }",
   "test": "tests/test_ui.py::test_g29_01_checklist_bloccata_fino_al_ridisegno",
-  "atteso": "dirigente"
+  "atteso": "dirigente",
+  "nota": "Riposizionata nel giro 32 (chiave dell'operazione)."
  },
  {
   "id": "G29-02",
   "file": "tutorprova/static/app.js",
-  "da": "async () => { await api(\"POST\", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa(\"Proposta approvata.\"); await aggiorna(true); }); }",
+  "da": "async () => { await api(\"POST\", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa(\"Proposta approvata.\"); await aggiorna(true); }, TESTO_BLOCCO, `proposta:${p.id}`); }",
   "a": "() => api(\"POST\", `/api/proposte/${p.id}/approva`, { modifiche: mod })); avvisa(\"Proposta approvata.\"); aggiorna(true); }",
   "test": "tests/test_ui.py::test_g29_02_proposta_bloccata_fino_alla_successiva",
-  "atteso": "andata persa"
+  "atteso": "andata persa",
+  "nota": "Riposizionata nel giro 32 (chiave dell'operazione)."
  },
  {
   "id": "G29-03",
@@ -3419,20 +3421,20 @@
  {
   "id": "G30-01",
   "file": "tutorprova/static/app.js",
-  "da": "    if (occupato) return;\n    occupato = true;\n    try { await bloccaDurante([...scheda.querySelectorAll(\"input, button\")], fn); }",
+  "da": "    if (occupato) return;\n    occupato = true;\n    try { await bloccaDurante([...scheda.querySelectorAll(\"input, button\")], fn, TESTO_BLOCCO, `cartella:${pid}`); }",
   "a": "    occupato = true;\n    try { await bloccaDurante([], fn); }",
   "test": "tests/test_ui.py::test_g30_01_passo4_salta_non_si_sovrappone_ad_avanti",
   "atteso": "condivisione attiva dopo",
-  "nota": "Due difese sovrapposte (comandi bloccati, turno unico): si perturbano insieme. Il controllo di Verifica (`if (!occupato)`) non ha un test dedicato: dichiarato nella rimediazione."
+  "nota": "Due difese sovrapposte (comandi bloccati, turno unico): si perturbano insieme. Il controllo di Verifica (`if (!occupato)`) non ha un test dedicato: dichiarato nella rimediazione. Riposizionata nel giro 32 (chiave dell'operazione)."
  },
  {
   "id": "G30-01-condivisione",
   "file": "tutorprova/static/app.js",
-  "da": "    if (occupato) return;\n    occupato = true;\n    try { await bloccaDurante([...radice.querySelectorAll(\"input, button\")], fn); } finally { occupato = false; }",
+  "da": "    if (occupato) return;\n    occupato = true;\n    try { await bloccaDurante([...radice.querySelectorAll(\"input, button\")], fn, TESTO_BLOCCO, `cartella:${pid}`); } finally { occupato = false; }",
   "a": "    try { await bloccaDurante([], fn); } finally { occupato = false; }",
   "test": "tests/test_ui.py::test_g30_01_condivisione_spegni_non_si_sovrappone_a_salva",
   "atteso": "condivisione riattivata",
-  "nota": "Stessa forma in Condivisione; difese sovrapposte perturbate insieme."
+  "nota": "Stessa forma in Condivisione; difese sovrapposte perturbate insieme. Riposizionata nel giro 32 (chiave dell'operazione)."
  },
  {
   "id": "G30-02",
@@ -3453,10 +3455,11 @@
  {
   "id": "G31-01-interfaccia",
   "file": "tutorprova/static/app.js",
-  "da": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"input, button\")];",
-  "a": "const comandiChiave = () => [...chiave.closest(\".scheda\").querySelectorAll(\"input, button\")].filter(e => e.textContent !== \"Elimina la chiave\");",
+  "da": "const r = await bloccaDurante(comandiChiave(), () => api(\"POST\", `/api/chiavi/${servizio}`, { chiave: chiave.value }), TESTO_BLOCCO, `chiave:${servizio}`);",
+  "a": "const r = await bloccaDurante(comandiChiave().filter(e => e.textContent !== \"Elimina la chiave\"), () => api(\"POST\", `/api/chiavi/${servizio}`, { chiave: chiave.value }), TESTO_BLOCCO, null);",
   "test": "tests/test_ui.py::test_g31_01_elimina_chiave_non_si_sovrappone_al_salvataggio",
-  "atteso": "chiave ancora salvata"
+  "atteso": "chiave ancora salvata",
+  "nota": "Riposizionata nel giro 32: «Elimina» escluso dal blocco e salvataggio senza chiave dell'operazione (difese sovrapposte)."
  },
  {
   "id": "G31-01-portachiavi",
@@ -3481,5 +3484,31 @@
   "a": "",
   "test": "tests/test_ui.py::test_g31_02_rilettura_vecchia_dei_compiti_non_ridisegna",
   "atteso": "fatto"
+ },
+ {
+  "id": "G32-01",
+  "file": "tutorprova/static/app.js",
+  "da": "    h(\"td\", {}, legaControllo(`stato:${c.id}`, sel),",
+  "a": "    h(\"td\", {}, sel,",
+  "test": "tests/test_ui.py::test_g32_01_filtro_non_sblocca_il_cambio_di_stato",
+  "atteso": "cambi di stato partiti"
+ },
+ {
+  "id": "G32-02",
+  "file": "tutorprova/static/app.js",
+  "da": "      await bloccaDurante([ev.currentTarget], async () => {\n        await api(\"POST\", \"/api/impostazioni\", { ai_servizio: selServ.value, ...(selServ.value !== \"ponte\" && selServ.value === servizio ? { ai_modello: { [servizio]: modello.value } } : {}) });\n        await ricarica(); avvisa(\"Scelta salvata.\");\n      }, TESTO_BLOCCO, \"impostazioni-ai\");",
+  "a": "      await bloccaDurante([], async () => {\n        await api(\"POST\", \"/api/impostazioni\", { ai_servizio: selServ.value, ...(selServ.value !== \"ponte\" && selServ.value === servizio ? { ai_modello: { [servizio]: modello.value } } : {}) });\n        await ricarica(); avvisa(\"Scelta salvata.\");\n      }, TESTO_BLOCCO, null);",
+  "test": "tests/test_ui.py::test_g32_02_due_salvataggi_della_scelta_non_si_sovrappongono",
+  "atteso": "salvataggi della scelta partiti",
+  "nota": "Toglie a «Salva la scelta» sia il blocco del pulsante sia la chiave dell'operazione (difese sovrapposte)."
+ },
+ {
+  "id": "G32-chiavi",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (chiave !== null && operazioniAttive.has(chiave)) return undefined;  // la precedente non è finita\n",
+  "a": "  chiave = null;\n",
+  "test": "tests/test_ui.py::test_g32_proposta_ridisegnata_durante_l_approvazione_resta_bloccata",
+  "atteso": "approvazioni della stessa proposta",
+  "nota": "Spegne l'intero meccanismo delle chiavi (rifiuto della seconda operazione e blocco dei controlli legati, difese sovrapposte)."
  }
 ]
