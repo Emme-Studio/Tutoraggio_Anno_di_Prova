@@ -853,3 +853,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   di sezione; preparazione del ponte bloccata e ordinata). Tabella in `LAVORI/AUDIT/giro36/RIMEDIAZIONE.md`. Test
   rossi in `LAVORI/AUDIT/giro36/ROSSO_SU_bff08fa.txt` (2 falliti).
 - Suite: 1195 test verdi su Linux. Prove di discriminazione: 427/427 (2 nuove). Contratto v26.
+- **CI rev43 (d66dbd1):** 1195/1195 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 37 preparato su questo codice.
