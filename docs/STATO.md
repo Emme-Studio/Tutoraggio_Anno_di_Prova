@@ -999,3 +999,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   ora mostrata al millesimo per G44-02). L'ho scoperto dalla suite, non prima. Ho aspettato la fine delle prove
   senza interromperle, poi ho corretto l'attesa del test e rieseguito le 2 prove che lo usano e la suite: 1236
   verdi.
+- **CI rev51 (decb613):** 1236/1236 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS
+  (macOS al terzo tentativo: i primi due annullati senza runner assegnato). Evidenze in `LAVORI/CI_EVIDENZE.md`.
+  Audit giro 45 preparato su questo codice.
