@@ -1054,3 +1054,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   dal revisore).
 - **CI rev54 (a41a983):** 1296/1296 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 48 preparato su questo codice.
+- **Audit giro 48 inviato** a ChatGPT il 2026-12-02 alle 19:52 circa, sul commit 118b5ab (codice a41a983 + evidenze CI).
+  Allegati `codice.zip` (2 098 652 byte, sha256 53061f6aba566c46…) e `CONTESTO.md` (sha256 4d54d78d5234f38e…).
+  Conversazione https://chatgpt.com/c/6b1068a7-b428-83ed-84de-f95cbfc14206. Prompt identico al giro 47 tranne il numero.
