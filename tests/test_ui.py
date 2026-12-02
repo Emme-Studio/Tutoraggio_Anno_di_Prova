@@ -1991,3 +1991,69 @@ def test_g35_02_scrittura_rifiutata_non_annuncia_il_salvataggio(pagina):
     assert "Salvataggio completato" not in messaggi, ("successo annunciato dopo un rifiuto", messaggi)
     # stessa forma (§4.2): l'errore della voce ridisegnata compare comunque, non resta in un riquadro fuori dalla pagina
     expect(pagina.get_by_text("Rifiutato dal server di prova.")).to_be_visible()
+
+
+# ---------------------------------------------------------------- audit giro 36 (all'interfaccia, §4.1)
+
+def test_g36_01_errore_dell_assistente_visibile_dopo_cambio_di_sezione(pagina):
+    """G36-01 (audit giro 36): sul commit congelato, se l'utente cambiava sezione mentre la richiesta all'assistente
+    era in corso, l'errore veniva scritto in un riquadro non più presente nella pagina e nessuno lo vedeva. Ora compare
+    come avviso."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai", "ai_privacy_ok": {"openai": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca le scadenze")
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => url.endsWith("/ai/esegui")
+            ? new Promise((ok, ko) => window.__sospese.push(() => ko(new Error("Quota esaurita: prova controllata."))))
+            : originale(metodo, url, corpo);
+    }""")
+    pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.get_by_role("button", name="Scadenzario").click()
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    _rilascia_api(pagina)
+    expect(pagina.get_by_text("Quota esaurita: prova controllata.")).to_be_visible()
+
+
+def test_g36_02_preparazione_vecchia_non_sostituisce_la_recente(pagina):
+    """G36-02 (audit giro 36): sul commit congelato «Prepara messaggio» restava attivo: una seconda preparazione
+    (istruzione diversa) poteva partire e, se la prima arrivava dopo, il messaggio da copiare tornava quello vecchio.
+    Ora durante la preparazione le scelte sono bloccate e vale solo l'ultima."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => {
+            if (!url.endsWith("/ai/ponte/prepara")) return originale(metodo, url, corpo);
+            const p = originale(metodo, url, corpo);       // parte subito, la risposta arriva al rilascio
+            return new Promise((ok, ko) => window.__sospese.push(() => p.then(ok, ko)));
+        };
+    }""")
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")   # non richiede documenti
+    istruzione = pagina.get_by_label("Istruzione (facoltativa)")
+    istruzione.fill("ISTRUZIONE PRIMA")
+    pagina.get_by_role("button", name="Prepara messaggio").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    try:
+        istruzione.fill("ISTRUZIONE SECONDA", timeout=1500)
+        pagina.get_by_role("button", name="Prepara messaggio").click(timeout=1500)
+        pagina.wait_for_function("() => window.__sospese.length === 2")
+        seconda = True
+    except PlaywrightTimeout:
+        seconda = False
+        expect(pagina.get_by_role("button", name="Prepara messaggio")).to_be_disabled()
+    pagina.evaluate("""async (seconda) => {
+        const attendi = ms => new Promise(r => setTimeout(r, ms));
+        if (seconda) { window.__sospese[1](); await attendi(600); }
+        window.__sospese[0](); await attendi(600);
+        window.api = window.__originaleApi;
+    }""", seconda)
+    messaggio = pagina.locator("#messaggio-ponte").input_value()
+    if seconda:
+        assert "ISTRUZIONE SECONDA" in messaggio, "il messaggio da copiare è quello della preparazione precedente"
+    assert "ISTRUZIONE PRIMA" in messaggio

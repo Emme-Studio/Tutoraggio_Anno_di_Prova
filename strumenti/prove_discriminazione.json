@@ -3579,5 +3579,22 @@
   "a": "",
   "test": "tests/test_ui.py::test_g35_02_scrittura_rifiutata_non_annuncia_il_salvataggio",
   "atteso": "Rifiutato dal server di prova"
+ },
+ {
+  "id": "G36-01",
+  "file": "tutorprova/static/app.js",
+  "da": "            mostraErrore(riquadro, e.message);  // G36-01: visibile anche se la sezione è cambiata",
+  "a": "            riquadro.textContent = e.message;",
+  "test": "tests/test_ui.py::test_g36_01_errore_dell_assistente_visibile_dopo_cambio_di_sezione",
+  "atteso": "Locator expected to be visible"
+ },
+ {
+  "id": "G36-02",
+  "file": "tutorprova/static/app.js",
+  "da": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll(\"input\")], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (mia !== ultimaPreparazione) return;\n",
+  "a": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n",
+  "test": "tests/test_ui.py::test_g36_02_preparazione_vecchia_non_sostituisce_la_recente",
+  "atteso": "preparazione precedente",
+  "nota": "Due difese sovrapposte (scelte bloccate durante la preparazione, scarto della preparazione superata): si perturbano insieme."
  }
 ]

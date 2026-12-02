@@ -843,3 +843,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro36/` (codice.zip 1 968 406 byte, sha256 0fba8169…; CONTESTO.md 26fc3f16…).
   Conversazione https://chatgpt.com/c/6b0f8d70-5c0c-83eb-bdb3-4330e805bdf2. Prompt verificato nel compositore (una
   sola occorrenza, «n. 36», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 36 (ChatGPT, commit 8bbf6e5) — esito
+
+- Verdetto 8,5/10 (giro 35: 8,5), **non idoneo**. Nessun Critico; 1 Alto (ponte: una preparazione vecchia arrivata
+  dopo sostituisce il messaggio più recente da copiare), 1 Medio (errore dell'assistente perso cambiando sezione).
+  Sintesi: `LAVORI/AUDIT/giro36/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 36:** D-070 (richiesta diretta una per volta, esito ed errori visibili anche dopo un cambio
+  di sezione; preparazione del ponte bloccata e ordinata). Tabella in `LAVORI/AUDIT/giro36/RIMEDIAZIONE.md`. Test
+  rossi in `LAVORI/AUDIT/giro36/ROSSO_SU_bff08fa.txt` (2 falliti).
+- Suite: 1195 test verdi su Linux. Prove di discriminazione: 427/427 (2 nuove). Contratto v26.

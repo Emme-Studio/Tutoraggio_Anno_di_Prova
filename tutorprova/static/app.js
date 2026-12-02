@@ -1263,18 +1263,29 @@ function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiorn
   return h("div", { class: "scheda" }, h("h3", {}, "Chiedi all'assistente"),
     campo("Cosa vuoi chiedere?", testo, "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."), elencoDocs,
     info.in_rete ? h("p", { class: "avviso" }, `Il testo dei documenti scelti viene inviato a ${info.nome}.`) : null,
-    h("button", { onclick: () => {
+    h("button", { onclick: ev => {
       if (!testo.value.trim()) { avvisa("Scrivi cosa vuoi chiedere all'assistente.", "errore"); return; }
+      const invia = ev.currentTarget;
       const pid = S.pid, richiesta = testo.value, documenti = [...scelti];  // G25-01, stessa forma: catturati al clic
       avvisoPrivacy(servizio, info, () => carica(async () => {
-        risultato.replaceChildren(h("p", {}, "Attendo la risposta dell'assistente…"));
-        try {
-          // G25-03 (audit giro 25): il servizio che l'utente vede è una condizione della richiesta
-          const r = await api("POST", `/api/percorsi/${pid}/ai/esegui`, { richiesta, documenti_ids: documenti, servizio_atteso: servizio });
-          risultato.replaceChildren(h("div", { class: "scheda" }, h("p", {}, `${r.proposte.length} proposte create (nessuna è ancora un dato: le decidi tu qui sotto).`),
-            r.errori.map(e => h("p", { class: "avviso" }, e)), r.dichiarazioni.flatMap(d => (d.copertura || []).map(c => h("p", { class: "piccolo" }, c)))));
-        } catch (e) { risultato.replaceChildren(h("p", { class: "errore", role: "alert" }, e.message)); }
-        aggiornaProposte();
+        // G36-02, stessa forma (§4.2): una richiesta per volta; il risultato mostrato è quello dell'ultima inviata
+        await bloccaDurante([testo, invia, ...elencoDocs.querySelectorAll("input")], async () => {
+          risultato.replaceChildren(h("p", {}, "Attendo la risposta dell'assistente…"));
+          try {
+            // G25-03 (audit giro 25): il servizio che l'utente vede è una condizione della richiesta
+            const r = await api("POST", `/api/percorsi/${pid}/ai/esegui`, { richiesta, documenti_ids: documenti, servizio_atteso: servizio });
+            const esito = `${r.proposte.length} proposte create (nessuna è ancora un dato: le decidi tu nella sezione Assistente AI).`;
+            risultato.replaceChildren(h("div", { class: "scheda" }, h("p", {}, esito),
+              r.errori.map(e => h("p", { class: "avviso" }, e)), r.dichiarazioni.flatMap(d => (d.copertura || []).map(c => h("p", { class: "piccolo" }, c)))));
+            // G36-01 (audit giro 36): se nel frattempo l'utente ha cambiato sezione, esito ed errori diventano avvisi
+            if (!risultato.isConnected) { avvisa(esito); r.errori.forEach(e => avvisa(e, "avviso")); }
+          } catch (e) {
+            const riquadro = h("p", { class: "errore", role: "alert" });
+            risultato.replaceChildren(riquadro);
+            mostraErrore(riquadro, e.message);  // G36-01: visibile anche se la sezione è cambiata
+          }
+        }, "Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.");
+        if (risultato.isConnected) aggiornaProposte();
       }));
     } }, "Invia la richiesta all'assistente"));
 }
@@ -1283,13 +1294,18 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
   const sub = selezione(S.stato.subagenti.map(s => [s.nome, `${s.nome.replaceAll("_", " ")} — ${s.descrizione}`]), S.stato.subagenti[0].nome);
   const istr = h("textarea", {});
   const zonaMsg = h("div", { "aria-live": "polite" });
+  let ultimaPreparazione = 0;
   const incolla = h("textarea", { id: "risposta-incollata" });
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   return h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
     h("ol", {}, h("li", {}, "Scegli cosa far fare e i documenti, poi premi «Prepara messaggio»."), h("li", {}, "Copia il messaggio e incollalo nella chat che usi di solito."), h("li", {}, "Copia la risposta della chat e incollala qui sotto.")),
     campo("Cosa deve fare l'assistente", sub), campo("Istruzione (facoltativa)", istr), elencoDocs,
-    h("button", { onclick: () => { const pid = S.pid, dati = { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] }; avvisoPrivacy("ponte", S.stato.servizi.find(x => x.id === "ponte"), () => carica(async () => {
+    h("button", { onclick: ev => { const bottone = ev.currentTarget; const pid = S.pid, dati = { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] }; avvisoPrivacy("ponte", S.stato.servizi.find(x => x.id === "ponte"), () => carica(async () => {
+      // G36-02 (audit giro 36): una preparazione per volta (scelte bloccate fino al messaggio) e vale solo l'ultima
+      const mia = ++ultimaPreparazione;
+      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll("input")], async () => {
       const r = await api("POST", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma
+      if (mia !== ultimaPreparazione) return;
       const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
       zonaMsg.replaceChildren(h("p", { class: "piccolo" }, "Messaggio pronto:"), pre,
         h("button", { class: "secondario", onclick: async () => {
@@ -1300,6 +1316,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
           if (copiato) avvisa("Messaggio copiato negli appunti.");
           else { pre.focus(); pre.select(); avvisa("Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).", "errore"); }
         } }, "Copia"), ...r.copertura.map(c => h("p", { class: c.testo_disponibile === false ? "avviso" : "piccolo" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente
+      }, "Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.");
     })); } }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
     h("button", { onclick: async ev => {
