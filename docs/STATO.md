@@ -1071,3 +1071,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/DISCRIMINAZIONE.md`. Contratto v27.
 - **CI rev55 (5131b25):** 1339/1339 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 49 preparato su questo codice.
+- **Audit giro 49 inviato** a ChatGPT il 2026-12-02 alle 21:35 circa, sul commit 8211b30 (codice 5131b25 + evidenze CI).
+  Allegati `codice.zip` (2 113 894 byte, sha256 05c84e03bf806433…) e `CONTESTO.md` (sha256 7631e2a90747b89a…).
+  Conversazione https://chatgpt.com/c/6b1080c6-0ff4-83ed-bec1-7504ff1e5872. Prompt identico al giro 48 tranne il numero.
