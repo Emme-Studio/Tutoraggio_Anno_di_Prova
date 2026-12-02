@@ -914,3 +914,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   annuali. Suite e prove sono state rieseguite da capo.
 - **CI rev46 (c09391d):** 1206/1206 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 40 preparato su questo codice.
+- **Audit giro 40 inviato** a ChatGPT (sforzo Alto) alle ~08:45 del 02/12 sul commit 96ede29 (codice c09391d +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro40/` (codice.zip 2 010 089 byte, sha256 18f65920…; CONTESTO.md f0b3693f…).
+  Conversazione https://chatgpt.com/c/6b0fcc80-e4a4-83eb-95de-881a4a00493b. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 40», contratto v26) e allegati presenti prima dell'invio.
