@@ -855,3 +855,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1195 test verdi su Linux. Prove di discriminazione: 427/427 (2 nuove). Contratto v26.
 - **CI rev43 (d66dbd1):** 1195/1195 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 37 preparato su questo codice.
+- **Audit giro 37 inviato** a ChatGPT (sforzo Alto) alle ~05:15 del 02/12 sul commit a0260cd (codice d66dbd1 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro37/` (codice.zip 1 978 856 byte, sha256 81bfaed5…; CONTESTO.md 7e8253a3…).
+  Conversazione https://chatgpt.com/c/6b0f9af6-ea24-83eb-9329-2e3d1525fd48. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 37», contratto v26) e allegati presenti prima dell'invio.
