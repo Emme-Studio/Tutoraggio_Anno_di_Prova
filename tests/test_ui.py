@@ -2385,3 +2385,22 @@ def test_g41_02_ponte_mostra_cio_che_l_estrattore_non_ha_trovato(pagina):
     pagina.get_by_role("button", name="Importa la risposta").click()
     expect(pagina.get_by_text("0 proposte importate")).to_be_visible()
     expect(pagina.get_by_text("L'assistente riferisce di non aver trovato (da controllare sul documento): scadenza della relazione finale")).to_be_visible()
+
+
+# ---------------------------------------------------------------- audit giro 42 (all'interfaccia, §4.1)
+
+def test_g42_02_04_barra_ore_accessibile_e_ore_minime(pagina):
+    """G42-04 (audit giro 42): sul commit congelato, con 7 ore di incontri la barra dichiarava aria-valuenow="7" su
+    aria-valuemax="6" (valore fuori intervallo, non valido per WAI-ARIA). Ora il valore è limitato al massimo e
+    aria-valuetext dice le ore effettive. G42-02, stessa forma: un'attività di 0,001 ore non compare come «0»."""
+    pid = prepara(pagina, "neoassunto")
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "incontri", "data": "2026-10-01", "ore": 7, "descrizione": "incontro"})
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 0.001, "descrizione": "minima"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore").click()
+    barra = pagina.locator("[data-categoria='incontri'] [role='progressbar']")
+    expect(barra).to_have_attribute("aria-valuemax", "6")
+    expect(barra).to_have_attribute("aria-valuenow", "6")
+    expect(barra).to_have_attribute("aria-valuetext", "7 ore registrate; limite ordinario 6 ore")
+    riga = pagina.locator("tr", has_text="minima")
+    expect(riga).to_contain_text("meno di 0,01")

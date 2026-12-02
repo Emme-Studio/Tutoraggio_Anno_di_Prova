@@ -6,6 +6,7 @@ Le rotte non contengono regole di dominio: chiamano `dominio`, `documenti`, `esp
 
 from __future__ import annotations
 
+import functools
 import io
 import json
 import logging
@@ -588,3 +589,28 @@ def registra(app) -> None:
                                   "chiudi la finestra del terminale o dell'applicazione."), 501
         arresto()
         return jsonify(ok=True, messaggio="Programma in chiusura. Puoi chiudere questa scheda del browser.")
+
+    # G42-01 (audit giro 42): le letture che compongono più interrogazioni (elenco e contatore delle ore, riepiloghi,
+    # esportazioni) si eseguono sotto il blocco dell'archivio, lo stesso delle transazioni di scrittura: la risposta
+    # descrive un solo istante, e una scrittura concorrente avviene prima o dopo, mai in mezzo. Restano fuori le letture
+    # che toccano file esterni o il portachiavi (condivisione, file di un documento, chiavi, impostazioni, backup, che
+    # ha già la sua transazione), per non trattenere il blocco su un'attesa esterna.
+    for regola in list(app.url_map.iter_rules()):
+        if regola.rule in LETTURE_COERENTI and "GET" in regola.methods:
+            app.view_functions[regola.endpoint] = _lettura_coerente(app.view_functions[regola.endpoint], arch)
+
+
+LETTURE_COERENTI = frozenset({
+    "/api/stato", "/api/percorsi", "/api/percorsi/<pid>", "/api/percorsi/<pid>/compiti", "/api/percorsi/<pid>/ore",
+    "/api/percorsi/<pid>/giorni", "/api/percorsi/<pid>/punti", "/api/percorsi/<pid>/checklist",
+    "/api/percorsi/<pid>/documenti", "/api/percorsi/<pid>/esporta/xlsx", "/api/percorsi/<pid>/esporta/ics",
+    "/api/percorsi/<pid>/ai/proposte",
+})
+
+
+def _lettura_coerente(vista, arch):
+    @functools.wraps(vista)
+    def avvolta(*args, **kwargs):
+        with arch().esclusiva():
+            return vista(*args, **kwargs)
+    return avvolta

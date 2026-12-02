@@ -1,0 +1,126 @@
+Esecuzione dei test del giro 42 sul commit congelato dfa3f49 (codice eaf5884), 2026-12-02T10:16:07Z
+
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_____________ test_g42_01_elenco_e_contatore_dallo_stesso_istante ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-30446/test_g42_01_elenco_e_contatore0')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-30446/test_g42_01_elenco_e_contatore0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f7a8fd75ba0>
+
+    def test_g42_01_elenco_e_contatore_dallo_stesso_istante(tmp_path, cartella_dati, monkeypatch):
+        """Sul commit congelato una registrazione arrivata fra la lettura dell'elenco e quella del contatore dava una
+        risposta con 6 ore nell'elenco e 12 nel contatore. Ora la lettura avviene sotto il blocco dell'archivio: la
+        registrazione concorrente arriva dopo la risposta."""
+        a = Archivio(tmp_path / "a.sqlite3")
+        c = create_app(a).test_client()
+        assert c.post("/api/profilo", json={"ruolo": "neoassunto", "nome": "N"}, headers=H).status_code == 200
+        pid = c.post("/api/percorsi", json={"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                            "data_presa_servizio": "2026-09-01", "nome_tutor": "T", "nome_neoassunto": "N"},
+                     headers=H).get_json()["id"]
+        dominio.aggiungi_attivita(a, "neoassunto", pid, "laboratori", "2026-10-01", 6)
+        originale = dominio.contatore_ore
+        altro = []
+    
+        def contatore_con_scrittura_concorrente(arch, percorso_id):
+            t = threading.Thread(target=dominio.aggiungi_attivita,
+                                 args=(arch, "neoassunto", percorso_id, "laboratori", "2026-10-02", 6))
+            t.start()
+            t.join(0.5)   # senza il blocco la registrazione si completa qui, fra elenco e contatore
+            altro.append(t)
+            return originale(arch, percorso_id)
+    
+        monkeypatch.setattr(dominio, "contatore_ore", contatore_con_scrittura_concorrente)
+        d = c.get(f"/api/percorsi/{pid}/ore").get_json()
+        altro[0].join(5)
+        nell_elenco = sum(x["ore"] for x in d["attivita"])
+>       assert nell_elenco == d["contatore"]["totale"], (nell_elenco, d["contatore"]["totale"])
+E       AssertionError: (6.0, 12.0)
+E       assert 6.0 == 12.0
+
+tests/test_giro42.py:48: AssertionError
+_________________ test_g42_02_ore_minime_non_scritte_come_zero _________________
+
+archivio = <tutorprova.db.Archivio object at 0x7f7a8fff0050>
+percorso_neo = {'id': '643ba8a1-1b38-464d-aea4-1876205de3fc', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g42_02_ore_minime_non_scritte_come_zero(archivio, percorso_neo):
+        pid = percorso_neo["id"]
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2025-11-01", 0.001)
+        avviso = dominio.contatore_ore(archivio, pid)["avviso_fuori_anno"]
+>       assert "meno di 0,01 ore non concorrono" in avviso, avviso
+E       AssertionError: 1 attività registrata ha una data fuori dall'anno scolastico 2026/27 (1° settembre – 31 agosto): 0 ore non concorrono alle soglie. Correggi la data o elimina l'attività.
+E       assert 'meno di 0,01 ore non concorrono' in "1 attività registrata ha una data fuori dall'anno scolastico 2026/27 (1° settembre – 31 agosto): 0 ore non concorrono alle soglie. Correggi la data o elimina l'attività."
+
+tests/test_giro42.py:56: AssertionError
+_________________ test_g42_03_avviso_senza_azioni_inesistenti __________________
+
+archivio = <tutorprova.db.Archivio object at 0x7f7a8fff0690>
+percorso_neo = {'id': '91ba8897-af46-413d-9568-5299a169449f', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g42_03_avviso_senza_azioni_inesistenti(archivio, percorso_neo):
+        pid = percorso_neo["id"]
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2025-11-01", 2)
+        avviso = dominio.contatore_ore(archivio, pid)["avviso_fuori_anno"]
+>       assert "Correggi la data" not in avviso, avviso
+E       AssertionError: 1 attività registrata ha una data fuori dall'anno scolastico 2026/27 (1° settembre – 31 agosto): 2 ore non concorrono alle soglie. Correggi la data o elimina l'attività.
+E       assert 'Correggi la data' not in "1 attività ... l'attività."
+E         
+E         'Correggi la data' is contained here:
+E         ?           ^
+E           e soglie. Correggi la data o elimina l'attività.
+E         ?           ^ ++++++++++++++++
+
+tests/test_giro42.py:64: AssertionError
+________________ test_g42_05_guida_mac_senza_il_metodo_superato ________________
+
+    def test_g42_05_guida_mac_senza_il_metodo_superato():
+        guida = (RADICE / "docs" / "GUIDA_UTENTE.md").read_text(encoding="utf-8")
+>       assert "con il tasto destro → *Apri* → *Apri*" not in guida
+E       AssertionError: assert 'con il tast...ri* → *Apri*' not in '# Tutor & P... eseguita.\n'
+E         
+E         'con il tasto destro → *Apri* → *Apri*' is contained here:
+E           rova.app` con il tasto destro → *Apri* → *Apri* (la prima volta macOS blocca le
+E           app non firmate).
+E           
+E           Il programma apre il browser predefinito su una pagina locale (indirizzo `127.0.0.1`). Se lo avvii
+E           di nuovo mentre è già aperto, si apre solo una nuova scheda. Per chiuderlo: **Impostazioni →...
+E         
+E         ...Full output truncated (165 lines hidden), use '-vv' to show
+
+tests/test_giro42.py:70: AssertionError
+______________ test_g42_02_04_barra_ore_accessibile_e_ore_minime _______________
+
+pagina = <Page url='http://127.0.0.1:41149/'>
+
+    def test_g42_02_04_barra_ore_accessibile_e_ore_minime(pagina):
+        """G42-04 (audit giro 42): sul commit congelato, con 7 ore di incontri la barra dichiarava aria-valuenow="7" su
+        aria-valuemax="6" (valore fuori intervallo, non valido per WAI-ARIA). Ora il valore è limitato al massimo e
+        aria-valuetext dice le ore effettive. G42-02, stessa forma: un'attività di 0,001 ore non compare come «0»."""
+        pid = prepara(pagina, "neoassunto")
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "incontri", "data": "2026-10-01", "ore": 7, "descrizione": "incontro"})
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 0.001, "descrizione": "minima"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Ore").click()
+        barra = pagina.locator("[data-categoria='incontri'] [role='progressbar']")
+        expect(barra).to_have_attribute("aria-valuemax", "6")
+>       expect(barra).to_have_attribute("aria-valuenow", "6")
+E       AssertionError: Locator expected to have attribute '6'
+E       Actual value: 7 
+E       Call log:
+E         - Expect "to_have_attribute" locator("[data-categoria='incontri'] [role='progressbar']") with timeout 5000ms
+E         - waiting for locator("[data-categoria='incontri'] [role='progressbar']")
+E           14 × locator resolved to <div class="barra-ore" aria-valuemin="0" aria-valuemax="6" aria-valuenow="7" role="progressbar" aria-label="Incontri propedeutici e di restituzione finale">…</div>
+E              - unexpected value "7"
+E       
+E       Aria snapshot:
+E       - progressbar "Incontri propedeutici e di restituzione finale"
+
+tests/test_ui.py:2403: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro42.py::test_g42_01_elenco_e_contatore_dallo_stesso_istante
+FAILED tests/test_giro42.py::test_g42_02_ore_minime_non_scritte_come_zero - A...
+FAILED tests/test_giro42.py::test_g42_03_avviso_senza_azioni_inesistenti - As...
+FAILED tests/test_giro42.py::test_g42_05_guida_mac_senza_il_metodo_superato
+FAILED tests/test_ui.py::test_g42_02_04_barra_ore_accessibile_e_ore_minime - ...
+5 failed, 93 deselected in 6.23s

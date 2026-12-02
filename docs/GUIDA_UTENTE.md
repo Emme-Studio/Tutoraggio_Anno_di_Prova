@@ -17,8 +17,18 @@ lo leggi tu nei documenti della scuola, o te lo propone l'assistente, e lo appro
 scegli *Ulteriori informazioni → Esegui comunque*. Il programma non è firmato digitalmente, per
 questo compare l'avviso.
 
-**Mac.** Apri `TutorProva.app` con il tasto destro → *Apri* → *Apri* (la prima volta macOS blocca le
-app non firmate).
+**Mac.** Il programma non è firmato né autenticato da Apple, quindi alla prima apertura macOS lo blocca.
+Scaricalo solo dalla fonte che ti ha indicato chi te lo fornisce. Poi:
+
+1. fai doppio clic su `TutorProva.app`; quando macOS avvisa che non può verificarla, chiudi l'avviso
+   (non spostare l'app nel Cestino);
+2. apri **Impostazioni di Sistema → Privacy e sicurezza**, scorri fino alla sezione *Sicurezza* e premi
+   **Apri comunque** accanto al nome dell'app;
+3. conferma con la password del Mac; da quel momento l'app si apre normalmente.
+
+Da macOS Sequoia (15) il vecchio metodo «tasto destro → *Apri*» non basta più. Non serve, e non è
+consigliato, disattivare Gatekeeper per tutto il Mac. Le istruzioni di Apple: «Aprire le app in modo
+sicuro sul Mac» (support.apple.com/102445).
 
 Il programma apre il browser predefinito su una pagina locale (indirizzo `127.0.0.1`). Se lo avvii
 di nuovo mentre è già aperto, si apre solo una nuova scheda. Per chiuderlo: **Impostazioni →

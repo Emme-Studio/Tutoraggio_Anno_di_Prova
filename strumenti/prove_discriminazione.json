@@ -3854,5 +3854,61 @@
   "a": "    avvisi = []",
   "test": "tests/test_ui.py::test_g41_02_ponte_mostra_cio_che_l_estrattore_non_ha_trovato",
   "atteso": "Locator expected to be visible"
+ },
+ {
+  "id": "G42-01",
+  "file": "tutorprova/rotte.py",
+  "da": "\"/api/percorsi/<pid>/compiti\", \"/api/percorsi/<pid>/ore\",",
+  "a": "\"/api/percorsi/<pid>/compiti\",",
+  "test": "tests/test_giro42.py::test_g42_01_elenco_e_contatore_dallo_stesso_istante",
+  "atteso": "assert 6.0 == 12.0"
+ },
+ {
+  "id": "G42-01-blocco",
+  "file": "tutorprova/rotte.py",
+  "da": "        with arch().esclusiva():\n            return vista(*args, **kwargs)",
+  "a": "        return vista(*args, **kwargs)",
+  "test": "tests/test_giro42.py::test_g42_01_elenco_e_contatore_dallo_stesso_istante",
+  "atteso": "assert 6.0 == 12.0"
+ },
+ {
+  "id": "G42-02",
+  "file": "tutorprova/dominio.py",
+  "da": "    if 0 < x < 0.005:\n        return \"meno di 0,01\"",
+  "a": "    if False:\n        return \"meno di 0,01\"",
+  "test": "tests/test_giro42.py::test_g42_02_ore_minime_non_scritte_come_zero",
+  "atteso": "meno di 0,01 ore non concorrono"
+ },
+ {
+  "id": "G42-02-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": "return n > 0 && r === 0 ? \"meno di 0,01\" : String(r).replace(\".\", \",\");",
+  "a": "return String(r).replace(\".\", \",\");",
+  "test": "tests/test_ui.py::test_g42_02_04_barra_ore_accessibile_e_ore_minime",
+  "atteso": "Locator expected to contain text"
+ },
+ {
+  "id": "G42-03",
+  "file": "tutorprova/dominio.py",
+  "da": "            f\"{_fmt_ore(ore)} ore non concorrono alle soglie. Chi ha registrato l'attività può eliminarla e, se serve, \"\n            \"registrarla di nuovo con la data giusta.\")",
+  "a": "            f\"{_fmt_ore(ore)} ore non concorrono alle soglie. Correggi la data o elimina l'attività.\")",
+  "test": "tests/test_giro42.py::test_g42_03_avviso_senza_azioni_inesistenti",
+  "atteso": "Correggi la data"
+ },
+ {
+  "id": "G42-04",
+  "file": "tutorprova/static/app.js",
+  "da": "\"aria-valuenow\": String(Math.min(c.ore, c.soglia))",
+  "a": "\"aria-valuenow\": String(c.ore)",
+  "test": "tests/test_ui.py::test_g42_02_04_barra_ore_accessibile_e_ore_minime",
+  "atteso": "to have attribute"
+ },
+ {
+  "id": "G42-05",
+  "file": "docs/GUIDA_UTENTE.md",
+  "da": "   **Apri comunque** accanto al nome dell'app;",
+  "a": "   **Apri** accanto al nome dell'app;",
+  "test": "tests/test_giro42.py::test_g42_05_guida_mac_senza_il_metodo_superato",
+  "atteso": "Apri comunque"
  }
 ]

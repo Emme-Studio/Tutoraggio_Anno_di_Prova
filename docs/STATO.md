@@ -951,3 +951,12 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro42/` (codice.zip 2 031 769 byte, sha256 63a12b68…; CONTESTO.md ca03c13b…).
   Conversazione https://chatgpt.com/c/6b0fea37-8318-83ed-ba88-c5003c44eb56. Prompt verificato nel compositore (una
   sola occorrenza, «n. 42», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 42 (ChatGPT, commit e13e3b5) — esito
+
+- Verdetto 8,5/10 (giro 41: 8), **non idoneo**. 1 Alto (procedura di apertura su Mac superata da macOS Sequoia),
+  1 Medio (elenco e contatore delle ore letti in istanti diversi), 3 Bassi oggettivi (ore minime scritte «0», avviso
+  con un'azione inesistente, valori ARIA fuori intervallo). Sintesi: `LAVORI/AUDIT/giro42/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 42:** D-076. Tabella in `LAVORI/AUDIT/giro42/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro42/ROSSO_SU_dfa3f49.txt` (5 falliti).
+- Suite: 1224 test verdi su Linux. Prove di discriminazione: 465/465 (7 nuove). Contratto v26.

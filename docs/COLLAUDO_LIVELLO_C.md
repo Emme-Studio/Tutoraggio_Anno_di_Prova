@@ -12,7 +12,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | N. | Azione | Esito atteso | Windows | macOS |
 |---|---|---|---|---|
 | A1 | Scaricare l'artefatto dalla pagina Actions del repository (job `windows` / `macos`) e verificare lo SHA-256 con `SHA256SUMS.txt` (`certutil -hashfile TutorProva.exe SHA256` / `shasum -a 256`) | gli hash coincidono | | |
-| A2 | Avviare `TutorProva.exe` / aprire `TutorProva.app` | può comparire l'avviso SmartScreen ("PC protetto": *Ulteriori informazioni → Esegui comunque*) / Gatekeeper (tasto destro → *Apri*). Dopo la conferma si apre il browser predefinito sulla pagina del programma | | |
+| A2 | Avviare `TutorProva.exe` / aprire `TutorProva.app` | può comparire l'avviso SmartScreen ("PC protetto": *Ulteriori informazioni → Esegui comunque*) / Gatekeeper (macOS 15 e successivi: chiudere l'avviso, poi *Impostazioni di Sistema → Privacy e sicurezza → Apri comunque* e password, come nella guida §1). Dopo la conferma si apre il browser predefinito sulla pagina del programma | | |
 | A3 | Avviare una seconda volta il programma mentre è già aperto | non parte un secondo programma: si apre una scheda del browser sullo stesso | | |
 | A4 | Chiudere la scheda del browser e riaprire il programma | i dati inseriti sono ancora presenti | | |
 | A5 | Impostazioni → "Chiudi il programma" | il programma si chiude; ricaricando la pagina il browser segnala che non risponde | | |

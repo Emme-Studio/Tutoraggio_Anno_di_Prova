@@ -855,10 +855,14 @@ def avviso_fuori_anno(n: int, ore: float, anno_scolastico: str) -> str | None:
         return None
     quante = "1 attività registrata ha" if n == 1 else f"{n} attività registrate hanno"
     return (f"{quante} una data fuori dall'anno scolastico {anno_scolastico} (1° settembre – 31 agosto): "
-            f"{_fmt_ore(ore)} ore non concorrono alle soglie. Correggi la data o elimina l'attività.")
+            f"{_fmt_ore(ore)} ore non concorrono alle soglie. Chi ha registrato l'attività può eliminarla e, se serve, "
+            "registrarla di nuovo con la data giusta.")  # G42-03: non esiste una modifica della data
 
 
 def _fmt_ore(x: float) -> str:
+    # G42-02 (audit giro 42): una quantità positiva non si scrive mai «0» (il dominio accetta anche frazioni minime)
+    if 0 < x < 0.005:
+        return "meno di 0,01"
     return (f"{x:.2f}".rstrip("0").rstrip(".")).replace(".", ",")
 
 

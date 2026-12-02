@@ -105,7 +105,8 @@ function avvisaSync(r) {
   else avvisa(`Sincronizzato: ${r.inseriti} nuovi, ${r.aggiornati} aggiornati.`);
 }
 
-function fmt(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+// G42-02 (audit giro 42), stessa forma: una quantità positiva non si mostra mai «0»
+function fmt(n) { const r = Math.round(n * 100) / 100; return n > 0 && r === 0 ? "meno di 0,01" : String(r).replace(".", ","); }
 function fmtData(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
 function fmtOra(iso) { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("it-IT"); }
 function ruolo() { return S.stato.profilo.ruolo; }
@@ -1011,7 +1012,7 @@ async function vistaOre() {
     return h("div", { class: "scheda", "data-categoria": c.categoria },
       h("strong", {}, NOME_CATEGORIA[c.categoria]), massimo ? ` — ${fmt(c.ore)} ore (di norma fino a ${fmt(c.soglia)})` : ` — ${fmt(c.ore)} ore su ${fmt(c.soglia)}`,
       h("div", { class: "piccolo" }, `Regola: ${c.regola} (${c.fonte})`),
-      h("div", { class: "barra-ore" + (c.sotto_soglia ? " sotto" : ""), role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(c.soglia), "aria-valuenow": String(c.ore), "aria-label": NOME_CATEGORIA[c.categoria] }, h("div", { style: `width:${pc}%` })),
+      h("div", { class: "barra-ore" + (c.sotto_soglia ? " sotto" : ""), role: "progressbar", "aria-valuemin": "0", "aria-valuemax": String(c.soglia), "aria-valuenow": String(Math.min(c.ore, c.soglia)), "aria-valuetext": massimo ? `${fmt(c.ore)} ore registrate; limite ordinario ${fmt(c.soglia)} ore` : `${fmt(c.ore)} ore registrate; soglia ${fmt(c.soglia)} ore`, "aria-label": NOME_CATEGORIA[c.categoria] }, h("div", { style: `width:${pc}%` })),
       esito);
   });
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
