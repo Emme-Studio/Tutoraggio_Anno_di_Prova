@@ -1069,3 +1069,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1339 test verdi su Linux (1338 prima delle prove, 1339 dopo il test aggiunto per G38-02-piu-chiavi). Prove
   di discriminazione: 519/519 (18 nuove, 4 riposizionate; G38-02-piu-chiavi rieseguita sul test nuovo), esito in
   `LAVORI/DISCRIMINAZIONE.md`. Contratto v27.
+- **CI rev55 (5131b25):** 1339/1339 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 49 preparato su questo codice.
