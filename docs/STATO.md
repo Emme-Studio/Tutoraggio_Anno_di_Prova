@@ -1052,3 +1052,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   G46-03 riposizionata). Contratto v27.
 - Non eseguito: riscontro di persona dei campi di conclusione sulla documentazione delle quattro API (valori citati
   dal revisore).
+- **CI rev54 (a41a983):** 1296/1296 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 48 preparato su questo codice.
