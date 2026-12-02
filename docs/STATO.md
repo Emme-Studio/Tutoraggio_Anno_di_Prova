@@ -1035,3 +1035,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   2 riposizionate). Contratto v27.
 - **CI rev53 (5ac86a2):** 1244/1244 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 47 preparato su questo codice.
+- **Audit giro 47 inviato** a ChatGPT il 2026-12-02 alle 18:15 circa.
+  Allegati `codice.zip` (sha256 168b61975f13a3af…) e `CONTESTO.md` (sha256 6bdb54d052c3a819…). Conversazione https://chatgpt.com/c/6b105209-755c-83eb-ba51-38d8db3d9d19.
+  Prompt identico al giro 46 tranne il numero del giro (contratto v27, I1–I13).
