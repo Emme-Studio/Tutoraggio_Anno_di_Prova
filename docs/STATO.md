@@ -820,3 +820,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Incidenti: una prima versione del test G34-01 era verde anche sul codice congelato (corretta prima dell'esito); la
   prima esecuzione delle prove è stata interrotta da un riavvio dell'ambiente (nessuna perturbazione rimasta, prove
   rieseguite da capo).
+- **CI rev41 (ca9b2c4):** 1190/1190 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 35 preparato su questo codice.
