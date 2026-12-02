@@ -337,7 +337,8 @@ async function bloccaDurante(elementi, fn, testo = TESTO_BLOCCO, chiave = null) 
       if (!el.includes(e)) { op.prima.set(e, e.disabled); e.disabled = true; }
     }
   }
-  try { return await fn(); } finally {
+  let riuscita = false;  // G35-02 (audit giro 35): la rilettura della vista superata (e il suo messaggio) solo se riuscita
+  try { const r = await fn(); riuscita = true; return r; } finally {
     el.forEach((e, i) => { e.disabled = prima[i]; });
     motivo.remove();
     if (chiave !== null) {
@@ -346,9 +347,17 @@ async function bloccaDurante(elementi, fn, testo = TESTO_BLOCCO, chiave = null) 
       op.motivi.forEach(m => m.remove());
       // G34-01: una vista della stessa sezione ricostruita durante l'operazione non torna operativa con i dati letti
       // prima della scrittura
-      if (generazioneVista !== op.generazione && S.pid === op.pid && S.vista === op.vista) rinfrescaVistaSuperata();
+      if (riuscita && generazioneVista !== op.generazione && S.pid === op.pid && S.vista === op.vista) rinfrescaVistaSuperata();
     }
   }
+}
+
+// G35-02, stessa forma (§4.2): un errore si scrive nel suo riquadro; se nel frattempo la sezione è stata ridisegnata
+// e il riquadro non è più nella pagina, compare anche come avviso: un rifiuto non resta mai invisibile
+function mostraErrore(el, testo) {
+  el.textContent = testo;
+  el.hidden = false;
+  if (!el.isConnected) avvisa(testo, "errore");
 }
 
 function rinfrescaVistaSuperata() {
@@ -508,7 +517,7 @@ function vistaPasso1() {
     if (!scelto) { errore.textContent = "Scegli il tuo ruolo: tutor oppure neoassunto."; errore.hidden = false; return; }
     if (!nome.value.trim()) { errore.textContent = "Scrivi il tuo nome."; errore.hidden = false; return; }
     try { await bloccaDurante([...ev.currentTarget.elements], async () => { await api("POST", "/api/profilo", { ruolo: scelto.value, nome: nome.value }); await ricarica(); vaiAlPasso(2); }); }  // G28, G29-03
-    catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    catch (e) { mostraErrore(errore, e.message); }
   } },
     h("h2", {}, "1. Chi sei?"),
     h("p", {}, "Questo programma appartiene a una persona sola, con un ruolo. Il ruolo non si può cambiare dopo: per l'altro ruolo serve un'altra installazione."),
@@ -532,7 +541,7 @@ function schedaRipristino() {
       try {
         const r = await api("POST", "/api/ripristina", fd);
         await ricarica(); S.forzaWizard = false; avvisa(r.messaggio); disegna(); avviaSync();
-      } catch (e) { msg.textContent = e.message; msg.className = "errore"; }
+      } catch (e) { msg.textContent = e.message; msg.className = "errore"; if (!msg.isConnected) avvisa(e.message, "errore"); }
     } }, "Ripristina"), msg);
 }
 
@@ -563,7 +572,7 @@ function vistaPasso2() {
             avvisa(r.esito === "parziale" ? `Percorso importato dal collega, ma ${testoSospesi(r.sospesi)}: vedi Condivisione.` : "Percorso importato dal collega.", r.esito === "parziale" ? "avviso" : "ok");
             disegna();
           });
-        } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+        } catch (e) { mostraErrore(errore, e.message); }
       } }, "Importa il percorso")),
     esito, errore);
   return h("div", { class: "scheda" },
@@ -658,7 +667,7 @@ function vistaPasso3() {
           : await api("POST", "/api/percorsi", { ...dati, motivazione_deroga: f.deroga.value });
         await ricarica(); S.pid = r.id; vaiAlPasso(4);
       });
-    } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    } catch (e) { mostraErrore(errore, e.message); }
   } },
     h("h2", {}, "3. Dati del percorso"),
     esistente ? h("p", { class: "piccolo", id: "percorso-gia-creato" }, "Il percorso è già stato creato: qui ne correggi i dati.") : null,
@@ -696,7 +705,7 @@ function vistaPasso4() {
     if (occupato) return;
     occupato = true;
     try { await bloccaDurante([...scheda.querySelectorAll("input, button")], fn, TESTO_BLOCCO, `cartella:${pid}`); }
-    catch (e) { errore.textContent = e.message; errore.hidden = false; }
+    catch (e) { mostraErrore(errore, e.message); }
     finally { occupato = false; }
   };
   const avanti = h("button", { type: "button", disabled: true, onclick: () => {
@@ -781,7 +790,7 @@ async function disegnaChecklist(zona, pid, alCambio, soloTipo) {
 
 function rigaChecklist(pid, v, docs, aggiorna) {
   const msg = h("p", { class: "errore", role: "alert", hidden: true });
-  const errore = t => { msg.textContent = t; msg.hidden = false; };
+  const errore = t => mostraErrore(msg, t);
   const file = h("input", { type: "file", id: `file-${v.tipo}` });
   const chi = h("input", { type: "text", id: `chi-${v.tipo}`, value: v.esito && v.esito !== "caricato" ? v.nota : "" });
   let stato;
@@ -923,6 +932,7 @@ function dialogoCompito(c, fatto) {
     fonte: h("input", { type: "text", value: nuovo ? "" : c.fonte }),
   };
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
+  let salvando = false;  // G35-01, stessa forma: durante il salvataggio Esc non chiude la finestra
   const dlg = h("dialog", { "aria-labelledby": "titolo-dialogo" },
     h("form", { method: "dialog", onsubmit: async ev => {
       ev.preventDefault(); errore.hidden = true;
@@ -933,9 +943,11 @@ function dialogoCompito(c, fatto) {
       const campiForm = [...ev.currentTarget.elements];
       try {
         if (nuovo || (c.scadenza || "") !== f.scad.iso) dati.scadenza = f.scad.iso || null;   // se non la tocco resta della natura che ha
-        await bloccaDurante(campiForm, () => nuovo ? api("POST", `/api/percorsi/${contesto.pid}/compiti`, dati) : api("PATCH", `/api/compiti/${c.id}`, dati));  // G28, stessa forma
+        salvando = true;
+        try { await bloccaDurante(campiForm, () => nuovo ? api("POST", `/api/percorsi/${contesto.pid}/compiti`, dati) : api("PATCH", `/api/compiti/${c.id}`, dati)); }  // G28, stessa forma
+        finally { salvando = false; }
         dlg.close(); dlg.remove(); avvisa(nuovo ? "Compito aggiunto." : "Compito aggiornato."); fatto(contesto);
-      } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      } catch (e) { mostraErrore(errore, e.message); }
     } },
       h("h2", { id: "titolo-dialogo" }, nuovo ? "Nuovo compito" : "Modifica compito"),
       campo("Titolo", f.titolo), campo("Fase", f.fase), campo("Chi lo deve fare", f.prop), campo("Descrizione", f.descr),
@@ -946,7 +958,7 @@ function dialogoCompito(c, fatto) {
       h("div", { class: "barra" }, h("button", { type: "submit" }, "Salva"),
         h("button", { type: "button", class: "secondario", onclick: () => { dlg.close(); dlg.remove(); } }, "Annulla"))));
   document.body.append(dlg);
-  dlg.addEventListener("cancel", () => dlg.remove());
+  dlg.addEventListener("cancel", ev => { if (salvando) ev.preventDefault(); else dlg.remove(); });
   dlg.showModal();
 }
 
@@ -983,7 +995,7 @@ async function vistaOre() {
       ev.preventDefault(); errore.hidden = true;
       const c = contestoScrittura(ev.currentTarget);  // G27-03
       try { await api("POST", `/api/percorsi/${c.pid}/ore`, { categoria: f.cat.value, data: f.data.iso, ore: f.ore.value, descrizione: f.descr.value }); avvisa("Attività registrata."); aggiornaDopoScrittura(c); }
-      catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      catch (e) { mostraErrore(errore, e.message); }
     } }, h("h3", {}, "Registra un'attività"), h("p", { class: "piccolo" }, spiega),
       campo("Categoria", f.cat), campo("Data", f.data), campo("Ore (massimo 12)", f.ore), campo("Descrizione", f.descr), errore, h("button", { type: "submit" }, "Registra")),
     h("h3", {}, "Attività registrate"),
@@ -1009,7 +1021,7 @@ async function vistaGiorni() {
       ev.preventDefault(); errore.hidden = true;
       const c = contestoScrittura(ev.currentTarget);  // G27-03
       try { await api("PUT", `/api/percorsi/${c.pid}/giorni/${f.mese.value}`, { giorni_servizio: f.s.value, giorni_didattici: f.d.value }); avvisa("Mese registrato."); aggiornaDopoScrittura(c); }
-      catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      catch (e) { mostraErrore(errore, e.message); }
     } }, h("h3", {}, "Registra o correggi un mese"), campo("Mese", f.mese), campo("Giorni di servizio", f.s), campo("Di cui giorni di attività didattica", f.d), errore, h("button", { type: "submit" }, "Salva il mese"))
     : h("p", { class: "avviso" }, g.motivo_modifica + " Qui puoi solo consultarli.");
   return h("div", {}, h("h2", {}, "Giorni di servizio"),
@@ -1057,7 +1069,7 @@ async function vistaPunti() {
       ev.preventDefault(); errore.hidden = true;
       const c = contestoScrittura(ev.currentTarget);  // G27-03
       try { await api("POST", `/api/percorsi/${c.pid}/punti`, { domanda: f.d.value, cosa_dicono_documenti: f.c.value, a_chi_chiedere: f.a.value }); aggiornaDopoScrittura(c); }
-      catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      catch (e) { mostraErrore(errore, e.message); }
     } }, h("h3", {}, "Nuovo punto aperto"), campo("Domanda", f.d), campo("Cosa dicono i documenti", f.c), campo("A chi chiedere", f.a), errore, h("button", { type: "submit" }, "Aggiungi")),
     punti.length ? punti.map(p => cartaPunto(p)) : h("p", {}, "Nessun punto aperto."));
 }
@@ -1076,7 +1088,7 @@ function cartaPunto(p) {
         if (!risposta.value.trim()) { errore.textContent = "Scrivi la risposta prima di chiudere il punto."; errore.hidden = false; return; }
         const c = contestoScrittura(risposta.parentElement);
         try { await bloccaDurante(bloccati, () => api("PATCH", `/api/punti/${p.id}`, { risposta: risposta.value, stato: "chiuso" }), TESTO_BLOCCO, `punto:${p.id}`); aggiornaDopoScrittura(c); }
-        catch (e) { errore.textContent = e.message; errore.hidden = false; }
+        catch (e) { mostraErrore(errore, e.message); }
       } }, "Chiudi con la risposta"))] : h("p", { class: "avviso" }, p.motivo_modifica)),
     p.stato === "chiuso" && p.puo_modificare ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("PATCH", `/api/punti/${p.id}`, { stato: "aperto" }); aggiornaDopoScrittura(c); }) }, "Riapri") : null);
 }
@@ -1222,14 +1234,27 @@ function avvisoPrivacy(servizio, info, procedi) {
   const testo = info.avviso_copia
     ? `Il messaggio che prepari contiene ${cosa}. Il programma non invia nulla, ma se incolli il messaggio in una chat esterna (ChatGPT, Claude, Gemini o altre) lo invii tu a quel servizio. Non scegliere documenti con dati personali di alunni o di colleghi e, prima di incollarlo, togli dal messaggio ciò che non serve.`
     : `Vengono inviati a ${info.nome}, un servizio esterno su internet, ${cosa}. Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.`;
+  // G35-01 (audit giro 35): conferma e annullamento si escludono. Mentre il consenso si salva, «Annulla» (e il tasto
+  // Esc) non chiudono la finestra; se la finestra è stata annullata, la prosecuzione non parte.
+  let inCorso = false, annullato = false;
+  const chiudi = () => { annullato = true; dlg.close(); dlg.remove(); };
+  const continua = h("button", { onclick: () => carica(async () => {
+    if (inCorso || annullato) return;
+    inCorso = true;
+    try {
+      await bloccaDurante([continua, annulla], async () => {
+        await api("POST", "/api/impostazioni", { ai_privacy_ok: { [servizio]: true } }); await ricarica();
+      }, "Salvataggio della scelta in corso: la richiesta parte appena è finito.");
+    } finally { inCorso = false; }
+    if (annullato) return;
+    dlg.close(); dlg.remove(); procedi();
+  }) }, "Ho capito, continua");
+  const annulla = h("button", { class: "secondario", onclick: () => { if (!inCorso) chiudi(); } }, "Annulla");
   const dlg = h("dialog", { "aria-labelledby": "titolo-privacy" },
     h("h2", { id: "titolo-privacy" }, "Avviso sulla privacy"),
     h("p", {}, testo),
-    h("div", { class: "barra" },
-      h("button", { onclick: () => carica(async () => {
-        await api("POST", "/api/impostazioni", { ai_privacy_ok: { [servizio]: true } }); await ricarica(); dlg.close(); dlg.remove(); procedi();
-      }) }, "Ho capito, continua"),
-      h("button", { class: "secondario", onclick: () => { dlg.close(); dlg.remove(); } }, "Annulla")));
+    h("div", { class: "barra" }, continua, annulla));
+  dlg.addEventListener("cancel", ev => { ev.preventDefault(); if (!inCorso) chiudi(); });
   document.body.append(dlg); dlg.showModal();
 }
 
@@ -1282,7 +1307,7 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
       try {
         const r = await bloccaDurante([incolla, sub, ev.currentTarget], () => api("POST", `/api/percorsi/${S.pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }));
         incolla.value = ""; avvisa(`${r.proposte.length} proposte importate: nessuna è ancora un dato.`); (r.avvisi || []).forEach(x => avvisa(x, "avviso")); aggiornaProposte();  // G29-04
-      } catch (e) { errore.textContent = e.message; errore.hidden = false; }
+      } catch (e) { mostraErrore(errore, e.message); }
     } }, "Importa la risposta"));
 }
 
@@ -1341,11 +1366,11 @@ async function vistaProposte(aggiorna) {
         try {
           for (const [k, el] of Object.entries(campi)) { const v = "iso" in el ? el.iso : el.value; const orig = c[k] ?? ""; if (v !== orig && !(v === "" && orig === null)) mod[k] = v || null; }
           await bloccaDurante([...Object.values(campi), ...pulsanti], async () => { await api("POST", `/api/proposte/${p.id}/approva`, { modifiche: mod }); avvisa("Proposta approvata."); await aggiorna(true); }, TESTO_BLOCCO, `proposta:${p.id}`); }
-        catch (e) { errore.textContent = e.message; errore.hidden = false; }
+        catch (e) { mostraErrore(errore, e.message); }
       } }, "Approva"),
       h("button", { class: "secondario", onclick: async () => {
         try { await bloccaDurante([...Object.values(campi), ...pulsanti], async () => { await api("POST", `/api/proposte/${p.id}/rifiuta`); avvisa("Proposta rifiutata."); await aggiorna(true); }, TESTO_BLOCCO, `proposta:${p.id}`); }
-        catch (e) { errore.textContent = e.message; errore.hidden = false; }
+        catch (e) { mostraErrore(errore, e.message); }
       } }, "Rifiuta"));
   // G32, stessa forma (§4.2): campi e pulsanti della proposta sono legati all'operazione sulla proposta; se la
   // scheda viene ridisegnata mentre l'approvazione è in corso, la nuova nasce già bloccata

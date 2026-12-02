@@ -826,3 +826,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro35/` (codice.zip 1 960 275 byte, sha256 6c069b13…; CONTESTO.md 858efb2e…).
   Conversazione https://chatgpt.com/c/6b0f8010-5c0c-83eb-8cfe-4ae9c7e8ef1b. Prompt verificato nel compositore (una
   sola occorrenza, «n. 35», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 35 (ChatGPT, commit e92ba9f) — esito
+
+- Verdetto 8,5/10 (giro 34: 8,5), **non idoneo**. Nessun Critico; 1 Alto («Annulla» nell'avviso sulla privacy dopo
+  «Continua» non fermava la richiesta all'assistente), 1 Medio («Salvataggio completato» dopo una scrittura fallita).
+  Sintesi: `LAVORI/AUDIT/giro35/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 35:** D-069 (conferma e annullamento esclusivi, Esc intercettato nelle due finestre; rilettura
+  della vista solo dopo un successo; errori mai scritti solo in un riquadro fuori dalla pagina). Tabella in
+  `LAVORI/AUDIT/giro35/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro35/ROSSO_SU_e032207.txt` (3 falliti).
+- Suite: 1193 test verdi su Linux. Prove di discriminazione: 425/425 (4 nuove). Contratto v26.
+- Incidente: una prima asserzione di G35-02 passava anche sul codice congelato; corretta prima dell'esito.

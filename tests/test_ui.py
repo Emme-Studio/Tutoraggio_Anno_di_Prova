@@ -1904,3 +1904,90 @@ def test_g34_01_vista_ridisegnata_durante_il_salvataggio_non_ripristina_il_valor
     pagina.wait_for_function("() => window.__salvati === 2")
     pagina.wait_for_load_state("networkidle")
     assert _percorsi(pagina)[0]["cartella_scambio"] == str(nuova), "il secondo salvataggio ha rimesso la cartella vecchia"
+
+
+# ---------------------------------------------------------------- audit giro 35 (all'interfaccia, §4.1)
+
+def test_g35_01_annulla_dopo_continua_non_invia_all_assistente(pagina):
+    """G35-01 (audit giro 35): sul commit congelato, premuto «Ho capito, continua» nell'avviso sulla privacy, mentre il
+    consenso si salvava «Annulla» restava attivo: chiudeva la finestra, ma alla risposta la richiesta partiva lo stesso
+    verso il servizio esterno. Ora conferma e annullamento si escludono."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca le scadenze")
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = []; window.__invii = 0;
+        window.api = (metodo, url, corpo) => {
+            if (url.endsWith("/ai/esegui")) { window.__invii++; return Promise.reject(new Error("invio di prova")); }
+            if (metodo === "POST" && url === "/api/impostazioni")
+                return new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)));
+            return originale(metodo, url, corpo);
+        };
+    }""")
+    pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+    dlg = pagina.get_by_role("dialog")
+    dlg.get_by_role("button", name="Ho capito, continua").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    annulla = dlg.get_by_role("button", name="Annulla")
+    try:
+        annulla.click(timeout=1500)
+        annullato = True
+    except PlaywrightTimeout:
+        annullato = False
+        expect(annulla).to_be_disabled()
+        pagina.keyboard.press("Escape")
+        expect(dlg).to_be_visible()                      # Esc non chiude durante il salvataggio
+    _rilascia_api(pagina)
+    invii = pagina.evaluate("() => window.__invii")
+    if annullato:
+        assert invii == 0, "richiesta inviata all'assistente dopo «Annulla»"
+    assert invii == 1
+
+
+def test_g35_01_esc_non_chiude_la_finestra_del_compito_durante_il_salvataggio(pagina):
+    """G35-01, stessa forma trovata dall'autore (§4.2): sul commit congelato il tasto Esc chiudeva la finestra
+    «Nuovo compito» mentre il salvataggio era in corso, e il compito veniva creato lo stesso. Ora durante il salvataggio
+    la finestra resta aperta."""
+    pid = prepara(pagina, "tutor")
+    prima = len(compiti(pagina, pid))
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo compito").click()
+    dlg = pagina.get_by_role("dialog")
+    dlg.get_by_label("Titolo").fill("Compito di prova")
+    _trattieni_scritture(pagina, "/compiti")
+    dlg.get_by_role("button", name="Salva").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.keyboard.press("Escape")
+    chiusa_durante = not dlg.is_visible()
+    _rilascia_api(pagina)
+    assert not chiusa_durante, "la finestra si è chiusa durante il salvataggio, che è proseguito"
+    assert len(compiti(pagina, pid)) == prima + 1
+
+
+def test_g35_02_scrittura_rifiutata_non_annuncia_il_salvataggio(pagina):
+    """G35-02 (audit giro 35): sul commit congelato, se una scrittura con chiave falliva dopo che la sezione era stata
+    ridisegnata e l'utente stava scrivendo, compariva «Salvataggio completato». Ora la rilettura (e il suo messaggio)
+    avviene solo se la scrittura è riuscita."""
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Documenti").click()
+    pagina.locator("#chi-ptof").fill("segreteria")
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => metodo === "POST" && url.endsWith("/checklist")
+            ? new Promise((ok, ko) => window.__sospese.push(() => ko(new Error("Rifiutato dal server di prova."))))
+            : originale(metodo, url, corpo);
+    }""")
+    pagina.locator('fieldset[data-tipo="ptof"]').get_by_role("button", name="Segna non disponibile").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.evaluate("() => mostraVista()")                     # la sezione viene ridisegnata
+    expect(pagina.locator("#chi-decreto_nomina")).to_be_visible()
+    pagina.locator("#chi-decreto_nomina").fill("bozza in un'altra voce")
+    _rilascia_api(pagina)
+    pagina.wait_for_timeout(800)
+    messaggi = pagina.evaluate("() => document.getElementById('messaggi').innerText")
+    assert "Salvataggio completato" not in messaggi, ("successo annunciato dopo un rifiuto", messaggi)
+    # stessa forma (§4.2): l'errore della voce ridisegnata compare comunque, non resta in un riquadro fuori dalla pagina
+    expect(pagina.get_by_text("Rifiutato dal server di prova.")).to_be_visible()

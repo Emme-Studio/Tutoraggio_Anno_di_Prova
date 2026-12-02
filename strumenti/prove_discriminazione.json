@@ -3546,5 +3546,38 @@
   "a": "function rinfrescaVistaSuperata() {\n  return;",
   "test": "tests/test_ui.py::test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi",
   "atteso": "to have Value"
+ },
+ {
+  "id": "G35-01",
+  "file": "tutorprova/static/app.js",
+  "da": "      await bloccaDurante([continua, annulla], async () => {\n        await api(\"POST\", \"/api/impostazioni\", { ai_privacy_ok: { [servizio]: true } }); await ricarica();\n      }, \"Salvataggio della scelta in corso: la richiesta parte appena è finito.\");\n    } finally { inCorso = false; }\n    if (annullato) return;\n    dlg.close(); dlg.remove(); procedi();\n  }) }, \"Ho capito, continua\");\n  const annulla = h(\"button\", { class: \"secondario\", onclick: () => { if (!inCorso) chiudi(); } }, \"Annulla\");",
+  "a": "      await bloccaDurante([continua], async () => {\n        await api(\"POST\", \"/api/impostazioni\", { ai_privacy_ok: { [servizio]: true } }); await ricarica();\n      }, \"Salvataggio della scelta in corso: la richiesta parte appena è finito.\");\n    } finally { inCorso = false; }\n    dlg.close(); dlg.remove(); procedi();\n  }) }, \"Ho capito, continua\");\n  const annulla = h(\"button\", { class: \"secondario\", onclick: () => { chiudi(); } }, \"Annulla\");",
+  "test": "tests/test_ui.py::test_g35_01_annulla_dopo_continua_non_invia_all_assistente",
+  "atteso": "dopo «Annulla»",
+  "nota": "Tre difese sovrapposte (Annulla bloccato, Annulla ignorato durante il salvataggio, prosecuzione saltata se annullato): si perturbano insieme, tornando al comportamento di ca9b2c4."
+ },
+ {
+  "id": "G35-01-dialogo",
+  "file": "tutorprova/static/app.js",
+  "da": "dlg.addEventListener(\"cancel\", ev => { if (salvando) ev.preventDefault(); else dlg.remove(); });",
+  "a": "dlg.addEventListener(\"cancel\", () => dlg.remove());",
+  "test": "tests/test_ui.py::test_g35_01_esc_non_chiude_la_finestra_del_compito_durante_il_salvataggio",
+  "atteso": "si è chiusa durante il salvataggio"
+ },
+ {
+  "id": "G35-02",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (riuscita && generazioneVista !== op.generazione",
+  "a": "      if (generazioneVista !== op.generazione",
+  "test": "tests/test_ui.py::test_g35_02_scrittura_rifiutata_non_annuncia_il_salvataggio",
+  "atteso": "successo annunciato dopo un rifiuto"
+ },
+ {
+  "id": "G35-02-errore",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (!el.isConnected) avvisa(testo, \"errore\");\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g35_02_scrittura_rifiutata_non_annuncia_il_salvataggio",
+  "atteso": "Rifiutato dal server di prova"
  }
 ]

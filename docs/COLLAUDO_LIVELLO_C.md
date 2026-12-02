@@ -106,5 +106,6 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H25 | (audit giro 30) Passo 4: verificare una cartella, premere «Avanti» e subito provare «Salta» | durante il salvataggio «Salta», «Verifica» e «Indietro» sono grigi; si arriva al passo 5 con la cartella salvata, senza il messaggio «La condivisione resta spenta» | | |
 | H26 | (audit giro 31) Assistente con chiave salvata: scrivere una nuova chiave, premere «Salva la chiave» e subito «Elimina la chiave» | durante il salvataggio «Elimina la chiave» è grigio; dopo, la chiave risulta salvata | | |
 | H27 | (audit giro 32) Scadenzario: cambiare lo stato di un proprio compito e subito spuntare «Solo i miei» | finché il cambio non è salvato il selettore di quel compito resta grigio, anche nella tabella filtrata, con «Salvataggio dello stato in corso…» | | |
+| H28 | (audit giro 35) Assistente con servizio in rete mai usato: «Invia la richiesta», poi nell'avviso «Ho capito, continua» e subito «Annulla» o Esc | durante il salvataggio «Annulla» è grigio ed Esc non chiude; la richiesta parte solo dopo la conferma | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________
