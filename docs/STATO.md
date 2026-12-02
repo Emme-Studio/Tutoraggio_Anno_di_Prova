@@ -947,3 +947,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1219 test verdi su Linux. Prove di discriminazione: 458/458 (8 nuove). Contratto v26.
 - **CI rev48 (eaf5884):** 1219/1219 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 42 preparato su questo codice.
+- **Audit giro 42 inviato** a ChatGPT (sforzo Alto) alle ~10:55 del 02/12 sul commit e13e3b5 (codice eaf5884 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro42/` (codice.zip 2 031 769 byte, sha256 63a12b68…; CONTESTO.md ca03c13b…).
+  Conversazione https://chatgpt.com/c/6b0fea37-8318-83ed-ba88-c5003c44eb56. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 42», contratto v26) e allegati presenti prima dell'invio.
