@@ -872,3 +872,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1200 test verdi su Linux. Prove di discriminazione: 433/433 (6 nuove). Contratto v26.
 - Incidente: una prima esecuzione della suite è stata fermata dall'autore prima delle prove di discriminazione, per
   aggiungere il conteggio dei blocchi. Suite e prove sono state rieseguite da capo sul codice finale.
+- **CI rev44 (06b2bb3):** 1200/1200 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 38 preparato su questo codice.
