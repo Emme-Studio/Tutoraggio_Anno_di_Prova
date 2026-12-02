@@ -1019,3 +1019,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev52 (e20c595):** 1238/1238 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS
   (macOS al secondo tentativo, il primo annullato senza runner). Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 46
   preparato su questo codice.
+- **Audit giro 46 inviato** a ChatGPT (sforzo Alto) alle ~16:45 del 02/12 sul commit 0b07e72 (codice e20c595 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro46/` (codice.zip 2 076 956 byte, sha256 8aca17b8…; CONTESTO.md 2a1b679a…).
+  Conversazione https://chatgpt.com/c/6b103cfe-87d4-83ed-afbf-2c71c7b9a1b6. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 46», contratto v27) e allegati presenti prima dell'invio.
