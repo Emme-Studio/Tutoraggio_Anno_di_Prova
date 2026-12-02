@@ -822,3 +822,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   rieseguite da capo).
 - **CI rev41 (ca9b2c4):** 1190/1190 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 35 preparato su questo codice.
+- **Audit giro 35 inviato** a ChatGPT (sforzo Alto) alle ~03:25 del 02/12 sul commit e92ba9f (codice ca9b2c4 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro35/` (codice.zip 1 960 275 byte, sha256 6c069b13…; CONTESTO.md 858efb2e…).
+  Conversazione https://chatgpt.com/c/6b0f8010-5c0c-83eb-8cfe-4ae9c7e8ef1b. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 35», contratto v26) e allegati presenti prima dell'invio.
