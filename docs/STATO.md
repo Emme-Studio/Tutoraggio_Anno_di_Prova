@@ -1038,3 +1038,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 47 inviato** a ChatGPT il 2026-12-02 alle 18:15 circa.
   Allegati `codice.zip` (sha256 168b61975f13a3af…) e `CONTESTO.md` (sha256 6bdb54d052c3a819…). Conversazione https://chatgpt.com/c/6b105209-755c-83eb-ba51-38d8db3d9d19.
   Prompt identico al giro 46 tranne il numero del giro (contratto v27, I1–I13).
+- **2026-12-02, 18:32: istruzione di Massimo.** «continua fino a domani mattina alle 9:00 poi fermati fammi un recap e decidiamo se continuare».
+  Scadenza: 2026-12-03 alle 09:00 ora italiana. Alla scadenza scatta un promemoria programmato per fermarsi e fare il recap.
