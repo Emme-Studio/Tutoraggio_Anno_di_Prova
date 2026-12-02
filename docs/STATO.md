@@ -945,3 +945,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro41/ROSSO_SU_4006416.txt` (10 falliti).
 - **Decisione aperta del committente:** rifiutare o no i nuovi inserimenti di ore fuori anno (contratto v27).
 - Suite: 1219 test verdi su Linux. Prove di discriminazione: 458/458 (8 nuove). Contratto v26.
+- **CI rev48 (eaf5884):** 1219/1219 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 42 preparato su questo codice.
