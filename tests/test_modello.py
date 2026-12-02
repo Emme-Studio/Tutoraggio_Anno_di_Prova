@@ -32,6 +32,22 @@ def test_nessuna_data_fissa_nel_modello():
         assert c["scadenza_regola"] in (None, "secondo_mese", "31_agosto")
 
 
+_MESI = "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre"
+_DATA_ANNUALE = re.compile(rf"\b\d{{1,2}}/\d{{1,2}}/\d{{2,4}}\b|\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b\d{{1,2}}\s+(?:{_MESI})\s+\d{{4}}\b"
+                           r"|\b(?:19|20)\d\d/\d\d\b", re.I)
+
+
+def test_nessuna_data_annuale_nei_testi_del_modello():
+    """A2 (osservazione dell'audit giro 39, §8.3): la regola della scadenza non basta; nemmeno i testi del modello
+    (titoli, descrizioni, fonti, consegne) e dei tipi di documento contengono una data di un anno determinato o un
+    anno scolastico."""
+    trovate = [(c["codice_modello"], k, _DATA_ANNUALE.search(v).group()) for c in mn.COMPITI for k, v in c.items()
+               if isinstance(v, str) and _DATA_ANNUALE.search(v)]
+    trovate += [(t, k, _DATA_ANNUALE.search(v).group()) for t, i in mn.TIPI_DOCUMENTO.items() for k, v in i.items()
+                if isinstance(v, str) and _DATA_ANNUALE.search(v)]
+    assert trovate == [], trovate
+
+
 def test_g3_14_colloquio_e_test_finale_distinti():
     """G3-14 (audit giro 3): colloquio (art. 13 c. 2) e test finale (c. 3) sono detti entrambi."""
     n23 = next(c for c in mn.COMPITI if c["codice_modello"] == "N23")

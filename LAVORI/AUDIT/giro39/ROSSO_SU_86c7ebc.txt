@@ -1,0 +1,79 @@
+Esecuzione dei test del giro 39 sul commit congelato 86c7ebc (codice 4d93a43), 2026-12-02T07:00:30Z
+
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_g39_01_preparazione_tardiva_non_riporta_il_messaggio_dopo_lo_spegnimento _
+
+pagina = <Page url='http://127.0.0.1:46309/'>
+
+    def test_g39_01_preparazione_tardiva_non_riporta_il_messaggio_dopo_lo_spegnimento(pagina):
+        """G39-01 (audit giro 39): sul commit congelato, se l'assistente veniva spento mentre una preparazione del ponte
+        era in corso, la risposta tardiva conservava di nuovo il messaggio, che ricompariva riaccendendo l'assistente. Ora
+        la preparazione di un'epoca precedente allo spegnimento non conserva né mostra nulla."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+        pagina.get_by_label("Istruzione (facoltativa)").fill("DOCUMENTO RISERVATO DI PROVA")
+        pagina.evaluate("""() => {
+            const originale = api; window.__originaleApi = originale; window.__sospese = [];
+            window.api = (metodo, url, corpo) => {
+                if (!url.endsWith("/ai/ponte/prepara")) return originale(metodo, url, corpo);
+                const p = originale(metodo, url, corpo);       // il server risponde subito (assistente acceso), la risposta arriva al rilascio
+                return new Promise((ok, ko) => window.__sospese.push(() => p.then(ok, ko)));
+            };
+        }""")
+        pagina.get_by_role("button", name="Prepara messaggio").click()
+        _attendi_sospesa(pagina)
+        pagina.wait_for_timeout(500)   # il server ha già risposto: la risposta è trattenuta solo nel browser
+        pagina.get_by_role("button", name="Spegni l'assistente").click()
+        pagina.wait_for_function("() => S.stato.impostazioni.ai_attiva === false")
+        pagina.get_by_role("button", name="Assistente AI").click()   # l'istruzione scritta è una bozza: la sezione si riapre
+        expect(pagina.get_by_role("button", name="Accendi l'assistente")).to_be_visible()
+        _rilascia_api(pagina)
+>       assert pagina.evaluate("() => messaggiPonte.size") == 0, "la risposta tardiva ha conservato il messaggio dopo lo spegnimento"
+E       AssertionError: la risposta tardiva ha conservato il messaggio dopo lo spegnimento
+E       assert 1 == 0
+E        +  where 1 = evaluate('() => messaggiPonte.size')
+E        +    where evaluate = <Page url='http://127.0.0.1:46309/'>.evaluate
+
+tests/test_ui.py:2333: AssertionError
+____________ test_g39_02_messaggio_conservato_con_il_suo_subagente _____________
+
+pagina = <Page url='http://127.0.0.1:39091/'>
+
+    def test_g39_02_messaggio_conservato_con_il_suo_subagente(pagina):
+        """G39-02 (audit giro 39): sul commit congelato, riaprendo l'assistente il messaggio conservato ricompariva ma il
+        selettore tornava al primo subagente: la risposta, conforme allo schema del subagente usato, veniva respinta
+        all'importazione. Ora il messaggio dice per quale subagente è stato preparato e la vista lo ripropone."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+        pagina.get_by_role("button", name="Prepara messaggio").click()
+        expect(pagina.locator("#messaggio-ponte")).to_be_visible()
+        pagina.get_by_role("button", name="Scadenzario").click()
+        expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+        pagina.get_by_role("button", name="Assistente AI").click()
+>       expect(pagina.get_by_label("Cosa deve fare l'assistente")).to_have_value("pianificatore")
+E       AssertionError: Locator expected to have Value 'pianificatore'
+E       Actual value: estrattore_scadenze 
+E       Call log:
+E         - Expect "to_have_value" get_by_label("Cosa deve fare l'assistente") with timeout 5000ms
+E         - waiting for get_by_label("Cosa deve fare l'assistente")
+E           13 × locator resolved to <select data-chiave-op="assistente:d9f8e698-69bd-4686-b741-17fbd992a419">…</select>
+E              - unexpected value "estrattore_scadenze"
+E       
+E       Aria snapshot:
+E       - combobox "Cosa deve fare l'assistente":
+E         - option "estrattore scadenze — Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano." [selected]
+E         - option "lettore documenti — Risponde a una domanda usando i documenti caricati, con citazioni."
+E         - option "pianificatore — Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni."
+
+tests/test_ui.py:2353: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ui.py::test_g39_01_preparazione_tardiva_non_riporta_il_messaggio_dopo_lo_spegnimento
+FAILED tests/test_ui.py::test_g39_02_messaggio_conservato_con_il_suo_subagente
+2 failed, 89 deselected in 8.69s

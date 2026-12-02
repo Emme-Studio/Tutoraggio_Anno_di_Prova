@@ -189,6 +189,9 @@ async function ricarica() {
     const stato = await api("GET", "/api/stato");
     if (mia !== ultimaRicarica) return;
     S.stato = stato;
+    // G39-01 (audit giro 39): con l'assistente spento non resta nessun messaggio del ponte, qualunque sia la via da cui
+    // è stato spento; le preparazioni ancora in corso non lo riportano
+    if (!(S.stato.impostazioni || {}).ai_attiva) dimenticaMessaggiPonte();
     if (!S.pid || !percorso()) S.pid = S.stato.percorsi.length ? S.stato.percorsi[0].id : null;
   })();
   promessaRicarica = promessa;
@@ -1205,7 +1208,7 @@ async function vistaAssistente() {
   const msgImp = h("p", { "aria-live": "polite" });
   radice.append(h("div", { class: "scheda" },
     h("div", { class: "barra" }, h("strong", {}, "L'assistente è acceso."),
-      legato("impostazioni-ai", h("button", { class: "secondario", onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); messaggiPonte.clear(); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente"))),
+      legato("impostazioni-ai", h("button", { class: "secondario", onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); dimenticaMessaggiPonte(); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente"))),
     campo("Servizio", legato("impostazioni-ai", selServ)),
     servizio !== "ponte" ? campo("Modello (puoi cambiarlo se il fornitore lo rinomina)", legato("impostazioni-ai", modello)) : h("p", { class: "piccolo" }, "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."),
     // G32-02 (audit giro 32): le scritture delle impostazioni dell'assistente (servizio, modello, accensione) sono
@@ -1336,13 +1339,22 @@ function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiorn
 // G38-01 (audit giro 38): il messaggio preparato non è un dato dell'archivio, quindi una rilettura non lo ritrova.
 // Si conserva per percorso finché il programma resta aperto (solo in memoria, come quando era nella pagina): una
 // vista del ponte ridisegnata durante la preparazione, o riaperta dopo, mostra l'ultimo messaggio preparato.
-const messaggiPonte = new Map();        // pid -> risposta di «prepara» { messaggio, copertura }
+const messaggiPonte = new Map();        // pid -> risposta di «prepara» { messaggio, copertura, subagente }
+// G39-01 (audit giro 39): ogni volta che i messaggi vengono dimenticati (assistente spento) cambia l'epoca; una
+// preparazione partita in un'epoca precedente non conserva né mostra il suo messaggio
+let epocaPonte = 0;
+function dimenticaMessaggiPonte() {
+  messaggiPonte.clear();
+  epocaPonte++;
+}
 
 function mostraMessaggioPonte(zonaMsg, r, ripreso = false) {
   const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
+  // G39-02 (audit giro 39): il messaggio dice per quale subagente è stato preparato (la risposta va importata con quello)
+  const sub = (r.subagente || "").replaceAll("_", " ");
   zonaMsg.replaceChildren(h("p", { class: "piccolo" }, ripreso
-    ? "Ultimo messaggio preparato per questo percorso (con il subagente, l'istruzione e i documenti scelti allora):"
-    : "Messaggio pronto:"), pre,
+    ? `Ultimo messaggio preparato per questo percorso, per «${sub}» (con l'istruzione e i documenti scelti allora):`
+    : `Messaggio pronto per «${sub}»:`), pre,
     h("button", { class: "secondario", onclick: async () => {
       // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero
       let copiato = false;
@@ -1361,7 +1373,12 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
   const incolla = h("textarea", { id: "risposta-incollata" });
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   const chiave = chiaveAssistente(S.pid);
-  if (messaggiPonte.has(S.pid)) mostraMessaggioPonte(zonaMsg, messaggiPonte.get(S.pid), true);  // G38-01
+  if (messaggiPonte.has(S.pid)) {  // G38-01
+    const conservato = messaggiPonte.get(S.pid);
+    mostraMessaggioPonte(zonaMsg, conservato, true);
+    // G39-02: la vista riaperta propone il subagente del messaggio, così la risposta si importa con il suo schema
+    if ([...sub.options].some(o => o.value === conservato.subagente)) sub.value = conservato.subagente;
+  }
   // G37-02 (audit giro 37): preparazione e importazione condividono la chiave del percorso: si escludono a vicenda e
   // ciascuna blocca tutti i comandi del ponte, che tornano esattamente come erano quando l'operazione finisce
   return legaVista(chiave, h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
@@ -1370,9 +1387,12 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
     h("button", { onclick: ev => { const bottone = ev.currentTarget; const pid = S.pid, dati = { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] }; avvisoPrivacy("ponte", S.stato.servizi.find(x => x.id === "ponte"), () => carica(async () => {
       // G36-02 (audit giro 36): una preparazione per volta (scelte bloccate fino al messaggio) e vale solo l'ultima
       const mia = ++ultimaPreparazione;
+      const epoca = epocaPonte;  // G39-01
       await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll("input")], async () => {
       const r = await api("POST", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma
       if (mia !== ultimaPreparazione) return;
+      if (epoca !== epocaPonte) return;  // G39-01: l'assistente è stato spento durante la preparazione
+      r.subagente = dati.subagente;  // G39-02
       messaggiPonte.set(pid, r);  // G38-01
       // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il
       // ponte di quel percorso non è aperto, un avviso dice dove trovarlo

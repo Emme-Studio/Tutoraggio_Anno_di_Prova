@@ -900,3 +900,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro39/` (codice.zip 2 001 774 byte, sha256 ed059109…; CONTESTO.md 71b32a87…).
   Conversazione https://chatgpt.com/c/6b0fbc19-0f50-83ed-bb0d-f569a95454eb. Prompt verificato nel compositore (una
   sola occorrenza, «n. 39», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 39 (ChatGPT, commit cc9de9c) — esito
+
+- Verdetto 8,5/10 (giro 38: 8,0), **non idoneo**. Nessun Critico; 1 Alto (una preparazione del ponte arrivata dopo lo
+  spegnimento dell'assistente riportava il messaggio cancellato), 1 Medio (messaggio conservato senza il suo subagente:
+  importazione con lo schema sbagliato). Sintesi: `LAVORI/AUDIT/giro39/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 39:** D-073 (epoca del ponte e `dimenticaMessaggiPonte`; subagente conservato con il
+  messaggio e riproposto; test sulle date annuali nei testi del modello). Tabella in
+  `LAVORI/AUDIT/giro39/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro39/ROSSO_SU_86c7ebc.txt` (2 falliti).
+- Suite: 1206 test verdi su Linux. Prove di discriminazione: 447/447 (5 nuove). Contratto v26.
+- Incidente: una prima esecuzione della suite è stata fermata prima delle prove, per aggiungere il test sulle date
+  annuali. Suite e prove sono state rieseguite da capo.

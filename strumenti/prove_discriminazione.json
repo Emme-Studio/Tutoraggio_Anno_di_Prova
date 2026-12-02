@@ -3592,8 +3592,8 @@
  {
   "id": "G36-02",
   "file": "tutorprova/static/app.js",
-  "da": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll(\"input\")], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (mia !== ultimaPreparazione) return;\n      messaggiPonte.set(pid, r);  // G38-01\n      // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il\n      // ponte di quel percorso non è aperto, un avviso dice dove trovarlo\n      const attuale = document.getElementById(\"zona-messaggio-ponte\");\n      const zona = zonaMsg.isConnected ? zonaMsg : (attuale && S.pid === pid ? attuale : null);\n      if (zona) mostraMessaggioPonte(zona, r);\n      else avvisa(\"Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.\");\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\", chiaveAssistente(pid));",
-  "a": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      messaggiPonte.set(pid, r);  // G38-01\n      // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il\n      // ponte di quel percorso non è aperto, un avviso dice dove trovarlo\n      const attuale = document.getElementById(\"zona-messaggio-ponte\");\n      const zona = zonaMsg.isConnected ? zonaMsg : (attuale && S.pid === pid ? attuale : null);\n      if (zona) mostraMessaggioPonte(zona, r);\n      else avvisa(\"Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.\");\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\");",
+  "da": "      const mia = ++ultimaPreparazione;\n      const epoca = epocaPonte;  // G39-01\n      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll(\"input\")], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (mia !== ultimaPreparazione) return;\n      if (epoca !== epocaPonte) return;  // G39-01: l'assistente è stato spento durante la preparazione\n      r.subagente = dati.subagente;  // G39-02\n      messaggiPonte.set(pid, r);  // G38-01\n      // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il\n      // ponte di quel percorso non è aperto, un avviso dice dove trovarlo\n      const attuale = document.getElementById(\"zona-messaggio-ponte\");\n      const zona = zonaMsg.isConnected ? zonaMsg : (attuale && S.pid === pid ? attuale : null);\n      if (zona) mostraMessaggioPonte(zona, r);\n      else avvisa(\"Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.\");\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\", chiaveAssistente(pid));",
+  "a": "      const mia = ++ultimaPreparazione;\n      const epoca = epocaPonte;  // G39-01\n      await bloccaDurante([], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (epoca !== epocaPonte) return;  // G39-01: l'assistente è stato spento durante la preparazione\n      r.subagente = dati.subagente;  // G39-02\n      messaggiPonte.set(pid, r);  // G38-01\n      // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il\n      // ponte di quel percorso non è aperto, un avviso dice dove trovarlo\n      const attuale = document.getElementById(\"zona-messaggio-ponte\");\n      const zona = zonaMsg.isConnected ? zonaMsg : (attuale && S.pid === pid ? attuale : null);\n      if (zona) mostraMessaggioPonte(zona, r);\n      else avvisa(\"Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.\");\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\");",
   "test": "tests/test_ui.py::test_g36_02_preparazione_vecchia_non_sostituisce_la_recente",
   "atteso": "preparazione precedente",
   "nota": "Tre difese sovrapposte (scelte bloccate, chiave comune del ponte dal giro 37, scarto della preparazione superata): si perturbano insieme."
@@ -3661,7 +3661,7 @@
  {
   "id": "G38-01-vista",
   "file": "tutorprova/static/app.js",
-  "da": "  if (messaggiPonte.has(S.pid)) mostraMessaggioPonte(zonaMsg, messaggiPonte.get(S.pid), true);  // G38-01\n",
+  "da": "    mostraMessaggioPonte(zonaMsg, conservato, true);\n",
   "a": "",
   "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno",
   "atteso": "ISTRUZIONE RIDISEGNO",
@@ -3711,17 +3711,59 @@
  {
   "id": "G38-01-percorso",
   "file": "tutorprova/static/app.js",
-  "da": "  if (messaggiPonte.has(S.pid)) mostraMessaggioPonte(zonaMsg, messaggiPonte.get(S.pid), true);  // G38-01",
-  "a": "  if (messaggiPonte.size) mostraMessaggioPonte(zonaMsg, [...messaggiPonte.values()].pop(), true);  // G38-01",
+  "da": "  if (messaggiPonte.has(S.pid)) {  // G38-01\n    const conservato = messaggiPonte.get(S.pid);",
+  "a": "  if (messaggiPonte.size) {  // G38-01\n    const conservato = [...messaggiPonte.values()].pop();",
   "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso",
   "atteso": "Locator expected to have count"
  },
  {
   "id": "G38-01-spegni",
   "file": "tutorprova/static/app.js",
-  "da": "messaggiPonte.clear(); ",
-  "a": "",
+  "da": "  messaggiPonte.clear();\n  epocaPonte++;",
+  "a": "  epocaPonte++;",
   "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso",
-  "atteso": "Locator expected to have count"
+  "atteso": "Locator expected to have count",
+  "nota": "Dal giro 39 lo spegnimento passa da `dimenticaMessaggiPonte`, chiamata sia dal pulsante sia dalla rilettura dello stato: si perturba la cancellazione dentro la funzione."
+ },
+ {
+  "id": "G39-01",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (epoca !== epocaPonte) return;  // G39-01: l'assistente è stato spento durante la preparazione\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g39_01_preparazione_tardiva_non_riporta_il_messaggio_dopo_lo_spegnimento",
+  "atteso": "dopo lo spegnimento"
+ },
+ {
+  "id": "G39-01-epoca",
+  "file": "tutorprova/static/app.js",
+  "da": "  messaggiPonte.clear();\n  epocaPonte++;",
+  "a": "  messaggiPonte.clear();",
+  "test": "tests/test_ui.py::test_g39_01_preparazione_tardiva_non_riporta_il_messaggio_dopo_lo_spegnimento",
+  "atteso": "dopo lo spegnimento"
+ },
+ {
+  "id": "G39-02",
+  "file": "tutorprova/static/app.js",
+  "da": "    if ([...sub.options].some(o => o.value === conservato.subagente)) sub.value = conservato.subagente;\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g39_02_messaggio_conservato_con_il_suo_subagente",
+  "atteso": "to have Value 'pianificatore'"
+ },
+ {
+  "id": "G39-02-memoria",
+  "file": "tutorprova/static/app.js",
+  "da": "      r.subagente = dati.subagente;  // G39-02\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g39_02_messaggio_conservato_con_il_suo_subagente",
+  "atteso": "to have Value 'pianificatore'"
+ },
+ {
+  "id": "A2-testi",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "compresi gli esami di qualifica e di Stato",
+  "a": "compresi gli esami di qualifica e di Stato (entro il 15/01/2027)",
+  "test": "tests/test_modello.py::test_nessuna_data_annuale_nei_testi_del_modello",
+  "atteso": "15/01/2027",
+  "nota": "Perturbazione indicata dal revisore al giro 39 (§8.3): una data annuale nella descrizione di un compito."
  }
 ]

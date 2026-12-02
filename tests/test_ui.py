@@ -2300,3 +2300,58 @@ def test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso(pagina):
     pagina.get_by_role("button", name="Accendi l'assistente").click()
     expect(pagina.get_by_role("heading", name="Ponte copia-incolla")).to_be_visible()
     expect(pagina.locator("#messaggio-ponte")).to_have_count(0)
+
+
+# ---------------------------------------------------------------- audit giro 39 (all'interfaccia, §4.1)
+
+def test_g39_01_preparazione_tardiva_non_riporta_il_messaggio_dopo_lo_spegnimento(pagina):
+    """G39-01 (audit giro 39): sul commit congelato, se l'assistente veniva spento mentre una preparazione del ponte
+    era in corso, la risposta tardiva conservava di nuovo il messaggio, che ricompariva riaccendendo l'assistente. Ora
+    la preparazione di un'epoca precedente allo spegnimento non conserva né mostra nulla."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+    pagina.get_by_label("Istruzione (facoltativa)").fill("DOCUMENTO RISERVATO DI PROVA")
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.api = (metodo, url, corpo) => {
+            if (!url.endsWith("/ai/ponte/prepara")) return originale(metodo, url, corpo);
+            const p = originale(metodo, url, corpo);       // il server risponde subito (assistente acceso), la risposta arriva al rilascio
+            return new Promise((ok, ko) => window.__sospese.push(() => p.then(ok, ko)));
+        };
+    }""")
+    pagina.get_by_role("button", name="Prepara messaggio").click()
+    _attendi_sospesa(pagina)
+    pagina.wait_for_timeout(500)   # il server ha già risposto: la risposta è trattenuta solo nel browser
+    pagina.get_by_role("button", name="Spegni l'assistente").click()
+    pagina.wait_for_function("() => S.stato.impostazioni.ai_attiva === false")
+    pagina.get_by_role("button", name="Assistente AI").click()   # l'istruzione scritta è una bozza: la sezione si riapre
+    expect(pagina.get_by_role("button", name="Accendi l'assistente")).to_be_visible()
+    _rilascia_api(pagina)
+    assert pagina.evaluate("() => messaggiPonte.size") == 0, "la risposta tardiva ha conservato il messaggio dopo lo spegnimento"
+    pagina.get_by_role("button", name="Accendi l'assistente").click()
+    expect(pagina.get_by_role("heading", name="Ponte copia-incolla")).to_be_visible()
+    expect(pagina.locator("#messaggio-ponte")).to_have_count(0)
+
+
+def test_g39_02_messaggio_conservato_con_il_suo_subagente(pagina):
+    """G39-02 (audit giro 39): sul commit congelato, riaprendo l'assistente il messaggio conservato ricompariva ma il
+    selettore tornava al primo subagente: la risposta, conforme allo schema del subagente usato, veniva respinta
+    all'importazione. Ora il messaggio dice per quale subagente è stato preparato e la vista lo ripropone."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+    pagina.get_by_role("button", name="Prepara messaggio").click()
+    expect(pagina.locator("#messaggio-ponte")).to_be_visible()
+    pagina.get_by_role("button", name="Scadenzario").click()
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_label("Cosa deve fare l'assistente")).to_have_value("pianificatore")
+    pagina.get_by_label("Risposta della chat").fill(_punto_json("Domanda dal messaggio conservato?"))
+    pagina.get_by_role("button", name="Importa la risposta").click()
+    expect(pagina.get_by_text("1 proposte importate")).to_be_visible()
+    expect(pagina.get_by_text("Ultimo messaggio preparato per questo percorso, per «pianificatore»")).to_be_visible()
