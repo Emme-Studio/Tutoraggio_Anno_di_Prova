@@ -803,3 +803,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1189 test verdi su Linux. Prove di discriminazione: 419/419 (2 nuove, 3 riposizionate). Contratto v26.
 - **CI rev40 (e5615a3):** 1189/1189 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 34 preparato su questo codice.
+- **Audit giro 34 inviato** a ChatGPT (sforzo Alto) alle ~02:10 del 02/12 sul commit 99d55b0 (codice e5615a3 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro34/` (codice.zip 1 953 600 byte, sha256 5d0d3241…; CONTESTO.md 2635ae26…).
+  Conversazione https://chatgpt.com/c/6b0f6eef-7804-83ed-bb1e-de436c5d2c49. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 34», contratto v26) e allegati presenti prima dell'invio.
