@@ -1033,3 +1033,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro46/ROSSO_SU_bffa791.txt` (5 falliti).
 - Suite: 1244 test verdi su Linux (eseguita prima delle prove). Prove di discriminazione: 482/482 (3 nuove,
   2 riposizionate). Contratto v27.
+- **CI rev53 (5ac86a2):** 1244/1244 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 47 preparato su questo codice.
