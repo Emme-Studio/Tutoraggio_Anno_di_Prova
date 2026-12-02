@@ -837,3 +837,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro35/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro35/ROSSO_SU_e032207.txt` (3 falliti).
 - Suite: 1193 test verdi su Linux. Prove di discriminazione: 425/425 (4 nuove). Contratto v26.
 - Incidente: una prima asserzione di G35-02 passava anche sul codice congelato; corretta prima dell'esito.
+- **CI rev42 (0894693):** 1193/1193 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 36 preparato su questo codice.
