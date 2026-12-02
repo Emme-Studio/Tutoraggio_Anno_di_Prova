@@ -2434,3 +2434,17 @@ def test_g44_02_mancanti_e_attivita_esatte(pagina):
     pagina.get_by_role("button", name="Ore").click()
     expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("Mancano 0,01 ore alla soglia.")
     expect(pagina.locator("tr", has_text="quasi dodici")).to_contain_text("11,999")
+
+
+# ---------------------------------------------------------------- audit giro 45 (all'interfaccia, §4.1)
+
+def test_g45_02_ore_mostrate_senza_secondo_arrotondamento(pagina):
+    """G45-02 (audit giro 45): sul commit congelato un'attività di 11,9999 ore compariva come «12», e ore mancanti
+    di 0,011 come «0,01». Ora la durata e le ore mancanti si mostrano come sono."""
+    pid = prepara(pagina, "neoassunto")
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "online", "data": "2026-10-02", "ore": 11.9999, "descrizione": "quasi"})
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 11.989, "descrizione": "lab"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore").click()
+    expect(pagina.locator("tr", has_text="quasi").locator("td").nth(2)).to_have_text("11,9999")
+    expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("Mancano 0,011 ore alla soglia.")

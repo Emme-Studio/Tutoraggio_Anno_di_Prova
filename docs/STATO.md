@@ -1006,3 +1006,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro45/` (codice.zip 2 070 916 byte, sha256 f27ef5f1…; CONTESTO.md 61b9d238…).
   Conversazione https://chatgpt.com/c/6b102592-f29c-83eb-bb89-fb9abcd79e03. Prompt verificato nel compositore (una
   sola occorrenza, «n. 45», contratto v27) e allegati presenti prima dell'invio.
+
+## Audit giro 45 (ChatGPT, commit 8be176a, contratto v27) — esito
+
+- Verdetto 8,5/10 provvisorio (giro 44: 9,3), **non ancora idoneo**. 1 Alto (somma binaria delle ore: 12 ore esatte
+  date come «sotto la soglia», 6 come «oltre il limite»), 1 Basso (secondo arrotondamento nell'interfaccia). Sintesi:
+  `LAVORI/AUDIT/giro45/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 45:** D-081. Tabella in `LAVORI/AUDIT/giro45/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro45/ROSSO_SU_d59f942.txt` (2 falliti).
+- Suite: 1238 test verdi su Linux (eseguita prima delle prove). Prove di discriminazione: 479/479 (3 nuove,
+  7 riposizionate). Contratto v27.

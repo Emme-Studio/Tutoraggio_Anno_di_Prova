@@ -12,6 +12,7 @@ import math
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
+from decimal import Decimal
 
 from . import modello_nazionale as mn
 from .db import Archivio
@@ -817,24 +818,30 @@ def elimina_attivita(a: Archivio, ruolo: str, aid: str) -> None:
              (prossima_revisione(r["rev"], "questa attività"), adesso(), aid))
 
 
-def _mancanti(effettive: float, soglia: float) -> float:
+def _ore_decimali(x) -> Decimal:
+    """G45-01 (audit giro 45): le ore registrate in decimale, dalla loro scrittura più breve (2,222 → 2.222 esatto):
+    somme e confronti con le soglie si fanno su questi valori, mai su somme binarie (0,004 + 2,222 + 9,774 = 12)."""
+    return x if isinstance(x, Decimal) else Decimal(repr(float(x or 0)))
+
+
+def _mancanti(effettive, soglia) -> float:
     """G44-02 (audit giro 44): ore che mancano alla soglia, sottraendo in decimale il valore effettivo (non quello
     arrotondato per mostrarlo): 12 − 11,99 = 0,01 esatto, 12 − 11,989 = 0,011."""
-    from decimal import Decimal
-    return float(Decimal(repr(float(soglia))) - Decimal(repr(effettive)))
+    return float(_ore_decimali(soglia) - _ore_decimali(effettive))
 
 
-def _ore_mostrate(effettive: float, soglia: float, sotto: bool, oltre: bool) -> float:
+def _ore_mostrate(effettive, soglia, sotto: bool, oltre: bool) -> float:
     """G13-05 (audit giro 13): ore arrotondate a due decimali per mostrarle, senza mai contraddire il confronto fatto
     sul valore effettivo (G4-08): sotto la soglia per difetto (11,999 → 11,99, non «12 su 12»), oltre il limite per
     eccesso (6,001 → 6,01), altrimenti al centesimo più vicino."""
-    from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
-    if 0 < effettive < 0.01:
+    from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP
+    d = _ore_decimali(effettive)
+    if 0 < d < Decimal("0.01"):
         # G43-02 (audit giro 43): una quantità positiva sotto il centesimo resta positiva (l'interfaccia e l'Excel la
         # mostrano «meno di 0,01»); arrotondarla la azzererebbe
-        return effettive
+        return float(d)
     modo = ROUND_FLOOR if sotto else ROUND_CEILING if oltre else ROUND_HALF_UP
-    return float(Decimal(repr(effettive)).quantize(Decimal("0.01"), rounding=modo))
+    return float(d.quantize(Decimal("0.01"), rounding=modo))
 
 
 def contatore_ore(a: Archivio, percorso_id: str) -> dict:
@@ -843,34 +850,38 @@ def contatore_ore(a: Archivio, percorso_id: str) -> dict:
     p = leggi_percorso(a, percorso_id)
     da, fino = finestra_anno(p["anno_scolastico"])
     inizio, fine = f"{da}-01", f"{fino}-31"
-    righe = a.righe("SELECT categoria, SUM(CASE WHEN data BETWEEN ? AND ? THEN ore ELSE 0 END) AS ore, "
-                    "SUM(CASE WHEN data BETWEEN ? AND ? THEN 0 ELSE 1 END) AS fuori, "
-                    "SUM(CASE WHEN data BETWEEN ? AND ? THEN 0 ELSE ore END) AS ore_fuori "
-                    "FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0 GROUP BY categoria",
-                    (inizio, fine, inizio, fine, inizio, fine, percorso_id))
-    somme = {r["categoria"]: float(r["ore"] or 0) for r in righe}
-    fuori_anno = sum(int(r["fuori"] or 0) for r in righe)
-    ore_fuori_anno = sum(float(r["ore_fuori"] or 0) for r in righe)
+    # G45-01 (audit giro 45): si leggono le singole attività e si sommano in decimale (la SUM di SQLite è binaria)
+    somme: dict[str, Decimal] = {}
+    fuori_anno, ore_fuori = 0, Decimal(0)
+    for r in a.righe("SELECT categoria, data, ore FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0",
+                     (percorso_id,)):
+        ore = _ore_decimali(r["ore"])
+        if inizio <= str(r["data"] or "") <= fine:
+            somme[r["categoria"]] = somme.get(r["categoria"], Decimal(0)) + ore
+        else:
+            fuori_anno += 1
+            ore_fuori += ore
     categorie = []
     for cat, info in mn.ORE_NAZIONALI.items():
-        effettive = somme.get(cat, 0.0)
+        effettive = somme.get(cat, Decimal(0))
+        soglia = Decimal(info["ore"])
         massimo = info.get("tipo_soglia") == "massimo"
         # R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma", non un minimo
-        sotto, oltre = (not massimo) and effettive < info["ore"], massimo and effettive > info["ore"]
+        sotto, oltre = (not massimo) and effettive < soglia, massimo and effettive > soglia
         # G44-01/02 (audit giro 44): accanto alle ore mostrate (arrotondate senza contraddire il confronto) ci sono le
         # ore effettive, per i dati numerici (Excel), e le ore mancanti calcolate sul valore effettivo, in decimale
         categorie.append({"categoria": cat, "ore": _ore_mostrate(effettive, info["ore"], sotto, oltre),
-                          "ore_effettive": effettive, "mancanti": _mancanti(effettive, info["ore"]) if sotto else 0.0,
+                          "ore_effettive": float(effettive), "mancanti": _mancanti(effettive, soglia) if sotto else 0.0,
                           "soglia": info["ore"], "regola": info["regola"],
                           "fonte": info["fonte"], "tipo_soglia": info.get("tipo_soglia", "minimo"),
                           "sotto_soglia": sotto, "oltre_soglia": oltre})
-    totale_effettivo = sum(somme.get(cat, 0.0) for cat in mn.ORE_NAZIONALI)
-    sotto_totale = totale_effettivo < mn.ORE_TOTALI
+    totale_effettivo = sum((somme.get(cat, Decimal(0)) for cat in mn.ORE_NAZIONALI), Decimal(0))
+    sotto_totale = totale_effettivo < Decimal(mn.ORE_TOTALI)
     return {"categorie": categorie, "totale": _ore_mostrate(totale_effettivo, mn.ORE_TOTALI, sotto_totale, False),
-            "totale_effettivo": totale_effettivo, "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale,
+            "totale_effettivo": float(totale_effettivo), "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale,
             "anno_scolastico": p["anno_scolastico"], "attivita_fuori_anno": fuori_anno,
-            "ore_fuori_anno": ore_fuori_anno, "avviso_fuori_anno": avviso_fuori_anno(fuori_anno, ore_fuori_anno,
-                                                                                     p["anno_scolastico"])}
+            "ore_fuori_anno": float(ore_fuori), "avviso_fuori_anno": avviso_fuori_anno(fuori_anno, float(ore_fuori),
+                                                                                       p["anno_scolastico"])}
 
 
 def avviso_fuori_anno(n: int, ore: float, anno_scolastico: str) -> str | None:

@@ -109,7 +109,8 @@ function avvisaSync(r) {
 function fmt(n) { if (n > 0 && n < 0.01) return "meno di 0,01"; return String(Math.round(n * 100) / 100).replace(".", ","); }  // G43-02
 // G44-02 (audit giro 44): una singola attività si mostra al millesimo (11,999 non diventa «12» accanto a un contatore
 // che dice che la soglia non è raggiunta)
-function fmtOre(n) { if (n > 0 && n < 0.001) return "meno di 0,001"; return String(Math.round(n * 1000) / 1000).replace(".", ","); }
+// G45-02 (audit giro 45): senza un secondo arrotondamento, la durata come è stata registrata (11,9999 resta 11,9999)
+function fmtOre(n) { if (n > 0 && n < 0.001) return "meno di 0,001"; return String(n).replace(".", ","); }
 function fmtData(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
 function fmtOra(iso) { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("it-IT"); }
 function ruolo() { return S.stato.profilo.ruolo; }
@@ -1011,7 +1012,7 @@ async function vistaOre() {
     const massimo = c.tipo_soglia === "massimo";  // R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma"
     const esito = massimo
       ? (c.oltre_soglia ? h("div", { class: "avviso piccolo" }, `Oltre il limite ordinario di ${fmt(c.soglia)} ore.`) : h("div", { class: "ok-testo piccolo" }, `Entro il limite ordinario di ${fmt(c.soglia)} ore.`))
-      : (c.sotto_soglia ? h("div", { class: "piccolo" }, `Mancano ${fmt(c.mancanti)} ore alla soglia.`) : h("div", { class: "ok-testo piccolo" }, "Soglia raggiunta."));
+      : (c.sotto_soglia ? h("div", { class: "piccolo" }, `Mancano ${fmtOre(c.mancanti)} ore alla soglia.`) : h("div", { class: "ok-testo piccolo" }, "Soglia raggiunta."));
     return h("div", { class: "scheda", "data-categoria": c.categoria },
       h("strong", {}, NOME_CATEGORIA[c.categoria]), massimo ? ` — ${fmt(c.ore)} ore (di norma fino a ${fmt(c.soglia)})` : ` — ${fmt(c.ore)} ore su ${fmt(c.soglia)}`,
       h("div", { class: "piccolo" }, `Regola: ${c.regola} (${c.fonte})`),

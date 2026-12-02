@@ -1,0 +1,54 @@
+Esecuzione dei test del giro 45 sul commit congelato d59f942 (codice decb613), 2026-12-02T14:27:22Z
+
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+____________________ test_g45_01_soglie_senza_errori_binari ____________________
+
+archivio = <tutorprova.db.Archivio object at 0x7fe642270440>
+percorso_neo = {'id': '219c3d48-fd24-47b5-a310-a8a79e67847a', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-33013/test_g45_01_soglie_senza_error0')
+
+    def test_g45_01_soglie_senza_errori_binari(archivio, percorso_neo, tmp_path):
+        """Sul commit congelato 0,004 + 2,222 + 9,774 ore di laboratorio davano 11,999999999999998 («sotto la soglia»),
+        e 0,4 + 0,1 + 1,1 + 4,4 ore di incontri davano 6,000000000000001 («oltre il limite»), anche nell'Excel."""
+        pid = percorso_neo["id"]
+        for ore in (0.004, 2.222, 9.774):
+            dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2026-10-01", ore)
+        for ore in (0.4, 0.1, 1.1, 4.4):
+            dominio.aggiungi_attivita(archivio, "neoassunto", pid, "incontri", "2026-10-01", ore)
+        cont = dominio.contatore_ore(archivio, pid)
+        c = {x["categoria"]: x for x in cont["categorie"]}
+>       assert c["laboratori"]["ore_effettive"] == 12 and c["laboratori"]["sotto_soglia"] is False, c["laboratori"]
+E       AssertionError: {'categoria': 'laboratori', 'ore': 11.99, 'ore_effettive': 11.999999999999998, 'mancanti': 2e-15, ...}
+E       assert (11.999999999999998 == 12)
+
+tests/test_giro45.py:23: AssertionError
+____________ test_g45_02_ore_mostrate_senza_secondo_arrotondamento _____________
+
+pagina = <Page url='http://127.0.0.1:36713/'>
+
+    def test_g45_02_ore_mostrate_senza_secondo_arrotondamento(pagina):
+        """G45-02 (audit giro 45): sul commit congelato un'attività di 11,9999 ore compariva come «12», e ore mancanti
+        di 0,011 come «0,01». Ora la durata e le ore mancanti si mostrano come sono."""
+        pid = prepara(pagina, "neoassunto")
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "online", "data": "2026-10-02", "ore": 11.9999, "descrizione": "quasi"})
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 11.989, "descrizione": "lab"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Ore").click()
+>       expect(pagina.locator("tr", has_text="quasi").locator("td").nth(2)).to_have_text("11,9999")
+E       AssertionError: Locator expected to have text '11,9999'
+E       Actual value: 12 
+E       Call log:
+E         - Expect "to_have_text" locator("tr").filter(has_text="quasi").locator("td").nth(2) with timeout 5000ms
+E         - waiting for locator("tr").filter(has_text="quasi").locator("td").nth(2)
+E           14 × locator resolved to <td>12</td>
+E              - unexpected value "12"
+E       
+E       Aria snapshot:
+E       - cell "12"
+
+tests/test_ui.py:2449: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro45.py::test_g45_01_soglie_senza_errori_binari - Asserti...
+FAILED tests/test_ui.py::test_g45_02_ore_mostrate_senza_secondo_arrotondamento
+2 failed, 96 deselected in 6.53s

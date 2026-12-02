@@ -42,10 +42,11 @@
  {
   "id": "C08",
   "file": "tutorprova/dominio.py",
-  "da": "    somme = {r[\"categoria\"]: float(r[\"ore\"] or 0) for r in righe}",
-  "a": "    somme = {r[\"categoria\"]: float(r[\"ore\"] or 0) * (2 if r[\"categoria\"] == \"peer_to_peer\" else 1) for r in righe}",
+  "da": "            somme[r[\"categoria\"]] = somme.get(r[\"categoria\"], Decimal(0)) + ore",
+  "a": "            somme[r[\"categoria\"]] = somme.get(r[\"categoria\"], Decimal(0)) + ore * (2 if r[\"categoria\"] == \"peer_to_peer\" else 1)",
   "test": "tests/test_dominio.py::test_contatore_ore",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "giro 45: la somma è in decimale riga per riga (G45-01); stessa perturbazione (peer to peer contato due volte) sulla riga nuova"
  },
  {
   "id": "C10",
@@ -353,8 +354,8 @@
  {
   "id": "R12",
   "file": "tutorprova/dominio.py",
-  "da": "        sotto, oltre = (not massimo) and effettive < info[\"ore\"], massimo and effettive > info[\"ore\"]",
-  "a": "        sotto, oltre = effettive < info[\"ore\"], massimo and effettive > info[\"ore\"]",
+  "da": "        sotto, oltre = (not massimo) and effettive < soglia, massimo and effettive > soglia",
+  "a": "        sotto, oltre = effettive < soglia, massimo and effettive > soglia",
   "test": "tests/test_dominio.py::test_r12_incontri_sono_un_tetto",
   "atteso": "assert",
   "nota": "giro 13: il codice è passato in una funzione comune (D-045); stessa perturbazione sulla riga nuova, stesso test"
@@ -874,8 +875,8 @@
  {
   "id": "G4-08",
   "file": "tutorprova/dominio.py",
-  "da": "        sotto, oltre = (not massimo) and effettive < info[\"ore\"], massimo and effettive > info[\"ore\"]",
-  "a": "        sotto, oltre = (not massimo) and round(effettive, 2) < info[\"ore\"], massimo and effettive > info[\"ore\"]",
+  "da": "        sotto, oltre = (not massimo) and effettive < soglia, massimo and effettive > soglia",
+  "a": "        sotto, oltre = (not massimo) and round(effettive, 2) < soglia, massimo and effettive > soglia",
   "test": "tests/test_giro4.py::test_g4_08_soglie_confrontate_sul_valore_effettivo",
   "atteso": "assert",
   "nota": "giro 13: il codice è passato in una funzione comune (D-045); stessa perturbazione sulla riga nuova, stesso test"
@@ -3882,7 +3883,7 @@
  {
   "id": "G42-02-interfaccia",
   "file": "tutorprova/static/app.js",
-  "da": "return String(Math.round(n * 1000) / 1000).replace(\".\", \",\"); }",
+  "da": "return String(n).replace(\".\", \",\"); }",
   "a": "return String(Math.round(n * 100) / 100).replace(\".\", \",\"); }",
   "test": "tests/test_ui.py::test_g42_02_04_barra_ore_accessibile_e_ore_minime",
   "atteso": "Locator expected to have text",
@@ -3923,8 +3924,8 @@
  {
   "id": "G43-02",
   "file": "tutorprova/dominio.py",
-  "da": "    if 0 < effettive < 0.01:\n        # G43-02 (audit giro 43): una quantità positiva sotto il centesimo resta positiva (l'interfaccia e l'Excel la\n        # mostrano «meno di 0,01»); arrotondarla la azzererebbe\n        return effettive\n",
-  "a": "",
+  "da": "    if 0 < d < Decimal(\"0.01\"):\n",
+  "a": "    if False:\n",
   "test": "tests/test_giro43.py::test_g43_02_ore_minime_restano_positive",
   "atteso": "assert (0.0 > 0)"
  },
@@ -3971,15 +3972,15 @@
  {
   "id": "G44-02",
   "file": "tutorprova/dominio.py",
-  "da": "    return float(Decimal(repr(float(soglia))) - Decimal(repr(effettive)))",
-  "a": "    return float(soglia) - effettive",
+  "da": "    return float(_ore_decimali(soglia) - _ore_decimali(effettive))",
+  "a": "    return float(soglia) - float(effettive)",
   "test": "tests/test_giro44.py::test_g44_02_mancanti_sul_valore_effettivo",
   "atteso": "assert 0.0099"
  },
  {
   "id": "G44-02-interfaccia",
   "file": "tutorprova/static/app.js",
-  "da": "`Mancano ${fmt(c.mancanti)} ore alla soglia.`",
+  "da": "`Mancano ${fmtOre(c.mancanti)} ore alla soglia.`",
   "a": "`Mancano ${fmt(c.soglia - c.ore)} ore alla soglia.`",
   "test": "tests/test_ui.py::test_g44_02_mancanti_e_attivita_esatte",
   "atteso": "Locator expected to contain text"
@@ -3999,5 +4000,30 @@
   "a": "\"PYTHONDONTWRITEBYTECODE\": \"1\"}",
   "test": "tests/test_giro44.py::test_g44_03_runner_non_usa_pyc_preesistenti",
   "atteso": "ha eseguito il .pyc"
+ },
+ {
+  "id": "G45-01",
+  "file": "tutorprova/dominio.py",
+  "da": "    return x if isinstance(x, Decimal) else Decimal(repr(float(x or 0)))",
+  "a": "    return x if isinstance(x, Decimal) else Decimal(float(x or 0))",
+  "test": "tests/test_giro45.py::test_g45_01_soglie_senza_errori_binari",
+  "atteso": "== 12",
+  "nota": "Decimal(float) porta in decimale l'errore binario di ogni addendo (2.222 → 2.22199999…): equivale alla somma binaria."
+ },
+ {
+  "id": "G45-02",
+  "file": "tutorprova/static/app.js",
+  "da": "return String(n).replace(\".\", \",\"); }",
+  "a": "return String(Math.round(n * 1000) / 1000).replace(\".\", \",\"); }",
+  "test": "tests/test_ui.py::test_g45_02_ore_mostrate_senza_secondo_arrotondamento",
+  "atteso": "Locator expected to have text"
+ },
+ {
+  "id": "G45-02-mancanti",
+  "file": "tutorprova/static/app.js",
+  "da": "`Mancano ${fmtOre(c.mancanti)} ore alla soglia.`",
+  "a": "`Mancano ${fmt(c.mancanti)} ore alla soglia.`",
+  "test": "tests/test_ui.py::test_g45_02_ore_mostrate_senza_secondo_arrotondamento",
+  "atteso": "Locator expected to contain text"
  }
 ]
