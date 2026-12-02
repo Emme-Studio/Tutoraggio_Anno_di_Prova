@@ -1002,3 +1002,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev51 (decb613):** 1236/1236 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS
   (macOS al terzo tentativo: i primi due annullati senza runner assegnato). Evidenze in `LAVORI/CI_EVIDENZE.md`.
   Audit giro 45 preparato su questo codice.
+- **Audit giro 45 inviato** a ChatGPT (sforzo Alto) alle ~15:05 del 02/12 sul commit 8be176a (codice decb613 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro45/` (codice.zip 2 070 916 byte, sha256 f27ef5f1…; CONTESTO.md 61b9d238…).
+  Conversazione https://chatgpt.com/c/6b102592-f29c-83eb-bb89-fb9abcd79e03. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 45», contratto v27) e allegati presenti prima dell'invio.
