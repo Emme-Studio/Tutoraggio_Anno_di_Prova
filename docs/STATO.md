@@ -807,3 +807,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro34/` (codice.zip 1 953 600 byte, sha256 5d0d3241…; CONTESTO.md 2635ae26…).
   Conversazione https://chatgpt.com/c/6b0f6eef-7804-83ed-bb1e-de436c5d2c49. Prompt verificato nel compositore (una
   sola occorrenza, «n. 34», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 34 (ChatGPT, commit 99d55b0) — esito
+
+- Verdetto 8,5/10 (giro 33: 8), **non idoneo**. Nessun Critico; 1 Alto (una vista ricostruita durante un
+  salvataggio torna operativa con il valore vecchio, e un secondo salvataggio lo rimette), 1 Medio (test G33-02 senza
+  controllo del valore mostrato). Sintesi: `LAVORI/AUDIT/giro34/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 34:** D-068 (rilettura della vista superata della stessa sezione al termine della scrittura,
+  sia in `aggiornaDopoScrittura` sia alla fine delle operazioni con chiave; test G33-02 rafforzato). Tabella in
+  `LAVORI/AUDIT/giro34/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro34/ROSSO_SU_2f5a3de.txt` (2 falliti).
+- Suite: 1190 test verdi su Linux. Prove di discriminazione: 421/421 (2 nuove). Contratto v26.
+- Incidenti: una prima versione del test G34-01 era verde anche sul codice congelato (corretta prima dell'esito); la
+  prima esecuzione delle prove è stata interrotta da un riavvio dell'ambiente (nessuna perturbazione rimasta, prove
+  rieseguite da capo).

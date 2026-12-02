@@ -3529,5 +3529,22 @@
   "test": "tests/test_ui.py::test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi",
   "atteso": "Locator expected to be visible",
   "nota": "Riproduce lo spostamento dei comandi in un contenitore mai inserito nella pagina (2876cc6)."
+ },
+ {
+  "id": "G34-01",
+  "file": "tutorprova/static/app.js",
+  "da": "function rinfrescaVistaSuperata() {\n  if (!document.getElementById(\"contenuto\")) return;",
+  "a": "function rinfrescaVistaSuperata() {\n  return;",
+  "test": "tests/test_ui.py::test_g34_01_vista_ridisegnata_durante_il_salvataggio_non_ripristina_il_valore_vecchio",
+  "atteso": "rimesso la cartella vecchia",
+  "nota": "Spegne la rilettura della vista superata in entrambi i punti che la chiamano (fine dell'operazione con chiave e aggiornaDopoScrittura), difese sovrapposte."
+ },
+ {
+  "id": "G34-02",
+  "file": "tutorprova/static/app.js",
+  "da": "function rinfrescaVistaSuperata() {\n  if (!document.getElementById(\"contenuto\")) return;",
+  "a": "function rinfrescaVistaSuperata() {\n  return;",
+  "test": "tests/test_ui.py::test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi",
+  "atteso": "to have Value"
  }
 ]

@@ -1865,3 +1865,42 @@ def test_g33_02_vista_ridisegnata_durante_il_salvataggio_conserva_i_comandi(pagi
     expect(salva).to_be_visible()
     expect(salva).to_be_enabled()
     assert _percorsi(pagina)[0]["cartella_scambio"] == str(nuova)
+    # G34-02 (audit giro 34): il campo mostra il valore salvato, non quello letto prima della scrittura
+    expect(pagina.get_by_label("Cartella di scambio")).to_have_value(str(nuova))
+
+
+# ---------------------------------------------------------------- audit giro 34 (all'interfaccia, §4.1)
+
+def test_g34_01_vista_ridisegnata_durante_il_salvataggio_non_ripristina_il_valore_vecchio(pagina, tmp_path):
+    """G34-01 (audit giro 34): sul commit congelato, se la vista Condivisione veniva ridisegnata durante il
+    salvataggio della cartella, alla fine tornava operativa con il valore letto prima della scrittura: un secondo
+    «Salva la cartella» senza toccare il campo rimetteva la cartella vecchia. Ora la vista superata si rilegge."""
+    vecchia, nuova = tmp_path / "vecchia", tmp_path / "nuova"
+    vecchia.mkdir()
+    nuova.mkdir()
+    prepara(pagina, "tutor", cartella_scambio=str(vecchia))
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Condivisione").click()
+    pagina.get_by_label("Cartella di scambio").fill(str(nuova))
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = [];
+        window.__salvati = 0;
+        const conta = p => p.then(r => { window.__salvati++; return r; });
+        window.api = (metodo, url, corpo) => {
+            const salvataggio = metodo === "PATCH" && corpo && corpo.cartella_scambio;
+            if (salvataggio && !window.__lasciaPassare)
+                return new Promise((ok, ko) => window.__sospese.push(() => conta(originale(metodo, url, corpo)).then(ok, ko)));
+            return salvataggio ? conta(originale(metodo, url, corpo)) : originale(metodo, url, corpo);
+        };
+    }""")
+    pagina.get_by_role("button", name="Salva la cartella").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    pagina.evaluate("() => mostraVista()")                     # la vista rilegge mentre la scrittura è in corso
+    expect(pagina.get_by_role("button", name="Salva la cartella")).to_be_disabled()
+    pagina.evaluate("async () => { window.__lasciaPassare = true; window.__sospese[0](); await new Promise(r => setTimeout(r, 1200)); }")
+    salva = pagina.get_by_role("button", name="Salva la cartella")
+    expect(salva).to_be_enabled()
+    salva.click()                                              # secondo salvataggio senza toccare il campo
+    pagina.wait_for_function("() => window.__salvati === 2")
+    pagina.wait_for_load_state("networkidle")
+    assert _percorsi(pagina)[0]["cartella_scambio"] == str(nuova), "il secondo salvataggio ha rimesso la cartella vecchia"

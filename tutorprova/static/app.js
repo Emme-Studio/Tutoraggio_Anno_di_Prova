@@ -330,7 +330,7 @@ async function bloccaDurante(elementi, fn, testo = TESTO_BLOCCO, chiave = null) 
   const motivo = motivoBlocco(testo);
   if (el.length && el[el.length - 1].isConnected) el[el.length - 1].after(motivo);
   el.forEach(e => { e.disabled = true; });
-  const op = { prima: new Map(), testo, motivi: [] };
+  const op = { prima: new Map(), testo, motivi: [], generazione: generazioneVista, pid: S.pid, vista: S.vista };
   if (chiave !== null) {
     operazioniAttive.set(chiave, op);
     for (const e of controlliLegati(chiave)) {
@@ -344,8 +344,17 @@ async function bloccaDurante(elementi, fn, testo = TESTO_BLOCCO, chiave = null) 
       operazioniAttive.delete(chiave);
       for (const [e, v] of op.prima) e.disabled = v;
       op.motivi.forEach(m => m.remove());
+      // G34-01: una vista della stessa sezione ricostruita durante l'operazione non torna operativa con i dati letti
+      // prima della scrittura
+      if (generazioneVista !== op.generazione && S.pid === op.pid && S.vista === op.vista) rinfrescaVistaSuperata();
     }
   }
+}
+
+function rinfrescaVistaSuperata() {
+  if (!document.getElementById("contenuto")) return;
+  if (!campiModificati.size) { mostraVista(); return; }
+  avvisa("Salvataggio completato. La sezione era stata ricaricata durante il salvataggio e potrebbe mostrare dati precedenti: riaprila dopo aver salvato quello che stai scrivendo.");
 }
 
 function aggiornaDopoScrittura(c) {
@@ -354,7 +363,12 @@ function aggiornaDopoScrittura(c) {
   if (stessaVista && c.ambito && nienteDopo) for (const el of [...campiModificati]) if (c.ambito.contains(el)) campiModificati.delete(el);
   segnaBozza();
   if (stessaVista && nienteDopo && !campiModificati.size) { mostraVista(); return; }
-  if (!stessaVista) return;  // la vista è cambiata: quella nuova ha letto i dati da sé
+  if (!stessaVista) {
+    // G34-01 (audit giro 34): se la stessa sezione è stata ridisegnata durante la scrittura, può mostrare dati letti
+    // prima che la scrittura finisse: si rilegge (o, se l'utente sta scrivendo, lo si avvisa)
+    if (S.pid === c.pid && S.vista === c.vista) rinfrescaVistaSuperata();
+    return;
+  }
   if (nienteDopo && c.ambito instanceof HTMLFormElement) c.ambito.reset();
   avvisa("Salvataggio completato. Quello che stai scrivendo non è stato toccato: vedrai il dato aggiornato dopo averlo salvato (o riaprendo la sezione).");
 }
