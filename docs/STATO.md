@@ -786,3 +786,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   precondizione di revisione nel server.
 - **CI rev39 (2876cc6):** 1187/1187 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 33 preparato su questo codice.
+- **Audit giro 33 inviato** a ChatGPT (sforzo Alto) alle ~01:15 del 02/12 sul commit 7a9ccfa (codice 2876cc6 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro33/` (codice.zip 1 946 179 byte, sha256 9fb49074…; CONTESTO.md 06dd6272…).
+  Conversazione https://chatgpt.com/c/6b0f6255-53cc-83ea-b3b0-c6f0883b73c1. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 33», contratto v26) e allegati presenti prima dell'invio.
