@@ -398,28 +398,30 @@ def ai_tutti(cartella_dati):
 
 
 @pytest.mark.parametrize("servizio,dati", [
-    ("anthropic", {"content": [{"type": "text", "text": 42}]}),
+    ("anthropic", {"content": [{"type": "text", "text": 42}], "stop_reason": "end_turn"}),
     ("anthropic", [1, 2]),
     ("anthropic", "testo"),
-    ("gemini", {"candidates": [{"content": {"parts": None}}]}),
+    ("gemini", {"candidates": [{"content": {"parts": None}, "finishReason": "STOP"}]}),
     ("gemini", {"promptFeedback": [1]}),
     ("gemini", [1]),
-    ("gemini", {"candidates": [{"content": {"parts": [{"text": 5}]}}]}),
+    ("gemini", {"candidates": [{"content": {"parts": [{"text": 5}]}, "finishReason": "STOP"}]}),
     ("openai", [1]),
-    ("openai", {"choices": [{"message": {"content": ["a"]}}]}),
+    ("openai", {"choices": [{"message": {"content": ["a"]}, "finish_reason": "stop"}]}),
     ("ollama", "testo"),
 ])
 def test_g10_07_risposte_anomale_dei_servizi(ai_tutti, monkeypatch, servizio, dati):
     """Sul commit 72a0188: TypeError o AttributeError (errori imprevisti) per Anthropic e Gemini; ora sempre «risposta
-    inattesa»."""
+    inattesa». Dal giro 47 le risposte con testo anomalo dichiarano una conclusione regolare (G47-02), così il controllo
+    provato resta quello del testo e non quello, precedente, del motivo di conclusione."""
     monkeypatch.setattr(servizi, "_post", lambda *a, **k: dati)
     with pytest.raises(ErroreDominio, match="risposta inattesa"):
         servizi.chiama(servizio, "s", "u", "m", "k")
 
 
 @pytest.mark.parametrize("servizio,dati", [
-    ("anthropic", {"content": [{"type": "text", "text": "{\"a\": 1}"}]}),
-    ("gemini", {"candidates": [{"content": {"parts": [{"text": "{\"a\": 1}"}, {"thought": True, "text": "x"}]}}]}),
+    ("anthropic", {"content": [{"type": "text", "text": "{\"a\": 1}"}], "stop_reason": "end_turn"}),
+    ("gemini", {"candidates": [{"content": {"parts": [{"text": "{\"a\": 1}"}, {"thought": True, "text": "x"}]},
+                                "finishReason": "STOP"}]}),
 ])
 def test_g10_07_risposte_normali(ai_tutti, monkeypatch, servizio, dati):
     """Protettivo."""

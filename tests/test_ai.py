@@ -64,7 +64,7 @@ class ServerFinto:
         self.srv.server_close()
 
     def ollama(self, oggetto):
-        return {"message": {"role": "assistant", "content": json.dumps(oggetto)}, "done": True}
+        return {"message": {"role": "assistant", "content": json.dumps(oggetto)}, "done": True, "done_reason": "stop"}
 
 
 @pytest.fixture
@@ -171,7 +171,7 @@ def test_spento_nessuna_rete_nemmeno_tentata(archivio, percorso_tutor, monkeypat
 def test_provider_openai(accesa, monkeypatch):
     monkeypatch.setitem(servizi.URL_BASE, "openai", accesa.url + "/v1")
     config.scrivi_impostazioni({"ai_servizio": "openai"})
-    accesa.coda.append({"choices": [{"message": {"role": "assistant", "content": '{"ok": 1}'}}]})
+    accesa.coda.append({"choices": [{"message": {"role": "assistant", "content": '{"ok": 1}'}, "finish_reason": "stop"}]})
     testo = servizi.chiama("openai", "SISTEMA", "UTENTE", "gpt-test", "sk-segreta")
     assert testo == '{"ok": 1}'
     r = accesa.richieste[0]
@@ -185,7 +185,7 @@ def test_provider_openai(accesa, monkeypatch):
 def test_provider_anthropic(accesa, monkeypatch):
     monkeypatch.setitem(servizi.URL_BASE, "anthropic", accesa.url)
     accesa.coda.append({"content": [{"type": "thinking", "thinking": "..."}, {"type": "text", "text": '{"a":'},
-                                    {"type": "text", "text": " 2}"}]})
+                                    {"type": "text", "text": " 2}"}], "stop_reason": "end_turn"})
     assert servizi.chiama("anthropic", "SISTEMA", "UTENTE", "claude-test", "ak-segreta") == '{"a": 2}'
     r = accesa.richieste[0]
     assert r["percorso"] == "/v1/messages"
@@ -199,7 +199,8 @@ def test_provider_anthropic(accesa, monkeypatch):
 
 def test_provider_gemini(accesa, monkeypatch):
     monkeypatch.setitem(servizi.URL_BASE, "gemini", accesa.url + "/v1beta")
-    accesa.coda.append({"candidates": [{"content": {"role": "model", "parts": [{"text": '{"g": 3}'}]}}]})
+    accesa.coda.append({"candidates": [{"content": {"role": "model", "parts": [{"text": '{"g": 3}'}]},
+                                        "finishReason": "STOP"}]})
     assert servizi.chiama("gemini", "SISTEMA", "UTENTE", "gemini-test", "gk-segreta") == '{"g": 3}'
     r = accesa.richieste[0]
     assert r["percorso"] == "/v1beta/models/gemini-test:generateContent"
@@ -211,7 +212,8 @@ def test_provider_gemini(accesa, monkeypatch):
 
 
 def test_provider_ollama(accesa):
-    accesa.coda.append({"model": "m", "message": {"role": "assistant", "content": '{"o": 4}'}, "done": True})
+    accesa.coda.append({"model": "m", "message": {"role": "assistant", "content": '{"o": 4}'}, "done": True,
+                       "done_reason": "stop"})
     assert servizi.chiama("ollama", "SISTEMA", "UTENTE", "llama-test", None) == '{"o": 4}'
     r = accesa.richieste[0]
     assert r["percorso"] == "/api/chat"
@@ -225,7 +227,7 @@ def test_provider_ollama(accesa):
 def test_provider_ollama_url_dalle_impostazioni(finto, monkeypatch):
     monkeypatch.setitem(servizi.URL_BASE, "ollama", None)
     config.scrivi_impostazioni({"ai_attiva": True, "ollama_url": finto.url})
-    finto.coda.append({"message": {"content": "ciao"}})
+    finto.coda.append({"message": {"content": "ciao"}, "done": True, "done_reason": "stop"})
     assert servizi.chiama("ollama", "s", "u", "m", None) == "ciao"
 
 
@@ -238,10 +240,10 @@ def test_provider_chiave_obbligatoria(accesa, monkeypatch, servizio, base):
 
 
 @pytest.mark.parametrize("servizio,corpo", [
-    ("openai", {"choices": []}), ("openai", {"choices": [{"message": {"content": None}}]}),
-    ("anthropic", {"content": [{"type": "tool_use"}]}), ("anthropic", {"id": "x"}),
+    ("openai", {"choices": []}), ("openai", {"choices": [{"message": {"content": None}, "finish_reason": "stop"}]}),
+    ("anthropic", {"content": [{"type": "tool_use"}], "stop_reason": "end_turn"}), ("anthropic", {"id": "x"}),
     ("gemini", {"candidates": []}), ("gemini", {"promptFeedback": {"blockReason": "SAFETY"}}),
-    ("ollama", {"done": True}),
+    ("ollama", {"done": True, "done_reason": "stop"}),
 ])
 def test_provider_risposta_inattesa(accesa, monkeypatch, servizio, corpo):
     monkeypatch.setitem(servizi.URL_BASE, servizio, accesa.url if servizio != "ollama" else accesa.url)
@@ -280,7 +282,7 @@ def test_provider_non_raggiungibile(accesa, monkeypatch):
 
 def test_provider_timeout(accesa, monkeypatch):
     monkeypatch.setattr(servizi, "TIMEOUT", 0.3)
-    accesa.fissa = (200, {"message": {"content": "tardi"}}, 1.5)
+    accesa.fissa = (200, {"message": {"content": "tardi"}, "done": True, "done_reason": "stop"}, 1.5)
     with pytest.raises(ErroreDominio, match="tempo scaduto"):
         servizi.chiama("ollama", "s", "u", "m", None)
 
@@ -519,7 +521,7 @@ def test_approvazione_non_valida_lascia_in_attesa(archivio, percorso_tutor, doc)
 # ------------------------------------------------------------------ C25
 
 def _piano(*passi):
-    return {"message": {"content": json.dumps({"passi": list(passi)})}}
+    return {"message": {"content": json.dumps({"passi": list(passi)})}, "done": True, "done_reason": "stop"}
 
 
 def test_piano_subagente_ignoto(archivio, percorso_tutor, doc, accesa):
@@ -540,7 +542,7 @@ def test_piano_subagente_ignoto(archivio, percorso_tutor, doc, accesa):
     ({"passi": ["lettore_documenti"]}, "Passo 1"),
 ])
 def test_piano_non_valido(archivio, percorso_tutor, doc, accesa, piano, atteso):
-    accesa.coda.append({"message": {"content": json.dumps(piano)}})
+    accesa.coda.append({"message": {"content": json.dumps(piano)}, "done": True, "done_reason": "stop"})
     with pytest.raises(ErroreDominio, match=atteso):
         coordinatore.esegui(archivio, "tutor", percorso_tutor["id"], "aiutami", [doc])
     assert len(accesa.richieste) == 1
@@ -555,7 +557,8 @@ def test_piano_troppi_passi(archivio, percorso_tutor, doc, accesa):
 
 
 def test_piano_json_non_valido(archivio, percorso_tutor, doc, accesa):
-    accesa.coda.append({"message": {"content": "Ecco il piano: prima leggo i documenti, poi rispondo."}})
+    accesa.coda.append({"message": {"content": "Ecco il piano: prima leggo i documenti, poi rispondo."}, "done": True,
+                       "done_reason": "stop"})
     with pytest.raises(ErroreDominio, match="non è JSON valido"):
         coordinatore.esegui(archivio, "tutor", percorso_tutor["id"], "aiutami", [doc])
     assert len(accesa.richieste) == 1

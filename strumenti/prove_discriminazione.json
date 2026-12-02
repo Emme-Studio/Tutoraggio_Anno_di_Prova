@@ -4029,11 +4029,11 @@
  {
   "id": "G46-03",
   "file": "tutorprova/ai/subagenti.py",
-  "da": "        if _profondita_graffe(testo[:pos]) == 0:  # non è annidato in un oggetto rimasto aperto",
-  "a": "        if True:",
+  "da": "    valori, problema = _json_nel_testo(testo)\n    if problema is not None or not valori:",
+  "a": "    valori, problema = _json_nel_testo(testo)\n    if problema is not None and testo.find(\"{\", 1) > 0:\n        valori, problema = [json.JSONDecoder().raw_decode(testo[testo.find(\"{\", 1):])[0]], None\n    if problema is not None or not valori:",
   "test": "tests/test_giro46.py::test_g46_03_json_malformato_rifiutato",
   "atteso": "DID NOT RAISE",
-  "nota": "Il recinto ha la sua decodifica intera, ma senza il controllo di annidamento un recinto malformato ricadrebbe comunque nel rifiuto: le due difese si sovrappongono solo per i recinti; qui si prova il testo senza recinto."
+  "nota": "Riposizionata al giro 47: il codice del giro 46 non esiste più. La perturbazione reintroduce il recupero dell'oggetto annidato quando quello principale è troncato, cioè il difetto di G46-03. Il recinto ha la sua decodifica intera: qui si prova il testo senza recinto."
  },
  {
   "id": "G46-01",
@@ -4050,5 +4050,162 @@
   "a": "_esito_ore(c), c[\"ore_effettive\"]])",
   "test": "tests/test_giro46.py::test_g46_02_valore_esatto_nel_foglio_excel",
   "atteso": "6,0000000000000001"
+ },
+ {
+  "id": "G47-01-recinto-aperto",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if testo.count(\"```\") % 2:",
+  "a": "    if False:",
+  "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[recinto-mai-chiuso]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-01-piu-recinti",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if len(recinti) > 1:",
+  "a": "    if False:",
+  "test": "tests/test_giro47.py::test_g47_01_il_messaggio_dice_perche[due-recinti]",
+  "atteso": "Regex pattern did not match",
+  "nota": "Senza il controllo sui recinti multipli il secondo recinto resta nel testo esterno e il controllo del JSON fuori dal recinto rifiuta comunque: le due difese si sovrappongono. La prova si fa sul messaggio, che deve dire che i blocchi sono più di uno."
+ },
+ {
+  "id": "G47-01-fuori-recinto",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        if valori or problema:",
+  "a": "        if False:",
+  "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[json-anche-fuori-dal-recinto]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-01-troncato",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if problema is None and aperto is not None and _RE_CHIAVE_JSON.search(testo[aperto:]):",
+  "a": "    if False:",
+  "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[secondo-oggetto-troncato]",
+  "atteso": "DID NOT RAISE",
+  "nota": "Per l'elenco troncato da solo il controllo non serve: senza contenitori chiusi la risposta si rifiuta comunque per mancanza di JSON. La prova usa quindi un oggetto completo seguito da un secondo oggetto troncato."
+ },
+ {
+  "id": "G47-01-malformato",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        if problema is None and _RE_CHIAVE_JSON.search(tratto):",
+  "a": "        if False:",
+  "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[oggetto-valido-e-oggetto-malformato]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-01-piu-oggetti",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if len(valori) > 1:",
+  "a": "    if False:",
+  "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[due-oggetti]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-01-piu-oggetti-ponte",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if len(valori) > 1:",
+  "a": "    if False:",
+  "test": "tests/test_giro47.py::test_g47_01_ponte_nessuna_proposta[due-oggetti]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-01-elenco",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if not isinstance(valori[0], dict):",
+  "a": "    if False:",
+  "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[elenco-con-oggetto]",
+  "atteso": "DID NOT RAISE",
+  "nota": "Dal ponte un elenco arriverebbe comunque alla validazione dello schema, che lo rifiuta: la prova si fa quindi sull'estrazione, dove il controllo vive."
+ },
+ {
+  "id": "G47-01-quadre",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        elif ch in \"{[\":\n            if not pila:\n                inizio = i\n            pila.append(ch)\n        elif not pila:\n            continue\n        elif ch in \"}]\":",
+  "a": "        elif ch == \"{\":\n            if not pila:\n                inizio = i\n            pila.append(ch)\n        elif not pila:\n            continue\n        elif ch == \"}\":",
+  "test": "tests/test_giro47.py::test_g47_01_estrazione_rifiuta_le_risposte_incomplete_o_ambigue[elenco-con-oggetto]",
+  "atteso": "DID NOT RAISE",
+  "nota": "Perturbazione combinata (apertura e chiusura delle quadre ignorate, come nel codice del giro 46): ignorare solo l'apertura farebbe trovare a ogni \"]\" una chiusura sbagliata, e la risposta si rifiuterebbe come malformata."
+ },
+ {
+  "id": "G47-02-openai",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    _richiedi_conclusione(\"openai\", scelta.get(\"finish_reason\"), chiave)  # G47-02",
+  "a": "    pass",
+  "test": "tests/test_giro47.py::test_g47_02_risposta_interrotta_per_lunghezza_rifiutata[openai]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-02-anthropic",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    _richiedi_conclusione(\"anthropic\", dati.get(\"stop_reason\"), chiave)  # G47-02",
+  "a": "    pass",
+  "test": "tests/test_giro47.py::test_g47_02_risposta_interrotta_per_lunghezza_rifiutata[anthropic]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-02-gemini",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    _richiedi_conclusione(\"gemini\", candidato.get(\"finishReason\"), chiave)  # G47-02",
+  "a": "    pass",
+  "test": "tests/test_giro47.py::test_g47_02_risposta_interrotta_per_lunghezza_rifiutata[gemini]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-02-ollama",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    _richiedi_conclusione(\"ollama\", dati.get(\"done_reason\"), chiave)  # G47-02",
+  "a": "    pass",
+  "test": "tests/test_giro47.py::test_g47_02_risposta_interrotta_per_lunghezza_rifiutata[ollama]",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-02-ollama-done",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if not isinstance(dati, dict) or dati.get(\"done\") is not True:",
+  "a": "    if not isinstance(dati, dict):",
+  "test": "tests/test_giro47.py::test_g47_02_ollama_done_falso_rifiutato",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G47-02-lunghezza",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if motivo == _CONCLUSIONE_PER_LUNGHEZZA[servizio]:",
+  "a": "    if False:",
+  "test": "tests/test_giro47.py::test_g47_02_risposta_interrotta_per_lunghezza_rifiutata[gemini]",
+  "atteso": "Regex pattern did not match"
+ },
+ {
+  "id": "G47-02-assente",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if motivo is None:\n        _inatteso(servizio, \"manca il motivo",
+  "a": "    if False:\n        _inatteso(servizio, \"manca il motivo",
+  "test": "tests/test_giro47.py::test_g47_02_motivo_assente_rifiutato[anthropic]",
+  "atteso": "Regex pattern did not match"
+ },
+ {
+  "id": "G47-02-forma-chiusa",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if isinstance(motivo, str) and _CODICE_CONCLUSIONE.fullmatch(motivo) and not (chiave and chiave in motivo):",
+  "a": "    if isinstance(motivo, str):",
+  "test": "tests/test_giro47.py::test_g47_02_motivo_in_forma_libera_non_mostrato[openai]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G47-02-regolare",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if motivo == _CONCLUSIONE_REGOLARE[servizio]:\n        return",
+  "a": "    if False:\n        return",
+  "test": "tests/test_giro47.py::test_g47_02_conclusione_regolare_accettata[ollama]",
+  "atteso": "ErroreDominio",
+  "nota": "Protettiva: senza il ramo della conclusione regolare anche le risposte complete si rifiuterebbero."
+ },
+ {
+  "id": "G47-soglie",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "\"tipo_soglia\": \"massimo\"},",
+  "a": "\"tipo_soglia\": \"minimo\"},",
+  "test": "tests/test_giro47.py::test_g47_natura_delle_soglie_orarie",
+  "atteso": "assert"
  }
 ]

@@ -1040,3 +1040,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Prompt identico al giro 46 tranne il numero del giro (contratto v27, I1–I13).
 - **2026-12-02, 18:32: istruzione di Massimo.** «continua fino a domani mattina alle 9:00 poi fermati fammi un recap e decidiamo se continuare».
   Scadenza: 2026-12-03 alle 09:00 ora italiana. Alla scadenza scatta un promemoria programmato per fermarsi e fare il recap.
+
+## Audit giro 47 (ChatGPT, commit ecf037b, contratto v27) — esito
+
+- Verdetto 8,7/10 (come il giro 46), **non ancora idoneo**. 1 Alto (estrazione del JSON: elenchi, elenchi troncati,
+  più oggetti e più recinti accettati, cioè la classe di G46-03 non chiusa), 1 Medio (gli adattatori dei servizi
+  ignorano il motivo di conclusione della risposta). Sintesi: `LAVORI/AUDIT/giro47/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 47:** D-083. Tabella in `LAVORI/AUDIT/giro47/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro47/ROSSO_SU_ecf037b.txt` (41 falliti, 11 verdi di controllo).
+- Suite: 1296 test verdi su Linux (eseguita prima delle prove). Prove di discriminazione: 501/501 (19 nuove,
+  G46-03 riposizionata). Contratto v27.
+- Non eseguito: riscontro di persona dei campi di conclusione sulla documentazione delle quattro API (valori citati
+  dal revisore).

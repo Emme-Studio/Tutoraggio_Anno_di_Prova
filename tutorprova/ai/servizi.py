@@ -194,6 +194,31 @@ def _inatteso(servizio: str, cosa: str):
     raise ErroreDominio(f"{ETICHETTE[servizio]}: risposta inattesa ({cosa}).", 502)
 
 
+# G47-02 (audit giro 47): il motivo per cui il servizio ha concluso la risposta, nei campi documentati di ciascuna API
+# (OpenAI finish_reason, Anthropic stop_reason, Gemini finishReason, Ollama done_reason). Solo la conclusione regolare
+# rende la risposta utilizzabile: un testo interrotto può essere JSON valido e passare lo schema pur essendo incompleto.
+_CONCLUSIONE_REGOLARE = {"openai": "stop", "anthropic": "end_turn", "gemini": "STOP", "ollama": "stop"}
+_CONCLUSIONE_PER_LUNGHEZZA = {"openai": "length", "anthropic": "max_tokens", "gemini": "MAX_TOKENS", "ollama": "length"}
+_CODICE_CONCLUSIONE = re.compile(r"[A-Za-z][A-Za-z_]{0,39}")
+
+
+def _richiedi_conclusione(servizio: str, motivo, chiave: str | None):
+    """G47-02: nessun testo si usa se il servizio non dichiara di aver concluso regolarmente la risposta. Un motivo
+    ricevuto entra nel messaggio solo in forma chiusa e senza la chiave, come per G22-03."""
+    if motivo == _CONCLUSIONE_REGOLARE[servizio]:
+        return
+    if motivo == _CONCLUSIONE_PER_LUNGHEZZA[servizio]:
+        raise ErroreDominio(f"{ETICHETTE[servizio]}: la risposta è stata interrotta perché ha raggiunto il limite di "
+                            "lunghezza, quindi non è stata usata. Riprova con meno documenti o con documenti più brevi.",
+                            502)
+    if motivo is None:
+        _inatteso(servizio, "manca il motivo di conclusione della risposta"
+                  + ("; se usi una versione vecchia di Ollama, aggiornala" if servizio == "ollama" else ""))
+    if isinstance(motivo, str) and _CODICE_CONCLUSIONE.fullmatch(motivo) and not (chiave and chiave in motivo):
+        _inatteso(servizio, f"risposta non conclusa regolarmente: {motivo}")
+    _inatteso(servizio, "risposta non conclusa regolarmente")
+
+
 # ------------------------------------------------------------------ adattatori
 
 def _unisci_testi(servizio: str, elementi, includi) -> str:
@@ -221,8 +246,15 @@ def _openai(sistema, utente, modello, chiave):
                   "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": utente}],
                   "response_format": {"type": "json_object"}}, chiave)
     try:
-        testo = dati["choices"][0]["message"]["content"]
+        scelta = dati["choices"][0]
     except (KeyError, IndexError, TypeError):
+        _inatteso("openai", "manca choices[0].message.content")
+    if not isinstance(scelta, dict):
+        _inatteso("openai", "manca choices[0].message.content")
+    _richiedi_conclusione("openai", scelta.get("finish_reason"), chiave)  # G47-02
+    try:
+        testo = scelta["message"]["content"]
+    except (KeyError, TypeError):
         _inatteso("openai", "manca choices[0].message.content")
     if not isinstance(testo, str) or not testo.strip():
         _inatteso("openai", "testo vuoto")
@@ -234,7 +266,10 @@ def _anthropic(sistema, utente, modello, chiave):
                  {"x-api-key": chiave, "anthropic-version": ANTHROPIC_VERSION},
                  {"model": modello, "max_tokens": MAX_TOKEN_RISPOSTA, "system": sistema,
                   "messages": [{"role": "user", "content": utente}]}, chiave)
-    blocchi = dati.get("content") if isinstance(dati, dict) else None
+    if not isinstance(dati, dict):
+        _inatteso("anthropic", "manca content")
+    _richiedi_conclusione("anthropic", dati.get("stop_reason"), chiave)  # G47-02
+    blocchi = dati.get("content")
     if not isinstance(blocchi, list):
         _inatteso("anthropic", "manca content")
     testo = _unisci_testi("anthropic", blocchi, lambda b: b.get("type") == "text")
@@ -250,7 +285,7 @@ def _gemini(sistema, utente, modello, chiave):
                   "contents": [{"role": "user", "parts": [{"text": utente}]}],
                   "generationConfig": {"responseMimeType": "application/json"}}, chiave)
     try:
-        parti = dati["candidates"][0]["content"]["parts"]
+        candidato = dati["candidates"][0]
     except (KeyError, IndexError, TypeError):
         feedback = dati.get("promptFeedback") if isinstance(dati, dict) else None
         blocco = feedback.get("blockReason") if isinstance(feedback, dict) else None
@@ -260,6 +295,13 @@ def _gemini(sistema, utente, modello, chiave):
             if isinstance(blocco, str) and _CODICE_BLOCCO.fullmatch(blocco) and not (chiave and chiave in blocco):
                 _inatteso("gemini", f"richiesta bloccata: {blocco}")
             _inatteso("gemini", "richiesta bloccata dal servizio")
+        _inatteso("gemini", "mancano candidates[0].content.parts")
+    if not isinstance(candidato, dict):
+        _inatteso("gemini", "mancano candidates[0].content.parts")
+    _richiedi_conclusione("gemini", candidato.get("finishReason"), chiave)  # G47-02
+    try:
+        parti = candidato["content"]["parts"]
+    except (KeyError, TypeError):
         _inatteso("gemini", "mancano candidates[0].content.parts")
     testo = _unisci_testi("gemini", parti, lambda p: not p.get("thought"))
     if not testo.strip():
@@ -271,6 +313,9 @@ def _ollama(sistema, utente, modello, chiave):
     dati = _post("ollama", _base("ollama") + "/api/chat", {},
                  {"model": modello, "stream": False, "format": "json",
                   "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": utente}]}, None)
+    if not isinstance(dati, dict) or dati.get("done") is not True:  # G47-02: con stream=False arriva una risposta finita
+        _inatteso("ollama", "risposta non conclusa (done diverso da true)")
+    _richiedi_conclusione("ollama", dati.get("done_reason"), chiave)  # G47-02
     try:
         testo = dati["message"]["content"]
     except (KeyError, TypeError):

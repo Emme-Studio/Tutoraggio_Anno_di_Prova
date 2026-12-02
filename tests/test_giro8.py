@@ -87,7 +87,7 @@ class _Registro(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(b'{"choices": [{"message": {"content": "{}"}}]}')
+            self.wfile.write(b'{"choices": [{"message": {"content": "{}"}, "finish_reason": "stop"}]}')
 
     do_GET = do_POST = _rispondi
 
