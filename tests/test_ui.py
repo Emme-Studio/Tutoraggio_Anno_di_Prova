@@ -2406,7 +2406,8 @@ def test_g42_02_04_barra_ore_accessibile_e_ore_minime(pagina):
     expect(barra).to_have_attribute("aria-valuenow", "6")
     expect(barra).to_have_attribute("aria-valuetext", "7 ore registrate; limite ordinario 6 ore")
     riga = pagina.locator("tr", has_text="minima")
-    expect(riga).to_contain_text("meno di 0,01")
+    # dal giro 44 (G44-02) una singola attività si mostra al millesimo: 0,001 resta «0,001», mai «0»
+    expect(riga.locator("td").nth(2)).to_have_text("0,001")
 
 
 # ---------------------------------------------------------------- audit giro 43 (all'interfaccia, §4.1)
@@ -2419,3 +2420,17 @@ def test_g43_02_contatore_mostra_ore_minime(pagina):
     pagina.goto(pagina.url_base + "/")
     pagina.get_by_role("button", name="Ore").click()
     expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("meno di 0,01 ore su 12")
+
+
+# ---------------------------------------------------------------- audit giro 44 (all'interfaccia, §4.1)
+
+def test_g44_02_mancanti_e_attivita_esatte(pagina):
+    """G44-02 (audit giro 44): sul commit congelato 11,99 ore di laboratorio davano «Mancano meno di 0,01 ore» (il
+    deficit è 0,01) e un'attività di 11,999 ore compariva come «12» accanto a «soglia non raggiunta»."""
+    pid = prepara(pagina, "neoassunto")
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 11.99, "descrizione": "lab"})
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "online", "data": "2026-10-02", "ore": 11.999, "descrizione": "quasi dodici"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore").click()
+    expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("Mancano 0,01 ore alla soglia.")
+    expect(pagina.locator("tr", has_text="quasi dodici")).to_contain_text("11,999")

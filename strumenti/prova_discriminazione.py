@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 RADICE = Path(__file__).resolve().parents[1]
@@ -24,9 +25,13 @@ def sha(p: Path) -> str:
 def pytest(nodo: str) -> tuple[int, str]:
     # -B / PYTHONDONTWRITEBYTECODE: una perturbazione della stessa lunghezza scritta nello stesso secondo
     # lascerebbe in __pycache__ un .pyc che Python considera ancora valido dopo il ripristino.
-    env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1"}
-    r = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", nodo],
-                       cwd=RADICE, capture_output=True, text=True, timeout=600, env=env)
+    # G44-03 (audit giro 44): -B impedisce di scrivere i .pyc ma non di leggere quelli già presenti. Ogni esecuzione usa
+    # quindi una cache dei compilati nuova e vuota (PYTHONPYCACHEPREFIX): nessun .pyc preesistente può sostituire il
+    # sorgente perturbato o ripristinato.
+    with tempfile.TemporaryDirectory(prefix="cache_prova_") as cache:
+        env = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONPYCACHEPREFIX": cache}
+        r = subprocess.run([sys.executable, "-B", "-m", "pytest", "-q", "-x", "-p", "no:cacheprovider", nodo],
+                           cwd=RADICE, capture_output=True, text=True, timeout=600, env=env)
     return r.returncode, r.stdout + r.stderr
 
 

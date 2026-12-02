@@ -984,3 +984,18 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Conversazione https://chatgpt.com/c/6b100950-9870-83ed-811d-ab985d05e0b4. Prompt verificato nel compositore (una
   sola occorrenza, «n. 44», **contratto v27, I1–I13**: unica differenza voluta rispetto ai prompt precedenti) e
   allegati presenti prima dell'invio.
+
+## Audit giro 44 (ChatGPT, commit b5b7192, contratto v27) — esito
+
+- Verdetto 9,3/10 (giro 43: 8,7), **idoneità condizionata** alla chiusura dei tre rilievi. **Nessun Critico e nessun
+  Alto** (terzo giro così). 2 Medi (Excel delle ore non additivo; runner delle prove che può eseguire bytecode
+  vecchio), 1 Basso (ore mancanti calcolate sul valore arrotondato). Sintesi:
+  `LAVORI/AUDIT/giro44/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 44:** D-080. Tabella in `LAVORI/AUDIT/giro44/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro44/ROSSO_SU_d4d28a0.txt` (4 falliti).
+- Suite: 1236 test verdi su Linux. Prove di discriminazione: 476/476 (prima esecuzione 474/476: 2 prove sul test G42 da aggiornare dopo G44-02, rieseguite) (6 nuove, con il runner corretto).
+  Contratto v27.
+- Incidente: la prima suite completa del giro 44 aveva 1 test rosso (test G42 dell'interfaccia: la riga dell'attività,
+  ora mostrata al millesimo per G44-02). L'ho scoperto dalla suite, non prima. Ho aspettato la fine delle prove
+  senza interromperle, poi ho corretto l'attesa del test e rieseguito le 2 prove che lo usano e la suite: 1236
+  verdi.

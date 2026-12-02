@@ -817,6 +817,13 @@ def elimina_attivita(a: Archivio, ruolo: str, aid: str) -> None:
              (prossima_revisione(r["rev"], "questa attività"), adesso(), aid))
 
 
+def _mancanti(effettive: float, soglia: float) -> float:
+    """G44-02 (audit giro 44): ore che mancano alla soglia, sottraendo in decimale il valore effettivo (non quello
+    arrotondato per mostrarlo): 12 − 11,99 = 0,01 esatto, 12 − 11,989 = 0,011."""
+    from decimal import Decimal
+    return float(Decimal(repr(float(soglia))) - Decimal(repr(effettive)))
+
+
 def _ore_mostrate(effettive: float, soglia: float, sotto: bool, oltre: bool) -> float:
     """G13-05 (audit giro 13): ore arrotondate a due decimali per mostrarle, senza mai contraddire il confronto fatto
     sul valore effettivo (G4-08): sotto la soglia per difetto (11,999 → 11,99, non «12 su 12»), oltre il limite per
@@ -850,14 +857,17 @@ def contatore_ore(a: Archivio, percorso_id: str) -> dict:
         massimo = info.get("tipo_soglia") == "massimo"
         # R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma", non un minimo
         sotto, oltre = (not massimo) and effettive < info["ore"], massimo and effettive > info["ore"]
+        # G44-01/02 (audit giro 44): accanto alle ore mostrate (arrotondate senza contraddire il confronto) ci sono le
+        # ore effettive, per i dati numerici (Excel), e le ore mancanti calcolate sul valore effettivo, in decimale
         categorie.append({"categoria": cat, "ore": _ore_mostrate(effettive, info["ore"], sotto, oltre),
+                          "ore_effettive": effettive, "mancanti": _mancanti(effettive, info["ore"]) if sotto else 0.0,
                           "soglia": info["ore"], "regola": info["regola"],
                           "fonte": info["fonte"], "tipo_soglia": info.get("tipo_soglia", "minimo"),
                           "sotto_soglia": sotto, "oltre_soglia": oltre})
     totale_effettivo = sum(somme.get(cat, 0.0) for cat in mn.ORE_NAZIONALI)
     sotto_totale = totale_effettivo < mn.ORE_TOTALI
     return {"categorie": categorie, "totale": _ore_mostrate(totale_effettivo, mn.ORE_TOTALI, sotto_totale, False),
-            "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale,
+            "totale_effettivo": totale_effettivo, "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale,
             "anno_scolastico": p["anno_scolastico"], "attivita_fuori_anno": fuori_anno,
             "ore_fuori_anno": ore_fuori_anno, "avviso_fuori_anno": avviso_fuori_anno(fuori_anno, ore_fuori_anno,
                                                                                      p["anno_scolastico"])}

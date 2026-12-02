@@ -3882,10 +3882,11 @@
  {
   "id": "G42-02-interfaccia",
   "file": "tutorprova/static/app.js",
-  "da": "if (n > 0 && n < 0.01) return \"meno di 0,01\"; ",
-  "a": "",
+  "da": "return String(Math.round(n * 1000) / 1000).replace(\".\", \",\"); }",
+  "a": "return String(Math.round(n * 100) / 100).replace(\".\", \",\"); }",
   "test": "tests/test_ui.py::test_g42_02_04_barra_ore_accessibile_e_ore_minime",
-  "atteso": "Locator expected to contain text"
+  "atteso": "Locator expected to have text",
+  "nota": "Dal giro 44 la riga dell'attività usa fmtOre (al millesimo): la prova perturba l'arrotondamento di fmtOre, che riporterebbe 0,001 a «0»."
  },
  {
   "id": "G42-03",
@@ -3950,5 +3951,53 @@
   "a": "    if False:\n        inizio",
   "test": "tests/test_giro43.py::test_d078_nuova_attivita_fuori_anno_rifiutata[2025-11-01]",
   "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G44-01",
+  "file": "tutorprova/esporta.py",
+  "da": "wo.append([c[\"categoria\"], c[\"ore_effettive\"], c[\"soglia\"]",
+  "a": "wo.append([c[\"categoria\"], c[\"ore\"], c[\"soglia\"]",
+  "test": "tests/test_giro44.py::test_g44_01_ore_excel_sommabili",
+  "atteso": "[0.02, 0.01, 0.01, 0.01]"
+ },
+ {
+  "id": "G44-01-totale",
+  "file": "tutorprova/esporta.py",
+  "da": "wo.append([\"TOTALE\", cont[\"totale_effettivo\"],",
+  "a": "wo.append([\"TOTALE\", cont[\"totale\"],",
+  "test": "tests/test_giro44.py::test_g44_01_ore_excel_sommabili",
+  "atteso": ", 0.07)"
+ },
+ {
+  "id": "G44-02",
+  "file": "tutorprova/dominio.py",
+  "da": "    return float(Decimal(repr(float(soglia))) - Decimal(repr(effettive)))",
+  "a": "    return float(soglia) - effettive",
+  "test": "tests/test_giro44.py::test_g44_02_mancanti_sul_valore_effettivo",
+  "atteso": "assert 0.0099"
+ },
+ {
+  "id": "G44-02-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": "`Mancano ${fmt(c.mancanti)} ore alla soglia.`",
+  "a": "`Mancano ${fmt(c.soglia - c.ore)} ore alla soglia.`",
+  "test": "tests/test_ui.py::test_g44_02_mancanti_e_attivita_esatte",
+  "atteso": "Locator expected to contain text"
+ },
+ {
+  "id": "G44-02-riga",
+  "file": "tutorprova/static/app.js",
+  "da": "h(\"td\", {}, fmtOre(a.ore))",
+  "a": "h(\"td\", {}, fmt(a.ore))",
+  "test": "tests/test_ui.py::test_g44_02_mancanti_e_attivita_esatte",
+  "atteso": "Locator expected to contain text"
+ },
+ {
+  "id": "G44-03",
+  "file": "strumenti/prova_discriminazione.py",
+  "da": "\"PYTHONDONTWRITEBYTECODE\": \"1\", \"PYTHONPYCACHEPREFIX\": cache}",
+  "a": "\"PYTHONDONTWRITEBYTECODE\": \"1\"}",
+  "test": "tests/test_giro44.py::test_g44_03_runner_non_usa_pyc_preesistenti",
+  "atteso": "ha eseguito il .pyc"
  }
 ]

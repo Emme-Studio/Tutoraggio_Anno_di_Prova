@@ -1,0 +1,114 @@
+Esecuzione dei test del giro 44 sul commit congelato d4d28a0 (codice 875626f), 2026-12-02T12:26:47Z
+
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+_______________________ test_g44_01_ore_excel_sommabili ________________________
+
+archivio = <tutorprova.db.Archivio object at 0x7fd95bf60440>
+percorso_neo = {'id': '95768577-0bb2-4246-88dc-34c641441805', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-32142/test_g44_01_ore_excel_sommabil0')
+
+    def test_g44_01_ore_excel_sommabili(archivio, percorso_neo, tmp_path):
+        """Sul commit congelato 0,019 ore per categoria davano celle 0,02/0,01/0,01/0,01 (somma 0,05) e totale 0,07,
+        contro 0,076 registrate."""
+        from openpyxl import load_workbook
+        pid = percorso_neo["id"]
+        for ruolo, cat in (("neoassunto", "incontri"), ("neoassunto", "laboratori"), ("tutor", "peer_to_peer"),
+                           ("neoassunto", "online")):
+            dominio.aggiungi_attivita(archivio, ruolo, pid, cat, "2026-10-01", 0.019)
+        f = tmp_path / "s.xlsx"
+        esporta.scadenzario_xlsx(archivio, "neoassunto", pid, f)
+        righe = [[x.value for x in r] for r in load_workbook(f)["Ore"].iter_rows()]
+        categorie = [r[1] for r in righe if r[0] in ("incontri", "laboratori", "peer_to_peer", "online")]
+        totale = next(r for r in righe if r[0] == "TOTALE")[1]
+>       assert abs(sum(categorie) - 0.076) < 1e-9 and abs(totale - 0.076) < 1e-9, (categorie, totale)
+E       AssertionError: ([0.02, 0.01, 0.01, 0.01], 0.07)
+E       assert (0.025999999999999995 < 1e-09)
+E        +  where 0.025999999999999995 = abs((0.05 - 0.076))
+E        +    where 0.05 = sum([0.02, 0.01, 0.01, 0.01])
+
+tests/test_giro44.py:33: AssertionError
+__________________ test_g44_02_mancanti_sul_valore_effettivo ___________________
+
+archivio = <tutorprova.db.Archivio object at 0x7fd95ab35950>
+percorso_neo = {'id': 'e6e34d56-e6f3-460e-ba94-f9f8b24a141d', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g44_02_mancanti_sul_valore_effettivo(archivio, percorso_neo):
+        """Sul commit congelato l'interfaccia sottraeva dalla soglia il valore già arrotondato: 11,99 → «meno di 0,01»,
+        11,989 → «0,02». Ora il dominio dà le ore mancanti esatte: 0,01 e 0,011."""
+        pid = percorso_neo["id"]
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2026-10-01", 11.99)
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "online", "2026-10-01", 11.989)
+        c = {x["categoria"]: x for x in dominio.contatore_ore(archivio, pid)["categorie"]}
+>       assert c["laboratori"]["mancanti"] == 0.01, c["laboratori"]
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'mancanti'
+
+tests/test_giro44.py:43: KeyError
+_________________ test_g44_03_runner_non_usa_pyc_preesistenti __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-32142/test_g44_03_runner_non_usa_pyc0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fd95a6db100>
+
+    def test_g44_03_runner_non_usa_pyc_preesistenti(tmp_path, monkeypatch):
+        """Sul commit congelato un .pyc valido per dimensione e data del sorgente originale veniva eseguito al posto del
+        sorgente perturbato della stessa lunghezza: la prova risultava «non discrimina» anche con un test corretto."""
+        progetto = tmp_path / "progetto"
+        (progetto / "tests").mkdir(parents=True)
+        modulo = progetto / "modulo_prova.py"
+        modulo.write_text("VALORE = 20\n", encoding="utf-8")
+        (progetto / "tests" / "test_modulo.py").write_text(
+            "import sys, os\nsys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))\n"
+            "import modulo_prova\n\ndef test_valore():\n    assert modulo_prova.VALORE == 20\n", encoding="utf-8")
+        py_compile.compile(str(modulo), cfile=str(progetto / "__pycache__" / f"modulo_prova.{sys.implementation.cache_tag}.pyc"))
+        st = modulo.stat()
+        modulo.write_text("VALORE = 15\n", encoding="utf-8")          # stessa lunghezza
+        os.utime(modulo, ns=(st.st_atime_ns, st.st_mtime_ns))         # stessa data: il .pyc risulta ancora valido
+        spec = importlib.util.spec_from_file_location("prova_discriminazione_t", RADICE / "strumenti" / "prova_discriminazione.py")
+        runner = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(runner)
+        monkeypatch.setattr(runner, "RADICE", progetto)
+        monkeypatch.delenv("PYTHONPYCACHEPREFIX", raising=False)
+        codice, uscita = runner.pytest("tests/test_modulo.py")
+>       assert codice != 0, "il runner ha eseguito il .pyc del sorgente originale invece di quello perturbato:\n" + uscita
+E       AssertionError: il runner ha eseguito il .pyc del sorgente originale invece di quello perturbato:
+E         .                                                                        [100%]
+E         1 passed in 0.00s
+E         
+E       assert 0 != 0
+
+tests/test_giro44.py:68: AssertionError
+____________________ test_g44_02_mancanti_e_attivita_esatte ____________________
+
+pagina = <Page url='http://127.0.0.1:50557/'>
+
+    def test_g44_02_mancanti_e_attivita_esatte(pagina):
+        """G44-02 (audit giro 44): sul commit congelato 11,99 ore di laboratorio davano «Mancano meno di 0,01 ore» (il
+        deficit è 0,01) e un'attività di 11,999 ore compariva come «12» accanto a «soglia non raggiunta»."""
+        pid = prepara(pagina, "neoassunto")
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 11.99, "descrizione": "lab"})
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "online", "data": "2026-10-02", "ore": 11.999, "descrizione": "quasi dodici"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Ore").click()
+>       expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("Mancano 0,01 ore alla soglia.")
+E       AssertionError: Locator expected to contain text 'Mancano 0,01 ore alla soglia.'
+E       Actual value: Laboratori formativi — 11,99 ore su 12Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)Mancano meno di 0,01 ore alla soglia. 
+E       Call log:
+E         - Expect "to_contain_text" locator("[data-categoria='laboratori']") with timeout 5000ms
+E         - waiting for locator("[data-categoria='laboratori']")
+E           14 × locator resolved to <div class="scheda" data-categoria="laboratori">…</div>
+E              - unexpected value "Laboratori formativi — 11,99 ore su 12Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)Mancano meno di 0,01 ore alla soglia."
+E       
+E       Aria snapshot:
+E       - strong: Laboratori formativi
+E       - text: "— 11,99 ore su 12 Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)"
+E       - progressbar "Laboratori formativi"
+E       - text: Mancano meno di 0,01 ore alla soglia.
+
+tests/test_ui.py:2434: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro44.py::test_g44_01_ore_excel_sommabili - AssertionError...
+FAILED tests/test_giro44.py::test_g44_02_mancanti_sul_valore_effettivo - KeyE...
+FAILED tests/test_giro44.py::test_g44_03_runner_non_usa_pyc_preesistenti - As...
+FAILED tests/test_ui.py::test_g44_02_mancanti_e_attivita_esatte - AssertionEr...
+4 failed, 95 deselected in 6.77s

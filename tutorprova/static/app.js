@@ -107,6 +107,9 @@ function avvisaSync(r) {
 
 // G42-02 (audit giro 42), stessa forma: una quantità positiva non si mostra mai «0»
 function fmt(n) { if (n > 0 && n < 0.01) return "meno di 0,01"; return String(Math.round(n * 100) / 100).replace(".", ","); }  // G43-02
+// G44-02 (audit giro 44): una singola attività si mostra al millesimo (11,999 non diventa «12» accanto a un contatore
+// che dice che la soglia non è raggiunta)
+function fmtOre(n) { if (n > 0 && n < 0.001) return "meno di 0,001"; return String(Math.round(n * 1000) / 1000).replace(".", ","); }
 function fmtData(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
 function fmtOra(iso) { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("it-IT"); }
 function ruolo() { return S.stato.profilo.ruolo; }
@@ -1008,7 +1011,7 @@ async function vistaOre() {
     const massimo = c.tipo_soglia === "massimo";  // R12 (audit giro 1): per gli incontri 6 ore è un tetto "di norma"
     const esito = massimo
       ? (c.oltre_soglia ? h("div", { class: "avviso piccolo" }, `Oltre il limite ordinario di ${fmt(c.soglia)} ore.`) : h("div", { class: "ok-testo piccolo" }, `Entro il limite ordinario di ${fmt(c.soglia)} ore.`))
-      : (c.sotto_soglia ? h("div", { class: "piccolo" }, `Mancano ${fmt(c.soglia - c.ore)} ore alla soglia.`) : h("div", { class: "ok-testo piccolo" }, "Soglia raggiunta."));
+      : (c.sotto_soglia ? h("div", { class: "piccolo" }, `Mancano ${fmt(c.mancanti)} ore alla soglia.`) : h("div", { class: "ok-testo piccolo" }, "Soglia raggiunta."));
     return h("div", { class: "scheda", "data-categoria": c.categoria },
       h("strong", {}, NOME_CATEGORIA[c.categoria]), massimo ? ` — ${fmt(c.ore)} ore (di norma fino a ${fmt(c.soglia)})` : ` — ${fmt(c.ore)} ore su ${fmt(c.soglia)}`,
       h("div", { class: "piccolo" }, `Regola: ${c.regola} (${c.fonte})`),
@@ -1038,7 +1041,7 @@ async function vistaOre() {
       campo("Categoria", f.cat), campo("Data", f.data), campo("Ore (massimo 12)", f.ore), campo("Descrizione", f.descr), errore, h("button", { type: "submit" }, "Registra")),
     h("h3", {}, "Attività registrate"),
     d.attivita.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Data", "Categoria", "Ore", "Descrizione", "Registrata da", ""].map(t => h("th", { scope: "col" }, t)))),
-      h("tbody", {}, d.attivita.map(a => h("tr", { class: a.fuori_anno ? "fuori-anno" : null }, h("td", {}, fmtData(a.data), a.fuori_anno ? h("div", { class: "avviso piccolo" }, "Fuori dall'anno scolastico: non conteggiata.") : null), h("td", {}, NOME_CATEGORIA[a.categoria]), h("td", {}, fmt(a.ore)), h("td", {}, a.descrizione), h("td", {}, NOME_RUOLO[a.registrata_da]),
+      h("tbody", {}, d.attivita.map(a => h("tr", { class: a.fuori_anno ? "fuori-anno" : null }, h("td", {}, fmtData(a.data), a.fuori_anno ? h("div", { class: "avviso piccolo" }, "Fuori dall'anno scolastico: non conteggiata.") : null), h("td", {}, NOME_CATEGORIA[a.categoria]), h("td", {}, fmtOre(a.ore)), h("td", {}, a.descrizione), h("td", {}, NOME_RUOLO[a.registrata_da]),
         h("td", {}, a.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("DELETE", `/api/ore/${a.id}`); aggiornaDopoScrittura(c); }) }, "Elimina")
           : h("span", { class: "motivo" }, `Registrata dal ${a.registrata_da}: solo lui può eliminarla.`))))))) : h("p", {}, "Nessuna attività registrata."));
 }
