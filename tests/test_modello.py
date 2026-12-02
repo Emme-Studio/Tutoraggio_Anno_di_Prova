@@ -33,8 +33,21 @@ def test_nessuna_data_fissa_nel_modello():
 
 
 _MESI = "gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre"
-_DATA_ANNUALE = re.compile(rf"\b\d{{1,2}}/\d{{1,2}}/\d{{2,4}}\b|\b\d{{4}}-\d{{2}}-\d{{2}}\b|\b\d{{1,2}}\s+(?:{_MESI})\s+\d{{4}}\b"
-                           r"|\b(?:19|20)\d\d/\d\d\b", re.I)
+# G40-03 (audit giro 40): anche giorno-mese-anno con trattini o punti e l'anno scolastico per esteso (2026/2027)
+_DATA_ANNUALE = re.compile(r"\b\d{1,2}[./-]\d{1,2}[./-]\d{2,4}\b"
+                           r"|\b\d{4}-\d{2}-\d{2}\b"
+                           rf"|\b\d{{1,2}}\s+(?:{_MESI})\s+\d{{4}}\b"
+                           r"|\b(?:19|20)\d{2}[/-](?:(?:19|20)\d{2}|\d{2})\b", re.I)
+
+
+def test_g40_03_il_controllo_riconosce_i_formati_comuni():
+    """G40-03 (audit giro 40): sul commit congelato il controllo delle date annuali non riconosceva «31-10-2026» né
+    «2026/2027». Il controllo si prova sui formati, compresi quelli che non deve confondere con una data."""
+    for testo in ("31-10-2026", "31.10.2026", "31/10/26", "2026-10-31", "15 gennaio 2027", "2026/27", "2026/2027",
+                  "2026-2027"):
+        assert _DATA_ANNUALE.search(testo), testo
+    for testo in ("DM 226/2022 art. 13 c. 3", "art. 7 c. 2", "entro il 31 agosto", "di norma non oltre 6 ore complessive"):
+        assert not _DATA_ANNUALE.search(testo), testo
 
 
 def test_nessuna_data_annuale_nei_testi_del_modello():

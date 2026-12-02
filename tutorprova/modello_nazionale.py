@@ -100,7 +100,7 @@ COMPITI = [
        "Le ore si registrano nella sezione Ore (categoria peer to peer).", documento_tipo="griglia_osservazione", ore=12),
     _c("N13", "peer_to_peer", "Relazione del neoassunto sulle attività peer to peer", "neoassunto", f"{FONTE_DM} art. 9 c. 1-2"),
     _c("N14", "peer_to_peer", "Visita del dirigente alla classe (almeno una volta)", "scuola", f"{FONTE_DM} art. 15 c. 5"),
-    _c("N15", "formazione", "Incontri propedeutici e di restituzione finale (di norma 6 ore)", "neoassunto",
+    _c("N15", "formazione", "Incontri propedeutici e di restituzione finale (di norma non oltre 6 ore complessive)", "neoassunto",
        f"{FONTE_DM} art. 7", "Date comunicate dall'ambito territoriale.", ore=6),
     _c("N16", "formazione", "Laboratori formativi (12 ore)", "neoassunto", f"{FONTE_DM} art. 8 c. 2-3", ore=12),
     _c("N17", "formazione", "Formazione online INDIRE (20 ore)", "neoassunto", f"{FONTE_DM} art. 10 c. 2", ore=20),

@@ -918,3 +918,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro40/` (codice.zip 2 010 089 byte, sha256 18f65920…; CONTESTO.md f0b3693f…).
   Conversazione https://chatgpt.com/c/6b0fcc80-e4a4-83eb-95de-881a4a00493b. Prompt verificato nel compositore (una
   sola occorrenza, «n. 40», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 40 (ChatGPT, commit 96ede29) — esito
+
+- Verdetto 8,5/10 provvisorio (giro 39: 8,5), **non ancora idoneo**. **Nessun Critico e nessun Alto** (primo giro
+  senza Alti). 1 Medio (preparazione del ponte che cade se un documento viene eliminato durante la lettura), 2 Bassi
+  oggettivi (titolo di N15; formati del test delle date annuali). Il revisore non ha potuto eseguire la suite né i test
+  dell'interfaccia: l'assenza di Alti vale nel suo perimetro. Raccomanda un giro 41 circoscritto ai tre rilievi.
+  Sintesi: `LAVORI/AUDIT/giro40/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 40:** D-074. Tabella in `LAVORI/AUDIT/giro40/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro40/ROSSO_SU_564ef98.txt` (3 falliti).
+- Suite: 1209 test verdi su Linux. Prove di discriminazione: 450/450 (3 nuove). Contratto v26.

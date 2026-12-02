@@ -3765,5 +3765,30 @@
   "test": "tests/test_modello.py::test_nessuna_data_annuale_nei_testi_del_modello",
   "atteso": "15/01/2027",
   "nota": "Perturbazione indicata dal revisore al giro 39 (§8.3): una data annuale nella descrizione di un compito."
+ },
+ {
+  "id": "G40-01",
+  "file": "tutorprova/ai/ponte.py",
+  "da": "        dichiarazioni = [c[\"dichiarazione\"] for c in copertura]",
+  "a": "        dichiarazioni = [subagenti.dichiarazione_copertura(a.riga(\"SELECT nome_originale FROM documento WHERE id = ?\", (c[\"documento_id\"],))[\"nome_originale\"], c) for c in copertura]",
+  "test": "tests/test_giro40.py::test_g40_01_preparazione_con_documento_eliminato_durante_la_lettura",
+  "atteso": "TypeError"
+ },
+ {
+  "id": "G40-02",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "(di norma non oltre 6 ore complessive)",
+  "a": "(di norma 6 ore)",
+  "test": "tests/test_giro40.py::test_g40_02_titolo_n15_dice_il_limite_come_il_dm",
+  "atteso": "di norma non oltre"
+ },
+ {
+  "id": "A2-testi-trattini",
+  "file": "tutorprova/modello_nazionale.py",
+  "da": "compresi gli esami di qualifica e di Stato",
+  "a": "compresi gli esami di qualifica e di Stato (entro il 31-10-2026, a.s. 2026/2027)",
+  "test": "tests/test_modello.py::test_nessuna_data_annuale_nei_testi_del_modello",
+  "atteso": "31-10-2026",
+  "nota": "Formati indicati dal revisore al giro 40 (G40-03): giorno-mese-anno con trattini e anno scolastico per esteso."
  }
 ]

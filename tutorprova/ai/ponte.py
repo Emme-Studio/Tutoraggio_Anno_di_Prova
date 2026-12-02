@@ -35,10 +35,9 @@ def prepara(a: Archivio, percorso_id: str, subagente: str, istruzione: str, docu
         if not documenti_ids:
             raise ErroreDominio(f"Il subagente '{subagente}' ha bisogno di almeno un documento: scegline uno.")
         testo, copertura = subagenti.blocco_documenti(a, percorso_id, documenti_ids, max_car)
-        dichiarazioni = []
-        for c in copertura:
-            nome = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (c["documento_id"],))["nome_originale"]
-            dichiarazioni.append(subagenti.dichiarazione_copertura(nome, c))
+        # G40-01 (audit giro 40): la dichiarazione è quella costruita da blocco_documenti con lo stesso testo; non si
+        # rilegge il documento, che nel frattempo potrebbe essere stato eliminato
+        dichiarazioni = [c["dichiarazione"] for c in copertura]
         parti.append("COPERTURA DEI DOCUMENTI:\n" + "\n".join(dichiarazioni))
         parti.append("DOCUMENTI:\n" + testo)
     else:

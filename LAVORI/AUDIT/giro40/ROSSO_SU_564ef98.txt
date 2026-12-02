@@ -1,0 +1,91 @@
+Esecuzione dei test del giro 40 sul commit congelato 564ef98 (codice c09391d), 2026-12-02T08:06:51Z
+
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+_____ test_g40_01_preparazione_con_documento_eliminato_durante_la_lettura ______
+
+archivio = <tutorprova.db.Archivio object at 0x7f76b28702f0>
+percorso_tutor = {'id': 'a7223332-6bd3-4012-8aac-5a652dc025c5', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-28812/test_g40_01_preparazione_con_d0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f76b26642b0>
+
+    def test_g40_01_preparazione_con_documento_eliminato_durante_la_lettura(archivio, percorso_tutor, tmp_path, monkeypatch):
+        """Sul commit congelato, se il documento veniva eliminato dopo la lettura del testo e prima della dichiarazione
+        di copertura, `prepara` cadeva con «TypeError: 'NoneType' object is not subscriptable». Ora il messaggio usa la
+        dichiarazione costruita con lo stesso testo già letto."""
+        pid = percorso_tutor["id"]
+        config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "ponte"})
+        f = tmp_path / "circolare.txt"
+        f.write_text("La riunione di avvio si tiene entro il mese di ottobre.", encoding="utf-8")
+        doc = documenti.carica_documento(archivio, "tutor", pid, "circolare_altro", f)
+        originale = subagenti.blocco_documenti
+    
+        def leggi_poi_elimina(*args, **kwargs):
+            risultato = originale(*args, **kwargs)
+            documenti.elimina_documento(archivio, "tutor", doc["id"])   # un'altra operazione, fra lettura e uso
+            return risultato
+    
+        monkeypatch.setattr(subagenti, "blocco_documenti", leggi_poi_elimina)
+>       r = ponte.prepara(archivio, pid, "estrattore_scadenze", "", [doc["id"]])
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_giro40.py:31: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+a = <tutorprova.db.Archivio object at 0x7f76b28702f0>
+percorso_id = 'a7223332-6bd3-4012-8aac-5a652dc025c5'
+subagente = 'estrattore_scadenze', istruzione = ''
+documenti_ids = ['695a8a89-5fc2-40b8-8d69-ce4c2b474a2e']
+
+    def prepara(a: Archivio, percorso_id: str, subagente: str, istruzione: str, documenti_ids: list[str] | None) -> dict:
+        imp = servizi.richiedi_ai_attiva()
+        sub = _sub(subagente)
+        dominio.leggi_percorso(a, percorso_id)
+        istruzione = dominio.valida_testo(istruzione, "istruzione")  # G10-04 (audit giro 10): regole uniche
+        documenti_ids = dominio.valida_elenco_documenti(documenti_ids)
+        max_car = int(imp.get("max_caratteri_documento") or 60000)
+        parti = [sub["prompt_sistema"], f"RICHIESTA:\n{istruzione or '(nessuna istruzione aggiuntiva)'}",
+                 f"DATA DI OGGI: {date.today().isoformat()}",
+                 "SCHEMA JSON DELLA RISPOSTA:\n" + json.dumps(sub["schema"], ensure_ascii=False, indent=2),
+                 "ESEMPIO DI RISPOSTA (solo per mostrare la forma: i contenuti vanno ricavati dai testi forniti):\n"
+                 + json.dumps(sub["esempio"], ensure_ascii=False, indent=2)]
+        copertura = []
+        if sub["usa_documenti"]:
+            if not documenti_ids:
+                raise ErroreDominio(f"Il subagente '{subagente}' ha bisogno di almeno un documento: scegline uno.")
+            testo, copertura = subagenti.blocco_documenti(a, percorso_id, documenti_ids, max_car)
+            dichiarazioni = []
+            for c in copertura:
+>               nome = a.riga("SELECT nome_originale FROM documento WHERE id = ?", (c["documento_id"],))["nome_originale"]
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               TypeError: 'NoneType' object is not subscriptable
+
+tutorprova/ai/ponte.py:40: TypeError
+_______________ test_g40_02_titolo_n15_dice_il_limite_come_il_dm _______________
+
+    def test_g40_02_titolo_n15_dice_il_limite_come_il_dm():
+        n15 = next(c for c in mn.COMPITI if c["codice_modello"] == "N15")
+>       assert "di norma non oltre 6 ore complessive" in n15["titolo"], n15["titolo"]
+E       AssertionError: Incontri propedeutici e di restituzione finale (di norma 6 ore)
+E       assert 'di norma non oltre 6 ore complessive' in 'Incontri propedeutici e di restituzione finale (di norma 6 ore)'
+
+tests/test_giro40.py:38: AssertionError
+_____________ test_g40_03_il_controllo_riconosce_i_formati_comuni ______________
+
+    def test_g40_03_il_controllo_riconosce_i_formati_comuni():
+        """G40-03 (audit giro 40): sul commit congelato il controllo delle date annuali non riconosceva «31-10-2026» né
+        «2026/2027». Il controllo si prova sui formati, compresi quelli che non deve confondere con una data."""
+        for testo in ("31-10-2026", "31.10.2026", "31/10/26", "2026-10-31", "15 gennaio 2027", "2026/27", "2026/2027",
+                      "2026-2027"):
+>           assert _DATA_ANNUALE.search(testo), testo
+E           AssertionError: 31-10-2026
+E           assert None
+E            +  where None = <built-in method search of re.Pattern object at 0x1da50760>('31-10-2026')
+E            +    where <built-in method search of re.Pattern object at 0x1da50760> = re.compile('\\b\\d{1,2}/\\d{1,2}/\\d{2,4}\\b|\\b\\d{4}-\\d{2}-\\d{2}\\b|\\b\\d{1,2}\\s+(?:gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\\s+\\d{4}\\b|\\b(?:19|20)\, re.IGNORECASE).search
+
+tests/test_modello.py:63: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro40.py::test_g40_01_preparazione_con_documento_eliminato_durante_la_lettura
+FAILED tests/test_giro40.py::test_g40_02_titolo_n15_dice_il_limite_come_il_dm
+FAILED tests/test_modello.py::test_g40_03_il_controllo_riconosce_i_formati_comuni
+3 failed in 0.12s

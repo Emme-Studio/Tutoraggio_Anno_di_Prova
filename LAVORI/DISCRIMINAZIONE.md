@@ -1,11 +1,11 @@
-# Esito delle prove di discriminazione — 02/12/2026, rimediazione del giro 39 (prima del commit rev46)
+# Esito delle prove di discriminazione — 02/12/2026, rimediazione del giro 40 (prima del commit rev47)
 
 Comando: `python strumenti/prova_discriminazione.py` (una riga JSON per prova). Eseguito sull'albero di lavoro
-che diventa il commit rev46, dopo la suite completa (1206 verdi) e senza altri processi sull'albero; durante
+che diventa il commit rev47, dopo la suite completa (1209 verdi) e senza altri processi sull'albero; durante
 l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono quelle dei file di produzione dopo il ripristino.
 
-{"id": "C01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
-{"id": "C02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
+{"id": "C01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
+{"id": "C02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "C03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "C04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "C07", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
@@ -94,7 +94,7 @@ l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono que
 {"id": "G3-11-intestazione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G3-12", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ca7f5313ac844ecdbc72d5d7604b1a79dfb6369796e89350404e5dba0d1ac80e"}
 {"id": "G3-13", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
-{"id": "G3-14", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
+{"id": "G3-14", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G4-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "G4-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f35eea4ea28428b6fc72aaf8a79f8c789d0999b1a6276140cfc0c394c7903dd2"}
 {"id": "G4-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "57e98698d377403342f5b5d8aacf3deb9c2f471e1ff45ce61f48baee9b0dabbf"}
@@ -159,12 +159,12 @@ l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono que
 {"id": "G7-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "a3a664053e7a2b7ff91d44c8111aa28c7af3276e8c5b9643ebed727f7ab2665b"}
 {"id": "G7-04-punti", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "a3a664053e7a2b7ff91d44c8111aa28c7af3276e8c5b9643ebed727f7ab2665b"}
 {"id": "G7-05-piano", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4408af2237b638b546de666ea9e5470509760459b51fa294568c511b563fca9"}
-{"id": "G7-05-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "45c3d89e9c2e2bfa5e769d274a3054043ed70f5b6a39bb3a288c8b74e315f4f5"}
+{"id": "G7-05-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "10e4fadd00e8638f284e626e23ebe4b33662ca507dacf9aa8c5f29254290ba4d"}
 {"id": "G7-05-testi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "G7-05-checklist", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "G7-05-punto", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "G7-05-api", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
-{"id": "G7-fonti", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
+{"id": "G7-fonti", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G8-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "94a53e81a9fde85cdd4fc76b8aa9ddd3ef6413ab13e182356d97ab3bfd9d00c3"}
 {"id": "G8-01-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "94a53e81a9fde85cdd4fc76b8aa9ddd3ef6413ab13e182356d97ab3bfd9d00c3"}
 {"id": "G8-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "05284cf4ed4be713538c3771bba88d1147b1d9c1e70ef15a324e039deaf8d7ac"}
@@ -219,7 +219,7 @@ l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono que
 {"id": "G10-03-atomica", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "811126b4c62fa67db865991a39cccf3c33bc1fae22c07b32d893f067dd51e15d"}
 {"id": "G10-03-controllo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "94a53e81a9fde85cdd4fc76b8aa9ddd3ef6413ab13e182356d97ab3bfd9d00c3"}
 {"id": "G10-03-campi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "811126b4c62fa67db865991a39cccf3c33bc1fae22c07b32d893f067dd51e15d"}
-{"id": "G10-04-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "45c3d89e9c2e2bfa5e769d274a3054043ed70f5b6a39bb3a288c8b74e315f4f5"}
+{"id": "G10-04-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "10e4fadd00e8638f284e626e23ebe4b33662ca507dacf9aa8c5f29254290ba4d"}
 {"id": "G10-04-elenco", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "G10-04-coordinatore", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4408af2237b638b546de666ea9e5470509760459b51fa294568c511b563fca9"}
 {"id": "G10-04-modello", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ad55307f4cfcbd2b39e25e62e55d6113943e3cf30d00bbe228d476fd719374ac"}
@@ -356,7 +356,7 @@ l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono que
 {"id": "G22-02-fonte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "32e1514b248b020f6dc5a892895b2bfddfd3f8af8787c36aa59e3c2c27d993a6"}
 {"id": "G22-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "05284cf4ed4be713538c3771bba88d1147b1d9c1e70ef15a324e039deaf8d7ac"}
 {"id": "G22-03-chiave", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "05284cf4ed4be713538c3771bba88d1147b1d9c1e70ef15a324e039deaf8d7ac"}
-{"id": "G22-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
+{"id": "G22-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G23-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G23-01-riavvio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G23-01-doppio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
@@ -402,7 +402,7 @@ l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono que
 {"id": "G28-02-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G28-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G28-compito", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
-{"id": "G28-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
+{"id": "G28-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G29-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G29-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G29-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
@@ -413,7 +413,7 @@ l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono que
 {"id": "G30-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G30-01-condivisione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G30-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
-{"id": "G30-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
+{"id": "G30-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G31-01-interfaccia", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G31-01-portachiavi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1ded30d0fc4777e37a8dcee0e761913f67375aa98973de0c5ac3f9509ad639c9"}
 {"id": "G31-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
@@ -450,6 +450,9 @@ l'esecuzione sono stati modificati solo documenti. Le impronte `sha256` sono que
 {"id": "G39-01-epoca", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G39-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
 {"id": "G39-02-memoria", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dd330fec8e270a51497928b6c99c01f25d557ce78695741fb9ca1a33239d3b98"}
-{"id": "A2-testi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "2b068d0a1639c044b1afdd1b835bf2a4d9565a6bea73c733af3154a56f7fe7f3"}
+{"id": "A2-testi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
+{"id": "G40-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "10e4fadd00e8638f284e626e23ebe4b33662ca507dacf9aa8c5f29254290ba4d"}
+{"id": "G40-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
+{"id": "A2-testi-trattini", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 
-447/447 prove discriminano
+450/450 prove discriminano
