@@ -2187,3 +2187,116 @@ def test_g37_03_proposta_creata_compare_nella_vista_ridisegnata(pagina):
     _rilascia_api(pagina)
     expect(pagina.locator(".proposta").get_by_label("Domanda")).to_have_value("Domanda creata?")
     assert "Nessuna proposta in attesa." not in pagina.locator("#contenuto").inner_text()
+
+
+# ---------------------------------------------------------------- audit giro 38 (all'interfaccia, §4.1)
+
+def test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno(pagina):
+    """G38-01 (audit giro 38): sul commit congelato, se la vista dell'assistente veniva ridisegnata durante la
+    preparazione, il messaggio del ponte finiva in una zona non più presente nella pagina e spariva senza avviso. Ora
+    si conserva per percorso: compare nella vista ridisegnata, e se il ponte non è aperto un avviso dice dove trovarlo."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+
+    def prepara_trattenuto(istruzione):
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+        pagina.get_by_label("Istruzione (facoltativa)").fill(istruzione)
+        _trattieni_scritture(pagina, "/ai/ponte/prepara")
+        pagina.get_by_role("button", name="Prepara messaggio").click()
+        _attendi_sospesa(pagina)
+        pagina.get_by_role("button", name="Scadenzario").click()
+        expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+
+    # 1) ridisegno: si torna all'Assistente prima della risposta
+    prepara_trattenuto("ISTRUZIONE RIDISEGNO")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_role("heading", name="Ponte copia-incolla")).to_be_visible()
+    _rilascia_api(pagina)
+    expect(pagina.locator("#messaggio-ponte")).to_contain_text("ISTRUZIONE RIDISEGNO")
+    # 2) la risposta arriva mentre si è in un'altra sezione: avviso, e il messaggio è lì quando si torna
+    prepara_trattenuto("ISTRUZIONE ALTROVE")
+    _rilascia_api(pagina)
+    expect(pagina.get_by_text("Messaggio del ponte pronto")).to_be_visible()
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.locator("#messaggio-ponte")).to_contain_text("ISTRUZIONE ALTROVE")
+
+
+def test_g38_02_concludi_resta_bloccato_durante_la_conclusione(pagina):
+    """G38-02 (audit giro 38): sul commit congelato, se una voce della checklist finiva di salvarsi mentre la
+    conclusione del primo avvio era in corso, il ridisegno della checklist riattivava «Concludi» (e la voce ridisegnata
+    nasceva attiva): una seconda conclusione poteva partire. Ora la conclusione ha la sua chiave, che portano anche le
+    voci, e chi aggiorna «Concludi» non scavalca il blocco."""
+    pid = prepara(pagina, "tutor", completa=False)
+    for t in OBBLIGATORI:
+        post(pagina, f"/api/percorsi/{pid}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione del test"})
+    facoltativo = next(t for t, i in mn.TIPI_DOCUMENTO.items() if not i["obbligatorio"])
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+    concludi = pagina.get_by_role("button", name="Concludi")
+    expect(concludi).to_be_enabled()
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = []; window.__conclusioni = 0;
+        window.api = (metodo, url, corpo) => {
+            if (metodo === "GET" || !(url.includes("/checklist") || url.includes("/avvio-completato"))) return originale(metodo, url, corpo);
+            if (url.includes("/avvio-completato")) window.__conclusioni++;
+            return new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)));
+        };
+    }""")
+    voce = pagina.locator(f"fieldset[data-tipo='{facoltativo}']")
+    voce.get_by_label("Se non lo hai: a chi richiederlo, oppure perché non serve").fill("segreteria")
+    voce.get_by_role("button", name="Segna non disponibile").click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    concludi.click()
+    pagina.wait_for_function("() => window.__conclusioni === 1")
+    pagina.evaluate("async () => { window.__sospese[0](); await new Promise(r => setTimeout(r, 1000)); }")
+    expect(voce).to_contain_text("Non disponibile — da richiedere a segreteria")   # la voce è stata ridisegnata
+    try:
+        concludi.click(timeout=1500)
+        pagina.wait_for_timeout(500)
+    except PlaywrightTimeout:
+        pass
+    assert pagina.evaluate("() => window.__conclusioni") == 1, "una seconda conclusione è partita mentre la prima era in corso"
+    expect(concludi).to_be_disabled()
+    expect(voce.get_by_role("button", name="Segna non disponibile")).to_be_disabled()   # la voce ridisegnata nasce bloccata
+    altra = pagina.locator(f"fieldset[data-tipo='{OBBLIGATORI[0]}']")
+    expect(altra.get_by_role("button", name="Non pertinente")).to_be_disabled()         # e le altre voci restano bloccate
+    expect(pagina.get_by_text("Conclusione del primo avvio in corso").first).to_be_visible()
+    pagina.evaluate("async () => { window.__sospese[1](); await new Promise(r => setTimeout(r, 1000)); window.api = window.__originaleApi; }")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+
+
+def test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso(pagina):
+    """G38-01, ciclo di vita del messaggio conservato: appartiene al percorso in cui è stato preparato (non compare in
+    un altro), si presenta come «ultimo messaggio preparato» quando si riapre l'assistente e sparisce quando
+    l'assistente viene spento."""
+    prepara(pagina, "tutor")
+    pid_b = post(pagina, "/api/percorsi", {"anno_scolastico": "2026/27", "tipo_posto": "sostegno", "data_presa_servizio": "2026-09-01",
+                                           "nome_tutor": "Tutor P", "nome_neoassunto": "Neo B"})["id"]
+    for t in OBBLIGATORI:
+        post(pagina, f"/api/percorsi/{pid_b}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione del test"})
+    post(pagina, f"/api/percorsi/{pid_b}/avvio-completato")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()   # S.pid è impostato
+    pid_a = pagina.evaluate("() => S.pid")
+    assert pid_a
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+    pagina.get_by_label("Istruzione (facoltativa)").fill("ISTRUZIONE DI A")
+    pagina.get_by_role("button", name="Prepara messaggio").click()
+    expect(pagina.locator("#messaggio-ponte")).to_contain_text("ISTRUZIONE DI A")
+    altro = next(p["id"] for p in _percorsi(pagina) if p["id"] != pid_a)
+    pagina.get_by_label("Percorso").select_option(altro)
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_role("heading", name="Ponte copia-incolla")).to_be_visible()
+    expect(pagina.locator("#messaggio-ponte")).to_have_count(0)
+    pagina.get_by_label("Percorso").select_option(pid_a)
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.locator("#messaggio-ponte")).to_contain_text("ISTRUZIONE DI A")
+    expect(pagina.get_by_text("Ultimo messaggio preparato per questo percorso")).to_be_visible()
+    pagina.get_by_role("button", name="Spegni l'assistente").click()
+    pagina.get_by_role("button", name="Accendi l'assistente").click()
+    expect(pagina.get_by_role("heading", name="Ponte copia-incolla")).to_be_visible()
+    expect(pagina.locator("#messaggio-ponte")).to_have_count(0)

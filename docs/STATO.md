@@ -878,3 +878,19 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro38/` (codice.zip 1 990 455 byte, sha256 07d69102…; CONTESTO.md 8155f4eb…).
   Conversazione https://chatgpt.com/c/6b0faace-1658-83eb-8966-79ff1705828d. Prompt verificato nel compositore (una
   sola occorrenza, «n. 38», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 38 (ChatGPT, commit 991a428) — esito
+
+- Verdetto 8,0/10 (giro 37: 8,5), **non idoneo**. Nessun Critico; 1 Alto («Concludi» riattivato dal ridisegno della
+  checklist durante la conclusione del primo avvio: seconda conclusione possibile), 1 Medio (messaggio del ponte perso
+  se la vista viene ridisegnata durante la preparazione). Sintesi: `LAVORI/AUDIT/giro38/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 38:** D-072 (chiave della conclusione portata da tutte le voci, controlli con più chiavi,
+  `impostaDisabilitato` per chi decide se un controllo è attivo; messaggio del ponte conservato per percorso, solo in
+  memoria). Tabella in `LAVORI/AUDIT/giro38/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro38/ROSSO_SU_efa51da.txt` (3 falliti).
+- Suite: 1203 test verdi su Linux. Prove di discriminazione: 442/442 (9 nuove). Contratto v26.
+- Incidenti:
+  - la rimediazione del giro 37 conteneva un'affermazione non provata su «Concludi» (vedi la sintesi);
+  - una prima esecuzione della suite è stata fermata prima delle prove, per completare la correzione G38-01;
+  - un nuovo test era instabile perché leggeva `S.pid` prima del caricamento della pagina. È stato corretto prima
+    dell'esecuzione completa e verificato 10 volte su 10.

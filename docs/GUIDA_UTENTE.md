@@ -140,6 +140,8 @@ riferiscono.
 Le richieste all'assistente vanno una alla volta: mentre una richiesta, una preparazione o un'importazione del ponte
 è in corso, i comandi della scheda sono grigi e accanto compare il motivo, anche se cambi sezione e poi torni.
 Quando arriva la risposta, i comandi tornano attivi e le proposte nuove compaiono nell'elenco.
+Il messaggio preparato con il ponte resta disponibile nella sezione Assistente AI di quel percorso finché il
+programma è aperto (anche se nel frattempo hai cambiato sezione); spegnendo l'assistente viene cancellato.
 
 L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato e il documento indicato. Il
 programma **non dice mai** che il brano è nel documento: se lo trova nel testo che ha letto, lo presenta come

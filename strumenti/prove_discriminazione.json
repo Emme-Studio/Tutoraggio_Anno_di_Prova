@@ -186,8 +186,8 @@
  {
   "id": "C13-ui",
   "file": "tutorprova/static/app.js",
-  "da": "concludi.disabled = !d.completo;",
-  "a": "concludi.disabled = false;",
+  "da": "impostaDisabilitato(concludi, !d.completo);",
+  "a": "impostaDisabilitato(concludi, false);",
   "test": "tests/test_ui.py::test_concludi_disabilitato_finche_la_checklist_non_e_risolta",
   "atteso": "to be disabled"
  },
@@ -3109,8 +3109,8 @@
  {
   "id": "G24-04",
   "file": "tutorprova/static/app.js",
-  "da": "    p && p.puo_modificare_dati ? h(\"p\", {}, h(\"button\", { class: \"secondario\", onclick: () => vaiAlPasso(4) }, \"Indietro\")) : null);",
-  "a": "    true ? h(\"p\", {}, h(\"button\", { class: \"secondario\", onclick: () => vaiAlPasso(4) }, \"Indietro\")) : null);",
+  "da": "    p && p.puo_modificare_dati ? h(\"p\", {}, legaControllo(",
+  "a": "    true ? h(\"p\", {}, legaControllo(",
   "test": "tests/test_ui.py::test_g24_04_percorso_ricevuto_dopo_un_riavvio",
   "atteso": "Locator expected to have count"
  },
@@ -3194,8 +3194,8 @@
  {
   "id": "G26-01",
   "file": "tutorprova/static/app.js",
-  "da": "avanti.disabled = true; await verifica.verifica(); if (!occupato) avanti.disabled = verifica.valore() === null; }",
-  "a": "avanti.disabled = true; avanti.disabled = !(await verifica.verifica()); }",
+  "da": "impostaDisabilitato(avanti, true); await verifica.verifica(); if (!occupato) impostaDisabilitato(avanti, verifica.valore() === null); }",
+  "a": "impostaDisabilitato(avanti, true); impostaDisabilitato(avanti, !(await verifica.verifica())); }",
   "test": "tests/test_ui.py::test_g26_01_verifiche_in_ordine_inverso",
   "atteso": "Locator expected to be enabled",
   "nota": "Riposizionata nel giro 30: il gestore di Verifica ora controlla anche il turno del passo (G30-01)."
@@ -3592,8 +3592,8 @@
  {
   "id": "G36-02",
   "file": "tutorprova/static/app.js",
-  "da": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll(\"input\")], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (mia !== ultimaPreparazione) return;\n      const pre = h(\"textarea\", { readonly: true, id: \"messaggio-ponte\", \"aria-label\": \"Messaggio da copiare\", rows: \"10\" }, r.messaggio);\n      zonaMsg.replaceChildren(h(\"p\", { class: \"piccolo\" }, \"Messaggio pronto:\"), pre,\n        h(\"button\", { class: \"secondario\", onclick: async () => {\n          // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero\n          let copiato = false;\n          try { await navigator.clipboard.writeText(r.messaggio); copiato = true; }\n          catch (e) { pre.focus(); pre.select(); try { copiato = document.execCommand(\"copy\") === true; } catch (e2) { copiato = false; } }\n          if (copiato) avvisa(\"Messaggio copiato negli appunti.\");\n          else { pre.focus(); pre.select(); avvisa(\"Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).\", \"errore\"); }\n        } }, \"Copia\"), ...r.copertura.map(c => h(\"p\", { class: c.testo_disponibile === false ? \"avviso\" : \"piccolo\" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\", chiaveAssistente(pid));",
-  "a": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      const pre = h(\"textarea\", { readonly: true, id: \"messaggio-ponte\", \"aria-label\": \"Messaggio da copiare\", rows: \"10\" }, r.messaggio);\n      zonaMsg.replaceChildren(h(\"p\", { class: \"piccolo\" }, \"Messaggio pronto:\"), pre,\n        h(\"button\", { class: \"secondario\", onclick: async () => {\n          // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero\n          let copiato = false;\n          try { await navigator.clipboard.writeText(r.messaggio); copiato = true; }\n          catch (e) { pre.focus(); pre.select(); try { copiato = document.execCommand(\"copy\") === true; } catch (e2) { copiato = false; } }\n          if (copiato) avvisa(\"Messaggio copiato negli appunti.\");\n          else { pre.focus(); pre.select(); avvisa(\"Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).\", \"errore\"); }\n        } }, \"Copia\"), ...r.copertura.map(c => h(\"p\", { class: c.testo_disponibile === false ? \"avviso\" : \"piccolo\" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\");",
+  "da": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll(\"input\")], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (mia !== ultimaPreparazione) return;\n      messaggiPonte.set(pid, r);  // G38-01\n      // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il\n      // ponte di quel percorso non è aperto, un avviso dice dove trovarlo\n      const attuale = document.getElementById(\"zona-messaggio-ponte\");\n      const zona = zonaMsg.isConnected ? zonaMsg : (attuale && S.pid === pid ? attuale : null);\n      if (zona) mostraMessaggioPonte(zona, r);\n      else avvisa(\"Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.\");\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\", chiaveAssistente(pid));",
+  "a": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      messaggiPonte.set(pid, r);  // G38-01\n      // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il\n      // ponte di quel percorso non è aperto, un avviso dice dove trovarlo\n      const attuale = document.getElementById(\"zona-messaggio-ponte\");\n      const zona = zonaMsg.isConnected ? zonaMsg : (attuale && S.pid === pid ? attuale : null);\n      if (zona) mostraMessaggioPonte(zona, r);\n      else avvisa(\"Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.\");\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\");",
   "test": "tests/test_ui.py::test_g36_02_preparazione_vecchia_non_sostituisce_la_recente",
   "atteso": "preparazione precedente",
   "nota": "Tre difese sovrapposte (scelte bloccate, chiave comune del ponte dal giro 37, scarto della preparazione superata): si perturbano insieme."
@@ -3649,5 +3649,79 @@
   "a": "  b.n = 0; blocchiAttivi.delete(e); e.disabled = b.prima;",
   "test": "tests/test_ui.py::test_g37_02_blocchi_sovrapposti_si_contano",
   "atteso": "finito il primo blocco"
+ },
+ {
+  "id": "G38-01-memoria",
+  "file": "tutorprova/static/app.js",
+  "da": "      messaggiPonte.set(pid, r);  // G38-01\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno",
+  "atteso": "ISTRUZIONE RIDISEGNO"
+ },
+ {
+  "id": "G38-01-vista",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (messaggiPonte.has(S.pid)) mostraMessaggioPonte(zonaMsg, messaggiPonte.get(S.pid), true);  // G38-01\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno",
+  "atteso": "ISTRUZIONE RIDISEGNO",
+  "nota": "Nella prova il messaggio va prima nella zona della vista ridisegnata e poi la vista viene riletta (G34-01): è la vista riletta che deve ritrovarlo."
+ },
+ {
+  "id": "G38-01-avviso",
+  "file": "tutorprova/static/app.js",
+  "da": "      else avvisa(\"Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.\");\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno",
+  "atteso": "Messaggio del ponte pronto"
+ },
+ {
+  "id": "G38-02-imposta",
+  "file": "tutorprova/static/app.js",
+  "da": "      impostaDisabilitato(concludi, !d.completo);",
+  "a": "      concludi.disabled = !d.completo;",
+  "test": "tests/test_ui.py::test_g38_02_concludi_resta_bloccato_durante_la_conclusione",
+  "atteso": "Locator expected to be disabled",
+  "nota": "Con la chiave della conclusione un secondo clic sarebbe comunque rifiutato con un avviso: la prova misura che «Concludi» non torni attivo."
+ },
+ {
+  "id": "G38-02-voce",
+  "file": "tutorprova/static/app.js",
+  "da": "  legato(chiaveAvvio(pid), voce);  // G38-02",
+  "a": "  // G38-02",
+  "test": "tests/test_ui.py::test_g38_02_concludi_resta_bloccato_durante_la_conclusione",
+  "atteso": "Locator expected to be disabled"
+ },
+ {
+  "id": "G38-02-chiave",
+  "file": "tutorprova/static/app.js",
+  "da": ", \"Conclusione del primo avvio in corso…\", chiaveAvvio(pid)); }",
+  "a": ", \"Conclusione del primo avvio in corso…\"); }",
+  "test": "tests/test_ui.py::test_g38_02_concludi_resta_bloccato_durante_la_conclusione",
+  "atteso": "Locator expected to be disabled"
+ },
+ {
+  "id": "G38-02-piu-chiavi",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (!chiavi.includes(chiave)) el.dataset.chiaveOp = [...chiavi, chiave].join(\" \");",
+  "a": "  el.dataset.chiaveOp = chiave;",
+  "test": "tests/test_ui.py::test_g38_02_concludi_resta_bloccato_durante_la_conclusione",
+  "atteso": "Locator expected to be disabled"
+ },
+ {
+  "id": "G38-01-percorso",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (messaggiPonte.has(S.pid)) mostraMessaggioPonte(zonaMsg, messaggiPonte.get(S.pid), true);  // G38-01",
+  "a": "  if (messaggiPonte.size) mostraMessaggioPonte(zonaMsg, [...messaggiPonte.values()].pop(), true);  // G38-01",
+  "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso",
+  "atteso": "Locator expected to have count"
+ },
+ {
+  "id": "G38-01-spegni",
+  "file": "tutorprova/static/app.js",
+  "da": "messaggiPonte.clear(); ",
+  "a": "",
+  "test": "tests/test_ui.py::test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso",
+  "atteso": "Locator expected to have count"
  }
 ]

@@ -1,0 +1,239 @@
+Esecuzione dei test del giro 38 sul commit congelato efa51da (codice 06b2bb3), 2026-12-02T05:56:39Z
+
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+__________ test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno __________
+
+pagina = <Page url='http://127.0.0.1:45147/'>
+
+    def test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno(pagina):
+        """G38-01 (audit giro 38): sul commit congelato, se la vista dell'assistente veniva ridisegnata durante la
+        preparazione, il messaggio del ponte finiva in una zona non più presente nella pagina e spariva senza avviso. Ora
+        si conserva per percorso: compare nella vista ridisegnata, e se il ponte non è aperto un avviso dice dove trovarlo."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+        pagina.goto(pagina.url_base + "/")
+    
+        def prepara_trattenuto(istruzione):
+            pagina.get_by_role("button", name="Assistente AI").click()
+            pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+            pagina.get_by_label("Istruzione (facoltativa)").fill(istruzione)
+            _trattieni_scritture(pagina, "/ai/ponte/prepara")
+            pagina.get_by_role("button", name="Prepara messaggio").click()
+            _attendi_sospesa(pagina)
+            pagina.get_by_role("button", name="Scadenzario").click()
+            expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    
+        # 1) ridisegno: si torna all'Assistente prima della risposta
+        prepara_trattenuto("ISTRUZIONE RIDISEGNO")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        expect(pagina.get_by_role("heading", name="Ponte copia-incolla")).to_be_visible()
+        _rilascia_api(pagina)
+>       expect(pagina.locator("#messaggio-ponte")).to_contain_text("ISTRUZIONE RIDISEGNO")
+E       AssertionError: Locator expected to contain text 'ISTRUZIONE RIDISEGNO'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#messaggio-ponte") with timeout 5000ms
+E         - waiting for locator("#messaggio-ponte")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)" [selected]
+E           - option "OpenAI"
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - paragraph: "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Ponte copia-incolla" [level=3]
+E         - list:
+E           - listitem: Scegli cosa far fare e i documenti, poi premi «Prepara messaggio».
+E           - listitem: Copia il messaggio e incollalo nella chat che usi di solito.
+E           - listitem: Copia la risposta della chat e incollala qui sotto.
+E         - text: Cosa deve fare l'assistente
+E         - combobox "Cosa deve fare l'assistente":
+E           - option "estrattore scadenze — Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano." [selected]
+E           - option "lettore documenti — Risponde a una domanda usando i documenti caricati, con citazioni."
+E           - option "pianificatore — Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni."
+E         - text: Istruzione (facoltativa)
+E         - textbox "Istruzione (facoltativa)"
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - button "Prepara messaggio"
+E         - heading "Incolla la risposta" [level=4]
+E         - text: Risposta della chat
+E         - textbox "Risposta della chat"
+E         - button "Importa la risposta"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2217: AssertionError
+__________ test_g38_02_concludi_resta_bloccato_durante_la_conclusione __________
+
+pagina = <Page url='http://127.0.0.1:49111/'>
+
+    def test_g38_02_concludi_resta_bloccato_durante_la_conclusione(pagina):
+        """G38-02 (audit giro 38): sul commit congelato, se una voce della checklist finiva di salvarsi mentre la
+        conclusione del primo avvio era in corso, il ridisegno della checklist riattivava «Concludi» (e la voce ridisegnata
+        nasceva attiva): una seconda conclusione poteva partire. Ora la conclusione ha la sua chiave, che portano anche le
+        voci, e chi aggiorna «Concludi» non scavalca il blocco."""
+        pid = prepara(pagina, "tutor", completa=False)
+        for t in OBBLIGATORI:
+            post(pagina, f"/api/percorsi/{pid}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione del test"})
+        facoltativo = next(t for t, i in mn.TIPI_DOCUMENTO.items() if not i["obbligatorio"])
+        pagina.goto(pagina.url_base + "/")
+        expect(pagina.get_by_role("heading", name="5. Documenti della scuola")).to_be_visible()
+        concludi = pagina.get_by_role("button", name="Concludi")
+        expect(concludi).to_be_enabled()
+        pagina.evaluate("""() => {
+            const originale = api; window.__originaleApi = originale; window.__sospese = []; window.__conclusioni = 0;
+            window.api = (metodo, url, corpo) => {
+                if (metodo === "GET" || !(url.includes("/checklist") || url.includes("/avvio-completato"))) return originale(metodo, url, corpo);
+                if (url.includes("/avvio-completato")) window.__conclusioni++;
+                return new Promise((ok, ko) => window.__sospese.push(() => originale(metodo, url, corpo).then(ok, ko)));
+            };
+        }""")
+        voce = pagina.locator(f"fieldset[data-tipo='{facoltativo}']")
+        voce.get_by_label("Se non lo hai: a chi richiederlo, oppure perché non serve").fill("segreteria")
+        voce.get_by_role("button", name="Segna non disponibile").click()
+        pagina.wait_for_function("() => window.__sospese.length === 1")
+        concludi.click()
+        pagina.wait_for_function("() => window.__conclusioni === 1")
+        pagina.evaluate("async () => { window.__sospese[0](); await new Promise(r => setTimeout(r, 1000)); }")
+        expect(voce).to_contain_text("Non disponibile — da richiedere a segreteria")   # la voce è stata ridisegnata
+        try:
+            concludi.click(timeout=1500)
+            pagina.wait_for_timeout(500)
+        except PlaywrightTimeout:
+            pass
+>       assert pagina.evaluate("() => window.__conclusioni") == 1, "una seconda conclusione è partita mentre la prima era in corso"
+E       AssertionError: una seconda conclusione è partita mentre la prima era in corso
+E       assert 2 == 1
+E        +  where 2 = evaluate('() => window.__conclusioni')
+E        +    where evaluate = <Page url='http://127.0.0.1:49111/'>.evaluate
+
+tests/test_ui.py:2260: AssertionError
+____________ test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso ____________
+
+pagina = <Page url='http://127.0.0.1:45725/'>
+
+    def test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso(pagina):
+        """G38-01, ciclo di vita del messaggio conservato: appartiene al percorso in cui è stato preparato (non compare in
+        un altro), si presenta come «ultimo messaggio preparato» quando si riapre l'assistente e sparisce quando
+        l'assistente viene spento."""
+        prepara(pagina, "tutor")
+        pid_b = post(pagina, "/api/percorsi", {"anno_scolastico": "2026/27", "tipo_posto": "sostegno", "data_presa_servizio": "2026-09-01",
+                                               "nome_tutor": "Tutor P", "nome_neoassunto": "Neo B"})["id"]
+        for t in OBBLIGATORI:
+            post(pagina, f"/api/percorsi/{pid_b}/checklist", {"tipo": t, "esito": "non_pertinente", "nota": "preparazione del test"})
+        post(pagina, f"/api/percorsi/{pid_b}/avvio-completato")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+        pagina.goto(pagina.url_base + "/")
+        expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()   # S.pid è impostato
+        pid_a = pagina.evaluate("() => S.pid")
+        assert pid_a
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa deve fare l'assistente").select_option("pianificatore")
+        pagina.get_by_label("Istruzione (facoltativa)").fill("ISTRUZIONE DI A")
+        pagina.get_by_role("button", name="Prepara messaggio").click()
+        expect(pagina.locator("#messaggio-ponte")).to_contain_text("ISTRUZIONE DI A")
+        altro = next(p["id"] for p in _percorsi(pagina) if p["id"] != pid_a)
+        pagina.get_by_label("Percorso").select_option(altro)
+        pagina.get_by_role("button", name="Assistente AI").click()
+        expect(pagina.get_by_role("heading", name="Ponte copia-incolla")).to_be_visible()
+        expect(pagina.locator("#messaggio-ponte")).to_have_count(0)
+        pagina.get_by_label("Percorso").select_option(pid_a)
+        pagina.get_by_role("button", name="Assistente AI").click()
+>       expect(pagina.locator("#messaggio-ponte")).to_contain_text("ISTRUZIONE DI A")
+E       AssertionError: Locator expected to contain text 'ISTRUZIONE DI A'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_contain_text" locator("#messaggio-ponte") with timeout 5000ms
+E         - waiting for locator("#messaggio-ponte")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor Percorso"
+E         - combobox "Percorso":
+E           - option "2026/27 — Neo P" [selected]
+E           - option "2026/27 — Neo B"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)" [selected]
+E           - option "OpenAI"
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - paragraph: "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Ponte copia-incolla" [level=3]
+E         - list:
+E           - listitem: Scegli cosa far fare e i documenti, poi premi «Prepara messaggio».
+E           - listitem: Copia il messaggio e incollalo nella chat che usi di solito.
+E           - listitem: Copia la risposta della chat e incollala qui sotto.
+E         - text: Cosa deve fare l'assistente
+E         - combobox "Cosa deve fare l'assistente":
+E           - option "estrattore scadenze — Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano." [selected]
+E           - option "lettore documenti — Risponde a una domanda usando i documenti caricati, con citazioni."
+E           - option "pianificatore — Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni."
+E         - text: Istruzione (facoltativa)
+E         - textbox "Istruzione (facoltativa)"
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - button "Prepara messaggio"
+E         - heading "Incolla la risposta" [level=4]
+E         - text: Risposta della chat
+E         - textbox "Risposta della chat"
+E         - button "Importa la risposta"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2297: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ui.py::test_g38_01_messaggio_del_ponte_non_si_perde_col_ridisegno
+FAILED tests/test_ui.py::test_g38_02_concludi_resta_bloccato_durante_la_conclusione
+FAILED tests/test_ui.py::test_g38_01_messaggio_del_ponte_resta_nel_suo_percorso
+3 failed, 86 deselected in 15.31s

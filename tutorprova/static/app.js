@@ -303,12 +303,22 @@ function sblocca(e) {
   if (--b.n === 0) { blocchiAttivi.delete(e); e.disabled = b.prima; }
 }
 
+// G38-02 (audit giro 38): chi decide se un controllo è attivo (per esempio «Concludi», attivo solo a checklist
+// completa) non scavalca un blocco in corso: mentre il controllo è bloccato si aggiorna lo stato a cui tornerà
+function impostaDisabilitato(e, valore) {
+  const b = blocchiAttivi.get(e);
+  if (b) b.prima = valore; else e.disabled = valore;
+}
+
+// G38-02: un controllo può portare più chiavi (per esempio la voce della checklist e la conclusione del primo avvio),
+// separate da spazi nell'attributo
 function controlliLegati(chiave) {
-  return [...document.querySelectorAll(`[data-chiave-op="${CSS.escape(chiave)}"]`)];
+  return [...document.querySelectorAll(`[data-chiave-op~="${CSS.escape(chiave)}"]`)];
 }
 
 function legaControllo(chiave, el) {
-  el.dataset.chiaveOp = chiave;
+  const chiavi = (el.dataset.chiaveOp || "").split(" ").filter(Boolean);
+  if (!chiavi.includes(chiave)) el.dataset.chiaveOp = [...chiavi, chiave].join(" ");
   const op = operazioniAttive.get(chiave);
   if (op && !op.bloccati.has(el)) { op.bloccati.add(el); blocca(el); }
   return el;
@@ -726,10 +736,10 @@ function vistaPasso4() {
   const avanti = h("button", { type: "button", disabled: true, onclick: () => {
     errore.hidden = true;
     const valore = verifica.valore();  // G25-02: si salva solo la cartella verificata, così com'era
-    if (valore === null || S.pid !== pid) { avanti.disabled = true; errore.textContent = "Verifica di nuovo la cartella prima di continuare."; errore.hidden = false; return; }
+    if (valore === null || S.pid !== pid) { impostaDisabilitato(avanti, true); errore.textContent = "Verifica di nuovo la cartella prima di continuare."; errore.hidden = false; return; }
     return operazione(async () => { await api("PATCH", `/api/percorsi/${pid}`, { cartella_scambio: valore.trim().replace(/^"|"$/g, "") }); await ricarica(); avviaSync(); vaiAlPasso(5); });  // G28, G29-03
   } }, "Avanti");
-  const verifica = verificaLegata(cart, esito, () => { avanti.disabled = true; });
+  const verifica = verificaLegata(cart, esito, () => { impostaDisabilitato(avanti, true); });
   scheda = h("div", { class: "scheda" },
     h("h2", {}, "4. Cartella di scambio con il collega"),
     h("p", {}, "Il programma condivide i dati con il collega scrivendo un piccolo file in una cartella che entrambi vedete (Google Drive, OneDrive…). Nessun dato passa da internet per opera del programma."),
@@ -738,7 +748,7 @@ function vistaPasso4() {
     h("div", { class: "barra" },
       // G26-01 (audit giro 26): lo stato di «Avanti» dipende dalla cartella verificata ora, non dall'esito della singola
       // risposta (una risposta superata non disabilita il pulsante abilitato da una verifica più recente)
-      h("button", { type: "button", class: "secondario", onclick: async () => { if (occupato) return; avanti.disabled = true; await verifica.verifica(); if (!occupato) avanti.disabled = verifica.valore() === null; } }, "Verifica"),
+      h("button", { type: "button", class: "secondario", onclick: async () => { if (occupato) return; impostaDisabilitato(avanti, true); await verifica.verifica(); if (!occupato) impostaDisabilitato(avanti, verifica.valore() === null); } }, "Verifica"),
       avanti,
       h("button", { type: "button", class: "secondario", onclick: () => {
         errore.hidden = true;
@@ -760,15 +770,19 @@ function vistaPasso5() {
   const zona = h("div", {});
   const concludi = h("button", { type: "button", disabled: true, id: "concludi" }, "Concludi");
   const mancano = h("div", { id: "mancano", "aria-live": "polite" });
+  const pid = S.pid;
+  legaControllo(chiaveAvvio(pid), concludi);
   concludi.addEventListener("click", async () => {
     // G29-03, stessa forma: le voci della checklist restano bloccate fino al cambio di schermata
-    try { await bloccaDurante([...zona.querySelectorAll("fieldset.voce"), concludi], async () => { await api("POST", `/api/percorsi/${S.pid}/avvio-completato`); await ricarica(); S.forzaWizard = false; S.vista = "scadenzario"; disegna(); avviaSync(); }); }
+    // G38-02 (audit giro 38): la conclusione ha la chiave del primo avvio, che portano anche le voci (comprese quelle
+    // ridisegnate durante la conclusione) e «Indietro»; «Concludi» non si riattiva finché la conclusione non è finita
+    try { await bloccaDurante([concludi], async () => { await api("POST", `/api/percorsi/${pid}/avvio-completato`); await ricarica(); S.forzaWizard = false; S.vista = "scadenzario"; disegna(); avviaSync(); }, "Conclusione del primo avvio in corso…", chiaveAvvio(pid)); }
     catch (e) { avvisa(e.message, "errore"); }
   });
   const p = percorso();
   carica(async () => {
     await disegnaChecklist(zona, S.pid, d => {
-      concludi.disabled = !d.completo;
+      impostaDisabilitato(concludi, !d.completo);
       mancano.replaceChildren(d.completo ? h("p", { class: "ok-testo" }, "Tutto risolto: puoi concludere.")
         : h("div", { class: "avviso" }, h("strong", {}, "Per concludere mancano ancora:"), h("ul", {}, d.mancanti.map(m => h("li", {}, m)))));
     });
@@ -781,8 +795,10 @@ function vistaPasso5() {
     zona, h("div", { class: "scheda" }, mancano, concludi),
     // G24-04 (audit giro 24): la regola dipende dal percorso salvato (chi lo ha creato), non dalla scelta fatta in
     // questa pagina, che un riavvio dimentica
-    p && p.puo_modificare_dati ? h("p", {}, h("button", { class: "secondario", onclick: () => vaiAlPasso(4) }, "Indietro")) : null);
+    p && p.puo_modificare_dati ? h("p", {}, legaControllo(chiaveAvvio(pid), h("button", { class: "secondario", onclick: () => vaiAlPasso(4) }, "Indietro"))) : null);
 }
+
+const chiaveAvvio = pid => `avvio:${pid}`;
 
 // ------------------------------------------------------------------ checklist (primo avvio e sezione Documenti)
 
@@ -842,6 +858,7 @@ function rigaChecklist(pid, v, docs, aggiorna) {
         catch (e) { errore(e.message); }
       } }, "Non pertinente")),
     msg);
+  legato(chiaveAvvio(pid), voce);  // G38-02: bloccata (con il motivo) anche durante la conclusione del primo avvio
   return legato(chiaveVoce, voce);  // G32, stessa forma: una voce ridisegnata durante il salvataggio nasce bloccata
 }
 
@@ -1188,7 +1205,7 @@ async function vistaAssistente() {
   const msgImp = h("p", { "aria-live": "polite" });
   radice.append(h("div", { class: "scheda" },
     h("div", { class: "barra" }, h("strong", {}, "L'assistente è acceso."),
-      legato("impostazioni-ai", h("button", { class: "secondario", onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente"))),
+      legato("impostazioni-ai", h("button", { class: "secondario", onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); messaggiPonte.clear(); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente"))),
     campo("Servizio", legato("impostazioni-ai", selServ)),
     servizio !== "ponte" ? campo("Modello (puoi cambiarlo se il fornitore lo rinomina)", legato("impostazioni-ai", modello)) : h("p", { class: "piccolo" }, "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."),
     // G32-02 (audit giro 32): le scritture delle impostazioni dell'assistente (servizio, modello, accensione) sono
@@ -1316,14 +1333,35 @@ function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiorn
     } }, "Invia la richiesta all'assistente")));
 }
 
+// G38-01 (audit giro 38): il messaggio preparato non è un dato dell'archivio, quindi una rilettura non lo ritrova.
+// Si conserva per percorso finché il programma resta aperto (solo in memoria, come quando era nella pagina): una
+// vista del ponte ridisegnata durante la preparazione, o riaperta dopo, mostra l'ultimo messaggio preparato.
+const messaggiPonte = new Map();        // pid -> risposta di «prepara» { messaggio, copertura }
+
+function mostraMessaggioPonte(zonaMsg, r, ripreso = false) {
+  const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
+  zonaMsg.replaceChildren(h("p", { class: "piccolo" }, ripreso
+    ? "Ultimo messaggio preparato per questo percorso (con il subagente, l'istruzione e i documenti scelti allora):"
+    : "Messaggio pronto:"), pre,
+    h("button", { class: "secondario", onclick: async () => {
+      // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero
+      let copiato = false;
+      try { await navigator.clipboard.writeText(r.messaggio); copiato = true; }
+      catch (e) { pre.focus(); pre.select(); try { copiato = document.execCommand("copy") === true; } catch (e2) { copiato = false; } }
+      if (copiato) avvisa("Messaggio copiato negli appunti.");
+      else { pre.focus(); pre.select(); avvisa("Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).", "errore"); }
+    } }, "Copia"), ...r.copertura.map(c => h("p", { class: c.testo_disponibile === false ? "avviso" : "piccolo" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente
+}
+
 function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
   const sub = selezione(S.stato.subagenti.map(s => [s.nome, `${s.nome.replaceAll("_", " ")} — ${s.descrizione}`]), S.stato.subagenti[0].nome);
   const istr = h("textarea", {});
-  const zonaMsg = h("div", { "aria-live": "polite" });
+  const zonaMsg = h("div", { "aria-live": "polite", id: "zona-messaggio-ponte" });
   let ultimaPreparazione = 0;
   const incolla = h("textarea", { id: "risposta-incollata" });
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
   const chiave = chiaveAssistente(S.pid);
+  if (messaggiPonte.has(S.pid)) mostraMessaggioPonte(zonaMsg, messaggiPonte.get(S.pid), true);  // G38-01
   // G37-02 (audit giro 37): preparazione e importazione condividono la chiave del percorso: si escludono a vicenda e
   // ciascuna blocca tutti i comandi del ponte, che tornano esattamente come erano quando l'operazione finisce
   return legaVista(chiave, h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
@@ -1335,16 +1373,13 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
       await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll("input")], async () => {
       const r = await api("POST", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma
       if (mia !== ultimaPreparazione) return;
-      const pre = h("textarea", { readonly: true, id: "messaggio-ponte", "aria-label": "Messaggio da copiare", rows: "10" }, r.messaggio);
-      zonaMsg.replaceChildren(h("p", { class: "piccolo" }, "Messaggio pronto:"), pre,
-        h("button", { class: "secondario", onclick: async () => {
-          // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero
-          let copiato = false;
-          try { await navigator.clipboard.writeText(r.messaggio); copiato = true; }
-          catch (e) { pre.focus(); pre.select(); try { copiato = document.execCommand("copy") === true; } catch (e2) { copiato = false; } }
-          if (copiato) avvisa("Messaggio copiato negli appunti.");
-          else { pre.focus(); pre.select(); avvisa("Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).", "errore"); }
-        } }, "Copia"), ...r.copertura.map(c => h("p", { class: c.testo_disponibile === false ? "avviso" : "piccolo" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente
+      messaggiPonte.set(pid, r);  // G38-01
+      // il messaggio va nella zona del ponte che è nella pagina ora (anche se la vista è stata ridisegnata); se il
+      // ponte di quel percorso non è aperto, un avviso dice dove trovarlo
+      const attuale = document.getElementById("zona-messaggio-ponte");
+      const zona = zonaMsg.isConnected ? zonaMsg : (attuale && S.pid === pid ? attuale : null);
+      if (zona) mostraMessaggioPonte(zona, r);
+      else avvisa("Messaggio del ponte pronto: lo trovi nella sezione Assistente AI.");
       }, "Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.", chiaveAssistente(pid));
     })); } }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
