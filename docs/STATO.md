@@ -1092,3 +1092,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   (macOS al terzo tentativo: i primi due annullati senza runner, 0 passi). Sul commit 6ff334b (solo documenti, codice di
   rev55) il job di test macOS è stato annullato allo stesso modo, senza runner: non è un fallimento dei test.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 50 preparato su questo codice.
+- **Audit giro 50 inviato** a ChatGPT il 2026-12-02 alle 23:31 circa, sul commit d129a1d (codice eb6b083 + evidenze CI).
+  Allegati `codice.zip` (2 123 809 byte, sha256 1e520fff282002c8…) e `CONTESTO.md` (sha256 bc77485865aa89a3…).
+  Conversazione https://chatgpt.com/c/6b109bc4-f88c-83eb-94ff-bbe1ee7c2f60. Prompt identico al giro 49 tranne il numero.
