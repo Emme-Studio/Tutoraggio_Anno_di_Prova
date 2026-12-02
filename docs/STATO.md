@@ -801,3 +801,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   in `LAVORI/AUDIT/giro33/ROSSO_SU_4dacdbe.txt` (2 falliti). I test nuovi verificano anche disabilitazione e presenza
   dei comandi, non solo il numero di richieste (lacuna che aveva lasciato passare i difetti).
 - Suite: 1189 test verdi su Linux. Prove di discriminazione: 419/419 (2 nuove, 3 riposizionate). Contratto v26.
+- **CI rev40 (e5615a3):** 1189/1189 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 34 preparato su questo codice.
