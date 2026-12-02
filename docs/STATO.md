@@ -1016,3 +1016,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro45/ROSSO_SU_d59f942.txt` (2 falliti).
 - Suite: 1238 test verdi su Linux (eseguita prima delle prove). Prove di discriminazione: 479/479 (3 nuove,
   7 riposizionate). Contratto v27.
+- **CI rev52 (e20c595):** 1238/1238 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS
+  (macOS al secondo tentativo, il primo annullato senza runner). Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 46
+  preparato su questo codice.
