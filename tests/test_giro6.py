@@ -229,7 +229,8 @@ def test_g6_05_esito_totale_ore_xlsx(archivio, percorso_tutor, tmp_path, ore, at
     ws = openpyxl.load_workbook(f)["Ore"]
     righe = [[c.value for c in r] for r in ws.iter_rows()]
     totale = next(r for r in righe if r[0] == "TOTALE")
-    assert totale[1] == ore and totale[-1] == atteso
+    esito = righe[0].index("Esito")  # dal giro 46 (G46-02) dopo «Esito» c'è la colonna «Valore esatto»
+    assert totale[1] == ore and totale[esito] == atteso
 
 
 # ---------------------------------------------------------------- G6-07: nome originale del documento

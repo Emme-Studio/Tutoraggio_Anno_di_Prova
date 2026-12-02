@@ -1,0 +1,122 @@
+Esecuzione dei test del giro 46 sul commit congelato bffa791 (codice e20c595), 2026-12-02T16:10:22Z
+
+FFF.FF                                                                   [100%]
+=================================== FAILURES ===================================
+____________________ test_g46_03_json_malformato_rifiutato _____________________
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccc228440>
+percorso_tutor = {'id': '10d06a08-2039-4ab0-a88f-18889216fea4', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g46_03_json_malformato_rifiutato(archivio, percorso_tutor):
+        """Sul commit congelato l'oggetto esterno, troncato, falliva e si prendeva quello interno: la proposta nasceva da
+        un frammento della risposta."""
+>       _importa_e_verifica_rifiuto(archivio, percorso_tutor, TRONCATO)
+
+tests/test_giro46.py:33: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccc228440>
+percorso_tutor = {'id': '10d06a08-2039-4ab0-a88f-18889216fea4', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+incollato = '{"risposta_incompleta": {"risposta": "Test", "citazioni": [], "non_riscontrato": ""}'
+
+    def _importa_e_verifica_rifiuto(archivio, percorso_tutor, incollato):
+        pid = percorso_tutor["id"]
+        config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "ponte"})
+>       with pytest.raises(ErroreDominio, match="non è (JSON )?valido"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro46.py:25: Failed
+________________ test_g46_03_json_malformato_con_testo_intorno _________________
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccad94050>
+percorso_tutor = {'id': '4a68fdfe-efe1-40ca-9efd-150a355e0d06', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g46_03_json_malformato_con_testo_intorno(archivio, percorso_tutor):
+>       _importa_e_verifica_rifiuto(archivio, percorso_tutor, "Ecco:\n" + TRONCATO + "\nFine.")
+
+tests/test_giro46.py:37: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccad94050>
+percorso_tutor = {'id': '4a68fdfe-efe1-40ca-9efd-150a355e0d06', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+incollato = 'Ecco:\n{"risposta_incompleta": {"risposta": "Test", "citazioni": [], "non_riscontrato": ""}\nFine.'
+
+    def _importa_e_verifica_rifiuto(archivio, percorso_tutor, incollato):
+        pid = percorso_tutor["id"]
+        config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "ponte"})
+>       with pytest.raises(ErroreDominio, match="non è (JSON )?valido"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro46.py:25: Failed
+___________________ test_g46_03_json_malformato_nel_recinto ____________________
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccad94910>
+percorso_tutor = {'id': '7a3af35c-15b9-49e7-a1bf-a7c5d4f26158', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g46_03_json_malformato_nel_recinto(archivio, percorso_tutor):
+>       _importa_e_verifica_rifiuto(archivio, percorso_tutor, "```json\n" + TRONCATO + "\n```")
+
+tests/test_giro46.py:41: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccad94910>
+percorso_tutor = {'id': '7a3af35c-15b9-49e7-a1bf-a7c5d4f26158', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+incollato = '```json\n{"risposta_incompleta": {"risposta": "Test", "citazioni": [], "non_riscontrato": ""}\n```'
+
+    def _importa_e_verifica_rifiuto(archivio, percorso_tutor, incollato):
+        pid = percorso_tutor["id"]
+        config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "ponte"})
+>       with pytest.raises(ErroreDominio, match="non è (JSON )?valido"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro46.py:25: Failed
+______________ test_g46_01_somma_esatta_anche_con_addendi_minimi _______________
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccae8f100>
+percorso_neo = {'id': '1a8c4a3c-481e-4f73-b1d0-6662174ad188', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g46_01_somma_esatta_anche_con_addendi_minimi(archivio, percorso_neo):
+        """Sul commit congelato 6 + 1e-30 ore di incontri davano 6 («entro il limite»): la precisione del contesto
+        decimale (28 cifre) perdeva l'addendo."""
+        pid = percorso_neo["id"]
+        for ore in (6.0, 1e-30):
+            dominio.aggiungi_attivita(archivio, "neoassunto", pid, "incontri", "2026-10-01", ore)
+        inc = next(c for c in dominio.contatore_ore(archivio, pid)["categorie"] if c["categoria"] == "incontri")
+>       assert inc["oltre_soglia"] is True, inc
+E       AssertionError: {'categoria': 'incontri', 'ore': 6.0, 'ore_effettive': 6.0, 'mancanti': 0.0, ...}
+E       assert False is True
+
+tests/test_giro46.py:57: AssertionError
+__________________ test_g46_02_valore_esatto_nel_foglio_excel __________________
+
+archivio = <tutorprova.db.Archivio object at 0x7f4ccae8f360>
+percorso_neo = {'id': '2aad953c-1a56-4377-a1a9-e61ce5ac29f9', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-33895/test_g46_02_valore_esatto_nel_0')
+
+    def test_g46_02_valore_esatto_nel_foglio_excel(archivio, percorso_neo, tmp_path):
+        """Sul commit congelato 6 + 1e-16 ore davano nel foglio «6 | 6 | oltre il limite ordinario»: l'esito non si
+        ricostruiva dal dato. Ora la colonna «Valore esatto» riporta 6,0000000000000001."""
+        pid = percorso_neo["id"]
+        for ore in (6.0, 1e-16):
+            dominio.aggiungi_attivita(archivio, "neoassunto", pid, "incontri", "2026-10-01", ore)
+        f = tmp_path / "s.xlsx"
+        esporta.scadenzario_xlsx(archivio, "neoassunto", pid, f)
+        righe = [[x.value for x in r] for r in load_workbook(f)["Ore"].iter_rows()]
+>       assert righe[0][-1] == "Valore esatto", righe[0]
+E       AssertionError: ['Categoria', 'Ore registrate', 'Soglia', 'Regola', 'Fonte', 'Esito']
+E       assert 'Esito' == 'Valore esatto'
+E         
+E         - Valore esatto
+E         + Esito
+
+tests/test_giro46.py:70: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro46.py::test_g46_03_json_malformato_rifiutato - Failed: ...
+FAILED tests/test_giro46.py::test_g46_03_json_malformato_con_testo_intorno - ...
+FAILED tests/test_giro46.py::test_g46_03_json_malformato_nel_recinto - Failed...
+FAILED tests/test_giro46.py::test_g46_01_somma_esatta_anche_con_addendi_minimi
+FAILED tests/test_giro46.py::test_g46_02_valore_esatto_nel_foglio_excel - Ass...
+5 failed, 1 passed in 0.28s

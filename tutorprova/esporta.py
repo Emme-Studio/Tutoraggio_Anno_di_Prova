@@ -105,16 +105,18 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
     ws.freeze_panes = ws.cell(PRIMA_RIGA_DATI, 4)
 
     wo = wb.create_sheet("Ore")
-    wo.append(["Categoria", "Ore registrate", "Soglia", "Regola", "Fonte", "Esito"])
+    # G46-02 (audit giro 46): «Ore registrate» resta numerica e sommabile (Excel ha 15 cifre di precisione); «Valore
+    # esatto» riporta in testo la somma decimale con cui il programma ha deciso l'esito
+    wo.append(["Categoria", "Ore registrate", "Soglia", "Regola", "Fonte", "Esito", "Valore esatto"])
     cont = dominio.contatore_ore(a, percorso_id)
     for c in cont["categorie"]:
         # G44-01 (audit giro 44): la colonna «Ore registrate» porta le ore effettive (sommabili), non quelle arrotondate
-        wo.append([c["categoria"], c["ore_effettive"], c["soglia"], c["regola"], c["fonte"], _esito_ore(c)])
+        wo.append([c["categoria"], c["ore_effettive"], c["soglia"], c["regola"], c["fonte"], _esito_ore(c), c["ore_esatte"]])
     # G6-05 (audit giro 6): la colonna è «Esito», quindi un esito in parole (non «sotto soglia: sì/no»)
     wo.append(["TOTALE", cont["totale_effettivo"], cont["soglia_totale"], "almeno 50 ore", "DM 226/2022 art. 1 c. 5",
-               _esito_ore({"sotto_soglia": cont["sotto_soglia"], "tipo_soglia": "minimo"})])
+               _esito_ore({"sotto_soglia": cont["sotto_soglia"], "tipo_soglia": "minimo"}), cont["totale_esatto"]])
     if cont["avviso_fuori_anno"]:  # G41-01 (audit giro 41): la stessa avvertenza dell'interfaccia
-        wo.append(["ATTENZIONE", None, None, cont["avviso_fuori_anno"], "", ""])
+        wo.append(["ATTENZIONE", None, None, cont["avviso_fuori_anno"], "", "", ""])
     for c in wo[1]:
         c.font = Font(bold=True)
 

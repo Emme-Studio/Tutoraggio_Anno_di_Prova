@@ -1023,3 +1023,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro46/` (codice.zip 2 076 956 byte, sha256 8aca17b8…; CONTESTO.md 2a1b679a…).
   Conversazione https://chatgpt.com/c/6b103cfe-87d4-83ed-afbf-2c71c7b9a1b6. Prompt verificato nel compositore (una
   sola occorrenza, «n. 46», contratto v27) e allegati presenti prima dell'invio.
+
+## Audit giro 46 (ChatGPT, commit 0b07e72, contratto v27) — esito
+
+- Verdetto 8,7/10 (giro 45: 8,5), **non ancora idoneo**. 1 Alto (JSON incollato e troncato importato prendendo un
+  oggetto annidato), 1 Medio (precisione del contesto decimale nelle somme delle ore), 1 Basso (valore esatto non
+  ricostruibile nell'Excel). Sintesi: `LAVORI/AUDIT/giro46/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 46:** D-082. Tabella in `LAVORI/AUDIT/giro46/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro46/ROSSO_SU_bffa791.txt` (5 falliti).
+- Suite: 1244 test verdi su Linux (eseguita prima delle prove). Prove di discriminazione: 482/482 (3 nuove,
+  2 riposizionate). Contratto v27.

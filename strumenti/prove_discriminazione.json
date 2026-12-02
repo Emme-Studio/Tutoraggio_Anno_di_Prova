@@ -1145,8 +1145,8 @@
  {
   "id": "G6-05",
   "file": "tutorprova/esporta.py",
-  "da": "_esito_ore({\"sotto_soglia\": cont[\"sotto_soglia\"], \"tipo_soglia\": \"minimo\"})])",
-  "a": "\"sì\" if cont[\"sotto_soglia\"] else \"no\"])",
+  "da": "_esito_ore({\"sotto_soglia\": cont[\"sotto_soglia\"], \"tipo_soglia\": \"minimo\"}), cont[\"totale_esatto\"]])",
+  "a": "\"sì\" if cont[\"sotto_soglia\"] else \"no\", cont[\"totale_esatto\"]])",
   "test": "tests/test_giro6.py::test_g6_05_esito_totale_ore_xlsx",
   "atteso": "sotto la soglia"
  },
@@ -3811,7 +3811,7 @@
  {
   "id": "G41-01-excel",
   "file": "tutorprova/esporta.py",
-  "da": "        wo.append([\"ATTENZIONE\", None, None, cont[\"avviso_fuori_anno\"], \"\", \"\"])",
+  "da": "        wo.append([\"ATTENZIONE\", None, None, cont[\"avviso_fuori_anno\"], \"\", \"\", \"\"])",
   "a": "        pass",
   "test": "tests/test_giro41.py::test_g41_01_avvertenza_anche_nel_foglio_excel",
   "atteso": "manca l'avvertenza"
@@ -4025,5 +4025,30 @@
   "a": "`Mancano ${fmt(c.mancanti)} ore alla soglia.`",
   "test": "tests/test_ui.py::test_g45_02_ore_mostrate_senza_secondo_arrotondamento",
   "atteso": "Locator expected to contain text"
+ },
+ {
+  "id": "G46-03",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        if _profondita_graffe(testo[:pos]) == 0:  # non è annidato in un oggetto rimasto aperto",
+  "a": "        if True:",
+  "test": "tests/test_giro46.py::test_g46_03_json_malformato_rifiutato",
+  "atteso": "DID NOT RAISE",
+  "nota": "Il recinto ha la sua decodifica intera, ma senza il controllo di annidamento un recinto malformato ricadrebbe comunque nel rifiuto: le due difese si sovrappongono solo per i recinti; qui si prova il testo senza recinto."
+ },
+ {
+  "id": "G46-01",
+  "file": "tutorprova/dominio.py",
+  "da": "_CONTESTO_ORE = Context(prec=1000)",
+  "a": "_CONTESTO_ORE = Context(prec=28)",
+  "test": "tests/test_giro46.py::test_g46_01_somma_esatta_anche_con_addendi_minimi",
+  "atteso": "assert False is True"
+ },
+ {
+  "id": "G46-02",
+  "file": "tutorprova/esporta.py",
+  "da": "_esito_ore(c), c[\"ore_esatte\"]])",
+  "a": "_esito_ore(c), c[\"ore_effettive\"]])",
+  "test": "tests/test_giro46.py::test_g46_02_valore_esatto_nel_foglio_excel",
+  "atteso": "6,0000000000000001"
  }
 ]

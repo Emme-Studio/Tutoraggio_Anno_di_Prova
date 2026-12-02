@@ -12,7 +12,7 @@ import math
 import re
 import uuid
 from datetime import date, datetime, timedelta, timezone
-from decimal import Decimal
+from decimal import Context, Decimal, localcontext
 
 from . import modello_nazionale as mn
 from .db import Archivio
@@ -844,7 +844,25 @@ def _ore_mostrate(effettive, soglia, sotto: bool, oltre: bool) -> float:
     return float(d.quantize(Decimal("0.01"), rounding=modo))
 
 
+# G46-01 (audit giro 46): precisione sufficiente perché la somma decimale delle ore sia esatta per qualunque valore
+# ammesso (un float ha al più 17 cifre significative ed esponenti fino a 10^-324, le ore al massimo 12 per attività)
+_CONTESTO_ORE = Context(prec=1000)
+
+
+def _testo_decimale(d: Decimal) -> str:
+    """G46-02 (audit giro 46): il valore decimale esatto, senza notazione esponenziale, con la virgola."""
+    t = format(d, "f")
+    if "." in t:
+        t = t.rstrip("0").rstrip(".")
+    return t.replace(".", ",")
+
+
 def contatore_ore(a: Archivio, percorso_id: str) -> dict:
+    with localcontext(_CONTESTO_ORE):
+        return _contatore_ore(a, percorso_id)
+
+
+def _contatore_ore(a: Archivio, percorso_id: str) -> dict:
     # G41-01 (audit giro 41): concorrono alle soglie solo le attività dell'anno scolastico del percorso; quelle con una
     # data fuori dall'anno restano registrate, ma non si contano e il contatore dice quante sono
     p = leggi_percorso(a, percorso_id)
@@ -871,14 +889,16 @@ def contatore_ore(a: Archivio, percorso_id: str) -> dict:
         # G44-01/02 (audit giro 44): accanto alle ore mostrate (arrotondate senza contraddire il confronto) ci sono le
         # ore effettive, per i dati numerici (Excel), e le ore mancanti calcolate sul valore effettivo, in decimale
         categorie.append({"categoria": cat, "ore": _ore_mostrate(effettive, info["ore"], sotto, oltre),
-                          "ore_effettive": float(effettive), "mancanti": _mancanti(effettive, soglia) if sotto else 0.0,
+                          "ore_effettive": float(effettive), "ore_esatte": _testo_decimale(effettive),
+                          "mancanti": _mancanti(effettive, soglia) if sotto else 0.0,
                           "soglia": info["ore"], "regola": info["regola"],
                           "fonte": info["fonte"], "tipo_soglia": info.get("tipo_soglia", "minimo"),
                           "sotto_soglia": sotto, "oltre_soglia": oltre})
     totale_effettivo = sum((somme.get(cat, Decimal(0)) for cat in mn.ORE_NAZIONALI), Decimal(0))
     sotto_totale = totale_effettivo < Decimal(mn.ORE_TOTALI)
     return {"categorie": categorie, "totale": _ore_mostrate(totale_effettivo, mn.ORE_TOTALI, sotto_totale, False),
-            "totale_effettivo": float(totale_effettivo), "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale,
+            "totale_effettivo": float(totale_effettivo), "totale_esatto": _testo_decimale(totale_effettivo),
+            "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale,
             "anno_scolastico": p["anno_scolastico"], "attivita_fuori_anno": fuori_anno,
             "ore_fuori_anno": float(ore_fuori), "avviso_fuori_anno": avviso_fuori_anno(fuori_anno, float(ore_fuori),
                                                                                        p["anno_scolastico"])}
