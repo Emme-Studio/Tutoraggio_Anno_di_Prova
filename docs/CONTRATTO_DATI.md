@@ -1,5 +1,8 @@
-# Contratto dei dati — versione 26
+# Contratto dei dati — versione 27
 
+> v27 (02/12/2026): D-077 e D-078, decisioni del committente. Nuova invariante I13 (nessuna risposta asincrona
+> cancella o sostituisce ciò che l'utente ha inserito dopo l'avvio dell'operazione); una nuova attività oraria ha una
+> data dell'anno scolastico del percorso. Modifiche marcate «(v27)».
 > v26 (01/12/2026): D-059, correzioni del giro di audit 25: il documento di una citazione si cerca solo nel percorso
 > della proposta; la richiesta all'assistente porta il servizio di destinazione visto dall'utente. Modifiche marcate
 > «(v26)».
@@ -127,6 +130,11 @@ altrimenti `in_corso`.
 
 ### 1.4 Attività oraria
 `id, percorso_id, categoria (incontri|laboratori|peer_to_peer|online), data, ore (decimale >0, ≤ 12), descrizione, registrata_da`.
+(v27, D-078) **Inserimento:** la data di una nuova attività appartiene all'anno scolastico del percorso
+(1° settembre AAAA – 31 agosto AAAA+1, `dominio.data_nell_anno`); altrimenti l'inserimento si rifiuta con il motivo.
+**Dati già presenti:** un'attività fuori dall'anno che arriva dallo scambio o dal ripristino, o che resta fuori dopo un
+cambio d'anno del percorso, non si rifiuta e non blocca il cambio d'anno: non concorre alle soglie e il contatore la
+segnala (D-075).
 
 ### 1.5 Giorni di servizio
 `id, percorso_id, mese (AAAA-MM), giorni_servizio (interi, 0..giorni del mese), giorni_didattici (interi, 0..giorni_servizio), eliminato (0/1, v3), registrata_da = neoassunto`.
@@ -322,6 +330,13 @@ Checklist (v2): esito `caricato` | `non_disponibile` (nota obbligatoria: a chi c
 - **I12 — (v3) Avvio concluso = obbligatori risolti (D-031).** Dopo il primo avvio l'ultimo file di un documento
   obbligatorio non si elimina finché la voce non è risolta in altro modo (nuovo file, non disponibile con a chi
   chiederlo, non pertinente con il motivo).
+- **I13 — (v27, D-077) Nessuna risposta asincrona cancella ciò che l'utente ha inserito dopo l'avvio
+  dell'operazione.** Una risposta che arriva dopo (di una scrittura, di una rilettura, di una richiesta all'assistente)
+  non può cancellare, sostituire o azzerare dati o testo che l'utente ha inserito o modificato dopo l'avvio di
+  quell'operazione. Mezzi nell'interfaccia (D-061…D-076): controlli bloccati per chiave finché l'operazione è in corso,
+  con il motivo; riletture ordinate (vale l'ultima avviata); una vista ridisegnata con campi in corso di modifica non
+  si sostituisce, si avvisa; un esito che non trova più il suo riquadro diventa un avviso. Non comprende una
+  precondizione di revisione nel server (opzione non scelta dal committente).
 - **I11 — (v2; v21: D-054) Provenienza delle date AI.** **Da v21 il programma non assegna più la natura `documento`:
   una data proposta dall'assistente è sempre `utente` (vedi sopra).** Regola storica, valida fino a v20: natura `documento` solo se: citazione verificata (riverificata
   all'approvazione su **tutte** le citazioni), data invariata, data presente nel brano e conferma esplicita

@@ -11,6 +11,7 @@ import json
 
 import pytest
 
+from conftest import attivita_ricevuta
 from tutorprova import config, dominio, esporta
 from tutorprova.ai import ponte
 
@@ -22,7 +23,10 @@ def test_g41_01_ore_solo_dell_anno_scolastico(archivio, percorso_neo, data_att, 
     2026/27. Ora valgono solo le date dal 1° settembre 2026 al 31 agosto 2027; le altre si contano a parte."""
     pid = percorso_neo["id"]
     assert percorso_neo["anno_scolastico"] == "2026/27"
-    dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", data_att, 12)
+    if conta:
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", data_att, 12)
+    else:  # v27 (D-078): fuori dall'anno non si inserisce più; può arrivare dallo scambio o dal ripristino
+        attivita_ricevuta(archivio, pid, "laboratori", data_att, 12)
     c = dominio.contatore_ore(archivio, pid)
     lab = next(x for x in c["categorie"] if x["categoria"] == "laboratori")
     assert lab["ore"] == (12 if conta else 0), c
@@ -36,7 +40,7 @@ def test_g41_01_ore_solo_dell_anno_scolastico(archivio, percorso_neo, data_att, 
 def test_g41_01_avvertenza_anche_nel_foglio_excel(archivio, percorso_neo, tmp_path):
     from openpyxl import load_workbook
     pid = percorso_neo["id"]
-    dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2025-11-01", 12)
+    attivita_ricevuta(archivio, pid, "laboratori", "2025-11-01", 12)
     f = tmp_path / "s.xlsx"
     esporta.scadenzario_xlsx(archivio, "neoassunto", pid, f)
     righe = [[c.value for c in r] for r in load_workbook(f)["Ore"].iter_rows()]

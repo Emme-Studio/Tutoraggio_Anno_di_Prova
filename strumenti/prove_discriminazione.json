@@ -3874,7 +3874,7 @@
  {
   "id": "G42-02",
   "file": "tutorprova/dominio.py",
-  "da": "    if 0 < x < 0.005:\n        return \"meno di 0,01\"",
+  "da": "    if 0 < x < 0.01:  # G43-02: stessa soglia dell'interfaccia e del contatore\n        return \"meno di 0,01\"",
   "a": "    if False:\n        return \"meno di 0,01\"",
   "test": "tests/test_giro42.py::test_g42_02_ore_minime_non_scritte_come_zero",
   "atteso": "meno di 0,01 ore non concorrono"
@@ -3882,8 +3882,8 @@
  {
   "id": "G42-02-interfaccia",
   "file": "tutorprova/static/app.js",
-  "da": "return n > 0 && r === 0 ? \"meno di 0,01\" : String(r).replace(\".\", \",\");",
-  "a": "return String(r).replace(\".\", \",\");",
+  "da": "if (n > 0 && n < 0.01) return \"meno di 0,01\"; ",
+  "a": "",
   "test": "tests/test_ui.py::test_g42_02_04_barra_ore_accessibile_e_ore_minime",
   "atteso": "Locator expected to contain text"
  },
@@ -3910,5 +3910,45 @@
   "a": "   **Apri** accanto al nome dell'app;",
   "test": "tests/test_giro42.py::test_g42_05_guida_mac_senza_il_metodo_superato",
   "atteso": "Apri comunque"
+ },
+ {
+  "id": "G43-01",
+  "file": "packaging/README_BUILD.md",
+  "da": "  Non si suggerisce di togliere la quarantena da Terminale né di disattivare Gatekeeper.",
+  "a": "  In alternativa, da Terminale: `xattr -dr com.apple.quarantine TutorProva.app`.",
+  "test": "tests/test_giro43.py::test_g43_01_packaging_senza_la_procedura_mac_superata",
+  "atteso": "xattr"
+ },
+ {
+  "id": "G43-02",
+  "file": "tutorprova/dominio.py",
+  "da": "    if 0 < effettive < 0.01:\n        # G43-02 (audit giro 43): una quantità positiva sotto il centesimo resta positiva (l'interfaccia e l'Excel la\n        # mostrano «meno di 0,01»); arrotondarla la azzererebbe\n        return effettive\n",
+  "a": "",
+  "test": "tests/test_giro43.py::test_g43_02_ore_minime_restano_positive",
+  "atteso": "assert (0.0 > 0)"
+ },
+ {
+  "id": "G43-02-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": "if (n > 0 && n < 0.01) return \"meno di 0,01\"; ",
+  "a": "",
+  "test": "tests/test_ui.py::test_g43_02_contatore_mostra_ore_minime",
+  "atteso": "Locator expected to contain text"
+ },
+ {
+  "id": "G43-03",
+  "file": "tutorprova/dominio.py",
+  "da": "        try:  # G43-03 (audit giro 43): un testo di migliaia di cifre supera il limite di conversione di Python\n            return int(valore)\n        except (ValueError, OverflowError):\n            raise ErroreDominio(messaggio) from None",
+  "a": "        return int(valore)",
+  "test": "tests/test_giro43.py::test_g43_03_anche_via_http",
+  "atteso": "assert 500 == 400"
+ },
+ {
+  "id": "D-078",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not data_nell_anno(d, p[\"anno_scolastico\"]):\n        inizio",
+  "a": "    if False:\n        inizio",
+  "test": "tests/test_giro43.py::test_d078_nuova_attivita_fuori_anno_rifiutata[2025-11-01]",
+  "atteso": "DID NOT RAISE"
  }
 ]

@@ -36,11 +36,12 @@ Non c'è firma digitale (costo e requisiti non previsti in v1). Al primo avvio i
 - **Windows (SmartScreen)**: compare "Windows ha protetto il PC". Fare clic su **Ulteriori
   informazioni**, poi su **Esegui comunque**. Se il file è stato scaricato, in alternativa: tasto
   destro sul file, Proprietà, spuntare **Sblocca**, OK.
-- **macOS (Gatekeeper)**: "non può essere aperta perché proviene da uno sviluppatore non
-  identificato". Fare clic destro (o Ctrl+clic) su `TutorProva.app`, scegliere **Apri**, poi
-  **Apri** nella finestra di conferma. Se non compare il pulsante: Impostazioni di Sistema,
-  Privacy e sicurezza, in fondo **Apri comunque**. Da Terminale, in alternativa:
-  `xattr -dr com.apple.quarantine TutorProva.app`.
+- **macOS (Gatekeeper)**: macOS avvisa che non può verificare l'app. La procedura (aprire una volta,
+  poi Impostazioni di Sistema → Privacy e sicurezza → **Apri comunque**, e password) è una sola ed è
+  descritta nella [Guida utente, §1](../docs/GUIDA_UTENTE.md); qui non si ripete, per non avere due
+  versioni da tenere allineate. Da macOS Sequoia il clic destro (o Ctrl+clic) → **Apri** non basta più.
+  Non si suggerisce di togliere la quarantena da Terminale né di disattivare Gatekeeper.
+  Riferimento Apple: «Aprire le app in modo sicuro sul Mac» (support.apple.com/102445).
 
 Verificare la somma di controllo scaricata insieme all'artefatto (`SHA256SUMS.txt`) prima di
 aprire un file ricevuto da altri.

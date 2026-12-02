@@ -106,7 +106,7 @@ function avvisaSync(r) {
 }
 
 // G42-02 (audit giro 42), stessa forma: una quantità positiva non si mostra mai «0»
-function fmt(n) { const r = Math.round(n * 100) / 100; return n > 0 && r === 0 ? "meno di 0,01" : String(r).replace(".", ","); }
+function fmt(n) { if (n > 0 && n < 0.01) return "meno di 0,01"; return String(Math.round(n * 100) / 100).replace(".", ","); }  // G43-02
 function fmtData(iso) { return iso ? iso.split("-").reverse().join("/") : ""; }
 function fmtOra(iso) { if (!iso) return ""; const d = new Date(iso); return isNaN(d) ? iso : d.toLocaleString("it-IT"); }
 function ruolo() { return S.stato.profilo.ruolo; }

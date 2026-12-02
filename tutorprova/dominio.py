@@ -83,7 +83,10 @@ def _intero(valore, messaggio: str) -> int:
     if isinstance(valore, float) and math.isfinite(valore) and valore.is_integer():
         return int(valore)
     if isinstance(valore, str) and re.fullmatch(r"\s*-?\d+\s*", valore):
-        return int(valore)
+        try:  # G43-03 (audit giro 43): un testo di migliaia di cifre supera il limite di conversione di Python
+            return int(valore)
+        except (ValueError, OverflowError):
+            raise ErroreDominio(messaggio) from None
     raise ErroreDominio(messaggio)
 
 
@@ -786,8 +789,15 @@ def elenco_compiti(a: Archivio, ruolo: str, percorso_id: str, oggi: date | None 
 @atomica
 def aggiungi_attivita(a: Archivio, ruolo: str, percorso_id: str, categoria: str, data_att: str, ore,
                       descrizione: str = "") -> dict:
-    leggi_percorso(a, percorso_id)
+    p = leggi_percorso(a, percorso_id)
     d, ore = valida_attivita(categoria, ruolo, data_att, ore)
+    # v27 (D-078, decisione del committente): una nuova attività ha una data dell'anno scolastico del percorso. Le
+    # attività che arrivano dallo scambio o dal ripristino, o che restano fuori dopo un cambio d'anno, non si
+    # rifiutano: non contano e sono segnalate (D-075)
+    if not data_nell_anno(d, p["anno_scolastico"]):
+        inizio = int(p["anno_scolastico"][:4])
+        raise ErroreDominio(f"La data dell'attività deve essere nell'anno scolastico {p['anno_scolastico']} del percorso "
+                            f"(dal 1° settembre {inizio} al 31 agosto {inizio + 1}).")
     descrizione = valida_testo(descrizione, "descrizione")
     aid = nuovo_id()
     a.esegui("INSERT INTO attivita_oraria (id, percorso_id, categoria, data, ore, descrizione, registrata_da, "
@@ -812,6 +822,10 @@ def _ore_mostrate(effettive: float, soglia: float, sotto: bool, oltre: bool) -> 
     sul valore effettivo (G4-08): sotto la soglia per difetto (11,999 → 11,99, non «12 su 12»), oltre il limite per
     eccesso (6,001 → 6,01), altrimenti al centesimo più vicino."""
     from decimal import ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_UP, Decimal
+    if 0 < effettive < 0.01:
+        # G43-02 (audit giro 43): una quantità positiva sotto il centesimo resta positiva (l'interfaccia e l'Excel la
+        # mostrano «meno di 0,01»); arrotondarla la azzererebbe
+        return effettive
     modo = ROUND_FLOOR if sotto else ROUND_CEILING if oltre else ROUND_HALF_UP
     return float(Decimal(repr(effettive)).quantize(Decimal("0.01"), rounding=modo))
 
@@ -861,7 +875,7 @@ def avviso_fuori_anno(n: int, ore: float, anno_scolastico: str) -> str | None:
 
 def _fmt_ore(x: float) -> str:
     # G42-02 (audit giro 42): una quantità positiva non si scrive mai «0» (il dominio accetta anche frazioni minime)
-    if 0 < x < 0.005:
+    if 0 < x < 0.01:  # G43-02: stessa soglia dell'interfaccia e del contatore
         return "meno di 0,01"
     return (f"{x:.2f}".rstrip("0").rstrip(".")).replace(".", ",")
 

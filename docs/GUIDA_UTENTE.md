@@ -91,9 +91,10 @@ dirigente; li aggiorna il tutor).
 - **Ore di formazione**: contatore delle 50 ore. Laboratori 12, peer to peer almeno 12 e online 20 sono
   soglie da raggiungere; gli incontri propedeutici e di restituzione finale sono «di norma fino a 6
   ore» (un tetto, non un minimo). Il tutor registra le ore di peer to peer, il neoassunto le altre.
-  Contano solo le attività con una data dell'anno scolastico del percorso (1° settembre – 31 agosto): un'attività
-  con una data fuori dall'anno resta nell'elenco, segnata «non conteggiata», e un avviso (anche nel foglio Excel)
-  dice quante sono.
+  La data di una nuova attività deve essere nell'anno scolastico del percorso (1° settembre – 31 agosto): una data
+  fuori dall'anno si rifiuta, con il motivo. Se un'attività fuori dall'anno c'è già (ricevuta dal collega, da un
+  backup, o rimasta dopo un cambio d'anno del percorso), resta nell'elenco segnata «non conteggiata», non entra nelle
+  soglie, e un avviso (anche nel foglio Excel) dice quante sono.
 - **Giorni di servizio**: il neoassunto inserisce mese per mese (da settembre ad agosto dell'anno del
   percorso) i giorni di servizio e di attività didattica; il programma confronta il totale con 180 e 120, ridotti in proporzione se l'orario è
   ridotto (arrotondando per eccesso). Il mese si sceglie da un elenco che contiene solo i mesi dell'anno del

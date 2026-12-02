@@ -2363,12 +2363,15 @@ def test_g41_01_ore_fuori_anno_segnalate_e_non_conteggiate(pagina):
     """G41-01 (audit giro 41): sul commit congelato 12 ore di laboratorio di un anno scolastico precedente davano
     «Soglia raggiunta.» senza alcun avviso. Ora non si contano, la riga è segnata e un avviso dice perché."""
     pid = prepara(pagina, "neoassunto")
-    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2025-11-01", "ore": 12, "descrizione": "anno prima"})
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-11-01", "ore": 12, "descrizione": "anno prima"})
+    # v27 (D-078): fuori dall'anno non si inserisce; ci si arriva cambiando l'anno scolastico del percorso
+    r = pagina.request.patch(pagina.url_base + f"/api/percorsi/{pid}", data={"anno_scolastico": "2027/28"}, headers=H)
+    assert r.ok, r.text()
     pagina.goto(pagina.url_base + "/")
     pagina.get_by_role("button", name="Ore").click()
     lab = pagina.locator("[data-categoria='laboratori']")
     expect(lab).to_contain_text("Mancano 12 ore alla soglia.")
-    expect(pagina.locator("#ore-fuori-anno")).to_contain_text("fuori dall'anno scolastico 2026/27")
+    expect(pagina.locator("#ore-fuori-anno")).to_contain_text("fuori dall'anno scolastico 2027/28")
     expect(pagina.get_by_text("Fuori dall'anno scolastico: non conteggiata.")).to_be_visible()
 
 
@@ -2404,3 +2407,15 @@ def test_g42_02_04_barra_ore_accessibile_e_ore_minime(pagina):
     expect(barra).to_have_attribute("aria-valuetext", "7 ore registrate; limite ordinario 6 ore")
     riga = pagina.locator("tr", has_text="minima")
     expect(riga).to_contain_text("meno di 0,01")
+
+
+# ---------------------------------------------------------------- audit giro 43 (all'interfaccia, §4.1)
+
+def test_g43_02_contatore_mostra_ore_minime(pagina):
+    """G43-02 (audit giro 43): sul commit congelato 0,001 ore di laboratorio comparivano come «0 ore su 12» perché il
+    contatore le arrotondava a zero prima che l'interfaccia le formattasse. Ora: «meno di 0,01 ore su 12»."""
+    pid = prepara(pagina, "neoassunto")
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 0.001, "descrizione": "minima"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore").click()
+    expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("meno di 0,01 ore su 12")

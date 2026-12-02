@@ -11,6 +11,7 @@ Eseguito sul commit congelato del giro 42 prima della correzione: lì falliva pe
 import threading
 from pathlib import Path
 
+from conftest import attivita_ricevuta
 from tutorprova import dominio
 from tutorprova.db import Archivio
 from tutorprova.server import create_app
@@ -51,7 +52,7 @@ def test_g42_01_elenco_e_contatore_dallo_stesso_istante(tmp_path, cartella_dati,
 
 def test_g42_02_ore_minime_non_scritte_come_zero(archivio, percorso_neo):
     pid = percorso_neo["id"]
-    dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2025-11-01", 0.001)
+    attivita_ricevuta(archivio, pid, "laboratori", "2025-11-01", 0.001)
     avviso = dominio.contatore_ore(archivio, pid)["avviso_fuori_anno"]
     assert "meno di 0,01 ore non concorrono" in avviso, avviso
     assert ": 0 ore" not in avviso
@@ -59,7 +60,7 @@ def test_g42_02_ore_minime_non_scritte_come_zero(archivio, percorso_neo):
 
 def test_g42_03_avviso_senza_azioni_inesistenti(archivio, percorso_neo):
     pid = percorso_neo["id"]
-    dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2025-11-01", 2)
+    attivita_ricevuta(archivio, pid, "laboratori", "2025-11-01", 2)
     avviso = dominio.contatore_ore(archivio, pid)["avviso_fuori_anno"]
     assert "Correggi la data" not in avviso, avviso
     assert "Chi ha registrato l'attività può eliminarla" in avviso

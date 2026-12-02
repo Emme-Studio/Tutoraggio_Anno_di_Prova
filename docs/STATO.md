@@ -966,3 +966,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro43/` (codice.zip 2 042 950 byte, sha256 1262faa8…; CONTESTO.md 63d2297a…).
   Conversazione https://chatgpt.com/c/6b0ff9f2-3824-83eb-8fb5-6f74f3fdc5dd. Prompt verificato nel compositore (una
   sola occorrenza, «n. 43», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 43 (ChatGPT, commit 6d2b307) — esito
+
+- Verdetto 8,7/10 (giro 42: 8,5), **non ancora deliberabile**. **Nessun Critico e nessun Alto** (secondo giro così,
+  dopo il 40). 2 Medi (procedura del Mac ancora superata nel README di packaging; ore minime azzerate nel contatore),
+  1 Basso (intero di migliaia di cifre: errore 500). Sintesi: `LAVORI/AUDIT/giro43/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Decisioni del committente (02/12, in chat):** D-077 (I13 nel contratto, opzione 1) e D-078 (rifiuto all'inserimento
+  delle ore fuori anno, opzione B raccomandata). Contratto dei dati **v27**.
+- **Rimediazione del giro 43:** D-079. Tabella in `LAVORI/AUDIT/giro43/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro43/ROSSO_SU_9c28250.txt` (8 falliti).
+- Suite: 1232 test verdi su Linux. Prove di discriminazione: 470/470 (5 nuove). Contratto v27.

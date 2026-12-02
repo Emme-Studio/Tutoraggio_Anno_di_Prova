@@ -1,0 +1,167 @@
+Esecuzione dei test del giro 43 e di D-078 sul commit congelato 9c28250 (codice c014e77), 2026-12-02T11:22:34Z
+
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+____________ test_g43_01_packaging_senza_la_procedura_mac_superata _____________
+
+    def test_g43_01_packaging_senza_la_procedura_mac_superata():
+        testo = (RADICE / "packaging" / "README_BUILD.md").read_text(encoding="utf-8")
+>       assert "xattr" not in testo
+E       AssertionError: assert 'xattr' not in '# Compilare... da altri.\n'
+E         
+E         'xattr' is contained here:
+E           ativa:
+E             `xattr -dr com.apple.quarantine TutorProva.app`.
+E         ?    +++++
+E           
+E           Verificare la somma di controllo scaricata insieme all'artefatto (`SHA256SUMS.txt`) prima di
+E           aprire un file ricevuto da altri.
+
+tests/test_giro43.py:26: AssertionError
+___________________ test_g43_02_ore_minime_restano_positive ____________________
+
+archivio = <tutorprova.db.Archivio object at 0x7f451d98f4d0>
+percorso_neo = {'id': '511f0283-b869-475c-b4fb-c30ba63ad1b9', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-31294/test_g43_02_ore_minime_restano0')
+
+    def test_g43_02_ore_minime_restano_positive(archivio, percorso_neo, tmp_path):
+        """Sul commit congelato 0,001 ore di laboratorio davano «0» nel contatore, nel totale e nell'Excel."""
+        from openpyxl import load_workbook
+        pid = percorso_neo["id"]
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2026-10-01", 0.001)
+        c = dominio.contatore_ore(archivio, pid)
+        lab = next(x for x in c["categorie"] if x["categoria"] == "laboratori")
+>       assert lab["ore"] > 0 and c["totale"] > 0, c
+E       AssertionError: {'categorie': [{'categoria': 'incontri', 'ore': 0.0, 'soglia': 6, 'regola': 'di norma non superano 6 ore complessive',...e', 'ore': 0.0, 'soglia': 20, 'regola': '20 ore', ...}], 'totale': 0.0, 'soglia_totale': 50, 'sotto_soglia': True, ...}
+E       assert (0.0 > 0)
+
+tests/test_giro43.py:38: AssertionError
+______________ test_g43_03_intero_di_migliaia_di_cifre_rifiutato _______________
+
+    def test_g43_03_intero_di_migliaia_di_cifre_rifiutato():
+        with pytest.raises(ErroreDominio):
+>           dominio._intero("9" * 5000, "Numero non valido")
+
+tests/test_giro43.py:48: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+valore = '999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999...9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999'
+messaggio = 'Numero non valido'
+
+    def _intero(valore, messaggio: str) -> int:
+        """Audit giro 2 (nota su R11): un intero si accetta solo se lo è davvero. Niente troncamenti silenziosi
+        (50.7 → 50) e niente booleani (True → 1)."""
+        if isinstance(valore, bool):
+            raise ErroreDominio(messaggio)
+        if isinstance(valore, int):
+            return valore
+        if isinstance(valore, float) and math.isfinite(valore) and valore.is_integer():
+            return int(valore)
+        if isinstance(valore, str) and re.fullmatch(r"\s*-?\d+\s*", valore):
+>           return int(valore)
+                   ^^^^^^^^^^^
+E           ValueError: Exceeds the limit (4300 digits) for integer string conversion: value has 5000 digits; use sys.set_int_max_str_digits() to increase the limit
+
+tutorprova/dominio.py:86: ValueError
+__________________________ test_g43_03_anche_via_http __________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-31294/test_g43_03_anche_via_http0')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-31294/test_g43_03_anche_via_http0/dati')
+
+    def test_g43_03_anche_via_http(tmp_path, cartella_dati):
+        """Il rifiuto arriva all'utente come errore di dato (400), non come «errore imprevisto» (500)."""
+        a = Archivio(tmp_path / "a.sqlite3")
+        c = create_app(a).test_client()
+        c.post("/api/profilo", json={"ruolo": "neoassunto", "nome": "N"}, headers=H)
+        pid = c.post("/api/percorsi", json={"anno_scolastico": "2026/27", "tipo_posto": "comune",
+                                            "data_presa_servizio": "2026-09-01", "nome_tutor": "T", "nome_neoassunto": "N"},
+                     headers=H).get_json()["id"]
+        r = c.put(f"/api/percorsi/{pid}/giorni/2026-10", json={"giorni_servizio": "9" * 5000, "giorni_didattici": 0},
+                  headers=H)
+>       assert r.status_code == 400, (r.status_code, r.get_json())
+E       AssertionError: (500, {'errore': 'Si è verificato un errore imprevisto del programma. I dettagli sono stati scritti nel registro (registro.log nella cartella dei dati).'})
+E       assert 500 == 400
+E        +  where 500 = <WrapperTestResponse streamed [500 INTERNAL SERVER ERROR]>.status_code
+
+tests/test_giro43.py:61: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    tutorprova:rotte.py:98 Errore imprevisto in PUT /api/percorsi/<pid>/giorni/<mese>: ValueError
+__________ test_d078_nuova_attivita_fuori_anno_rifiutata[2026-08-31] ___________
+
+archivio = <tutorprova.db.Archivio object at 0x7f451de31450>
+percorso_neo = {'id': '351fe316-670d-426e-a8c8-cf624da5c339', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2026-08-31'
+
+    @pytest.mark.parametrize("data_att", ["2026-08-31", "2027-09-01", "2025-11-01"])
+    def test_d078_nuova_attivita_fuori_anno_rifiutata(archivio, percorso_neo, data_att):
+        pid = percorso_neo["id"]
+>       with pytest.raises(ErroreDominio, match="nell'anno scolastico 2026/27 del percorso"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro43.py:68: Failed
+__________ test_d078_nuova_attivita_fuori_anno_rifiutata[2027-09-01] ___________
+
+archivio = <tutorprova.db.Archivio object at 0x7f451dd69940>
+percorso_neo = {'id': 'aadae1b7-1517-4757-8cfd-1fae3e5357ad', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2027-09-01'
+
+    @pytest.mark.parametrize("data_att", ["2026-08-31", "2027-09-01", "2025-11-01"])
+    def test_d078_nuova_attivita_fuori_anno_rifiutata(archivio, percorso_neo, data_att):
+        pid = percorso_neo["id"]
+>       with pytest.raises(ErroreDominio, match="nell'anno scolastico 2026/27 del percorso"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro43.py:68: Failed
+__________ test_d078_nuova_attivita_fuori_anno_rifiutata[2025-11-01] ___________
+
+archivio = <tutorprova.db.Archivio object at 0x7f451dd69e00>
+percorso_neo = {'id': '91b21a6e-bdcb-4704-8871-a945ab8f6f7e', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2025-11-01'
+
+    @pytest.mark.parametrize("data_att", ["2026-08-31", "2027-09-01", "2025-11-01"])
+    def test_d078_nuova_attivita_fuori_anno_rifiutata(archivio, percorso_neo, data_att):
+        pid = percorso_neo["id"]
+>       with pytest.raises(ErroreDominio, match="nell'anno scolastico 2026/27 del percorso"):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro43.py:68: Failed
+___________________ test_g43_02_contatore_mostra_ore_minime ____________________
+
+pagina = <Page url='http://127.0.0.1:51217/'>
+
+    def test_g43_02_contatore_mostra_ore_minime(pagina):
+        """G43-02 (audit giro 43): sul commit congelato 0,001 ore di laboratorio comparivano come «0 ore su 12» perché il
+        contatore le arrotondava a zero prima che l'interfaccia le formattasse. Ora: «meno di 0,01 ore su 12»."""
+        pid = prepara(pagina, "neoassunto")
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2026-10-02", "ore": 0.001, "descrizione": "minima"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Ore").click()
+>       expect(pagina.locator("[data-categoria='laboratori']")).to_contain_text("meno di 0,01 ore su 12")
+E       AssertionError: Locator expected to contain text 'meno di 0,01 ore su 12'
+E       Actual value: Laboratori formativi — 0 ore su 12Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)Mancano 12 ore alla soglia. 
+E       Call log:
+E         - Expect "to_contain_text" locator("[data-categoria='laboratori']") with timeout 5000ms
+E         - waiting for locator("[data-categoria='laboratori']")
+E           14 × locator resolved to <div class="scheda" data-categoria="laboratori">…</div>
+E              - unexpected value "Laboratori formativi — 0 ore su 12Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)Mancano 12 ore alla soglia."
+E       
+E       Aria snapshot:
+E       - strong: Laboratori formativi
+E       - text: "— 0 ore su 12 Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)"
+E       - progressbar "Laboratori formativi"
+E       - text: Mancano 12 ore alla soglia.
+
+tests/test_ui.py:2418: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro43.py::test_g43_01_packaging_senza_la_procedura_mac_superata
+FAILED tests/test_giro43.py::test_g43_02_ore_minime_restano_positive - Assert...
+FAILED tests/test_giro43.py::test_g43_03_intero_di_migliaia_di_cifre_rifiutato
+FAILED tests/test_giro43.py::test_g43_03_anche_via_http - AssertionError: (50...
+FAILED tests/test_giro43.py::test_d078_nuova_attivita_fuori_anno_rifiutata[2026-08-31]
+FAILED tests/test_giro43.py::test_d078_nuova_attivita_fuori_anno_rifiutata[2027-09-01]
+FAILED tests/test_giro43.py::test_d078_nuova_attivita_fuori_anno_rifiutata[2025-11-01]
+FAILED tests/test_ui.py::test_g43_02_contatore_mostra_ore_minime - AssertionE...
+8 failed, 94 deselected in 6.38s

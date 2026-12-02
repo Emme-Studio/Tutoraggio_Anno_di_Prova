@@ -38,3 +38,14 @@ def percorso_tutor(archivio):
 @pytest.fixture
 def percorso_neo(archivio):
     return _nuovo(archivio, "neoassunto")
+
+
+def attivita_ricevuta(archivio, percorso_id, categoria, data, ore, registrata_da="neoassunto"):
+    """Un'attività già presente nell'archivio senza passare dall'inserimento (come arriva dallo scambio o dal
+    ripristino): v27 rifiuta solo i nuovi inserimenti fuori dall'anno scolastico (D-078)."""
+    from tutorprova import dominio
+    aid = dominio.nuovo_id()
+    archivio.esegui("INSERT INTO attivita_oraria (id, percorso_id, categoria, data, ore, descrizione, registrata_da, "
+                    "aggiornato_il) VALUES (?,?,?,?,?,?,?,?)",
+                    (aid, percorso_id, categoria, data, ore, "", registrata_da, dominio.adesso()))
+    return aid
