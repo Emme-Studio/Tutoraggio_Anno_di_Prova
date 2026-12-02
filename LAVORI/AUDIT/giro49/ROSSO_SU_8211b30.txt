@@ -1,0 +1,39 @@
+ERROR    tutorprova:rotte.py:98 Errore imprevisto in POST /api/profilo: RecursionError
+ERROR    tutorprova:rotte.py:98 Errore imprevisto in GET /api/stato: AttributeError
+PASSED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[valore-non-ammesso-poi-prosa]
+PASSED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[valore-non-ammesso-poi-prosa]
+PASSED tests/test_giro49.py::test_g49_01_prosa_e_numeri_restano_accettati[Vedi [1], [2, 3] e [pagina 3]: {"a": 1}-atteso0]
+PASSED tests/test_giro49.py::test_g49_01_prosa_e_numeri_restano_accettati[Ecco il JSON {non \xe8 questo} richiesto:\n{"a": 1}\nFine.-atteso1]
+PASSED tests/test_giro49.py::test_g49_01_prosa_e_numeri_restano_accettati[{"risposta": "prima", "citazioni": [], "non_riscontrato": ""} (vedi {nota} e [cap. 2])-atteso2]
+PASSED tests/test_giro49.py::test_g49_01_prosa_e_numeri_restano_accettati[{"a": [1e5, -2.5E-3, true, null]}-atteso3]
+PASSED tests/test_giro49.py::test_g49_02_richieste_regolari_invariate
+FAILED tests/test_giro49.py::test_g49_01_intero_troppo_lungo_messaggio - Asse...
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[elenco-annidato-malformato]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[elenco-malformato]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[oggetto-malformato-senza-chiavi]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[virgoletta-prima-del-contenitore]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[virgoletta-mai-chiusa]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[intero-troppo-lungo]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[elenco-malformato-con-esponente]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[elenco-malformato-con-letterali]
+FAILED tests/test_giro49.py::test_g49_01_estrazione_rifiuta[elenco-malformato-con-stringhe]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[elenco-annidato-malformato]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[elenco-malformato]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[oggetto-malformato-senza-chiavi]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[virgoletta-prima-del-contenitore]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[virgoletta-mai-chiusa]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[intero-troppo-lungo]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[elenco-malformato-con-esponente]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[elenco-malformato-con-letterali]
+FAILED tests/test_giro49.py::test_g49_01_ponte_nessuna_proposta[elenco-malformato-con-stringhe]
+FAILED tests/test_giro49.py::test_g49_02_richiesta_http_non_univoca_rifiutata[chiave-ripetuta]
+FAILED tests/test_giro49.py::test_g49_02_richiesta_http_non_univoca_rifiutata[nan]
+FAILED tests/test_giro49.py::test_g49_02_richiesta_http_non_univoca_rifiutata[numero-infinito]
+FAILED tests/test_giro49.py::test_g49_02_richiesta_http_non_univoca_rifiutata[annidamento]
+FAILED tests/test_giro49.py::test_g49_03_impostazioni_non_oggetto[[]] - Attri...
+FAILED tests/test_giro49.py::test_g49_03_impostazioni_non_oggetto[null] - Att...
+FAILED tests/test_giro49.py::test_g49_03_impostazioni_non_oggetto["testo"] - ...
+FAILED tests/test_giro49.py::test_g49_03_impostazioni_non_oggetto[42] - Attri...
+FAILED tests/test_giro49.py::test_g49_03_impostazioni_non_oggetto[true] - Att...
+FAILED tests/test_giro49.py::test_g49_03_stato_risponde_con_impostazioni_non_oggetto
+29 failed, 7 passed in 0.83s

@@ -239,7 +239,28 @@ def _contenitori(testo: str):
                 pila.clear()
             if not pila:
                 chiusi.append((inizio, i + 1))
-    return chiusi, (inizio if pila else None)
+    if pila:
+        return chiusi, inizio
+    # G49-01 (audit giro 49): una virgoletta mai chiusa può nascondere un contenitore, come in «"{"x":»: la risposta
+    # è tagliata o ambigua quanto con una parentesi aperta
+    return chiusi, (len(testo) if in_stringa else None)
+
+
+_RE_STRINGA_JSON = re.compile(r'"(?:[^"\\]|\\.)*"')
+_RE_LETTERALI_JSON = re.compile(r"\b(?:true|false|null|NaN|Infinity)\b")
+_RE_LETTERA = re.compile(r"[^\W\d_]")
+
+
+def _sembra_json(tratto: str) -> bool:
+    """G49-01 (audit giro 49): un tratto fra parentesi che non si decodifica è JSON malformato, non prosa, se contiene
+    «"chiave":» oppure se, tolte le stringhe fra virgolette e le parole true, false e null, non contiene lettere:
+    fuori dalle stringhe il JSON è fatto solo di parentesi, virgole, due punti, numeri e quelle parole. «[[1,]]» e
+    «[1,]» sono JSON malformato; «{non è questo}» e «[pagina 3]» restano prosa."""
+    if _RE_CHIAVE_JSON.search(tratto):
+        return True
+    resto = _RE_LETTERALI_JSON.sub(" ", _RE_STRINGA_JSON.sub(" ", tratto))
+    resto = re.sub(r"(?<=\d)[eE](?=[+\-]?\d)", " ", resto)  # l'esponente di un numero non è una lettera
+    return not _RE_LETTERA.search(resto)
 
 
 def _e_json_strutturato(valore) -> bool:
@@ -267,13 +288,13 @@ def _json_nel_testo(testo: str):
             problema = problema or str(e)
             continue
         except ValueError as e:
-            if problema is None and _RE_CHIAVE_JSON.search(tratto):
+            if problema is None and _sembra_json(tratto):  # G49-01
                 problema = str(e)
             continue
         if _e_json_strutturato(valore):
             valori.append(valore)
-    if problema is None and aperto is not None:  # G48-01
-        problema = "manca la parentesi di chiusura: la risposta sembra tagliata"
+    if problema is None and aperto is not None:  # G48-01, G49-01
+        problema = "manca una parentesi o una virgoletta di chiusura: la risposta sembra tagliata"
     return valori, problema
 
 

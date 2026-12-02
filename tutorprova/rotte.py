@@ -71,9 +71,18 @@ def registra(app) -> None:
         return dominio.ruolo_corrente(arch())
 
     def corpo() -> dict:
-        d = request.get_json(silent=True)
-        if d is None and not request.get_data():
+        # G49-02 (audit giro 49): stessa decodifica rigorosa degli altri ingressi (dominio.carica_json), non quella
+        # predefinita di Flask, che accetta chiavi ripetute, NaN e numeri infiniti
+        grezzo = request.get_data(cache=True)
+        if not grezzo:
             return {}
+        if not request.is_json:
+            raise ErroreDominio("La richiesta non è valida: era atteso un oggetto JSON.")
+        try:
+            d = dominio.carica_json(grezzo.decode("utf-8"))
+        except (UnicodeDecodeError, ValueError):
+            raise ErroreDominio("La richiesta contiene un JSON non valido o non univoco (per esempio una chiave "
+                                "ripetuta).") from None
         if not isinstance(d, dict):
             raise ErroreDominio("La richiesta non è valida: era atteso un oggetto JSON.")
         return d

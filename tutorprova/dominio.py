@@ -68,12 +68,19 @@ def _numero_json(testo: str) -> float:
     return valore
 
 
+def _intero_json(testo: str) -> int:
+    try:
+        return int(testo)
+    except ValueError:  # G49-01 (audit giro 49): oltre il limite di cifre dell'interprete (4300 per impostazione)
+        raise JSONNonAmmesso("un numero intero ha più cifre di quante il programma ne possa leggere") from None
+
+
 def carica_json(testo: str):
     """G48-02, G48-03: decodifica rigorosa, per ogni JSON che arriva da fuori (risposte dei servizi e del ponte, file
     di scambio, backup, impostazioni). Solleva JSONNonAmmesso, che è un ValueError, oltre agli errori di sintassi."""
     try:
         return _json.loads(testo, object_pairs_hook=_oggetto_senza_ripetizioni, parse_constant=_costante_non_json,
-                           parse_float=_numero_json)
+                           parse_float=_numero_json, parse_int=_intero_json)
     except RecursionError:
         raise JSONNonAmmesso("strutture annidate troppo in profondità") from None
 

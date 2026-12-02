@@ -68,6 +68,8 @@ def leggi_impostazioni() -> dict:
             salvate = dominio.carica_json(p.read_text(encoding="utf-8"))  # G48-03, stessa forma
         except (OSError, ValueError):
             salvate = {}
+        if not isinstance(salvate, dict):  # G49-03 (audit giro 49): JSON valido ma non un oggetto
+            salvate = {}
         for k, v in salvate.items():
             if k in CHIAVI_VIETATE:
                 continue

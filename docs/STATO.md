@@ -1074,3 +1074,17 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 49 inviato** a ChatGPT il 2026-12-02 alle 21:35 circa, sul commit 8211b30 (codice 5131b25 + evidenze CI).
   Allegati `codice.zip` (2 113 894 byte, sha256 05c84e03bf806433…) e `CONTESTO.md` (sha256 7631e2a90747b89a…).
   Conversazione https://chatgpt.com/c/6b1080c6-0ff4-83ed-bec1-7504ff1e5872. Prompt identico al giro 48 tranne il numero.
+
+## Audit giro 49 (ChatGPT, commit 8211b30, contratto v27) — esito
+
+- Verdetto 8,0/10 (come il giro 48), **non ancora idoneo**. 2 Alti (frammenti JSON malformati senza chiavi, virgolette
+  non chiuse e interi troppo lunghi accettati dal parser; richieste HTTP decodificate da Flask senza le regole di
+  G48), 1 Medio (impostazioni non oggetto). Sintesi: `LAVORI/AUDIT/giro49/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 49:** D-085. Tabella in `LAVORI/AUDIT/giro49/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro49/ROSSO_SU_8211b30.txt` (29 falliti, 7 verdi di controllo).
+- Suite: 1375 test verdi su Linux (eseguita prima delle prove). Prove di discriminazione: 529/529 (10 nuove,
+  5 riposizionate). Contratto v27.
+- **Quesito aperto per il committente (da presentare alla scadenza delle 9:00):** i rilievi Alti dei giri 46–49
+  vengono tutti dalla tolleranza del ponte per la prosa intorno al JSON incollato. Il revisore propone in alternativa
+  di accettare solo un oggetto JSON completo, al più in un unico blocco ```json, senza testo intorno. Cambia una
+  tolleranza voluta: decide il committente.
