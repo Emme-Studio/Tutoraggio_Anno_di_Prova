@@ -977,3 +977,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Rimediazione del giro 43:** D-079. Tabella in `LAVORI/AUDIT/giro43/RIMEDIAZIONE.md`. Test rossi in
   `LAVORI/AUDIT/giro43/ROSSO_SU_9c28250.txt` (8 falliti).
 - Suite: 1232 test verdi su Linux. Prove di discriminazione: 470/470 (5 nuove). Contratto v27.
+- **CI rev50 (875626f):** 1232/1232 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
+  Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 44 preparato su questo codice.
