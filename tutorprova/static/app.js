@@ -1025,6 +1025,8 @@ async function vistaOre() {
     : "Il neoassunto registra incontri, laboratori e formazione online. Le ore di peer to peer le registra il tutor: le vedi qui sotto ma non puoi aggiungerle.";
   return h("div", {}, h("h2", {}, "Ore di formazione"),
     h("p", {}, h("strong", {}, `Totale: ${fmt(d.contatore.totale)} ore su ${fmt(d.contatore.soglia_totale)}`), d.contatore.sotto_soglia ? " — sotto la soglia di 50 ore." : " — soglia raggiunta."),
+    // G41-01 (audit giro 41): le attività con una data fuori dall'anno scolastico non si contano, e lo si dice
+    d.contatore.avviso_fuori_anno ? h("p", { class: "avviso", id: "ore-fuori-anno" }, d.contatore.avviso_fuori_anno) : null,
     barre,
     h("form", { class: "scheda", onsubmit: async ev => {
       ev.preventDefault(); errore.hidden = true;
@@ -1035,7 +1037,7 @@ async function vistaOre() {
       campo("Categoria", f.cat), campo("Data", f.data), campo("Ore (massimo 12)", f.ore), campo("Descrizione", f.descr), errore, h("button", { type: "submit" }, "Registra")),
     h("h3", {}, "Attività registrate"),
     d.attivita.length ? h("div", { class: "tabella-scroll" }, h("table", {}, h("thead", {}, h("tr", {}, ["Data", "Categoria", "Ore", "Descrizione", "Registrata da", ""].map(t => h("th", { scope: "col" }, t)))),
-      h("tbody", {}, d.attivita.map(a => h("tr", {}, h("td", {}, fmtData(a.data)), h("td", {}, NOME_CATEGORIA[a.categoria]), h("td", {}, fmt(a.ore)), h("td", {}, a.descrizione), h("td", {}, NOME_RUOLO[a.registrata_da]),
+      h("tbody", {}, d.attivita.map(a => h("tr", { class: a.fuori_anno ? "fuori-anno" : null }, h("td", {}, fmtData(a.data), a.fuori_anno ? h("div", { class: "avviso piccolo" }, "Fuori dall'anno scolastico: non conteggiata.") : null), h("td", {}, NOME_CATEGORIA[a.categoria]), h("td", {}, fmt(a.ore)), h("td", {}, a.descrizione), h("td", {}, NOME_RUOLO[a.registrata_da]),
         h("td", {}, a.puo_eliminare ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await api("DELETE", `/api/ore/${a.id}`); aggiornaDopoScrittura(c); }) }, "Elimina")
           : h("span", { class: "motivo" }, `Registrata dal ${a.registrata_da}: solo lui può eliminarla.`))))))) : h("p", {}, "Nessuna attività registrata."));
 }
@@ -1320,9 +1322,9 @@ function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiorn
             const r = await api("POST", `/api/percorsi/${pid}/ai/esegui`, { richiesta, documenti_ids: documenti, servizio_atteso: servizio });
             const esito = `${r.proposte.length} proposte create (nessuna è ancora un dato: le decidi tu nella sezione Assistente AI).`;
             risultato.replaceChildren(h("div", { class: "scheda" }, h("p", {}, esito),
-              r.errori.map(e => h("p", { class: "avviso" }, e)), r.dichiarazioni.flatMap(d => (d.copertura || []).map(c => h("p", { class: "piccolo" }, c)))));
+              r.errori.map(e => h("p", { class: "avviso" }, e)), (r.avvisi || []).map(x => h("p", { class: "avviso" }, x)), r.dichiarazioni.flatMap(d => (d.copertura || []).map(c => h("p", { class: "piccolo" }, c)))));
             // G36-01 (audit giro 36): se nel frattempo l'utente ha cambiato sezione, esito ed errori diventano avvisi
-            if (!risultato.isConnected) { avvisa(esito); r.errori.forEach(e => avvisa(e, "avviso")); }
+            if (!risultato.isConnected) { avvisa(esito); [...r.errori, ...(r.avvisi || [])].forEach(e => avvisa(e, "avviso")); }
           }, "Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.", chiaveAssistente(pid));
         } catch (e) { errore = e; }
         if (errore) {

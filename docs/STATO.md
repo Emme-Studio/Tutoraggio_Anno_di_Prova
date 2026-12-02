@@ -935,3 +935,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro41/` (codice.zip 2 018 707 byte, sha256 6ff1ebd5…; CONTESTO.md b36abd4e…).
   Conversazione https://chatgpt.com/c/6b0fdbe6-8cec-83eb-abef-6ed6725907b5. Prompt verificato nel compositore (una
   sola occorrenza, «n. 41», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 41 (ChatGPT, commit c10a7cb) — esito
+
+- Verdetto 8/10 (giro 40: 8,5 provvisorio), **non idoneo**. Regressioni del giro 40 superate. 1 Alto (ore di altri
+  anni scolastici contate nelle soglie), 1 Medio («non trovato» dell'estrattore non mostrato), 1 Basso (guida contro
+  D-058). Sintesi: `LAVORI/AUDIT/giro41/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 41:** D-075. Tabella in `LAVORI/AUDIT/giro41/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro41/ROSSO_SU_4006416.txt` (10 falliti).
+- **Decisione aperta del committente:** rifiutare o no i nuovi inserimenti di ore fuori anno (contratto v27).
+- Suite: 1219 test verdi su Linux. Prove di discriminazione: 458/458 (8 nuove). Contratto v26.

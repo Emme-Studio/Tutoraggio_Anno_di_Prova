@@ -58,7 +58,7 @@ def importa(a: Archivio, ruolo: str, percorso_id: str, subagente: str, testo_inc
     if errori:
         raise ErroreDominio("La risposta incollata non è conforme a quanto richiesto, quindi non è stata importata:\n- "
                             + "\n- ".join(errori), 422)
-    avvisi = []
+    avvisi = subagenti.avvisi_estrazione(dati)  # G41-02
     if subagente == "pianificatore":
         scarto = subagenti.filtra_piano(a, percorso_id, dati)  # G29-04: lo scarto si dice
         if scarto:

@@ -2355,3 +2355,33 @@ def test_g39_02_messaggio_conservato_con_il_suo_subagente(pagina):
     pagina.get_by_role("button", name="Importa la risposta").click()
     expect(pagina.get_by_text("1 proposte importate")).to_be_visible()
     expect(pagina.get_by_text("Ultimo messaggio preparato per questo percorso, per «pianificatore»")).to_be_visible()
+
+
+# ---------------------------------------------------------------- audit giro 41 (all'interfaccia, §4.1)
+
+def test_g41_01_ore_fuori_anno_segnalate_e_non_conteggiate(pagina):
+    """G41-01 (audit giro 41): sul commit congelato 12 ore di laboratorio di un anno scolastico precedente davano
+    «Soglia raggiunta.» senza alcun avviso. Ora non si contano, la riga è segnata e un avviso dice perché."""
+    pid = prepara(pagina, "neoassunto")
+    post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2025-11-01", "ore": 12, "descrizione": "anno prima"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Ore").click()
+    lab = pagina.locator("[data-categoria='laboratori']")
+    expect(lab).to_contain_text("Mancano 12 ore alla soglia.")
+    expect(pagina.locator("#ore-fuori-anno")).to_contain_text("fuori dall'anno scolastico 2026/27")
+    expect(pagina.get_by_text("Fuori dall'anno scolastico: non conteggiata.")).to_be_visible()
+
+
+def test_g41_02_ponte_mostra_cio_che_l_estrattore_non_ha_trovato(pagina):
+    """G41-02 (audit giro 41): sul commit congelato importando una risposta dell'estrattore con «non_trovato» si
+    leggeva solo «0 proposte importate». Ora compare anche ciò che l'assistente riferisce di non aver trovato."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa deve fare l'assistente").select_option("estrattore_scadenze")
+    risposta = {"compiti": [], "non_trovato": ["scadenza della relazione finale"], "pagine_lette": [1]}
+    pagina.get_by_label("Risposta della chat").fill(json.dumps(risposta))
+    pagina.get_by_role("button", name="Importa la risposta").click()
+    expect(pagina.get_by_text("0 proposte importate")).to_be_visible()
+    expect(pagina.get_by_text("L'assistente riferisce di non aver trovato (da controllare sul documento): scadenza della relazione finale")).to_be_visible()

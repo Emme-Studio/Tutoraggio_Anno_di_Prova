@@ -182,11 +182,12 @@ def registra(app) -> None:
     def api_ore(pid):
         a = arch()
         r = ruolo()
-        dominio.leggi_percorso(a, pid)
+        p = dominio.leggi_percorso(a, pid)
         righe = a.righe("SELECT * FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0 "
                         "ORDER BY data, rowid", (pid,))
         for x in righe:
             x["puo_eliminare"] = x["registrata_da"] == r
+            x["fuori_anno"] = not dominio.data_nell_anno(x["data"], p["anno_scolastico"])  # G41-01
         return jsonify(attivita=righe, contatore=dominio.contatore_ore(a, pid),
                        categorie_del_ruolo=sorted(dominio.CATEGORIE_DEL_RUOLO[r]))
 

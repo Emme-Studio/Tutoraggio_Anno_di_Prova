@@ -892,3 +892,15 @@ def test_g29_04_coordinatore_dice_quante_indicazioni_del_piano_ha_scartato(archi
     r = coordinatore.esegui(archivio, "tutor", pid, "Cosa devo fare?", [])
     assert r["errori"] == ["Passo 1 (pianificatore): Scartate 2 indicazioni del piano su 3: si riferivano a compiti "
                            "che non esistono in questo percorso."], r["errori"]
+
+
+def test_g41_02_coordinatore_riferisce_cio_che_l_estrattore_non_ha_trovato(archivio, percorso_tutor, doc, accesa):
+    """G41-02 (audit giro 41): sul commit congelato il «non trovato» dell'estrattore restava nelle dichiarazioni, che
+    l'interfaccia non mostrava. Ora compare negli avvisi del risultato, che l'interfaccia mostra."""
+    pid = percorso_tutor["id"]
+    uscita = {"compiti": [], "non_trovato": ["scadenza della relazione finale"], "pagine_lette": [1]}
+    accesa.coda += [_piano({"subagente": "estrattore_scadenze", "documenti": [doc], "istruzione": "scadenze"}),
+                    accesa.ollama(uscita)]
+    r = coordinatore.esegui(archivio, "tutor", pid, "Elenca le scadenze", [doc])
+    assert r.get("avvisi") == ["Passo 1 (estrattore_scadenze): L'assistente riferisce di non aver trovato (da "
+                               "controllare sul documento): scadenza della relazione finale"], r

@@ -3790,5 +3790,69 @@
   "test": "tests/test_modello.py::test_nessuna_data_annuale_nei_testi_del_modello",
   "atteso": "31-10-2026",
   "nota": "Formati indicati dal revisore al giro 40 (G40-03): giorno-mese-anno con trattini e anno scolastico per esteso."
+ },
+ {
+  "id": "G41-01",
+  "file": "tutorprova/dominio.py",
+  "da": "    inizio, fine = f\"{da}-01\", f\"{fino}-31\"",
+  "a": "    inizio, fine = \"0000-01-01\", \"9999-12-31\"",
+  "test": "tests/test_giro41.py::test_g41_01_ore_solo_dell_anno_scolastico[2025-11-01-False]",
+  "atteso": "assert 12.0 == 0"
+ },
+ {
+  "id": "G41-01-limite",
+  "file": "tutorprova/dominio.py",
+  "da": "    inizio, fine = f\"{da}-01\", f\"{fino}-31\"",
+  "a": "    inizio, fine = f\"{da}-01\", f\"{fino}-30\"",
+  "test": "tests/test_giro41.py::test_g41_01_ore_solo_dell_anno_scolastico[2027-08-31-True]",
+  "atteso": "== 12"
+ },
+ {
+  "id": "G41-01-excel",
+  "file": "tutorprova/esporta.py",
+  "da": "        wo.append([\"ATTENZIONE\", None, None, cont[\"avviso_fuori_anno\"], \"\", \"\"])",
+  "a": "        pass",
+  "test": "tests/test_giro41.py::test_g41_01_avvertenza_anche_nel_foglio_excel",
+  "atteso": "manca l'avvertenza"
+ },
+ {
+  "id": "G41-01-ui",
+  "file": "tutorprova/static/app.js",
+  "da": "    d.contatore.avviso_fuori_anno ? h(\"p\", { class: \"avviso\", id: \"ore-fuori-anno\" }, d.contatore.avviso_fuori_anno) : null,\n",
+  "a": "",
+  "test": "tests/test_ui.py::test_g41_01_ore_fuori_anno_segnalate_e_non_conteggiate",
+  "atteso": "Locator expected to contain text"
+ },
+ {
+  "id": "G41-01-riga",
+  "file": "tutorprova/static/app.js",
+  "da": ", a.fuori_anno ? h(\"div\", { class: \"avviso piccolo\" }, \"Fuori dall'anno scolastico: non conteggiata.\") : null)",
+  "a": ")",
+  "test": "tests/test_ui.py::test_g41_01_ore_fuori_anno_segnalate_e_non_conteggiate",
+  "atteso": "Locator expected to be visible"
+ },
+ {
+  "id": "G41-02",
+  "file": "tutorprova/ai/ponte.py",
+  "da": "    avvisi = subagenti.avvisi_estrazione(dati)  # G41-02",
+  "a": "    avvisi = []",
+  "test": "tests/test_giro41.py::test_g41_02_ponte_riferisce_cio_che_l_estrattore_non_ha_trovato",
+  "atteso": "assert [] =="
+ },
+ {
+  "id": "G41-02-coordinatore",
+  "file": "tutorprova/ai/coordinatore.py",
+  "da": "        avvisi.extend(f\"Passo {i} ({nome}): {x}\" for x in subagenti.avvisi_estrazione(dati))  # G41-02\n",
+  "a": "",
+  "test": "tests/test_ai.py::test_g41_02_coordinatore_riferisce_cio_che_l_estrattore_non_ha_trovato",
+  "atteso": "assert [] =="
+ },
+ {
+  "id": "G41-02-ui",
+  "file": "tutorprova/ai/ponte.py",
+  "da": "    avvisi = subagenti.avvisi_estrazione(dati)  # G41-02",
+  "a": "    avvisi = []",
+  "test": "tests/test_ui.py::test_g41_02_ponte_mostra_cio_che_l_estrattore_non_ha_trovato",
+  "atteso": "Locator expected to be visible"
  }
 ]

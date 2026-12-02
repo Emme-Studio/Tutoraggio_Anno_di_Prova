@@ -112,6 +112,8 @@ def scadenzario_xlsx(a: Archivio, ruolo: str, percorso_id: str, destinazione: Pa
     # G6-05 (audit giro 6): la colonna è «Esito», quindi un esito in parole (non «sotto soglia: sì/no»)
     wo.append(["TOTALE", cont["totale"], cont["soglia_totale"], "almeno 50 ore", "DM 226/2022 art. 1 c. 5",
                _esito_ore({"sotto_soglia": cont["sotto_soglia"], "tipo_soglia": "minimo"})])
+    if cont["avviso_fuori_anno"]:  # G41-01 (audit giro 41): la stessa avvertenza dell'interfaccia
+        wo.append(["ATTENZIONE", None, None, cont["avviso_fuori_anno"], "", ""])
     for c in wo[1]:
         c.font = Font(bold=True)
 

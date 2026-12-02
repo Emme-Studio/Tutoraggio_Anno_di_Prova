@@ -1,0 +1,295 @@
+Esecuzione dei test del giro 41 sul commit congelato 4006416 (codice 875fde2), 2026-12-02T09:14:05Z
+
+FFFFFFFFFF                                                               [100%]
+=================================== FAILURES ===================================
+_________ test_g41_01_ore_solo_dell_anno_scolastico[2026-08-31-False] __________
+
+archivio = <tutorprova.db.Archivio object at 0x7fae90a702f0>
+percorso_neo = {'id': '31af3b30-77e5-4ed3-944e-9089125fe82c', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2026-08-31', conta = False
+
+    @pytest.mark.parametrize("data_att, conta", [("2026-08-31", False), ("2026-09-01", True), ("2027-08-31", True),
+                                                 ("2027-09-01", False), ("2025-11-01", False)])
+    def test_g41_01_ore_solo_dell_anno_scolastico(archivio, percorso_neo, data_att, conta):
+        """Sul commit congelato 12 ore di laboratorio del 1° novembre 2025 facevano «soglia raggiunta» nel percorso
+        2026/27. Ora valgono solo le date dal 1° settembre 2026 al 31 agosto 2027; le altre si contano a parte."""
+        pid = percorso_neo["id"]
+        assert percorso_neo["anno_scolastico"] == "2026/27"
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", data_att, 12)
+        c = dominio.contatore_ore(archivio, pid)
+        lab = next(x for x in c["categorie"] if x["categoria"] == "laboratori")
+>       assert lab["ore"] == (12 if conta else 0), c
+E       AssertionError: {'categorie': [{'categoria': 'incontri', 'ore': 0.0, 'soglia': 6, 'regola': 'di norma non superano 6 ore complessive',...nline', 'ore': 0.0, 'soglia': 20, 'regola': '20 ore', ...}], 'totale': 12.0, 'soglia_totale': 50, 'sotto_soglia': True}
+E       assert 12.0 == 0
+
+tests/test_giro41.py:28: AssertionError
+__________ test_g41_01_ore_solo_dell_anno_scolastico[2026-09-01-True] __________
+
+archivio = <tutorprova.db.Archivio object at 0x7fae8ee39310>
+percorso_neo = {'id': '3bee4d5d-bcd9-4634-97e1-8205b46b01f7', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2026-09-01', conta = True
+
+    @pytest.mark.parametrize("data_att, conta", [("2026-08-31", False), ("2026-09-01", True), ("2027-08-31", True),
+                                                 ("2027-09-01", False), ("2025-11-01", False)])
+    def test_g41_01_ore_solo_dell_anno_scolastico(archivio, percorso_neo, data_att, conta):
+        """Sul commit congelato 12 ore di laboratorio del 1° novembre 2025 facevano «soglia raggiunta» nel percorso
+        2026/27. Ora valgono solo le date dal 1° settembre 2026 al 31 agosto 2027; le altre si contano a parte."""
+        pid = percorso_neo["id"]
+        assert percorso_neo["anno_scolastico"] == "2026/27"
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", data_att, 12)
+        c = dominio.contatore_ore(archivio, pid)
+        lab = next(x for x in c["categorie"] if x["categoria"] == "laboratori")
+        assert lab["ore"] == (12 if conta else 0), c
+        assert lab["sotto_soglia"] is (not conta)
+>       assert c["attivita_fuori_anno"] == (0 if conta else 1)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'attivita_fuori_anno'
+
+tests/test_giro41.py:30: KeyError
+__________ test_g41_01_ore_solo_dell_anno_scolastico[2027-08-31-True] __________
+
+archivio = <tutorprova.db.Archivio object at 0x7fae8ee39590>
+percorso_neo = {'id': '8075c2f5-e376-433d-9455-ace9b0b01ae6', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2027-08-31', conta = True
+
+    @pytest.mark.parametrize("data_att, conta", [("2026-08-31", False), ("2026-09-01", True), ("2027-08-31", True),
+                                                 ("2027-09-01", False), ("2025-11-01", False)])
+    def test_g41_01_ore_solo_dell_anno_scolastico(archivio, percorso_neo, data_att, conta):
+        """Sul commit congelato 12 ore di laboratorio del 1° novembre 2025 facevano «soglia raggiunta» nel percorso
+        2026/27. Ora valgono solo le date dal 1° settembre 2026 al 31 agosto 2027; le altre si contano a parte."""
+        pid = percorso_neo["id"]
+        assert percorso_neo["anno_scolastico"] == "2026/27"
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", data_att, 12)
+        c = dominio.contatore_ore(archivio, pid)
+        lab = next(x for x in c["categorie"] if x["categoria"] == "laboratori")
+        assert lab["ore"] == (12 if conta else 0), c
+        assert lab["sotto_soglia"] is (not conta)
+>       assert c["attivita_fuori_anno"] == (0 if conta else 1)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'attivita_fuori_anno'
+
+tests/test_giro41.py:30: KeyError
+_________ test_g41_01_ore_solo_dell_anno_scolastico[2027-09-01-False] __________
+
+archivio = <tutorprova.db.Archivio object at 0x7fae8f40ad70>
+percorso_neo = {'id': '5d5a18ad-08f0-4772-a7c6-aff8642337d8', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2027-09-01', conta = False
+
+    @pytest.mark.parametrize("data_att, conta", [("2026-08-31", False), ("2026-09-01", True), ("2027-08-31", True),
+                                                 ("2027-09-01", False), ("2025-11-01", False)])
+    def test_g41_01_ore_solo_dell_anno_scolastico(archivio, percorso_neo, data_att, conta):
+        """Sul commit congelato 12 ore di laboratorio del 1° novembre 2025 facevano «soglia raggiunta» nel percorso
+        2026/27. Ora valgono solo le date dal 1° settembre 2026 al 31 agosto 2027; le altre si contano a parte."""
+        pid = percorso_neo["id"]
+        assert percorso_neo["anno_scolastico"] == "2026/27"
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", data_att, 12)
+        c = dominio.contatore_ore(archivio, pid)
+        lab = next(x for x in c["categorie"] if x["categoria"] == "laboratori")
+>       assert lab["ore"] == (12 if conta else 0), c
+E       AssertionError: {'categorie': [{'categoria': 'incontri', 'ore': 0.0, 'soglia': 6, 'regola': 'di norma non superano 6 ore complessive',...nline', 'ore': 0.0, 'soglia': 20, 'regola': '20 ore', ...}], 'totale': 12.0, 'soglia_totale': 50, 'sotto_soglia': True}
+E       assert 12.0 == 0
+
+tests/test_giro41.py:28: AssertionError
+_________ test_g41_01_ore_solo_dell_anno_scolastico[2025-11-01-False] __________
+
+archivio = <tutorprova.db.Archivio object at 0x7fae8f40b360>
+percorso_neo = {'id': 'ac6e2f60-e96a-4062-b57e-4c65f4dd57dd', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+data_att = '2025-11-01', conta = False
+
+    @pytest.mark.parametrize("data_att, conta", [("2026-08-31", False), ("2026-09-01", True), ("2027-08-31", True),
+                                                 ("2027-09-01", False), ("2025-11-01", False)])
+    def test_g41_01_ore_solo_dell_anno_scolastico(archivio, percorso_neo, data_att, conta):
+        """Sul commit congelato 12 ore di laboratorio del 1° novembre 2025 facevano «soglia raggiunta» nel percorso
+        2026/27. Ora valgono solo le date dal 1° settembre 2026 al 31 agosto 2027; le altre si contano a parte."""
+        pid = percorso_neo["id"]
+        assert percorso_neo["anno_scolastico"] == "2026/27"
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", data_att, 12)
+        c = dominio.contatore_ore(archivio, pid)
+        lab = next(x for x in c["categorie"] if x["categoria"] == "laboratori")
+>       assert lab["ore"] == (12 if conta else 0), c
+E       AssertionError: {'categorie': [{'categoria': 'incontri', 'ore': 0.0, 'soglia': 6, 'regola': 'di norma non superano 6 ore complessive',...nline', 'ore': 0.0, 'soglia': 20, 'regola': '20 ore', ...}], 'totale': 12.0, 'soglia_totale': 50, 'sotto_soglia': True}
+E       assert 12.0 == 0
+
+tests/test_giro41.py:28: AssertionError
+________________ test_g41_01_avvertenza_anche_nel_foglio_excel _________________
+
+archivio = <tutorprova.db.Archivio object at 0x7fae8f2905f0>
+percorso_neo = {'id': '4a053c00-3d06-4ec5-8f12-cbb93fed094a', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-29613/test_g41_01_avvertenza_anche_n0')
+
+    def test_g41_01_avvertenza_anche_nel_foglio_excel(archivio, percorso_neo, tmp_path):
+        from openpyxl import load_workbook
+        pid = percorso_neo["id"]
+        dominio.aggiungi_attivita(archivio, "neoassunto", pid, "laboratori", "2025-11-01", 12)
+        f = tmp_path / "s.xlsx"
+        esporta.scadenzario_xlsx(archivio, "neoassunto", pid, f)
+        righe = [[c.value for c in r] for r in load_workbook(f)["Ore"].iter_rows()]
+        lab = next(r for r in righe if r[0] == "laboratori")
+>       assert lab[1] == 0, righe
+E       AssertionError: [['Categoria', 'Ore registrate', 'Soglia', 'Regola', 'Fonte', 'Esito'], ['incontri', 0, 6, 'di norma non superano 6 or...2 art. 10 c. 2', 'sotto la soglia'], ['TOTALE', 12, 50, 'almeno 50 ore', 'DM 226/2022 art. 1 c. 5', 'sotto la soglia']]
+E       assert 12 == 0
+
+tests/test_giro41.py:44: AssertionError
+_______ test_g41_02_ponte_riferisce_cio_che_l_estrattore_non_ha_trovato ________
+
+archivio = <tutorprova.db.Archivio object at 0x7fae8f21f020>
+percorso_tutor = {'id': '52dce5d3-3e7d-48cf-935b-a3574f6a7af3', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+
+    def test_g41_02_ponte_riferisce_cio_che_l_estrattore_non_ha_trovato(archivio, percorso_tutor):
+        """Sul commit congelato l'importazione restituiva {'proposte': [], 'avvisi': []}: il «non trovato» spariva."""
+        pid = percorso_tutor["id"]
+        config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "ponte"})
+        risposta = {"compiti": [], "non_trovato": ["Scadenza della relazione finale non riscontrata nelle pagine fornite"],
+                    "pagine_lette": [1]}
+        r = ponte.importa(archivio, "tutor", pid, "estrattore_scadenze", json.dumps(risposta))
+        assert r["proposte"] == []
+>       assert r["avvisi"] == ["L'assistente riferisce di non aver trovato (da controllare sul documento): Scadenza della "
+                               "relazione finale non riscontrata nelle pagine fornite"], r
+E       AssertionError: {'proposte': [], 'avvisi': []}
+E       assert [] == ["L'assistent...gine fornite"]
+E         
+E         Right contains one more item: "L'assistente riferisce di non aver trovato (da controllare sul documento): Scadenza della relazione finale non riscontrata nelle pagine fornite"
+E         Use -v to get more diff
+
+tests/test_giro41.py:57: AssertionError
+____ test_g41_02_coordinatore_riferisce_cio_che_l_estrattore_non_ha_trovato ____
+
+archivio = <tutorprova.db.Archivio object at 0x7fae8f21f790>
+percorso_tutor = {'id': 'f327e442-c59f-4d31-a3a5-2edd84f2d02f', 'anno_scolastico': '2026/27', 'scuola': '', 'nome_tutor': 'T', ...}
+doc = 'f123bba9-556e-4cb1-955c-410e7a9effc9'
+accesa = <test_ai.ServerFinto object at 0x7fae8f425010>
+
+    def test_g41_02_coordinatore_riferisce_cio_che_l_estrattore_non_ha_trovato(archivio, percorso_tutor, doc, accesa):
+        """G41-02 (audit giro 41): sul commit congelato il «non trovato» dell'estrattore restava nelle dichiarazioni, che
+        l'interfaccia non mostrava. Ora compare negli avvisi del risultato, che l'interfaccia mostra."""
+        pid = percorso_tutor["id"]
+        uscita = {"compiti": [], "non_trovato": ["scadenza della relazione finale"], "pagine_lette": [1]}
+        accesa.coda += [_piano({"subagente": "estrattore_scadenze", "documenti": [doc], "istruzione": "scadenze"}),
+                        accesa.ollama(uscita)]
+        r = coordinatore.esegui(archivio, "tutor", pid, "Elenca le scadenze", [doc])
+>       assert r.get("avvisi") == ["Passo 1 (estrattore_scadenze): L'assistente riferisce di non aver trovato (da "
+                                   "controllare sul documento): scadenza della relazione finale"], r
+E       AssertionError: {'piano': [{'subagente': 'estrattore_scadenze', 'documenti': ['f123bba9-556e-4cb1-955c-410e7a9effc9'], 'istruzione': '...-4cb1-955c-410e7a9effc9', 'pagine_incluse': [1, 2, 3], 'pagine_totali': 3, 'troncato': False, ...}], 'errori': [], ...}
+E       assert None == ["Passo 1 (estrattore_scadenze): L'assistente riferisce di non aver trovato (da controllare sul documento): scadenza della relazione finale"]
+E        +  where None = <built-in method get of dict object at 0x7fae8ee2d040>('avvisi')
+E        +    where <built-in method get of dict object at 0x7fae8ee2d040> = {'piano': [{'subagente': 'estrattore_scadenze', 'documenti': ['f123bba9-556e-4cb1-955c-410e7a9effc9'], 'istruzione': '...-4cb1-955c-410e7a9effc9', 'pagine_incluse': [1, 2, 3], 'pagine_totali': 3, 'troncato': False, ...}], 'errori': [], ...}.get
+
+tests/test_ai.py:905: AssertionError
+____________ test_g41_01_ore_fuori_anno_segnalate_e_non_conteggiate ____________
+
+pagina = <Page url='http://127.0.0.1:51199/'>
+
+    def test_g41_01_ore_fuori_anno_segnalate_e_non_conteggiate(pagina):
+        """G41-01 (audit giro 41): sul commit congelato 12 ore di laboratorio di un anno scolastico precedente davano
+        «Soglia raggiunta.» senza alcun avviso. Ora non si contano, la riga è segnata e un avviso dice perché."""
+        pid = prepara(pagina, "neoassunto")
+        post(pagina, f"/api/percorsi/{pid}/ore", {"categoria": "laboratori", "data": "2025-11-01", "ore": 12, "descrizione": "anno prima"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Ore").click()
+        lab = pagina.locator("[data-categoria='laboratori']")
+>       expect(lab).to_contain_text("Mancano 12 ore alla soglia.")
+E       AssertionError: Locator expected to contain text 'Mancano 12 ore alla soglia.'
+E       Actual value: Laboratori formativi — 12 ore su 12Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)Soglia raggiunta. 
+E       Call log:
+E         - Expect "to_contain_text" locator("[data-categoria='laboratori']") with timeout 5000ms
+E         - waiting for locator("[data-categoria='laboratori']")
+E           14 × locator resolved to <div class="scheda" data-categoria="laboratori">…</div>
+E              - unexpected value "Laboratori formativi — 12 ore su 12Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)Soglia raggiunta."
+E       
+E       Aria snapshot:
+E       - strong: Laboratori formativi
+E       - text: "— 12 ore su 12 Regola: 12 ore complessive, di norma 4 incontri da 3 ore (DM 226/2022 art. 8 c. 2-3)"
+E       - progressbar "Laboratori formativi"
+E       - text: Soglia raggiunta.
+
+tests/test_ui.py:2370: AssertionError
+_________ test_g41_02_ponte_mostra_cio_che_l_estrattore_non_ha_trovato _________
+
+pagina = <Page url='http://127.0.0.1:52075/'>
+
+    def test_g41_02_ponte_mostra_cio_che_l_estrattore_non_ha_trovato(pagina):
+        """G41-02 (audit giro 41): sul commit congelato importando una risposta dell'estrattore con «non_trovato» si
+        leggeva solo «0 proposte importate». Ora compare anche ciò che l'assistente riferisce di non aver trovato."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa deve fare l'assistente").select_option("estrattore_scadenze")
+        risposta = {"compiti": [], "non_trovato": ["scadenza della relazione finale"], "pagine_lette": [1]}
+        pagina.get_by_label("Risposta della chat").fill(json.dumps(risposta))
+        pagina.get_by_role("button", name="Importa la risposta").click()
+        expect(pagina.get_by_text("0 proposte importate")).to_be_visible()
+>       expect(pagina.get_by_text("L'assistente riferisce di non aver trovato (da controllare sul documento): scadenza della relazione finale")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_text("L'assistente riferisce di non aver trovato (da controllare sul documento): scadenza della relazione finale") with timeout 5000ms
+E         - waiting for get_by_text("L'assistente riferisce di non aver trovato (da controllare sul documento): scadenza della relazione finale")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status: "0 proposte importate: nessuna è ancora un dato."
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)" [selected]
+E           - option "OpenAI"
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - paragraph: "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Ponte copia-incolla" [level=3]
+E         - list:
+E           - listitem: Scegli cosa far fare e i documenti, poi premi «Prepara messaggio».
+E           - listitem: Copia il messaggio e incollalo nella chat che usi di solito.
+E           - listitem: Copia la risposta della chat e incollala qui sotto.
+E         - text: Cosa deve fare l'assistente
+E         - combobox "Cosa deve fare l'assistente":
+E           - option "estrattore scadenze — Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano." [selected]
+E           - option "lettore documenti — Risponde a una domanda usando i documenti caricati, con citazioni."
+E           - option "pianificatore — Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni."
+E         - text: Istruzione (facoltativa)
+E         - textbox "Istruzione (facoltativa)"
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - button "Prepara messaggio"
+E         - heading "Incolla la risposta" [level=4]
+E         - text: Risposta della chat
+E         - textbox "Risposta della chat"
+E         - button "Importa la risposta"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2387: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro41.py::test_g41_01_ore_solo_dell_anno_scolastico[2026-08-31-False]
+FAILED tests/test_giro41.py::test_g41_01_ore_solo_dell_anno_scolastico[2026-09-01-True]
+FAILED tests/test_giro41.py::test_g41_01_ore_solo_dell_anno_scolastico[2027-08-31-True]
+FAILED tests/test_giro41.py::test_g41_01_ore_solo_dell_anno_scolastico[2027-09-01-False]
+FAILED tests/test_giro41.py::test_g41_01_ore_solo_dell_anno_scolastico[2025-11-01-False]
+FAILED tests/test_giro41.py::test_g41_01_avvertenza_anche_nel_foglio_excel - ...
+FAILED tests/test_giro41.py::test_g41_02_ponte_riferisce_cio_che_l_estrattore_non_ha_trovato
+FAILED tests/test_ai.py::test_g41_02_coordinatore_riferisce_cio_che_l_estrattore_non_ha_trovato
+FAILED tests/test_ui.py::test_g41_01_ore_fuori_anno_segnalate_e_non_conteggiate
+FAILED tests/test_ui.py::test_g41_02_ponte_mostra_cio_che_l_estrattore_non_ha_trovato
+10 failed, 163 deselected in 12.73s

@@ -326,6 +326,13 @@ def blocco_documenti(a: Archivio, percorso_id: str, documenti_ids: list[str], ma
     return "\n\n".join(testo), copertura
 
 
+def avvisi_estrazione(dati: dict) -> list[str]:
+    """G41-02 (audit giro 41): ciò che l'estrattore riferisce di non aver trovato si mostra all'utente, con la cautela
+    di D-058: è quello che dice l'assistente, non un'attestazione che nel documento manchi."""
+    return [f"L'assistente riferisce di non aver trovato (da controllare sul documento): {x}"
+            for x in (dati.get("non_trovato") or []) if isinstance(x, str) and x.strip()]
+
+
 def compiti_per_prompt(a: Archivio, percorso_id: str) -> list[dict]:
     return a.righe("SELECT id, titolo, fase, proprietario, scadenza, natura_scadenza, stato_tutor, stato_neoassunto "
                    "FROM compito WHERE percorso_id = ? AND eliminato = 0 ORDER BY ordine", (percorso_id,))

@@ -114,7 +114,7 @@ def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_
     passi = valida_piano(piano_json, {d["id"] for d in disponibili})
 
     # 2. esecuzione dei passi
-    proposte_create, errori, dichiarazioni, copertura = [], [], [], {}
+    proposte_create, errori, dichiarazioni, copertura, avvisi = [], [], [], {}, []
     oggi = date.today().isoformat()
     for i, passo in enumerate(passi, 1):
         nome, sub = passo["subagente"], subagenti.SUBAGENTI[passo["subagente"]]
@@ -151,6 +151,7 @@ def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_
             errori.append(f"Passo {i} ({nome}): {e.messaggio}")
             continue
         proposte_create.extend(nuove)
+        avvisi.extend(f"Passo {i} ({nome}): {x}" for x in subagenti.avvisi_estrazione(dati))  # G41-02
         dichiarazioni.append({"passo": i, "subagente": nome,
                               "pagine_lette": dati.get("pagine_lette"), "non_trovato": dati.get("non_trovato"),
                               "non_riscontrato": dati.get("non_riscontrato"),
@@ -158,4 +159,4 @@ def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_
                                   next((d["nome"] for d in disponibili if d["id"] == c["documento_id"]), c["documento_id"]),
                                   c) for c in cop_passo]})
     return {"piano": passi, "proposte": proposte_create, "copertura": list(copertura.values()),
-            "errori": errori, "dichiarazioni": dichiarazioni}
+            "errori": errori, "avvisi": avvisi, "dichiarazioni": dichiarazioni}

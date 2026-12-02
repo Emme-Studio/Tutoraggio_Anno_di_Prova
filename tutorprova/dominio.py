@@ -213,6 +213,12 @@ def finestra_anno(anno_scolastico: str) -> tuple[str, str]:
     return f"{inizio:04d}-09", f"{inizio + 1:04d}-08"
 
 
+def data_nell_anno(data_iso: str, anno_scolastico: str) -> bool:
+    """G41-01 (audit giro 41): una data (AAAA-MM-GG) appartiene all'anno scolastico, dal 1° settembre al 31 agosto."""
+    da, a = finestra_anno(anno_scolastico)
+    return f"{da}-01" <= str(data_iso or "") <= f"{a}-31"
+
+
 def mese_nell_anno(mese: str, anno_scolastico: str) -> bool:
     """G2-01 (audit giro 2): un'unica regola per inserimento, riepilogo, scambio e ripristino."""
     if not re.fullmatch(r"[0-9]{4}-(0[1-9]|1[0-2])", str(mese or "")):  # G23-03: solo cifre 0-9
@@ -811,9 +817,19 @@ def _ore_mostrate(effettive: float, soglia: float, sotto: bool, oltre: bool) -> 
 
 
 def contatore_ore(a: Archivio, percorso_id: str) -> dict:
-    righe = a.righe("SELECT categoria, SUM(ore) AS ore FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0 "
-                    "GROUP BY categoria", (percorso_id,))
+    # G41-01 (audit giro 41): concorrono alle soglie solo le attività dell'anno scolastico del percorso; quelle con una
+    # data fuori dall'anno restano registrate, ma non si contano e il contatore dice quante sono
+    p = leggi_percorso(a, percorso_id)
+    da, fino = finestra_anno(p["anno_scolastico"])
+    inizio, fine = f"{da}-01", f"{fino}-31"
+    righe = a.righe("SELECT categoria, SUM(CASE WHEN data BETWEEN ? AND ? THEN ore ELSE 0 END) AS ore, "
+                    "SUM(CASE WHEN data BETWEEN ? AND ? THEN 0 ELSE 1 END) AS fuori, "
+                    "SUM(CASE WHEN data BETWEEN ? AND ? THEN 0 ELSE ore END) AS ore_fuori "
+                    "FROM attivita_oraria WHERE percorso_id = ? AND eliminata = 0 GROUP BY categoria",
+                    (inizio, fine, inizio, fine, inizio, fine, percorso_id))
     somme = {r["categoria"]: float(r["ore"] or 0) for r in righe}
+    fuori_anno = sum(int(r["fuori"] or 0) for r in righe)
+    ore_fuori_anno = sum(float(r["ore_fuori"] or 0) for r in righe)
     categorie = []
     for cat, info in mn.ORE_NAZIONALI.items():
         effettive = somme.get(cat, 0.0)
@@ -827,7 +843,23 @@ def contatore_ore(a: Archivio, percorso_id: str) -> dict:
     totale_effettivo = sum(somme.get(cat, 0.0) for cat in mn.ORE_NAZIONALI)
     sotto_totale = totale_effettivo < mn.ORE_TOTALI
     return {"categorie": categorie, "totale": _ore_mostrate(totale_effettivo, mn.ORE_TOTALI, sotto_totale, False),
-            "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale}
+            "soglia_totale": mn.ORE_TOTALI, "sotto_soglia": sotto_totale,
+            "anno_scolastico": p["anno_scolastico"], "attivita_fuori_anno": fuori_anno,
+            "ore_fuori_anno": ore_fuori_anno, "avviso_fuori_anno": avviso_fuori_anno(fuori_anno, ore_fuori_anno,
+                                                                                     p["anno_scolastico"])}
+
+
+def avviso_fuori_anno(n: int, ore: float, anno_scolastico: str) -> str | None:
+    """G41-01: la stessa frase nell'interfaccia e nel foglio Excel."""
+    if not n:
+        return None
+    quante = "1 attività registrata ha" if n == 1 else f"{n} attività registrate hanno"
+    return (f"{quante} una data fuori dall'anno scolastico {anno_scolastico} (1° settembre – 31 agosto): "
+            f"{_fmt_ore(ore)} ore non concorrono alle soglie. Correggi la data o elimina l'attività.")
+
+
+def _fmt_ore(x: float) -> str:
+    return (f"{x:.2f}".rstrip("0").rstrip(".")).replace(".", ",")
 
 
 # ---------------------------------------------------------------- giorni

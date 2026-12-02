@@ -81,6 +81,9 @@ dirigente; li aggiorna il tutor).
 - **Ore di formazione**: contatore delle 50 ore. Laboratori 12, peer to peer almeno 12 e online 20 sono
   soglie da raggiungere; gli incontri propedeutici e di restituzione finale sono «di norma fino a 6
   ore» (un tetto, non un minimo). Il tutor registra le ore di peer to peer, il neoassunto le altre.
+  Contano solo le attività con una data dell'anno scolastico del percorso (1° settembre – 31 agosto): un'attività
+  con una data fuori dall'anno resta nell'elenco, segnata «non conteggiata», e un avviso (anche nel foglio Excel)
+  dice quante sono.
 - **Giorni di servizio**: il neoassunto inserisce mese per mese (da settembre ad agosto dell'anno del
   percorso) i giorni di servizio e di attività didattica; il programma confronta il totale con 180 e 120, ridotti in proporzione se l'orario è
   ridotto (arrotondando per eccesso). Il mese si sceglie da un elenco che contiene solo i mesi dell'anno del
@@ -155,7 +158,7 @@ quel documento non è stato fornito (per esempio una scansione senza testo). Puo
 Nella fonte del compito approvato la citazione porta sempre un'avvertenza: «[riferimento indicato dall'assistente,
 da controllare sull'originale]» se il brano compare nel testo letto, «[citazione non verificata]» se non compare o
 manca. Una data proposta dall'assistente si registra sempre come **inserita da te** (natura «utente»),
-anche quando la citazione è verificata: la citazione resta nella fonte come riferimento, da controllare sul documento
+anche quando il brano compare nel testo letto dal programma: la citazione resta nella fonte come riferimento, da controllare sul documento
 originale. Il programma non presenta mai una data come «letta nel documento» sulla sola base del testo estratto
 (decisione D-054).
 **Ollama** si collega solo a un indirizzo del tuo computer.
