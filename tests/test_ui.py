@@ -2057,3 +2057,133 @@ def test_g36_02_preparazione_vecchia_non_sostituisce_la_recente(pagina):
     if seconda:
         assert "ISTRUZIONE SECONDA" in messaggio, "il messaggio da copiare è quello della preparazione precedente"
     assert "ISTRUZIONE PRIMA" in messaggio
+
+
+# ---------------------------------------------------------------- audit giro 37 (all'interfaccia, §4.1)
+
+def _trattieni_esegui(pagina):
+    """Trattiene le richieste dirette all'assistente, le conta (`__invii`) e al rilascio risponde con un esito simulato
+    di una proposta (la proposta vera, se serve, la crea il test sul server)."""
+    pagina.evaluate("""() => {
+        const originale = api; window.__originaleApi = originale; window.__sospese = []; window.__invii = 0;
+        window.api = (metodo, url, corpo) => {
+            if (!url.endsWith("/ai/esegui")) return originale(metodo, url, corpo);
+            window.__invii++;
+            return new Promise(ok => window.__sospese.push(() => ok({ proposte: [{}], errori: [], dichiarazioni: [] })));
+        };
+    }""")
+
+
+def test_g37_01_richiesta_diretta_bloccata_anche_nella_vista_ridisegnata(pagina):
+    """G37-01 (audit giro 37): sul commit congelato il blocco della richiesta diretta valeva solo per la scheda da cui
+    era partita: cambiando sezione e tornando all'Assistente, una seconda richiesta partiva mentre la prima era in
+    corso. Ora la richiesta è legata per chiave e la vista ridisegnata nasce bloccata, con il motivo (F3)."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai", "ai_privacy_ok": {"openai": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa vuoi chiedere?").fill("prima")
+    _trattieni_esegui(pagina)
+    pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+    pagina.wait_for_function("() => window.__invii === 1")
+    pagina.get_by_role("button", name="Scadenzario").click()
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_role("heading", name="Chiedi all'assistente")).to_be_visible()
+    try:
+        pagina.get_by_label("Cosa vuoi chiedere?").fill("seconda", timeout=1500)
+        pagina.get_by_role("button", name="Invia la richiesta all'assistente").click(timeout=1500)
+        pagina.wait_for_timeout(800)
+    except PlaywrightTimeout:
+        pass
+    assert pagina.evaluate("() => window.__invii") == 1, "una seconda richiesta è partita mentre la prima era in corso"
+    expect(pagina.get_by_role("button", name="Invia la richiesta all'assistente")).to_be_disabled()
+    expect(pagina.get_by_text("Richiesta all'assistente in corso").first).to_be_visible()
+    _rilascia_api(pagina)
+    expect(pagina.get_by_role("button", name="Invia la richiesta all'assistente")).to_be_enabled()
+
+
+@pytest.mark.parametrize("prima", ["importa", "prepara"])
+def test_g37_02_preparazione_e_importazione_del_ponte_si_escludono(pagina, prima):
+    """G37-02 (audit giro 37): sul commit congelato preparazione e importazione del ponte potevano essere in corso
+    insieme; finite entrambe (in un ordine o nell'altro) il selettore «Cosa deve fare l'assistente» restava disabilitato
+    senza alcuna spiegazione (F3). Ora condividono la chiave del percorso: mentre una è in corso l'altra non parte, e
+    alla fine tutti i comandi tornano attivi."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    sub = pagina.get_by_label("Cosa deve fare l'assistente")
+    sub.select_option("pianificatore")
+    pagina.get_by_label("Risposta della chat").fill(_punto_json("Domanda del ponte?"))
+    _trattieni_scritture(pagina, "/ai/ponte/")
+    pulsanti = {"importa": "Importa la risposta", "prepara": "Prepara messaggio"}
+    seconda = "prepara" if prima == "importa" else "importa"
+    pagina.get_by_role("button", name=pulsanti[prima]).click()
+    pagina.wait_for_function("() => window.__sospese.length === 1")
+    try:
+        pagina.get_by_role("button", name=pulsanti[seconda]).click(timeout=1500)
+        pagina.wait_for_function("() => window.__sospese.length === 2", timeout=1500)
+        partita_seconda = True
+    except PlaywrightTimeout:
+        partita_seconda = False
+        expect(pagina.get_by_role("button", name=pulsanti[seconda])).to_be_disabled()
+    pagina.evaluate("""async () => {
+        const attendi = ms => new Promise(r => setTimeout(r, ms));
+        for (const f of window.__sospese) { f(); await attendi(700); }
+        window.api = window.__originaleApi;
+    }""")
+    expect(sub).to_be_enabled()
+    for nome in pulsanti.values():
+        expect(pagina.get_by_role("button", name=nome)).to_be_enabled()
+    expect(pagina.locator(".stato-blocco")).to_have_count(0)
+    assert not partita_seconda, "la seconda operazione del ponte è partita mentre la prima era in corso"
+
+
+def test_g37_02_blocchi_sovrapposti_si_contano(pagina):
+    """G37-02, la classe (§4.2): due blocchi diversi sullo stesso controllo non si restituiscono a vicenda uno stato
+    intermedio. Finito il primo, il controllo resta bloccato finché non finisce anche il secondo, e alla fine torna come
+    era prima di entrambi. Prova al livello del meccanismo `bloccaDurante`, perché dopo G37-01/02 nessuna operazione
+    dell'interfaccia sovrappone più blocchi diversi sullo stesso controllo."""
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    stati = pagina.evaluate("""async () => {
+        const b = document.createElement("button"); document.getElementById("contenuto").append(b);
+        const fine = [];
+        const attesa = () => new Promise(r => fine.push(r));
+        const prima = bloccaDurante([b], attesa, "uno");
+        const seconda = bloccaDurante([b], attesa, "due");
+        const esiti = [b.disabled];
+        fine[0](); await prima; esiti.push(b.disabled);
+        fine[1](); await seconda; esiti.push(b.disabled);
+        b.disabled = true;
+        const terza = bloccaDurante([b], attesa, "tre"); fine[2](); await terza; esiti.push(b.disabled);
+        b.remove();
+        return esiti;
+    }""")
+    assert stati[1], "finito il primo blocco il controllo si è riattivato mentre il secondo era ancora in corso"
+    assert stati == [True, True, False, True], stati
+
+
+def test_g37_03_proposta_creata_compare_nella_vista_ridisegnata(pagina):
+    """G37-03 (audit giro 37): sul commit congelato, se l'utente cambiava sezione e tornava all'Assistente durante la
+    richiesta, alla risposta l'avviso diceva «1 proposte create» mentre la sezione mostrava «Nessuna proposta in
+    attesa». Ora, finita la richiesta, la vista ridisegnata viene riletta e la proposta compare."""
+    pid = prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai", "ai_privacy_ok": {"openai": True}})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_text("Nessuna proposta in attesa.")).to_be_visible()
+    pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca i punti da chiarire")
+    _trattieni_esegui(pagina)
+    pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+    pagina.wait_for_function("() => window.__invii === 1")
+    pagina.get_by_role("button", name="Scadenzario").click()
+    expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_text("Nessuna proposta in attesa.")).to_be_visible()
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": _punto_json("Domanda creata?")})
+    _rilascia_api(pagina)
+    expect(pagina.locator(".proposta").get_by_label("Domanda")).to_have_value("Domanda creata?")
+    assert "Nessuna proposta in attesa." not in pagina.locator("#contenuto").inner_text()

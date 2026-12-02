@@ -107,5 +107,6 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H26 | (audit giro 31) Assistente con chiave salvata: scrivere una nuova chiave, premere «Salva la chiave» e subito «Elimina la chiave» | durante il salvataggio «Elimina la chiave» è grigio; dopo, la chiave risulta salvata | | |
 | H27 | (audit giro 32) Scadenzario: cambiare lo stato di un proprio compito e subito spuntare «Solo i miei» | finché il cambio non è salvato il selettore di quel compito resta grigio, anche nella tabella filtrata, con «Salvataggio dello stato in corso…» | | |
 | H28 | (audit giro 35) Assistente con servizio in rete mai usato: «Invia la richiesta», poi nell'avviso «Ho capito, continua» e subito «Annulla» o Esc | durante il salvataggio «Annulla» è grigio ed Esc non chiude; la richiesta parte solo dopo la conferma | | |
+| H29 | (audit giro 37) Assistente: invia una richiesta (o, con il ponte, «Importa la risposta»), passa subito allo Scadenzario e torna all'Assistente prima della risposta | la scheda della richiesta è grigia con il motivo «… in corso»; alla risposta i comandi tornano attivi e la proposta creata compare in «Proposte dell'assistente» | | |
 
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

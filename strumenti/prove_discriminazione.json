@@ -3312,7 +3312,7 @@
  {
   "id": "G28-blocco",
   "file": "tutorprova/static/app.js",
-  "da": "  el.forEach(e => { e.disabled = true; });\n",
+  "da": "  el.forEach(blocca);\n",
   "a": "",
   "test": "tests/test_ui.py::test_g28_01_checklist_testo_scritto_dopo_il_clic_non_si_perde",
   "atteso": "seconda",
@@ -3330,10 +3330,11 @@
  {
   "id": "G28-02-ponte",
   "file": "tutorprova/static/app.js",
-  "da": "bloccaDurante([incolla, sub, ev.currentTarget]",
-  "a": "bloccaDurante([sub, ev.currentTarget]",
+  "da": "        const r = await bloccaDurante([incolla, ev.currentTarget], () => api(\"POST\", `/api/percorsi/${pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }),\n          \"Importazione della risposta in corso: i comandi si riattivano appena è finita.\", chiaveAssistente(pid));",
+  "a": "        const r = await bloccaDurante([ev.currentTarget], () => api(\"POST\", `/api/percorsi/${pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }),\n          \"Importazione della risposta in corso: i comandi si riattivano appena è finita.\");",
   "test": "tests/test_ui.py::test_g28_02_risposta_incollata_dopo_il_clic_non_si_perde",
-  "atteso": "Seconda domanda"
+  "atteso": "Seconda domanda",
+  "nota": "Dal giro 37 il campo è bloccato anche dalla chiave comune del ponte (G37-02): si tolgono insieme il campo dall'elenco e la chiave dell'importazione."
  },
  {
   "id": "G28-03",
@@ -3515,8 +3516,8 @@
  {
   "id": "G33-01",
   "file": "tutorprova/static/app.js",
-  "da": "    for (const e of controlliLegati(chiave)) {",
-  "a": "    for (const e of controlliLegati(chiave).slice(-1)) {",
+  "da": "    for (const e of controlliLegati(chiave)) if",
+  "a": "    for (const e of controlliLegati(chiave).slice(-1)) if",
   "test": "tests/test_ui.py::test_g33_01_salvataggio_della_scelta_blocca_tutti_i_comandi_dell_assistente",
   "atteso": "ignorato in silenzio",
   "nota": "Riproduce il registro di 2876cc6, che conservava un solo controllo legato per chiave."
@@ -3583,18 +3584,70 @@
  {
   "id": "G36-01",
   "file": "tutorprova/static/app.js",
-  "da": "            mostraErrore(riquadro, e.message);  // G36-01: visibile anche se la sezione è cambiata",
-  "a": "            riquadro.textContent = e.message;",
+  "da": "          mostraErrore(riquadro, errore.message);  // G36-01: visibile anche se la sezione è cambiata",
+  "a": "          riquadro.textContent = errore.message;",
   "test": "tests/test_ui.py::test_g36_01_errore_dell_assistente_visibile_dopo_cambio_di_sezione",
   "atteso": "Locator expected to be visible"
  },
  {
   "id": "G36-02",
   "file": "tutorprova/static/app.js",
-  "da": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll(\"input\")], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (mia !== ultimaPreparazione) return;\n",
-  "a": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n",
+  "da": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([sub, istr, bottone, ...elencoDocs.querySelectorAll(\"input\")], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      if (mia !== ultimaPreparazione) return;\n      const pre = h(\"textarea\", { readonly: true, id: \"messaggio-ponte\", \"aria-label\": \"Messaggio da copiare\", rows: \"10\" }, r.messaggio);\n      zonaMsg.replaceChildren(h(\"p\", { class: \"piccolo\" }, \"Messaggio pronto:\"), pre,\n        h(\"button\", { class: \"secondario\", onclick: async () => {\n          // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero\n          let copiato = false;\n          try { await navigator.clipboard.writeText(r.messaggio); copiato = true; }\n          catch (e) { pre.focus(); pre.select(); try { copiato = document.execCommand(\"copy\") === true; } catch (e2) { copiato = false; } }\n          if (copiato) avvisa(\"Messaggio copiato negli appunti.\");\n          else { pre.focus(); pre.select(); avvisa(\"Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).\", \"errore\"); }\n        } }, \"Copia\"), ...r.copertura.map(c => h(\"p\", { class: c.testo_disponibile === false ? \"avviso\" : \"piccolo\" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\", chiaveAssistente(pid));",
+  "a": "      const mia = ++ultimaPreparazione;\n      await bloccaDurante([], async () => {\n      const r = await api(\"POST\", `/api/percorsi/${pid}/ai/ponte/prepara`, dati);  // G25-01, stessa forma\n      const pre = h(\"textarea\", { readonly: true, id: \"messaggio-ponte\", \"aria-label\": \"Messaggio da copiare\", rows: \"10\" }, r.messaggio);\n      zonaMsg.replaceChildren(h(\"p\", { class: \"piccolo\" }, \"Messaggio pronto:\"), pre,\n        h(\"button\", { class: \"secondario\", onclick: async () => {\n          // G8-07 (audit giro 8): «copiato» solo se la copia è riuscita davvero\n          let copiato = false;\n          try { await navigator.clipboard.writeText(r.messaggio); copiato = true; }\n          catch (e) { pre.focus(); pre.select(); try { copiato = document.execCommand(\"copy\") === true; } catch (e2) { copiato = false; } }\n          if (copiato) avvisa(\"Messaggio copiato negli appunti.\");\n          else { pre.focus(); pre.select(); avvisa(\"Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).\", \"errore\"); }\n        } }, \"Copia\"), ...r.copertura.map(c => h(\"p\", { class: c.testo_disponibile === false ? \"avviso\" : \"piccolo\" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente\n      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\");",
   "test": "tests/test_ui.py::test_g36_02_preparazione_vecchia_non_sostituisce_la_recente",
   "atteso": "preparazione precedente",
-  "nota": "Due difese sovrapposte (scelte bloccate durante la preparazione, scarto della preparazione superata): si perturbano insieme."
+  "nota": "Tre difese sovrapposte (scelte bloccate, chiave comune del ponte dal giro 37, scarto della preparazione superata): si perturbano insieme."
+ },
+ {
+  "id": "G37-01",
+  "file": "tutorprova/static/app.js",
+  "da": "          }, \"Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.\", chiaveAssistente(pid));",
+  "a": "          }, \"Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.\");",
+  "test": "tests/test_ui.py::test_g37_01_richiesta_diretta_bloccata_anche_nella_vista_ridisegnata",
+  "atteso": "una seconda richiesta"
+ },
+ {
+  "id": "G37-01-vista",
+  "file": "tutorprova/static/app.js",
+  "da": "  return legaVista(chiave, h(\"div\", { class: \"scheda\" }, h(\"h3\", {}, \"Chiedi all'assistente\"),",
+  "a": "  return ((c, r) => r)(chiave, h(\"div\", { class: \"scheda\" }, h(\"h3\", {}, \"Chiedi all'assistente\"),",
+  "test": "tests/test_ui.py::test_g37_01_richiesta_diretta_bloccata_anche_nella_vista_ridisegnata",
+  "atteso": "Locator expected to be disabled",
+  "nota": "Con la sola chiave la seconda richiesta è comunque rifiutata (avviso esplicito); la prova misura il legame della vista ridisegnata, che deve nascere bloccata."
+ },
+ {
+  "id": "G37-02-importa",
+  "file": "tutorprova/static/app.js",
+  "da": "        const r = await bloccaDurante([incolla, ev.currentTarget], () => api(\"POST\", `/api/percorsi/${pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }),\n          \"Importazione della risposta in corso: i comandi si riattivano appena è finita.\", chiaveAssistente(pid));",
+  "a": "        const r = await bloccaDurante([incolla, ev.currentTarget], () => api(\"POST\", `/api/percorsi/${pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }),\n          \"Importazione della risposta in corso: i comandi si riattivano appena è finita.\");",
+  "test": "tests/test_ui.py::test_g37_02_preparazione_e_importazione_del_ponte_si_escludono[importa]",
+  "atteso": "è partita mentre la prima",
+  "nota": "Due difese sovrapposte sullo stato finale (chiave comune e conteggio dei blocchi): togliendo la sola chiave i comandi tornano attivi, ma la seconda operazione parte; il test lo rileva."
+ },
+ {
+  "id": "G37-02-prepara",
+  "file": "tutorprova/static/app.js",
+  "da": "      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\", chiaveAssistente(pid));",
+  "a": "      }, \"Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.\");",
+  "test": "tests/test_ui.py::test_g37_02_preparazione_e_importazione_del_ponte_si_escludono[prepara]",
+  "atteso": "è partita mentre la prima",
+  "nota": "Due difese sovrapposte sullo stato finale (chiave comune e conteggio dei blocchi): togliendo la sola chiave i comandi tornano attivi, ma la seconda operazione parte; il test lo rileva."
+ },
+ {
+  "id": "G37-03",
+  "file": "tutorprova/static/app.js",
+  "da": "          }, \"Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.\", chiaveAssistente(pid));",
+  "a": "          }, \"Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.\");",
+  "test": "tests/test_ui.py::test_g37_03_proposta_creata_compare_nella_vista_ridisegnata",
+  "atteso": "Domanda creata?",
+  "nota": "Stessa perturbazione di G37-01 (senza chiave la vista ridisegnata non viene riletta), misurata sul sintomo di G37-03."
+ },
+ {
+  "id": "G37-02-conteggio",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (--b.n === 0) { blocchiAttivi.delete(e); e.disabled = b.prima; }",
+  "a": "  b.n = 0; blocchiAttivi.delete(e); e.disabled = b.prima;",
+  "test": "tests/test_ui.py::test_g37_02_blocchi_sovrapposti_si_contano",
+  "atteso": "finito il primo blocco"
  }
 ]

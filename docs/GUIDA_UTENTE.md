@@ -137,6 +137,10 @@ riferiscono.
   compare l'avviso sulla privacy. Se vuoi che resti tutto sul computer, usa un modello scaricato e
   disattiva il cloud nelle impostazioni di Ollama.
 
+Le richieste all'assistente vanno una alla volta: mentre una richiesta, una preparazione o un'importazione del ponte
+è in corso, i comandi della scheda sono grigi e accanto compare il motivo, anche se cambi sezione e poi torni.
+Quando arriva la risposta, i comandi tornano attivi e le proposte nuove compaiono nell'elenco.
+
 L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato e il documento indicato. Il
 programma **non dice mai** che il brano è nel documento: se lo trova nel testo che ha letto, lo presenta come
 «Riferimento indicato dall'assistente», da controllare sull'originale; se non lo trova, ti avvisa («Citazione NON

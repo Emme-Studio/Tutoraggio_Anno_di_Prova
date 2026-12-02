@@ -859,3 +859,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Pacchetto `LAVORI/AUDIT/giro37/` (codice.zip 1 978 856 byte, sha256 81bfaed5…; CONTESTO.md 7e8253a3…).
   Conversazione https://chatgpt.com/c/6b0f9af6-ea24-83eb-9329-2e3d1525fd48. Prompt verificato nel compositore (una
   sola occorrenza, «n. 37», contratto v26) e allegati presenti prima dell'invio.
+
+## Audit giro 37 (ChatGPT, commit a0260cd) — esito
+
+- Verdetto 8,5/10 (giro 36: 8,5), **non idoneo**. Nessun Critico; 2 Alti (richiesta diretta ripetibile dopo un cambio
+  di sezione; preparazione e importazione del ponte sovrapposte, con il selettore lasciato disabilitato senza
+  spiegazione), 1 Medio (proposta creata non visibile nella vista ridisegnata). Sintesi:
+  `LAVORI/AUDIT/giro37/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 37:** D-071 (chiave comune `assistente:<pid>` per le richieste all'assistente, con schede
+  legate e rilettura della vista superata; conteggio dei blocchi per controllo in `bloccaDurante`). Tabella in
+  `LAVORI/AUDIT/giro37/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro37/ROSSO_SU_d982e61.txt` (5 falliti).
+- Suite: 1200 test verdi su Linux. Prove di discriminazione: 433/433 (6 nuove). Contratto v26.
+- Incidente: una prima esecuzione della suite è stata fermata dall'autore prima delle prove di discriminazione, per
+  aggiungere il conteggio dei blocchi. Suite e prove sono state rieseguite da capo sul codice finale.

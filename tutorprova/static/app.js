@@ -279,11 +279,28 @@ function contestoScrittura(ambito) {
 // inseriti nella pagina) ma portano la chiave nell'attributo `data-chiave-op`: all'avvio di un'operazione si cercano
 // nella pagina; quelli creati mentre l'operazione è in corso nascono disabilitati. Legare un controllo non lo sposta
 // mai: il motivo del blocco si aggiunge accanto (`legato`) o in testa alla vista (`legaVista`).
-const operazioniAttive = new Map();     // chiave -> { prima: Map(controllo -> disabled), testo, motivi }
+const operazioniAttive = new Map();     // chiave -> { bloccati: Set(controllo), testo, motivi }
 const TESTO_BLOCCO = "Salvataggio in corso: i campi si riattivano appena è finito.";
 
 function motivoBlocco(testo) {
   return h("p", { class: "piccolo stato-blocco", role: "status" }, testo);
+}
+
+// G37-02, la classe (§4.2): due blocchi diversi sullo stesso controllo (per esempio l'importazione del ponte e la
+// preparazione, o «Concludi» e il salvataggio di una voce) non si restituiscono a vicenda uno stato intermedio. Ogni
+// controllo conta i blocchi che lo tengono fermo e torna come era prima del primo solo quando finisce l'ultimo.
+const blocchiAttivi = new Map();        // controllo -> { n, prima }
+
+function blocca(e) {
+  const b = blocchiAttivi.get(e);
+  if (b) b.n++; else blocchiAttivi.set(e, { n: 1, prima: e.disabled });
+  e.disabled = true;
+}
+
+function sblocca(e) {
+  const b = blocchiAttivi.get(e);
+  if (!b) return;
+  if (--b.n === 0) { blocchiAttivi.delete(e); e.disabled = b.prima; }
 }
 
 function controlliLegati(chiave) {
@@ -293,7 +310,7 @@ function controlliLegati(chiave) {
 function legaControllo(chiave, el) {
   el.dataset.chiaveOp = chiave;
   const op = operazioniAttive.get(chiave);
-  if (op && !op.prima.has(el)) { op.prima.set(el, el.disabled); el.disabled = true; }
+  if (op && !op.bloccati.has(el)) { op.bloccati.add(el); blocca(el); }
   return el;
 }
 
@@ -322,28 +339,26 @@ function operazioneInCorso(chiave) {
 
 async function bloccaDurante(elementi, fn, testo = TESTO_BLOCCO, chiave = null) {
   if (chiave !== null && operazioneInCorso(chiave)) {  // G33-01: rifiuto esplicito, non silenzioso
-    avvisa("Un salvataggio sulla stessa voce è ancora in corso: attendi che finisca e riprova.", "errore");
+    avvisa(chiave.startsWith("assistente:")
+      ? "Una richiesta all'assistente è ancora in corso: attendi che finisca e riprova."
+      : "Un salvataggio sulla stessa voce è ancora in corso: attendi che finisca e riprova.", "errore");
     return undefined;
   }
   const el = elementi.filter(Boolean);
-  const prima = el.map(e => e.disabled);
   const motivo = motivoBlocco(testo);
   if (el.length && el[el.length - 1].isConnected) el[el.length - 1].after(motivo);
-  el.forEach(e => { e.disabled = true; });
-  const op = { prima: new Map(), testo, motivi: [], generazione: generazioneVista, pid: S.pid, vista: S.vista };
+  const op = { bloccati: new Set(el), testo, motivi: [], generazione: generazioneVista, pid: S.pid, vista: S.vista };
+  el.forEach(blocca);
   if (chiave !== null) {
     operazioniAttive.set(chiave, op);
-    for (const e of controlliLegati(chiave)) {
-      if (!el.includes(e)) { op.prima.set(e, e.disabled); e.disabled = true; }
-    }
+    for (const e of controlliLegati(chiave)) if (!op.bloccati.has(e)) { op.bloccati.add(e); blocca(e); }
   }
   let riuscita = false;  // G35-02 (audit giro 35): la rilettura della vista superata (e il suo messaggio) solo se riuscita
   try { const r = await fn(); riuscita = true; return r; } finally {
-    el.forEach((e, i) => { e.disabled = prima[i]; });
+    op.bloccati.forEach(sblocca);
     motivo.remove();
     if (chiave !== null) {
       operazioniAttive.delete(chiave);
-      for (const [e, v] of op.prima) e.disabled = v;
       op.motivi.forEach(m => m.remove());
       // G34-01: una vista della stessa sezione ricostruita durante l'operazione non torna operativa con i dati letti
       // prima della scrittura
@@ -1258,9 +1273,15 @@ function avvisoPrivacy(servizio, info, procedi) {
   document.body.append(dlg); dlg.showModal();
 }
 
+// G37-01/02 (audit giro 37): le richieste all'assistente di un percorso (richiesta diretta, preparazione e
+// importazione del ponte) sono una sola operazione per volta, legata per chiave come le scritture (D-067): una vista
+// ridisegnata mentre una richiesta è in corso nasce bloccata, e alla fine viene riletta (G37-03)
+const chiaveAssistente = pid => `assistente:${pid}`;
+
 function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiornaProposte) {
   const testo = h("textarea", { id: "richiesta" });
-  return h("div", { class: "scheda" }, h("h3", {}, "Chiedi all'assistente"),
+  const chiave = chiaveAssistente(S.pid);
+  return legaVista(chiave, h("div", { class: "scheda" }, h("h3", {}, "Chiedi all'assistente"),
     campo("Cosa vuoi chiedere?", testo, "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."), elencoDocs,
     info.in_rete ? h("p", { class: "avviso" }, `Il testo dei documenti scelti viene inviato a ${info.nome}.`) : null,
     h("button", { onclick: ev => {
@@ -1269,9 +1290,12 @@ function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiorn
       const pid = S.pid, richiesta = testo.value, documenti = [...scelti];  // G25-01, stessa forma: catturati al clic
       avvisoPrivacy(servizio, info, () => carica(async () => {
         // G36-02, stessa forma (§4.2): una richiesta per volta; il risultato mostrato è quello dell'ultima inviata
-        await bloccaDurante([testo, invia, ...elencoDocs.querySelectorAll("input")], async () => {
-          risultato.replaceChildren(h("p", {}, "Attendo la risposta dell'assistente…"));
-          try {
+        // G37-01: la chiave è quella del percorso da cui parte la richiesta; un errore fa fallire l'operazione (niente
+        // rilettura della vista superata, G35-02) e si mostra dopo lo sblocco
+        let errore = null;
+        try {
+          await bloccaDurante([testo, invia, ...elencoDocs.querySelectorAll("input")], async () => {
+            risultato.replaceChildren(h("p", {}, "Attendo la risposta dell'assistente…"));
             // G25-03 (audit giro 25): il servizio che l'utente vede è una condizione della richiesta
             const r = await api("POST", `/api/percorsi/${pid}/ai/esegui`, { richiesta, documenti_ids: documenti, servizio_atteso: servizio });
             const esito = `${r.proposte.length} proposte create (nessuna è ancora un dato: le decidi tu nella sezione Assistente AI).`;
@@ -1279,15 +1303,17 @@ function richiestaDiretta(servizio, info, elencoDocs, scelti, risultato, aggiorn
               r.errori.map(e => h("p", { class: "avviso" }, e)), r.dichiarazioni.flatMap(d => (d.copertura || []).map(c => h("p", { class: "piccolo" }, c)))));
             // G36-01 (audit giro 36): se nel frattempo l'utente ha cambiato sezione, esito ed errori diventano avvisi
             if (!risultato.isConnected) { avvisa(esito); r.errori.forEach(e => avvisa(e, "avviso")); }
-          } catch (e) {
-            const riquadro = h("p", { class: "errore", role: "alert" });
-            risultato.replaceChildren(riquadro);
-            mostraErrore(riquadro, e.message);  // G36-01: visibile anche se la sezione è cambiata
-          }
-        }, "Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.");
+          }, "Richiesta all'assistente in corso: i comandi si riattivano appena arriva la risposta.", chiaveAssistente(pid));
+        } catch (e) { errore = e; }
+        if (errore) {
+          const riquadro = h("p", { class: "errore", role: "alert" });
+          risultato.replaceChildren(riquadro);
+          mostraErrore(riquadro, errore.message);  // G36-01: visibile anche se la sezione è cambiata
+          return;
+        }
         if (risultato.isConnected) aggiornaProposte();
       }));
-    } }, "Invia la richiesta all'assistente"));
+    } }, "Invia la richiesta all'assistente")));
 }
 
 function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
@@ -1297,7 +1323,10 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
   let ultimaPreparazione = 0;
   const incolla = h("textarea", { id: "risposta-incollata" });
   const errore = h("p", { class: "errore", role: "alert", hidden: true });
-  return h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
+  const chiave = chiaveAssistente(S.pid);
+  // G37-02 (audit giro 37): preparazione e importazione condividono la chiave del percorso: si escludono a vicenda e
+  // ciascuna blocca tutti i comandi del ponte, che tornano esattamente come erano quando l'operazione finisce
+  return legaVista(chiave, h("div", { class: "scheda" }, h("h3", {}, "Ponte copia-incolla"),
     h("ol", {}, h("li", {}, "Scegli cosa far fare e i documenti, poi premi «Prepara messaggio»."), h("li", {}, "Copia il messaggio e incollalo nella chat che usi di solito."), h("li", {}, "Copia la risposta della chat e incollala qui sotto.")),
     campo("Cosa deve fare l'assistente", sub), campo("Istruzione (facoltativa)", istr), elencoDocs,
     h("button", { onclick: ev => { const bottone = ev.currentTarget; const pid = S.pid, dati = { subagente: sub.value, istruzione: istr.value, documenti_ids: [...scelti] }; avvisoPrivacy("ponte", S.stato.servizi.find(x => x.id === "ponte"), () => carica(async () => {
@@ -1316,16 +1345,19 @@ function richiestaPonte(elencoDocs, scelti, risultato, aggiornaProposte) {
           if (copiato) avvisa("Messaggio copiato negli appunti.");
           else { pre.focus(); pre.select(); avvisa("Copia automatica non riuscita: il testo è selezionato, premi Ctrl+C (Cmd+C su Mac).", "errore"); }
         } }, "Copia"), ...r.copertura.map(c => h("p", { class: c.testo_disponibile === false ? "avviso" : "piccolo" }, `Copertura: ${c.dichiarazione}`)));  // G7-02: la stessa frase inviata all'assistente
-      }, "Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.");
+      }, "Preparazione del messaggio in corso: i comandi si riattivano appena è pronto.", chiaveAssistente(pid));
     })); } }, "Prepara messaggio"), zonaMsg,
     h("h4", {}, "Incolla la risposta"), campo("Risposta della chat", incolla), errore,
     h("button", { onclick: async ev => {
       errore.hidden = true;
+      const pid = S.pid;
       try {
-        const r = await bloccaDurante([incolla, sub, ev.currentTarget], () => api("POST", `/api/percorsi/${S.pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }));
+        const r = await bloccaDurante([incolla, ev.currentTarget], () => api("POST", `/api/percorsi/${pid}/ai/ponte/importa`, { subagente: sub.value, testo: incolla.value }),
+          "Importazione della risposta in corso: i comandi si riattivano appena è finita.", chiaveAssistente(pid));
+        if (r === undefined) return;  // rifiutata perché un'altra richiesta è in corso: il motivo è già un avviso
         incolla.value = ""; avvisa(`${r.proposte.length} proposte importate: nessuna è ancora un dato.`); (r.avvisi || []).forEach(x => avvisa(x, "avviso")); aggiornaProposte();  // G29-04
       } catch (e) { mostraErrore(errore, e.message); }
-    } }, "Importa la risposta"));
+    } }, "Importa la risposta")));
 }
 
 async function vistaProposte(aggiorna) {

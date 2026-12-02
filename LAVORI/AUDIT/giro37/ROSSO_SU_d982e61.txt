@@ -1,0 +1,256 @@
+Esecuzione dei test del giro 37 sul commit congelato d982e61 (codice d66dbd1), 2026-12-02T04:45:34Z
+
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+_____ test_g37_01_richiesta_diretta_bloccata_anche_nella_vista_ridisegnata _____
+
+pagina = <Page url='http://127.0.0.1:38715/'>
+
+    def test_g37_01_richiesta_diretta_bloccata_anche_nella_vista_ridisegnata(pagina):
+        """G37-01 (audit giro 37): sul commit congelato il blocco della richiesta diretta valeva solo per la scheda da cui
+        era partita: cambiando sezione e tornando all'Assistente, una seconda richiesta partiva mentre la prima era in
+        corso. Ora la richiesta è legata per chiave e la vista ridisegnata nasce bloccata, con il motivo (F3)."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai", "ai_privacy_ok": {"openai": True}})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa vuoi chiedere?").fill("prima")
+        _trattieni_esegui(pagina)
+        pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+        pagina.wait_for_function("() => window.__invii === 1")
+        pagina.get_by_role("button", name="Scadenzario").click()
+        expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+        pagina.get_by_role("button", name="Assistente AI").click()
+        expect(pagina.get_by_role("heading", name="Chiedi all'assistente")).to_be_visible()
+        try:
+            pagina.get_by_label("Cosa vuoi chiedere?").fill("seconda", timeout=1500)
+            pagina.get_by_role("button", name="Invia la richiesta all'assistente").click(timeout=1500)
+            pagina.wait_for_timeout(800)
+        except PlaywrightTimeout:
+            pass
+>       assert pagina.evaluate("() => window.__invii") == 1, "una seconda richiesta è partita mentre la prima era in corso"
+E       AssertionError: una seconda richiesta è partita mentre la prima era in corso
+E       assert 2 == 1
+E        +  where 2 = evaluate('() => window.__invii')
+E        +    where evaluate = <Page url='http://127.0.0.1:38715/'>.evaluate
+
+tests/test_ui.py:2099: AssertionError
+___ test_g37_02_preparazione_e_importazione_del_ponte_si_escludono[importa] ____
+
+pagina = <Page url='http://127.0.0.1:38637/'>, prima = 'importa'
+
+    @pytest.mark.parametrize("prima", ["importa", "prepara"])
+    def test_g37_02_preparazione_e_importazione_del_ponte_si_escludono(pagina, prima):
+        """G37-02 (audit giro 37): sul commit congelato preparazione e importazione del ponte potevano essere in corso
+        insieme; finite entrambe (in un ordine o nell'altro) il selettore «Cosa deve fare l'assistente» restava disabilitato
+        senza alcuna spiegazione (F3). Ora condividono la chiave del percorso: mentre una è in corso l'altra non parte, e
+        alla fine tutti i comandi tornano attivi."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        sub = pagina.get_by_label("Cosa deve fare l'assistente")
+        sub.select_option("pianificatore")
+        pagina.get_by_label("Risposta della chat").fill(_punto_json("Domanda del ponte?"))
+        _trattieni_scritture(pagina, "/ai/ponte/")
+        pulsanti = {"importa": "Importa la risposta", "prepara": "Prepara messaggio"}
+        seconda = "prepara" if prima == "importa" else "importa"
+        pagina.get_by_role("button", name=pulsanti[prima]).click()
+        pagina.wait_for_function("() => window.__sospese.length === 1")
+        try:
+            pagina.get_by_role("button", name=pulsanti[seconda]).click(timeout=1500)
+            pagina.wait_for_function("() => window.__sospese.length === 2", timeout=1500)
+            partita_seconda = True
+        except PlaywrightTimeout:
+            partita_seconda = False
+            expect(pagina.get_by_role("button", name=pulsanti[seconda])).to_be_disabled()
+        pagina.evaluate("""async () => {
+            const attendi = ms => new Promise(r => setTimeout(r, ms));
+            for (const f of window.__sospese) { f(); await attendi(700); }
+            window.api = window.__originaleApi;
+        }""")
+>       expect(sub).to_be_enabled()
+E       AssertionError: Locator expected to be enabled
+E       Actual value: disabled 
+E       Call log:
+E         - Expect "to_be_enabled" get_by_label("Cosa deve fare l'assistente") with timeout 5000ms
+E         - waiting for get_by_label("Cosa deve fare l'assistente")
+E           14 × locator resolved to <select disabled>…</select>
+E              - unexpected value "disabled"
+E       
+E       Aria snapshot:
+E       - combobox "Cosa deve fare l'assistente" [disabled]:
+E         - option "estrattore scadenze — Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano."
+E         - option "lettore documenti — Risponde a una domanda usando i documenti caricati, con citazioni."
+E         - option "pianificatore — Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni." [selected]
+
+tests/test_ui.py:2136: AssertionError
+___ test_g37_02_preparazione_e_importazione_del_ponte_si_escludono[prepara] ____
+
+pagina = <Page url='http://127.0.0.1:52015/'>, prima = 'prepara'
+
+    @pytest.mark.parametrize("prima", ["importa", "prepara"])
+    def test_g37_02_preparazione_e_importazione_del_ponte_si_escludono(pagina, prima):
+        """G37-02 (audit giro 37): sul commit congelato preparazione e importazione del ponte potevano essere in corso
+        insieme; finite entrambe (in un ordine o nell'altro) il selettore «Cosa deve fare l'assistente» restava disabilitato
+        senza alcuna spiegazione (F3). Ora condividono la chiave del percorso: mentre una è in corso l'altra non parte, e
+        alla fine tutti i comandi tornano attivi."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte", "ai_privacy_ok": {"ponte": True}})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        sub = pagina.get_by_label("Cosa deve fare l'assistente")
+        sub.select_option("pianificatore")
+        pagina.get_by_label("Risposta della chat").fill(_punto_json("Domanda del ponte?"))
+        _trattieni_scritture(pagina, "/ai/ponte/")
+        pulsanti = {"importa": "Importa la risposta", "prepara": "Prepara messaggio"}
+        seconda = "prepara" if prima == "importa" else "importa"
+        pagina.get_by_role("button", name=pulsanti[prima]).click()
+        pagina.wait_for_function("() => window.__sospese.length === 1")
+        try:
+            pagina.get_by_role("button", name=pulsanti[seconda]).click(timeout=1500)
+            pagina.wait_for_function("() => window.__sospese.length === 2", timeout=1500)
+            partita_seconda = True
+        except PlaywrightTimeout:
+            partita_seconda = False
+            expect(pagina.get_by_role("button", name=pulsanti[seconda])).to_be_disabled()
+        pagina.evaluate("""async () => {
+            const attendi = ms => new Promise(r => setTimeout(r, ms));
+            for (const f of window.__sospese) { f(); await attendi(700); }
+            window.api = window.__originaleApi;
+        }""")
+>       expect(sub).to_be_enabled()
+E       AssertionError: Locator expected to be enabled
+E       Actual value: disabled 
+E       Call log:
+E         - Expect "to_be_enabled" get_by_label("Cosa deve fare l'assistente") with timeout 5000ms
+E         - waiting for get_by_label("Cosa deve fare l'assistente")
+E           14 × locator resolved to <select disabled>…</select>
+E              - unexpected value "disabled"
+E       
+E       Aria snapshot:
+E       - combobox "Cosa deve fare l'assistente" [disabled]:
+E         - option "estrattore scadenze — Legge i documenti e ne estrae i compiti con l'eventuale scadenza, citando il brano."
+E         - option "lettore documenti — Risponde a una domanda usando i documenti caricati, con citazioni."
+E         - option "pianificatore — Dato l'elenco dei compiti e la data di oggi, propone punti aperti utili e un piano a 14 giorni." [selected]
+
+tests/test_ui.py:2136: AssertionError
+__________________ test_g37_02_blocchi_sovrapposti_si_contano __________________
+
+pagina = <Page url='http://127.0.0.1:42117/'>
+
+    def test_g37_02_blocchi_sovrapposti_si_contano(pagina):
+        """G37-02, la classe (§4.2): due blocchi diversi sullo stesso controllo non si restituiscono a vicenda uno stato
+        intermedio. Finito il primo, il controllo resta bloccato finché non finisce anche il secondo, e alla fine torna come
+        era prima di entrambi. Prova al livello del meccanismo `bloccaDurante`, perché dopo G37-01/02 nessuna operazione
+        dell'interfaccia sovrappone più blocchi diversi sullo stesso controllo."""
+        prepara(pagina, "tutor")
+        pagina.goto(pagina.url_base + "/")
+        expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+        stati = pagina.evaluate("""async () => {
+            const b = document.createElement("button"); document.getElementById("contenuto").append(b);
+            const fine = [];
+            const attesa = () => new Promise(r => fine.push(r));
+            const prima = bloccaDurante([b], attesa, "uno");
+            const seconda = bloccaDurante([b], attesa, "due");
+            const esiti = [b.disabled];
+            fine[0](); await prima; esiti.push(b.disabled);
+            fine[1](); await seconda; esiti.push(b.disabled);
+            b.disabled = true;
+            const terza = bloccaDurante([b], attesa, "tre"); fine[2](); await terza; esiti.push(b.disabled);
+            b.remove();
+            return esiti;
+        }""")
+>       assert stati[1], "finito il primo blocco il controllo si è riattivato mentre il secondo era ancora in corso"
+E       AssertionError: finito il primo blocco il controllo si è riattivato mentre il secondo era ancora in corso
+E       assert False
+
+tests/test_ui.py:2165: AssertionError
+_________ test_g37_03_proposta_creata_compare_nella_vista_ridisegnata __________
+
+pagina = <Page url='http://127.0.0.1:44407/'>
+
+    def test_g37_03_proposta_creata_compare_nella_vista_ridisegnata(pagina):
+        """G37-03 (audit giro 37): sul commit congelato, se l'utente cambiava sezione e tornava all'Assistente durante la
+        richiesta, alla risposta l'avviso diceva «1 proposte create» mentre la sezione mostrava «Nessuna proposta in
+        attesa». Ora, finita la richiesta, la vista ridisegnata viene riletta e la proposta compare."""
+        pid = prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai", "ai_privacy_ok": {"openai": True}})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        expect(pagina.get_by_text("Nessuna proposta in attesa.")).to_be_visible()
+        pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca i punti da chiarire")
+        _trattieni_esegui(pagina)
+        pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+        pagina.wait_for_function("() => window.__invii === 1")
+        pagina.get_by_role("button", name="Scadenzario").click()
+        expect(pagina.get_by_role("heading", name="Scadenzario")).to_be_visible()
+        pagina.get_by_role("button", name="Assistente AI").click()
+        expect(pagina.get_by_text("Nessuna proposta in attesa.")).to_be_visible()
+        post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "pianificatore", "testo": _punto_json("Domanda creata?")})
+        _rilascia_api(pagina)
+>       expect(pagina.locator(".proposta").get_by_label("Domanda")).to_have_value("Domanda creata?")
+E       AssertionError: Locator expected to have Value 'Domanda creata?'
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_have_value" locator(".proposta").get_by_label("Domanda") with timeout 5000ms
+E         - waiting for locator(".proposta").get_by_label("Domanda")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)"
+E           - option "OpenAI" [selected]
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - text: Modello (puoi cambiarlo se il fornitore lo rinomina)
+E         - textbox "Modello (puoi cambiarlo se il fornitore lo rinomina)": gpt-6-luna
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Chiave API di OpenAI" [level=3]
+E         - paragraph: Nessuna chiave salvata.
+E         - text: Chiave API
+E         - textbox "Chiave API Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."
+E         - text: Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto.
+E         - button "Salva la chiave"
+E         - heading "Chiedi all'assistente" [level=3]
+E         - text: Cosa vuoi chiedere?
+E         - 'textbox "Cosa vuoi chiedere? Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."'
+E         - text: "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - paragraph: Il testo dei documenti scelti viene inviato a OpenAI.
+E         - button "Invia la richiesta all'assistente"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2188: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_ui.py::test_g37_01_richiesta_diretta_bloccata_anche_nella_vista_ridisegnata
+FAILED tests/test_ui.py::test_g37_02_preparazione_e_importazione_del_ponte_si_escludono[importa]
+FAILED tests/test_ui.py::test_g37_02_preparazione_e_importazione_del_ponte_si_escludono[prepara]
+FAILED tests/test_ui.py::test_g37_02_blocchi_sovrapposti_si_contano - Asserti...
+FAILED tests/test_ui.py::test_g37_03_proposta_creata_compare_nella_vista_ridisegnata
+5 failed, 81 deselected in 23.92s
