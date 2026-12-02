@@ -839,3 +839,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Incidente: una prima asserzione di G35-02 passava anche sul codice congelato; corretta prima dell'esito.
 - **CI rev42 (0894693):** 1193/1193 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 36 preparato su questo codice.
+- **Audit giro 36 inviato** a ChatGPT (sforzo Alto) alle ~04:20 del 02/12 sul commit 8bbf6e5 (codice 0894693 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro36/` (codice.zip 1 968 406 byte, sha256 0fba8169…; CONTESTO.md 26fc3f16…).
+  Conversazione https://chatgpt.com/c/6b0f8d70-5c0c-83eb-bdb3-4330e805bdf2. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 36», contratto v26) e allegati presenti prima dell'invio.
