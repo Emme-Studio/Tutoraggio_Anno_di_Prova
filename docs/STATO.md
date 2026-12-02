@@ -874,3 +874,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   aggiungere il conteggio dei blocchi. Suite e prove sono state rieseguite da capo sul codice finale.
 - **CI rev44 (06b2bb3):** 1200/1200 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 38 preparato su questo codice.
+- **Audit giro 38 inviato** a ChatGPT (sforzo Alto) alle ~06:25 del 02/12 sul commit 991a428 (codice 06b2bb3 +
+  evidenze CI). Pacchetto `LAVORI/AUDIT/giro38/` (codice.zip 1 990 455 byte, sha256 07d69102…; CONTESTO.md 8155f4eb…).
+  Conversazione https://chatgpt.com/c/6b0faace-1658-83eb-8966-79ff1705828d. Prompt verificato nel compositore (una
+  sola occorrenza, «n. 38», contratto v26) e allegati presenti prima dell'invio.
