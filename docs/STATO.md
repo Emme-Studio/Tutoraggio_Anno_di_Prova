@@ -1210,3 +1210,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   stata fermata, un file perturbato è stato ripristinato dalla copia verificata, e l'esecuzione è ripartita da capo.
 - Suite: 1505 test verdi su Linux (1499 + 6), su una copia verificata dell'albero.
 - Prove di discriminazione: 589/589 (6 nuove).
+- **CI rev62 (a2701c0):** 1505/1505 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 56 preparato su questo codice.
