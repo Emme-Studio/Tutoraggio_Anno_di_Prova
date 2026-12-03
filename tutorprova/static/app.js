@@ -1249,11 +1249,13 @@ async function vistaAssistente() {
     // bloccati il campo e entrambi i pulsanti
     const comandiChiave = () => [...chiave.closest(".scheda").querySelectorAll("input, button")];
     radice.append(legaVista(`chiave:${servizio}`, h("div", { class: "scheda" }, h("h3", {}, `Chiave API di ${info.nome}`),
-      h("p", {}, chiaviPresenti[servizio] ? h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).") : "Nessuna chiave salvata."),
+      h("p", {}, !chiaviPresenti[servizio] ? "Nessuna chiave salvata."
+        : (chiaviPresenti.solo_sessione || {})[servizio] ? h("span", { class: "avviso" }, "Una chiave è in uso solo per questa sessione (non viene mai mostrata): non è nel portachiavi del sistema e sparirà alla chiusura del programma.")
+        : h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).")),
       campo("Chiave API", chiave, "Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."),
       h("div", { class: "barra" },
         h("button", { onclick: () => carica(async () => { const c = contestoScrittura(chiave.closest(".scheda")); const r = await bloccaDurante(comandiChiave(), () => api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value }), TESTO_BLOCCO, `chiave:${servizio}`); if (r === undefined) return; chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); aggiornaDopoScrittura(c); }) }, "Salva la chiave"),
-        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); await bloccaDurante(comandiChiave(), () => api("DELETE", `/api/chiavi/${servizio}`), TESTO_BLOCCO, `chiave:${servizio}`); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null))));
+        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); const r = await bloccaDurante(comandiChiave(), () => api("DELETE", `/api/chiavi/${servizio}`), TESTO_BLOCCO, `chiave:${servizio}`); if (r && r.avviso) avvisa(r.avviso, "errore"); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null))));
   }
   // ---- richiesta
   const scelti = new Set();

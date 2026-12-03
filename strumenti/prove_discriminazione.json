@@ -246,8 +246,8 @@
  {
   "id": "chiavi-mai-restituite",
   "file": "tutorprova/rotte.py",
-  "da": "return jsonify({s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE})",
-  "a": "return jsonify({s: chiavi.leggi_chiave(s) or False for s in servizi.SERVIZI_CON_CHIAVE})",
+  "da": "presenti = {s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE}",
+  "a": "presenti = {s: chiavi.leggi_chiave(s) or False for s in servizi.SERVIZI_CON_CHIAVE}",
   "test": "tests/test_api.py::test_chiavi_mai_restituite",
   "atteso": "SEGRETISSIMA"
  },
@@ -3470,8 +3470,8 @@
  {
   "id": "G31-01-portachiavi",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "    with _BLOCCO_CHIAVI:\n        _elimina(servizio)",
-  "a": "    _elimina(servizio)",
+  "da": "    with _BLOCCO_CHIAVI:\n        return _elimina(servizio)",
+  "a": "    return _elimina(servizio)",
   "test": "tests/test_giro31.py::test_g31_01_eliminazione_non_annullata_da_un_salvataggio_precedente",
   "atteso": "is None"
  },
@@ -5141,5 +5141,61 @@
   "a": "    if False:\n",
   "test": "tests/test_giro59.py::test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta",
   "atteso": "assert"
+ },
+ {
+  "id": "G60-01-elimina",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza\n        return AVVISO_PRECEDENTE_NON_VERIFICABILE\n",
+  "a": "        # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza\n        return \"\"\n",
+  "test": "tests/test_giro60.py::test_g60_01_elimina_senza_portachiavi_non_si_dichiara_verificata",
+  "atteso": "assert"
+ },
+ {
+  "id": "G60-01-rotta",
+  "file": "tutorprova/rotte.py",
+  "da": "        return jsonify(presente=False, avviso=avviso)",
+  "a": "        return jsonify(presente=False)",
+  "test": "tests/test_giro60.py::test_g60_01_rotta_delete_riporta_l_avviso",
+  "atteso": "assert"
+ },
+ {
+  "id": "G60-01-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": " if (r && r.avviso) avvisa(r.avviso, \"errore\"); aggiornaDopoScrittura(c);",
+  "a": " aggiornaDopoScrittura(c);",
+  "test": "tests/test_ui.py::test_g60_01_elimina_senza_portachiavi_avvisa",
+  "atteso": "to_be_visible"
+ },
+ {
+  "id": "G60-01-salva",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        precedente = \"nessuna\" if kr is not None else \"non_verificata\"\n",
+  "a": "        precedente = \"nessuna\"\n",
+  "test": "tests/test_giro60.py::test_g60_01_salva_senza_portachiavi_dice_che_la_precedente_non_e_verificata",
+  "atteso": "assert"
+ },
+ {
+  "id": "G60-01-coda",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    coda = (\" \" + AVVISO_PRECEDENTE_NON_VERIFICABILE) if precedente == \"non_verificata\" else \"\"\n",
+  "a": "    coda = \"\"\n",
+  "test": "tests/test_giro60.py::test_g60_01_salva_con_backend_non_sicuro_dice_che_la_precedente_non_e_verificata",
+  "atteso": "assert"
+ },
+ {
+  "id": "G60-02-api",
+  "file": "tutorprova/rotte.py",
+  "da": "\"solo_sessione\": {s: presenti[s] and chiavi.solo_sessione(s)",
+  "a": "\"solo_sessione\": {s: False",
+  "test": "tests/test_giro60.py::test_g60_02_api_distingue_la_chiave_di_sessione",
+  "atteso": "assert"
+ },
+ {
+  "id": "G60-02-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": ": (chiaviPresenti.solo_sessione || {})[servizio] ?",
+  "a": ": false ?",
+  "test": "tests/test_ui.py::test_g60_02_chiave_di_sessione_non_dichiarata_salvata",
+  "atteso": "to_be_visible"
  }
 ]

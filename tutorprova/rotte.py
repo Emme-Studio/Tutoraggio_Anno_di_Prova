@@ -520,8 +520,11 @@ def registra(app) -> None:
 
     @app.get("/api/chiavi")
     def api_chiavi():
-        # Solo la presenza: mai il valore (C29)
-        return jsonify({s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE})
+        # Solo la presenza: mai il valore (C29). G60-02 (audit giro 60): «solo_sessione» dice quali chiavi in uso non
+        # sono salvate nel portachiavi e spariranno alla chiusura del programma
+        presenti = {s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE}
+        return jsonify({**presenti, "solo_sessione": {s: presenti[s] and chiavi.solo_sessione(s)
+                                                      for s in servizi.SERVIZI_CON_CHIAVE}})
 
     @app.post("/api/chiavi/<servizio>")
     def api_chiave_imposta(servizio):
@@ -532,8 +535,8 @@ def registra(app) -> None:
 
     @app.delete("/api/chiavi/<servizio>")
     def api_chiave_elimina(servizio):
-        chiavi.elimina_chiave(servizio)
-        return jsonify(presente=False)
+        avviso = chiavi.elimina_chiave(servizio)
+        return jsonify(presente=False, avviso=avviso)  # G60-01: l'avviso dice se l'eliminazione non è verificata
 
     # ------------------------------------------------------------ assistente
 

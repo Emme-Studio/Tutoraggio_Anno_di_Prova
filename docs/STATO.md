@@ -1304,3 +1304,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   salvata). Sintesi: `LAVORI/AUDIT/giro60/RISPOSTA_CHATGPT_SINTESI.md`.
 - **Fine del blocco** scelto alle 17:40 (opzione A). La rimediazione del giro 60 non è iniziata nel codice: nessun
   commit o prova lasciati a metà.
+- **Ripresa alle 22:58 del 3 dicembre** su indicazione del committente («vai avanti con i giri fino a domani alle 14
+  orario di Roma»): rimediazione del giro 60 e giri successivi fino alle 14:00 del 4 dicembre, poi fermo e recap.
+
+## Rimediazione del giro 60 (rev67) — 2026-12-03, dalle 22:58
+
+- G60-01 (Alto condizionato) e G60-02 (Basso) corretti: D-097, `LAVORI/AUDIT/giro60/RIMEDIAZIONE.md`.
+- Test nuovi: 8 in `tests/test_giro60.py`, 3 in `tests/test_ui.py`; 9 rossi su 5b5f478 per la ragione attesa, 2
+  protettivi verdi (`LAVORI/AUDIT/giro60/ROSSO_SU_5b5f478.txt`). 3 test dell'interfaccia esistenti aggiornati:
+  confermavano la frase inesatta di G60-02.
+- Suite: 1550/1550 verdi su Linux (1539 + 11), su una copia verificata dell'albero.
+- Prove di discriminazione: 619/619 (7 nuove, 2 riposizionate), dalle 23:08 alle 23:57; impronte dei 22 file
+  perturbabili coincidenti prima e dopo.

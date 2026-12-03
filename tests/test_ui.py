@@ -18,6 +18,10 @@ from playwright.sync_api import TimeoutError as PlaywrightTimeout, expect, sync_
 from tutorprova import avvio, dominio, scambio  # noqa: E402
 from tutorprova import modello_nazionale as mn  # noqa: E402
 from tutorprova.ai import chiavi  # noqa: E402
+
+# G60-02 (audit giro 60): nell'ambiente di prova non c'è un portachiavi di sistema sicuro, quindi la chiave vale solo per la
+# sessione; fino al giro 59 questi test si aspettavano «Una chiave è salvata», cioè proprio la frase inesatta del rilievo
+SOLO_SESSIONE = "Una chiave è in uso solo per questa sessione"
 from tutorprova.db import Archivio  # noqa: E402
 
 pytestmark = pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")  # chiusura di waitress
@@ -512,7 +516,7 @@ def test_assistente_servizio_in_rete_avviso_privacy(pagina):
     pagina.get_by_role("button", name="Assistente AI").click()
     pagina.get_by_label("Chiave API").fill("sk-prova-non-mostrare")
     pagina.get_by_role("button", name="Salva la chiave").click()
-    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+    expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()   # G60-02: qui non c'è un portachiavi sicuro
     assert "sk-prova-non-mostrare" not in pagina.content()
     assert pagina.get_by_label("Chiave API").input_value() == ""
     pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()   # senza testo: spiega
@@ -1345,7 +1349,7 @@ def test_g28_02_chiave_scritta_dopo_il_clic_non_si_perde(pagina):
     _rilascia_api(pagina)
     if scritto:
         expect(pagina.get_by_label("Chiave API")).to_have_value("seconda-chiave-di-prova")
-    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+    expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()   # G60-02: qui non c'è un portachiavi sicuro
 
 
 def test_g28_02_risposta_incollata_dopo_il_clic_non_si_perde(pagina):
@@ -1644,7 +1648,7 @@ def test_g31_01_elimina_chiave_non_si_sovrappone_al_salvataggio(pagina):
     post(pagina, "/api/chiavi/openai", {"chiave": "vecchia-chiave-di-prova"})
     pagina.goto(pagina.url_base + "/")
     pagina.get_by_role("button", name="Assistente AI").click()
-    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+    expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()   # G60-02: qui non c'è un portachiavi sicuro
     pagina.get_by_label("Chiave API").fill("nuova-chiave-di-prova")
     pagina.evaluate("""() => {
         const originale = api; window.__originaleApi = originale; window.__sospese = [];
@@ -2562,3 +2566,64 @@ def test_g48_un_controllo_porta_piu_chiavi(pagina):
         return [b.dataset.chiaveOp, durante];
     }""")
     assert esito == ["prova-1 prova-2", [True, True]], esito
+
+
+class _PortachiaviSicuroFinto:
+    """Un portachiavi che conserva davvero le chiavi (in memoria), dichiarato sicuro dal test."""
+
+    def __init__(self):
+        self.dati = {}
+
+    def set_password(self, s, u, p):
+        self.dati[(s, u)] = p
+
+    def get_password(self, s, u):
+        return self.dati.get((s, u))
+
+    def delete_password(self, s, u):
+        self.dati.pop((s, u), None)
+
+
+def _apri_assistente(pagina):
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+
+
+def test_g60_02_chiave_di_sessione_non_dichiarata_salvata(pagina, monkeypatch):
+    """G60-02 (audit giro 60): sul commit congelato una chiave rimasta solo nella memoria della sessione era presentata
+    come «Una chiave è salvata»."""
+    monkeypatch.setattr(chiavi, "_kr", lambda: None)
+    _apri_assistente(pagina)
+    pagina.get_by_label("Chiave API").fill("sk-prova-di-sessione")
+    pagina.get_by_role("button", name="Salva la chiave").click()
+    expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()
+    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_have_count(0)
+
+
+def test_g60_02_chiave_nel_portachiavi_dichiarata_salvata(pagina, monkeypatch):
+    """Protettivo: con un portachiavi sicuro che conserva la chiave, la frase resta «Una chiave è salvata»."""
+    kr = _PortachiaviSicuroFinto()
+    monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+    _apri_assistente(pagina)
+    pagina.get_by_label("Chiave API").fill("sk-prova-salvata")
+    pagina.get_by_role("button", name="Salva la chiave").click()
+    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+    expect(pagina.get_by_text(SOLO_SESSIONE)).to_have_count(0)
+    assert list(kr.dati.values()) == ["sk-prova-salvata"]
+
+
+def test_g60_01_elimina_senza_portachiavi_avvisa(pagina, monkeypatch):
+    """G60-01 (audit giro 60): sul commit congelato, senza portachiavi raggiungibile, «Elimina la chiave» toglieva la
+    chiave della sessione e non diceva nulla di una chiave salvata in precedenza, che può tornare."""
+    monkeypatch.setattr(chiavi, "_kr", lambda: None)
+    _apri_assistente(pagina)
+    pagina.get_by_label("Chiave API").fill("sk-prova-da-eliminare")
+    pagina.get_by_role("button", name="Salva la chiave").click()
+    expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()
+    # anche l'avviso del salvataggio contiene la frase: lo si toglie, così resta solo quello dell'eliminazione
+    pagina.evaluate("document.getElementById('messaggi').replaceChildren()")
+    pagina.get_by_role("button", name="Elimina la chiave").click()
+    expect(pagina.get_by_role("alert").filter(has_text="potrebbe essere ancora lì")).to_be_visible()
+    expect(pagina.get_by_text("Nessuna chiave salvata.")).to_be_visible()

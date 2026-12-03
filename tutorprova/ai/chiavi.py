@@ -30,6 +30,13 @@ MODULI_PORTACHIAVI_SICURI = ("keyring.backends.Windows", "keyring.backends.macOS
                              "keyring.backends.libsecret", "keyring.backends.kwallet")
 
 
+# G60-01 (audit giro 60): senza portachiavi raggiungibile non si può sapere se vi è rimasta una chiave salvata prima
+AVVISO_PRECEDENTE_NON_VERIFICABILE = ("Il portachiavi del sistema non è raggiungibile in questo momento: se una "
+                                      "chiave era stata salvata in precedenza, potrebbe essere ancora lì e tornare "
+                                      "attiva quando il portachiavi sarà di nuovo disponibile. Controlla in "
+                                      "Gestione credenziali (Windows) o Accesso Portachiavi (Mac).")
+
+
 def _backend_sicuro(backend) -> bool:
     try:
         from keyring.backends.chainer import ChainerBackend
@@ -71,7 +78,8 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
     with _BLOCCO_CHIAVI:
         kr = _kr()
         motivo = None if kr is not None else _kr_e_motivo()[1]
-        precedente = "nessuna"
+        # G60-01 (audit giro 60): senza portachiavi raggiungibile la presenza di una chiave precedente non è verificata
+        precedente = "nessuna" if kr is not None else "non_verificata"
         if kr is not None:
             try:
                 kr.set_password(APP_SLUG, servizio, chiave)
@@ -100,14 +108,16 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
                           "possibile verificare se vi è rimasta una chiave precedente: in questa sessione si usa la "
                           "nuova; se ce n'era una precedente, al prossimo avvio potrebbe tornare. Controlla in Gestione "
                           "credenziali (Windows) o Accesso Portachiavi (Mac)."}
+    extra = {"precedente_incerta": True} if precedente == "non_verificata" else {}
+    coda = (" " + AVVISO_PRECEDENTE_NON_VERIFICABILE) if precedente == "non_verificata" else ""
     if motivo and motivo.startswith("non sicuro:"):
-        return {"persistente": False,
+        return {"persistente": False, **extra,
                 "avviso": f"Il portachiavi disponibile ({motivo.split(':', 1)[1]}) non è uno di quelli sicuri del "
                           f"sistema: per non salvarla in un posto non protetto, la chiave di {etichetta} vale solo "
-                          "finché il programma resta aperto e andrà reinserita al prossimo avvio."}
-    return {"persistente": False,
+                          "finché il programma resta aperto e andrà reinserita al prossimo avvio." + coda}
+    return {"persistente": False, **extra,
             "avviso": f"Il portachiavi di sistema non è disponibile: la chiave di {etichetta} "
-                      "vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio."}
+                      "vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio." + coda}
 
 
 def _togli_precedente(kr, servizio: str) -> str:
@@ -126,6 +136,12 @@ def _togli_precedente(kr, servizio: str) -> str:
         return "rimasta" if kr.get_password(APP_SLUG, servizio) else "tolta"
     except Exception:  # noqa: BLE001
         return "incerta"
+
+
+def solo_sessione(servizio: str) -> bool:
+    """G60-02 (audit giro 60): vero se la chiave in uso è solo nella memoria della sessione (sparirà alla chiusura)."""
+    with _BLOCCO_CHIAVI:
+        return servizio in _SESSIONE
 
 
 def leggi_chiave(servizio: str) -> str | None:
@@ -151,29 +167,33 @@ def _senza_portachiavi(e: Exception) -> bool:
         return False
 
 
-def elimina_chiave(servizio: str) -> None:
-    """G2-10 (audit giro 2): l'eliminazione si dichiara riuscita solo se la chiave non è più leggibile."""
+def elimina_chiave(servizio: str) -> str:
+    """G2-10 (audit giro 2): l'eliminazione si dichiara riuscita solo se la chiave non è più leggibile.
+    Restituisce un avviso (vuoto se l'eliminazione è verificata)."""
     if not _controlla(servizio):
-        return
+        return ""
     with _BLOCCO_CHIAVI:
-        _elimina(servizio)
+        return _elimina(servizio)
 
 
-def _elimina(servizio: str) -> None:
+def _elimina(servizio: str) -> str:
     _SESSIONE.pop(servizio, None)
     kr = _kr()
     if kr is None:
-        return
+        # G60-01 (audit giro 60): la chiave della sessione è tolta, ma il portachiavi non è raggiungibile: non si
+        # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza
+        return AVVISO_PRECEDENTE_NON_VERIFICABILE
     try:
         if kr.get_password(APP_SLUG, servizio):
             kr.delete_password(APP_SLUG, servizio)
         ancora = kr.get_password(APP_SLUG, servizio)
     except Exception as e:  # noqa: BLE001
         if _senza_portachiavi(e):
-            return  # nessun portachiavi: la chiave era solo in memoria ed è già stata tolta
+            return AVVISO_PRECEDENTE_NON_VERIFICABILE  # G60-01: stessa forma
         raise ErroreDominio("Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema "
                             f"({type(e).__name__}). La chiave potrebbe essere ancora salvata: riprova o "
                             "rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac).", 503)
     if ancora:
         raise ErroreDominio("La chiave risulta ancora nel portachiavi del sistema dopo l'eliminazione: rimuovila da "
                             "Gestione credenziali (Windows) o Accesso Portachiavi (Mac).", 503)
+    return ""
