@@ -1273,3 +1273,12 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 59 inviato** a ChatGPT il 2026-12-03 alle 17:05 circa, sul commit b63f72d (codice 423a5fa + evidenze CI).
   Allegati `codice.zip` (2 238 242 byte, sha256 5d705f339d3ab47d…) e `CONTESTO.md` (sha256 48692da2b067aa4b…).
   Conversazione https://chatgpt.com/c/6b119316-67c4-83ed-af3f-7258ef07b20e. Prompt identico al giro 58 tranne il numero.
+
+## Audit giro 59 (ChatGPT, commit b63f72d, contratto v27) — esito, NON ancora rimediato
+
+- Verdetto 8,0/10 (giro 58: 9,0). 1 Alto condizionato (backend di `keyring` non sicuro accettato senza controllo),
+  1 Medio (salvataggio della chiave dichiarato persistente con un backend che non conserva nulla: riprodotto
+  dall'autore con il backend nullo) e 1 Basso (chiave precedente dichiarata rimasta senza poterlo accertare). Sintesi:
+  `LAVORI/AUDIT/giro59/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Fermo alle 18:00** come richiesto dal committente. La rimediazione del giro 59 non è iniziata nel codice: nessun
+  commit o prova lasciati a metà. Correzione prevista descritta nella sintesi.
