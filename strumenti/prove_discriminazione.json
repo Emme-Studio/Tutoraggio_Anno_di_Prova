@@ -505,10 +505,11 @@
  {
   "id": "G2-07",
   "file": "tutorprova/ai/subagenti.py",
-  "da": "\\n{r['testo']}\\n\" if senza_pagine",
-  "a": "\\n{r['testo']}\\n\" if False",
+  "da": "        intestazione = (f\"[testo unico — per citarlo usa pagina {r['pagina']}]\\n\" if senza_pagine",
+  "a": "        intestazione = (f\"[testo unico — per citarlo usa pagina {r['pagina']}]\\n\" if False",
   "test": "tests/test_ai.py::test_g2_07_testo_unico_senza_pagina",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "Riposizionata al giro 51: il blocco ora separa intestazione e testo (G51-03)."
  },
  {
   "id": "G2-10",
@@ -710,10 +711,11 @@
  {
   "id": "G2-07-residuo",
   "file": "tutorprova/ai/proposte.py",
-  "da": "            dove = f\"a pagina {r['pagina']} del testo\" if doc[\"pagine\"] else \"nel testo unico\"",
-  "a": "            dove = f\"a pagina {r['pagina']} del testo\"",
+  "da": "            dove = (\"nel testo unico\" if dominio.senza_pagine_fisse(doc[\"pagine\"], doc[\"nome_originale\"])  # G51-04",
+  "a": "            dove = (\"nel testo unico\" if False  # G51-04",
   "test": "tests/test_ai.py::test_g3_09_nota_aggiornata_con_l_esito_e_testo_unico",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "Riposizionata al giro 51: la condizione usa la regola unica senza_pagine_fisse (G51-04)."
  },
  {
   "id": "G3-10",
@@ -4567,7 +4569,7 @@
  {
   "id": "G50-01-modelli-testo",
   "file": "tutorprova/config.py",
-  "da": "                    modelli[servizio] = dominio.valida_testo(nome, \"nome del modello\")",
+  "da": "                    modelli[servizio] = dominio.valida_testo(nome, \"nome del modello\", \"Il nome del modello è vuoto.\")",
   "a": "                    modelli[servizio] = nome",
   "test": "tests/test_giro50.py::test_g50_01_modelli_non_validi[modelli5]",
   "atteso": "assert",
@@ -4604,5 +4606,85 @@
   "a": "\"Citazione NON trovata nel documento: controllala prima di approvare.\"",
   "test": "tests/test_ui.py::test_assistente_ponte_fino_all_approvazione",
   "atteso": "to contain text"
+ },
+ {
+  "id": "G51-01",
+  "file": "tutorprova/config.py",
+  "da": "modelli[servizio] = dominio.valida_testo(nome, \"nome del modello\", \"Il nome del modello è vuoto.\")",
+  "a": "modelli[servizio] = dominio.valida_testo(nome, \"nome del modello\")",
+  "test": "tests/test_giro51.py::test_g51_01_nome_del_modello_vuoto_vale_il_predefinito[ ]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G51-01-ollama",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        if not url_locale(base):\n            raise ErroreDominio(\"Ollama si può usare solo",
+  "a": "        if False:\n            raise ErroreDominio(\"Ollama si può usare solo",
+  "test": "tests/test_giro51.py::test_g51_01_ollama_non_locale_rifiutato_all_uso[https://example.invalid]",
+  "atteso": [
+   "Regex pattern did not match",
+   "AttributeError",
+   "TypeError",
+   "DID NOT RAISE",
+   "assert"
+  ],
+  "nota": "Protettiva: senza il controllo all'uso partirebbe una richiesta verso l'indirizzo salvato; il test registra ogni tentativo e qualunque esito diverso dal rifiuto con il motivo è rosso."
+ },
+ {
+  "id": "G51-02",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    except http.client.HTTPException:\n",
+  "a": "    except ZeroDivisionError:\n",
+  "test": "tests/test_giro51.py::test_g51_02_risposta_http_interrotta",
+  "atteso": "IncompleteRead"
+ },
+ {
+  "id": "G51-03",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "            if not incluse and testo_leggibile(porzione):",
+  "a": "            if not incluse and max_caratteri > 0:",
+  "test": "tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[nota.txt-None-1]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G51-03-disponibile",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "\"testo_disponibile\": bool(incluse),  # G51-03: testo davvero fornito",
+  "a": "\"testo_disponibile\": bool(con_testo),",
+  "test": "tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[decreto.pdf-auto-5]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G51-03-dichiarazione",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "    if cop.get(\"testo_disponibile\") is False and cop.get(\"testo_estratto\"):",
+  "a": "    if False:",
+  "test": "tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[decreto.pdf-auto-11]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G51-03-protettiva",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "            porzione = r[\"testo\"][:max(0, max_caratteri - len(intestazione))]",
+  "a": "            porzione = \"\"",
+  "test": "tests/test_giro51.py::test_g51_03_pagina_tagliata_con_testo_resta_inclusa",
+  "atteso": "assert",
+  "nota": "Protettiva: se nel limite entra testo leggibile la pagina tagliata deve restare inclusa."
+ },
+ {
+  "id": "G51-04",
+  "file": "tutorprova/dominio.py",
+  "da": "    return pagine is None and estensione_originale(nome_originale) in SENZA_PAGINE_FISSE",
+  "a": "    return pagine is None",
+  "test": "tests/test_giro51.py::test_g51_04_pdf_senza_pagine_non_e_testo_unico",
+  "atteso": "assert"
+ },
+ {
+  "id": "G51-04-nota",
+  "file": "tutorprova/ai/proposte.py",
+  "da": "    if limite == 0:  # G51-04",
+  "a": "    if False:  # G51-04",
+  "test": "tests/test_giro51.py::test_g51_04_pdf_senza_pagine_non_e_testo_unico",
+  "atteso": "assert"
  }
 ]

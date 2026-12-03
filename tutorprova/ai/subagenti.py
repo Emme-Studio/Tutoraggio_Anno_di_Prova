@@ -287,7 +287,7 @@ def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict
     if not doc:
         raise ErroreDominio("Documento non trovato.", 404)
     limite = dominio.limite_pagine_testo(doc["pagine"], doc["nome_originale"])
-    senza_pagine = doc["pagine"] is None and limite == 1
+    senza_pagine = dominio.senza_pagine_fisse(doc["pagine"], doc["nome_originale"])  # G51-04: regola unica
     righe = [r for r in a.righe("SELECT pagina, testo FROM testo_pagina WHERE documento_id = ? ORDER BY pagina",
                                 (documento_id,)) if 1 <= r["pagina"] <= limite]
     from ..documenti import testo_leggibile
@@ -299,12 +299,16 @@ def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict
     for r in con_testo:
         # G2-07 (audit giro 2): un documento senza pagine fisse (Word, testo) è un "testo unico"; per citarlo
         # il modello usa pagina 1, ma nessuno dei due lati lo presenta come "pagina 1".
-        blocco = (f"[testo unico — per citarlo usa pagina {r['pagina']}]\n{r['testo']}\n" if senza_pagine
-                  else f"[pagina {r['pagina']}]\n{r['testo']}\n")
+        intestazione = (f"[testo unico — per citarlo usa pagina {r['pagina']}]\n" if senza_pagine
+                        else f"[pagina {r['pagina']}]\n")
+        blocco = f"{intestazione}{r['testo']}\n"
         if usati + len(blocco) > max_caratteri:
             troncato = True
-            if not incluse and max_caratteri > 0:
-                blocchi.append(blocco[:max_caratteri])
+            # G51-03 (audit giro 51): la prima pagina tagliata conta come inclusa solo se nel limite entra testo
+            # leggibile del documento, non soltanto (una parte del)l'intestazione
+            porzione = r["testo"][:max(0, max_caratteri - len(intestazione))]
+            if not incluse and testo_leggibile(porzione):
+                blocchi.append(intestazione + porzione)
                 incluse.append(r["pagina"])
                 parziale = True
             break
@@ -313,7 +317,8 @@ def _testo_documento(a: Archivio, documento_id: str, max_caratteri: int) -> dict
         usati += len(blocco)
     return {"testo": "\n".join(blocchi), "pagine_incluse": incluse, "pagine_totali": limite,
             "troncato": troncato, "ultima_pagina_parziale": parziale, "senza_pagine": senza_pagine,
-            "pagine_senza_testo": senza_testo, "testo_disponibile": bool(con_testo)}
+            "pagine_senza_testo": senza_testo, "testo_disponibile": bool(incluse),  # G51-03: testo davvero fornito
+            "testo_estratto": bool(con_testo)}
 
 
 def _intervalli(pagine: list[int]) -> str:
@@ -329,6 +334,10 @@ def _intervalli(pagine: list[int]) -> str:
 
 
 def dichiarazione_copertura(nome: str, cop: dict) -> str:
+    if cop.get("testo_disponibile") is False and cop.get("testo_estratto"):
+        # G51-03 (audit giro 51): c'è testo leggibile, ma il limite di caratteri non ne lascia passare nulla
+        return (f"{nome}: il limite di caratteri per documento non lascia passare nessun testo leggibile: il "
+                "documento NON è stato fornito. Aumenta il limite nelle impostazioni.")
     if cop.get("testo_disponibile") is False:  # G7-02 (audit giro 7): niente testo, niente «incluso»
         return (f"{nome}: nessun testo disponibile (non estratto o non estraibile, per esempio una scansione o un file "
                 "illeggibile): il documento NON è stato fornito.")
@@ -361,6 +370,7 @@ def blocco_documenti(a: Archivio, percorso_id: str, documenti_ids: list[str], ma
         t = _testo_documento(a, did, max_caratteri)
         cop = {"documento_id": did, **{k: v for k, v in t.items() if k != "testo"}}
         cop["dichiarazione"] = dichiarazione_copertura(doc["nome_originale"], cop)
+        cop.pop("testo_estratto", None)  # serve solo alla dichiarazione (G51-03): la copertura resta quella di prima
         copertura.append(cop)
         testo.append(f"=== DOCUMENTO id={did} tipo={doc['tipo']} nome={doc['nome_originale']} ===\n"
                      f"{cop['dichiarazione']}\n\n{t['testo']}")

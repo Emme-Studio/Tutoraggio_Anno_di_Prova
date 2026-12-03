@@ -1,0 +1,18 @@
+PASSED tests/test_giro51.py::test_g51_01_ollama_non_locale_rifiutato_all_uso[https://example.invalid]
+PASSED tests/test_giro51.py::test_g51_01_ollama_non_locale_rifiutato_all_uso[http://192.168.1.10:11434]
+PASSED tests/test_giro51.py::test_g51_01_ollama_non_locale_rifiutato_all_uso[indirizzo non valido]
+PASSED tests/test_giro51.py::test_g51_03_pagina_tagliata_con_testo_resta_inclusa
+PASSED tests/test_giro51.py::test_g51_04_testo_unico_resta_per_i_formati_senza_pagine[nota.txt]
+PASSED tests/test_giro51.py::test_g51_04_testo_unico_resta_per_i_formati_senza_pagine[verbale.docx]
+PASSED tests/test_giro51.py::test_g51_04_testo_unico_resta_per_i_formati_senza_pagine[appunti.md]
+FAILED tests/test_giro51.py::test_g51_01_nome_del_modello_vuoto_vale_il_predefinito[]
+FAILED tests/test_giro51.py::test_g51_01_nome_del_modello_vuoto_vale_il_predefinito[ ]
+FAILED tests/test_giro51.py::test_g51_01_nome_del_modello_vuoto_vale_il_predefinito[\t]
+FAILED tests/test_giro51.py::test_g51_02_risposta_http_interrotta - http.clie...
+FAILED tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[nota.txt-None-1]
+FAILED tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[nota.txt-None-20]
+FAILED tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[nota.txt-None-41]
+FAILED tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[decreto.pdf-auto-5]
+FAILED tests/test_giro51.py::test_g51_03_solo_intestazione_non_e_testo_fornito[decreto.pdf-auto-11]
+FAILED tests/test_giro51.py::test_g51_04_pdf_senza_pagine_non_e_testo_unico
+10 failed, 7 passed in 0.81s

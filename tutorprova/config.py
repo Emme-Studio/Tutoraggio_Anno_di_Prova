@@ -79,7 +79,8 @@ def _valore_salvato(chiave: str, valore, predefinito):
         for servizio, nome in valore.items():
             if servizio in modelli and isinstance(nome, str):
                 try:
-                    modelli[servizio] = dominio.valida_testo(nome, "nome del modello")
+                    # G51-01 (audit giro 51): non vuoto, come nella scrittura
+                    modelli[servizio] = dominio.valida_testo(nome, "nome del modello", "Il nome del modello è vuoto.")
                 except dominio.ErroreDominio:
                     pass
         return modelli

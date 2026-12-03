@@ -691,6 +691,12 @@ def registra_proprietario(a: Archivio, cid: str, rev: int, proprietario: str) ->
 SENZA_PAGINE_FISSE = (".docx", ".txt", ".md")  # testo estratto come testo unico (pagina 1)
 
 
+def senza_pagine_fisse(pagine, nome_originale: str) -> bool:
+    """G51-04 (audit giro 51): regola unica del «testo unico». Un documento è un testo unico solo se è un formato
+    senza pagine fisse (Word, testo, Markdown); un PDF di cui non si conoscono le pagine (illeggibile) non lo è."""
+    return pagine is None and estensione_originale(nome_originale) in SENZA_PAGINE_FISSE
+
+
 def estensione_originale(nome_originale: str) -> str:
     """G22-01 (audit giro 22): estensione del nome originale di un documento, in minuscolo («» se manca). È la regola
     unica: la usano il caricamento (che rifiuta un file il cui formato non coincide) e il controllo d'integrità."""

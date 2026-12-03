@@ -6,6 +6,7 @@ Nessuna chiamata parte se l'assistente è spento (C28). Nessun messaggio d'error
 
 from __future__ import annotations
 
+import http.client
 import json
 import re
 import socket
@@ -170,6 +171,10 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
         if isinstance(e.reason, (TimeoutError, socket.timeout)):
             raise ErroreDominio(f"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.", 504)
         _non_raggiungibile(servizio)
+    except http.client.HTTPException:
+        # G51-02 (audit giro 51): risposta interrotta o malformata a livello HTTP (IncompleteRead, BadStatusLine):
+        # non si usa, e il testo dell'eccezione (che può contenere parte della risposta) non entra nel messaggio
+        raise ErroreDominio(f"{nome}: risposta HTTP incompleta o non valida: non è stata usata. Riprova.", 502) from None
     except OSError:
         _non_raggiungibile(servizio)
     try:

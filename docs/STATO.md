@@ -1113,3 +1113,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 51 inviato** a ChatGPT il 2026-12-03 alle 02:28 circa, sul commit 499b841 (codice 78e47e7 + evidenze CI).
   Allegati `codice.zip` (2 135 597 byte, sha256 454e9236e78de368…) e `CONTESTO.md` (sha256 622ecdbae5111dc6…).
   Conversazione https://chatgpt.com/c/6b10c557-7050-83eb-87fe-168d36b4a12f. Prompt identico al giro 50 tranne il numero.
+
+## Audit giro 51 (ChatGPT, commit 499b841, contratto v27) — esito
+
+- Verdetto 8,7/10 (come il giro 50). **Secondo giro consecutivo senza Critici e senza Alti.** 3 Medi (nome del modello
+  vuoto accettato in lettura; risposta HTTP interrotta come errore imprevisto; copertura «inclusa» quando passava solo
+  l'intestazione) e 1 Basso (PDF con pagine sconosciute indicato come «testo unico»). Sintesi:
+  `LAVORI/AUDIT/giro51/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 51:** D-088. Tabella in `LAVORI/AUDIT/giro51/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro51/ROSSO_SU_499b841.txt` (10 falliti, 7 verdi protettivi).
+- Suite: 1430 test verdi su Linux (eseguita prima delle prove). Prove di discriminazione: 556/556 (9 nuove,
+  3 riposizionate). Contratto v27.
+- Proposta del revisore che spetta al committente: revocare il consenso a Ollama e spegnere l'assistente quando
+  l'indirizzo salvato non è valido (oggi la richiesta si rifiuta all'uso, con il motivo).

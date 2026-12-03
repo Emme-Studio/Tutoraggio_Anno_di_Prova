@@ -173,9 +173,14 @@ def _verifica_una(a: Archivio, percorso_id: str, citazione: dict | None) -> tupl
         if _contiene(r["testo"], citazione["testo"]):
             # residuo G2-07 (audit giro 3): un documento senza pagine non ha una "pagina 1" da mostrare
             # D-058: detto del testo letto dal programma, non del documento
-            dove = f"a pagina {r['pagina']} del testo" if doc["pagine"] else "nel testo unico"
+            dove = ("nel testo unico" if dominio.senza_pagine_fisse(doc["pagine"], doc["nome_originale"])  # G51-04
+                    else f"a pagina {r['pagina']} del testo")
             return "non_trovata", f"lo stesso brano compare {dove} letto dal programma: controlla sull'originale"
-    return "non_trovata", "" if esiste else "il documento non ha la pagina indicata"
+    if esiste:
+        return "non_trovata", ""
+    if limite == 0:  # G51-04: pagine non determinabili (PDF illeggibile): non si sa se la pagina esiste
+        return "non_trovata", "il programma non ha potuto leggere le pagine del documento"
+    return "non_trovata", "il documento non ha la pagina indicata"
 
 
 def verifica_citazione(a: Archivio, percorso_id: str, citazione: dict | None) -> tuple[str, str]:
@@ -215,7 +220,7 @@ def _riga_proposta(r: dict, a: Archivio | None = None, corrente: bool = True) ->
     if a is not None and isinstance(r["citazione"], dict):
         # G2-07 (audit giro 2): per Word/testo l'interfaccia dice "nel testo unico", non "a pagina 1"
         doc = documento_citato(a, r["percorso_id"], r["citazione"])  # G25-04
-        r["citazione"]["senza_pagine"] = bool(doc) and doc["pagine"] is None
+        r["citazione"]["senza_pagine"] = bool(doc) and dominio.senza_pagine_fisse(doc["pagine"], doc["nome_originale"])
         r["citazione"]["nome_documento"] = doc["nome_originale"] if doc else None
     return r
 
@@ -288,7 +293,9 @@ def _fonte(a: Archivio, p: dict) -> str:
         doc = documento_citato(a, p["percorso_id"], cit)  # G25-04
         nome = doc["nome_originale"] if doc else "documento non identificato"
         # R14 (audit giro 1): un documento senza pagine fisse (Word, testo) non ha "pagina 1"
-        dove = f"p. {cit.get('pagina')}" if (doc and doc["pagine"]) else "testo unico"
+        # G51-04: «testo unico» solo per i formati senza pagine fisse (regola unica)
+        dove = "testo unico" if (doc and dominio.senza_pagine_fisse(doc["pagine"], doc["nome_originale"])) \
+            else f"p. {cit.get('pagina')}"
         fonte = f"{nome} {dove}: «{str(cit['testo']).strip()}»"
     if p["verifica_citazione"] != "trovata":
         fonte += " " + MARCATORE_NON_VERIFICATA
