@@ -1,0 +1,14 @@
+{
+ "giro": 57,
+ "commit": "39cab23",
+ "file": {
+  "codice.zip": {
+   "byte": 2216047,
+   "sha256": "9a0d00ce5e8b7e66829b39c21a8765b8090737a36d8735b833bca687a1100f4d"
+  },
+  "CONTESTO.md": {
+   "byte": 30609,
+   "sha256": "04e73c23815388d5ec9ab65d8880ca0332b3cb734686cc749786accd3ec607d3"
+  }
+ }
+}

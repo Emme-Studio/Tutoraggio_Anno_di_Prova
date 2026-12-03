@@ -1232,3 +1232,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Prove di discriminazione: 594/594 (5 nuove, 1 riposizionata).
 - **CI rev63 (f38ab53):** 1513/1513 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 57 preparato su questo codice.
+- **Audit giro 57 inviato** a ChatGPT il 2026-12-03 alle 12:53 circa, sul commit 39cab23 (codice f38ab53 + evidenze CI).
+  Allegati `codice.zip` (2 216 047 byte, sha256 9a0d00ce5e8b7e66…) e `CONTESTO.md` (sha256 04e73c23815388d5…).
+  Conversazione https://chatgpt.com/c/6b115819-d0ec-83ed-b28a-db627c83dfea. Prompt identico al giro 56 tranne il numero.
