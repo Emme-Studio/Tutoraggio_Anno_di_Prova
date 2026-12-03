@@ -1235,3 +1235,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 57 inviato** a ChatGPT il 2026-12-03 alle 12:53 circa, sul commit 39cab23 (codice f38ab53 + evidenze CI).
   Allegati `codice.zip` (2 216 047 byte, sha256 9a0d00ce5e8b7e66…) e `CONTESTO.md` (sha256 04e73c23815388d5…).
   Conversazione https://chatgpt.com/c/6b115819-d0ec-83ed-b28a-db627c83dfea. Prompt identico al giro 56 tranne il numero.
+
+## Audit giro 57 (ChatGPT, commit 39cab23, contratto v27) — esito, NON ancora rimediato
+
+- Verdetto 9,0/10 (giro 56: 8,7). **Zero Critici e zero Alti.** 2 Medi:
+  - G57-01: transazione annullata da SQLite stesso (database pieno, I/O) mentre il programma la crede attiva; le
+    scritture successive restano salvate. Riprodotto dall'autore a mano.
+  - G57-02: il messaggio di recupero dell'archivio non arriva all'utente.
+  Sintesi: `LAVORI/AUDIT/giro57/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Fermo alle 14:00** come richiesto dal committente («Procedi fino alle 14»). La rimediazione del giro 57 non è
+  iniziata nel codice: nessun commit o prova lasciati a metà. Correzione prevista descritta nella sintesi.
