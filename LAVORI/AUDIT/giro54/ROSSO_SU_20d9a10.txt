@@ -1,0 +1,191 @@
+# tests/test_giro54.py eseguito sul commit congelato 20d9a10 (worktree separato), prima delle correzioni, con -rA
+
+FFF.FFFF                                                                 [100%]
+=================================== FAILURES ===================================
+___________ test_g54_01_istanza_gia_aperta_browser_non_aperto[False] ___________
+
+valore = False
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-43425/test_g54_01_istanza_gia_aperta0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f65ed5aeb10>
+
+    @pytest.mark.parametrize("valore", [False, None, OSError("nessun browser")], ids=["False", "None", "eccezione"])
+    def test_g54_01_istanza_gia_aperta_browser_non_aperto(valore, cartella_dati, monkeypatch):
+        monkeypatch.setattr(avvio, "istanza_attiva", lambda: 12345)
+        aperti, messaggi = _browser_che_fallisce(monkeypatch, valore)
+>       assert avvio.principale(["--dati", str(cartella_dati)]) == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = <function principale at 0x7f65ed422840>(['--dati', '/tmp/pytest-of-root/pytest-43425/test_g54_01_istanza_gia_aperta0/dati'])
+E        +    where <function principale at 0x7f65ed422840> = avvio.principale
+
+tests/test_giro54.py:43: AssertionError
+___________ test_g54_01_istanza_gia_aperta_browser_non_aperto[None] ____________
+
+valore = None
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-43425/test_g54_01_istanza_gia_aperta1/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f65ed5ae650>
+
+    @pytest.mark.parametrize("valore", [False, None, OSError("nessun browser")], ids=["False", "None", "eccezione"])
+    def test_g54_01_istanza_gia_aperta_browser_non_aperto(valore, cartella_dati, monkeypatch):
+        monkeypatch.setattr(avvio, "istanza_attiva", lambda: 12345)
+        aperti, messaggi = _browser_che_fallisce(monkeypatch, valore)
+>       assert avvio.principale(["--dati", str(cartella_dati)]) == 1
+E       AssertionError: assert 0 == 1
+E        +  where 0 = <function principale at 0x7f65ed422840>(['--dati', '/tmp/pytest-of-root/pytest-43425/test_g54_01_istanza_gia_aperta1/dati'])
+E        +    where <function principale at 0x7f65ed422840> = avvio.principale
+
+tests/test_giro54.py:43: AssertionError
+_________ test_g54_01_istanza_gia_aperta_browser_non_aperto[eccezione] _________
+
+valore = OSError('nessun browser')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-43425/test_g54_01_istanza_gia_aperta2/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f65ed412570>
+
+    @pytest.mark.parametrize("valore", [False, None, OSError("nessun browser")], ids=["False", "None", "eccezione"])
+    def test_g54_01_istanza_gia_aperta_browser_non_aperto(valore, cartella_dati, monkeypatch):
+        monkeypatch.setattr(avvio, "istanza_attiva", lambda: 12345)
+        aperti, messaggi = _browser_che_fallisce(monkeypatch, valore)
+        assert avvio.principale(["--dati", str(cartella_dati)]) == 1
+        assert aperti == ["http://127.0.0.1:12345/"]
+>       assert len(messaggi) == 1 and "browser" in messaggi[0] and "http://127.0.0.1:12345/" in messaggi[0]
+E       AssertionError: assert (1 == 1 and 'browser' in 'Errore di avvio: nessun browser\n\nDettagli in registro.log.' and 'http://127.0.0.1:12345/' in 'Errore di avvio: nessun browser\n\nDettagli in registro.log.')
+E        +  where 1 = len(['Errore di avvio: nessun browser\n\nDettagli in registro.log.'])
+
+tests/test_giro54.py:45: AssertionError
+__________________ test_g54_01_nuova_istanza_dice_l_indirizzo __________________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-43425/test_g54_01_nuova_istanza_dice0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f65ed5d3570>
+
+    def test_g54_01_nuova_istanza_dice_l_indirizzo(cartella_dati, monkeypatch):
+        """Una nuova istanza resta avviata (il server funziona) e dice quale indirizzo aprire a mano."""
+        aperti, messaggi = _browser_che_fallisce(monkeypatch, False)
+        istanze = []
+        originale = avvio.avvia_server
+    
+        def avvia_e_ferma(*a, **k):
+            ist = originale(*a, **k)
+            istanze.append(ist)
+            # arresto di sicurezza: se nessun messaggio arriva (il difetto), il test fallisce invece di restare appeso
+            t = threading.Timer(3.0, ist.fermato.set)
+            t.daemon = True
+            t.start()
+            return ist
+    
+        monkeypatch.setattr(avvio, "avvia_server", avvia_e_ferma)
+    
+        def chiudi_dopo_il_messaggio(testo):
+            messaggi.append(testo)
+            istanze[0].fermato.set()   # l'utente chiude il programma
+    
+        monkeypatch.setattr(avvio, "mostra_errore", chiudi_dopo_il_messaggio)
+        assert avvio.principale(["--dati", str(cartella_dati)]) == 0
+>       assert len(aperti) == 1 and len(messaggi) == 1 and aperti[0] in messaggi[0]
+E       AssertionError: assert (1 == 1 and 0 == 1)
+E        +  where 1 = len(['http://127.0.0.1:43769/'])
+E        +  and   0 = len([])
+
+tests/test_giro54.py:79: AssertionError
+___________ test_g54_02_pulizia_se_la_scrittura_del_blocco_fallisce ____________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-43425/test_g54_02_pulizia_se_la_scri0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f65ebd61050>
+
+    def test_g54_02_pulizia_se_la_scrittura_del_blocco_fallisce(cartella_dati, monkeypatch):
+        stato = _Finta()
+    
+        class Istanza:
+            porta = 12345
+    
+            def chiudi(self):
+                stato.chiusa += 1
+    
+        class Blocco:
+            def __init__(self, percorso):
+                pass
+    
+            def acquisisci(self):
+                return True
+    
+            def rilascia(self):
+                stato.rilasciato += 1
+    
+        def scrittura_fallita(porta):
+            raise OSError("disco pieno")
+    
+        monkeypatch.setattr(avvio, "istanza_attiva", lambda: None)
+        monkeypatch.setattr(avvio, "BloccoProcesso", Blocco)
+        monkeypatch.setattr(avvio, "avvia_server", lambda porta: Istanza())
+        monkeypatch.setattr(avvio, "scrivi_blocco", scrittura_fallita)
+        monkeypatch.setattr(avvio, "mostra_errore", lambda testo: None)
+        assert avvio.principale(["--dati", str(cartella_dati)]) == 1
+>       assert stato.chiusa == 1 and stato.rilasciato == 1
+E       assert (0 == 1)
+E        +  where 0 = <test_giro54._Finta object at 0x7f65ed5cf4d0>.chiusa
+
+tests/test_giro54.py:119: AssertionError
+_________ test_g54_02_blocco_rilasciato_anche_se_la_chiusura_fallisce __________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-43425/test_g54_02_blocco_rilasciato_0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f65ebd61650>
+
+    def test_g54_02_blocco_rilasciato_anche_se_la_chiusura_fallisce(cartella_dati, monkeypatch):
+        stato = _Finta()
+    
+        class Istanza:
+            porta = 12345
+    
+            def chiudi(self):
+                raise OSError("chiusura fallita")
+    
+        class Blocco:
+            def __init__(self, percorso):
+                pass
+    
+            def acquisisci(self):
+                return True
+    
+            def rilascia(self):
+                stato.rilasciato += 1
+    
+        monkeypatch.setattr(avvio, "istanza_attiva", lambda: None)
+        monkeypatch.setattr(avvio, "BloccoProcesso", Blocco)
+        monkeypatch.setattr(avvio, "avvia_server", lambda porta: Istanza())
+        monkeypatch.setattr(avvio, "scrivi_blocco", lambda porta: (_ for _ in ()).throw(OSError("disco pieno")))
+        monkeypatch.setattr(avvio, "mostra_errore", lambda testo: None)
+        assert avvio.principale(["--dati", str(cartella_dati)]) == 1
+>       assert stato.rilasciato == 1
+E       assert 0 == 1
+E        +  where 0 = <test_giro54._Finta object at 0x7f65ed429a90>.rilasciato
+
+tests/test_giro54.py:147: AssertionError
+________________ test_g54_03_ollama_404_non_e_sempre_il_modello ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f65ebd66300>
+
+    def test_g54_03_ollama_404_non_e_sempre_il_modello(monkeypatch):
+        url = "http://127.0.0.1:11434/sbagliato/api/chat"
+    
+        def errore_404(req, timeout):
+            raise urllib.error.HTTPError(req.full_url, 404, "Not Found", {}, io.BytesIO(b"404 page not found"))
+    
+        monkeypatch.setattr(servizi, "_apri", errore_404)
+        with pytest.raises(ErroreDominio) as e:
+            servizi._post("ollama", url, {}, {"model": "llama3.1"}, None)
+        m = e.value.messaggio
+>       assert not m.startswith("Ollama: modello non trovato")
+E       assert not True
+E        +  where True = <built-in method startswith of str object at 0x7f65ebd53230>('Ollama: modello non trovato')
+E        +    where <built-in method startswith of str object at 0x7f65ebd53230> = "Ollama: modello non trovato. Scaricalo con 'ollama pull <nome del modello>' oppure correggi il nome nelle impostazioni.".startswith
+
+tests/test_giro54.py:162: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro54.py::test_g54_01_istanza_gia_aperta_browser_aperto
+FAILED tests/test_giro54.py::test_g54_01_istanza_gia_aperta_browser_non_aperto[False]
+FAILED tests/test_giro54.py::test_g54_01_istanza_gia_aperta_browser_non_aperto[None]
+FAILED tests/test_giro54.py::test_g54_01_istanza_gia_aperta_browser_non_aperto[eccezione]
+FAILED tests/test_giro54.py::test_g54_01_nuova_istanza_dice_l_indirizzo - Ass...
+FAILED tests/test_giro54.py::test_g54_02_pulizia_se_la_scrittura_del_blocco_fallisce
+FAILED tests/test_giro54.py::test_g54_02_blocco_rilasciato_anche_se_la_chiusura_fallisce
+FAILED tests/test_giro54.py::test_g54_03_ollama_404_non_e_sempre_il_modello
+7 failed, 1 passed in 3.57s

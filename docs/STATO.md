@@ -1175,3 +1175,15 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 54 inviato** a ChatGPT il 2026-12-03 alle 07:18 circa, sul commit 20d9a10 (codice a530f25 + evidenze CI).
   Allegati `codice.zip` (2 188 419 byte, sha256 93d9f880a113a096…) e `CONTESTO.md` (sha256 237a442f48d2bf0b…).
   Conversazione https://chatgpt.com/c/6b1109a2-5ed0-83eb-85e9-7add84c39f8c. Prompt identico al giro 53 tranne il numero.
+
+## Audit giro 54 (ChatGPT, commit 20d9a10, contratto v27) — esito
+
+- Verdetto 9,3/10 (giro 53: 8,5). **Quinto giro consecutivo senza Critici e senza Alti.** 1 Medio (browser non aperto
+  senza alcun messaggio) e 2 Bassi (pulizia mancante se la scrittura del blocco fallisce; 404 di Ollama sempre
+  attribuito al modello). Sintesi: `LAVORI/AUDIT/giro54/RISPOSTA_CHATGPT_SINTESI.md`. Il testo integrale della
+  risposta non è salvato nel repository: resta nella conversazione.
+- Il revisore raccomanda un giro 55 mirato ai tre rilievi e poi il collaudo operativo, non altri giri generalisti.
+- **Rimediazione del giro 54:** D-091. Tabella in `LAVORI/AUDIT/giro54/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro54/ROSSO_SU_20d9a10.txt` (7 falliti, 1 verde di controllo).
+- Suite: 1499 test verdi su Linux (1491 + 8), su una copia verificata dell'albero. Prove di discriminazione: 583/583
+  (6 nuove), esecuzione completa senza il passaggio delle mirate.

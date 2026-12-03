@@ -31,7 +31,8 @@ consigliato, disattivare Gatekeeper per tutto il Mac. Le istruzioni di Apple: «
 sicuro sul Mac» (support.apple.com/102445).
 
 Il programma apre il browser predefinito su una pagina locale (indirizzo `127.0.0.1`). Se lo avvii
-di nuovo mentre è già aperto, si apre solo una nuova scheda. Per chiuderlo: **Impostazioni →
+di nuovo mentre è già aperto, si apre solo una nuova scheda. Se il browser non si apre, un messaggio indica
+l'indirizzo da aprire a mano. Per chiuderlo: **Impostazioni →
 Chiudi il programma**.
 
 Ogni persona usa la **propria** installazione: il tutor sul suo computer, il neoassunto sul suo.

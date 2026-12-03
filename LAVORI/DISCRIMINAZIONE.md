@@ -1,12 +1,12 @@
-# Esito delle prove di discriminazione — 03/12/2026, rimediazione del giro 53 (prima del commit rev60)
+# Esito delle prove di discriminazione — 03/12/2026, rimediazione del giro 54 (prima del commit rev61)
 
 Comando: `python strumenti/prova_discriminazione.py` (una riga JSON per prova), con il runner del giro 44 (cache dei
-compilati nuova a ogni esecuzione). Eseguito sull'albero di lavoro che diventa il commit rev60, dalle 06:15 alle 07:06,
-a lotti di 40 prove salvati appena finiti. In parallelo, solo nei primi 4 minuti, la suite completa (1491 verdi) è
-girata su una copia separata dell'albero: con l'isolamento dei test del giro 52 le due esecuzioni non condividono
-file. Le impronte dei 22 file perturbabili prima e dopo coincidono (`sha256sum -c`, 0 differenze). Durante
-l'esecuzione sono stati modificati solo documenti non perturbati dalle prove. Le impronte `sha256` sono quelle dei
-file dopo il ripristino.
+compilati nuova a ogni esecuzione). Eseguito sull'albero di lavoro che diventa il commit rev61, dalle 07:44 alle 08:33,
+a lotti di 40 prove salvati appena finiti. In parallelo, solo nei primi 4 minuti, la suite completa (1499 verdi) è
+girata su una copia separata dell'albero. Le prove mirate non sono state eseguite a parte: sono un sottoinsieme di
+questa esecuzione completa. Le impronte dei 22 file perturbabili prima e dopo coincidono (`sha256sum -c`, 0
+differenze). Durante l'esecuzione sono stati modificati solo documenti non perturbati dalle prove. Le impronte
+`sha256` sono quelle dei file dopo il ripristino.
 
 {"id": "C01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "C02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
@@ -48,12 +48,12 @@ file dopo il ripristino.
 {"id": "R05", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "R07", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bba9a2df411a59dabd4c20c6627bc12fa597bf613b16d7c9785394587621eee9"}
 {"id": "R08-percorso", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f35eea4ea28428b6fc72aaf8a79f8c789d0999b1a6276140cfc0c394c7903dd2"}
-{"id": "R09", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "R09", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "R10", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "334056fe0180319834d2981fe5c1a10ff653152d7cf8125cfd3c1bee890a5eb8"}
 {"id": "R11", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "R12", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "R13", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "51c44fe217ed30ab0cb7dda1e72987f524b5ae8d00dc98f0fea57e67bd1024de"}
-{"id": "R16", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
+{"id": "R16", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
 {"id": "R17", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f49bb4d0a13cccf725cf4b84a55a8ab8ff88f02d12982df281af73353c3e12b2"}
 {"id": "R08-migrazione-FK", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f6f31897b4995d94a9fb39a2f0aef39817a98e55c5a7ef524d4f16a5737060f2"}
 {"id": "G2-01-regola", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
@@ -112,7 +112,7 @@ file dopo il ripristino.
 {"id": "G4-07", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bba9a2df411a59dabd4c20c6627bc12fa597bf613b16d7c9785394587621eee9"}
 {"id": "G4-07-sequenze", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bba9a2df411a59dabd4c20c6627bc12fa597bf613b16d7c9785394587621eee9"}
 {"id": "G4-08", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
-{"id": "G4-09", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G4-09", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G4-03-sequenze", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bba9a2df411a59dabd4c20c6627bc12fa597bf613b16d7c9785394587621eee9"}
 {"id": "G3-01-sequenze", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G5-01-esporta", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bba9a2df411a59dabd4c20c6627bc12fa597bf613b16d7c9785394587621eee9"}
@@ -156,9 +156,9 @@ file dopo il ripristino.
 {"id": "G7-02-incluse", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G7-02-ui", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G7-02-file-illeggibile", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "18cc2dd4abf9173ef1c939e9925c5afa3a84c653dbaf02ed7030c4d1c801d89f"}
-{"id": "G7-03-chiave", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G7-03-salvata", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G7-03-libreria", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G7-03-chiave", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G7-03-salvata", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G7-03-libreria", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G7-03-registro", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "18cc2dd4abf9173ef1c939e9925c5afa3a84c653dbaf02ed7030c4d1c801d89f"}
 {"id": "G7-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "334056fe0180319834d2981fe5c1a10ff653152d7cf8125cfd3c1bee890a5eb8"}
 {"id": "G7-04-punti", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "334056fe0180319834d2981fe5c1a10ff653152d7cf8125cfd3c1bee890a5eb8"}
@@ -171,8 +171,8 @@ file dopo il ripristino.
 {"id": "G7-fonti", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G8-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G8-01-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
-{"id": "G8-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G8-02-messaggio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G8-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G8-02-messaggio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G8-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "51c44fe217ed30ab0cb7dda1e72987f524b5ae8d00dc98f0fea57e67bd1024de"}
 {"id": "G8-03-citazione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "51c44fe217ed30ab0cb7dda1e72987f524b5ae8d00dc98f0fea57e67bd1024de"}
 {"id": "G8-03-dominio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
@@ -231,8 +231,8 @@ file dopo il ripristino.
 {"id": "G10-05-anno", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G10-05-presa", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G10-06", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "18cc2dd4abf9173ef1c939e9925c5afa3a84c653dbaf02ed7030c4d1c801d89f"}
-{"id": "G10-07-testi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G10-07-feedback", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G10-07-testi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G10-07-feedback", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G10-08", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ca7f5313ac844ecdbc72d5d7604b1a79dfb6369796e89350404e5dba0d1ac80e"}
 {"id": "G11-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "51c44fe217ed30ab0cb7dda1e72987f524b5ae8d00dc98f0fea57e67bd1024de"}
 {"id": "G11-02-tipo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
@@ -339,8 +339,8 @@ file dopo il ripristino.
 {"id": "G20-01-chiusura", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "51c44fe217ed30ab0cb7dda1e72987f524b5ae8d00dc98f0fea57e67bd1024de"}
 {"id": "G20-01-fuori", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "51c44fe217ed30ab0cb7dda1e72987f524b5ae8d00dc98f0fea57e67bd1024de"}
 {"id": "G20-01-estrazione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f35eea4ea28428b6fc72aaf8a79f8c789d0999b1a6276140cfc0c394c7903dd2"}
-{"id": "G20-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G20-02-testo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G20-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G20-02-testo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G21-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f35eea4ea28428b6fc72aaf8a79f8c789d0999b1a6276140cfc0c394c7903dd2"}
 {"id": "G21-01-docx", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f35eea4ea28428b6fc72aaf8a79f8c789d0999b1a6276140cfc0c394c7903dd2"}
 {"id": "G21-01-txt", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f35eea4ea28428b6fc72aaf8a79f8c789d0999b1a6276140cfc0c394c7903dd2"}
@@ -358,8 +358,8 @@ file dopo il ripristino.
 {"id": "G22-02-api", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G22-02-modifica", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G22-02-fonte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
-{"id": "G22-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G22-03-chiave", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G22-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G22-03-chiave", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G22-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G23-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G23-01-riavvio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
@@ -472,7 +472,7 @@ file dopo il ripristino.
 {"id": "G42-02-interfaccia", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G42-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G42-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
-{"id": "G42-05", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bec0eece3851dd44992f538c6c2f7f6a8d3027eb6b108e19f15c03ef91ce4eca"}
+{"id": "G42-05", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "190de7daace8e6c4a15cfb8d31e00e6c4bbd94cf2614a6362947622576916ffb"}
 {"id": "G43-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "5e9e08881b6690dfe49ef870f09e7457a3ba0f2d967f67910ce6a3206878748d"}
 {"id": "G43-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G43-02-interfaccia", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
@@ -499,15 +499,15 @@ file dopo il ripristino.
 {"id": "G47-01-piu-oggetti-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G47-01-elenco", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G47-01-quadre", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
-{"id": "G47-02-openai", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-anthropic", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-gemini", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-ollama", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-ollama-done", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-lunghezza", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-assente", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-forma-chiusa", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G47-02-regolare", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G47-02-openai", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-anthropic", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-gemini", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-ollama", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-ollama-done", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-lunghezza", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-assente", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-forma-chiusa", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G47-02-regolare", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G47-soglie", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G48-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G48-01-ponte", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
@@ -516,9 +516,9 @@ file dopo il ripristino.
 {"id": "G48-02-numeri", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G48-02-mai-prosa", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G48-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
-{"id": "G48-03-servizi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G48-02-servizi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G48-03-dettaglio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G48-03-servizi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G48-02-servizi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G48-03-dettaglio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G48-scambio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bba9a2df411a59dabd4c20c6627bc12fa597bf613b16d7c9785394587621eee9"}
 {"id": "G48-ripristino", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "18cc2dd4abf9173ef1c939e9925c5afa3a84c653dbaf02ed7030c4d1c801d89f"}
 {"id": "G48-impostazioni", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "077dc48c9d96e417bfa5eb277944498ffee26aa8dc75e2c8dd82267fe92a7402"}
@@ -556,8 +556,8 @@ file dopo il ripristino.
 {"id": "G50-01-caratteri", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "077dc48c9d96e417bfa5eb277944498ffee26aa8dc75e2c8dd82267fe92a7402"}
 {"id": "G50-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G51-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "077dc48c9d96e417bfa5eb277944498ffee26aa8dc75e2c8dd82267fe92a7402"}
-{"id": "G51-01-ollama", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G51-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G51-01-ollama", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G51-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G51-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G51-03-disponibile", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G51-03-dichiarazione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
@@ -566,24 +566,30 @@ file dopo il ripristino.
 {"id": "G51-04-nota", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "51c44fe217ed30ab0cb7dda1e72987f524b5ae8d00dc98f0fea57e67bd1024de"}
 {"id": "G52-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "b541667c1c1e704bf71b5f3b0788900b08312b11458dea71750a87d1f79a3037"}
 {"id": "G52-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
-{"id": "G52-03-porta", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G52-03-porta-intervallo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G52-03-query", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G52-03-frammento", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G52-03-credenziali", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G52-03-porta-zero", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G52-03-vuoto", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G52-03-porta", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G52-03-porta-intervallo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G52-03-query", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G52-03-frammento", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G52-03-credenziali", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G52-03-porta-zero", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G52-03-vuoto", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G52-04", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
 {"id": "G52-autore-isolamento", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "5e9826b0fb5c5adaadcebc3daeca7a6353a304ce76348dcf586e1d2359d0875c"}
-{"id": "G53-01-percorso", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
-{"id": "G53-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "096ca2aff46c68a6930e9c0515cd41f3b91220e55d313def9cd3060fcffcb0e1"}
+{"id": "G53-01-percorso", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
+{"id": "G53-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 {"id": "G53-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "18cc2dd4abf9173ef1c939e9925c5afa3a84c653dbaf02ed7030c4d1c801d89f"}
-{"id": "G53-04-app", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
-{"id": "G53-04-versione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
-{"id": "G53-04-redirezione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
-{"id": "G53-04-autotest", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
-{"id": "G53-05-tipo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
-{"id": "G53-05-intervallo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
-{"id": "G53-05-rigorosa", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ccb95f715f3151de2c16b21e6e6c1d1b10e92ae9ed9cb8e6c88af1482492b936"}
+{"id": "G53-04-app", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G53-04-versione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G53-04-redirezione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G53-04-autotest", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G53-05-tipo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G53-05-intervallo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G53-05-rigorosa", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G54-01-messaggio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G54-01-uscita", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G54-01-eccezione", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G54-02-perimetro", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G54-02-annidato", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "3f3a56f18db174eb93704474ca2127fc5656669f1712836ab36688af793fa54c"}
+{"id": "G54-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f95fdfa529495fae7fa48319c76ce184da83cb3a48a0383a5447952c07dcb1ba"}
 
-577/577 prove discriminano
+583/583 prove discriminano

@@ -4861,5 +4861,53 @@
   "a": "        dati = json.loads(percorso_blocco().read_text(encoding=\"utf-8\"))",
   "test": "tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano",
   "atteso": "assert"
+ },
+ {
+  "id": "G54-01-messaggio",
+  "file": "tutorprova/avvio.py",
+  "da": "    if not aperto:\n",
+  "a": "    if False:\n",
+  "test": "tests/test_giro54.py::test_g54_01_nuova_istanza_dice_l_indirizzo",
+  "atteso": "assert"
+ },
+ {
+  "id": "G54-01-uscita",
+  "file": "tutorprova/avvio.py",
+  "da": "apro solo il browser.\")\n        if not args.senza_browser and not _apri_browser(f\"http://{HOST}:{esistente}/\"):\n            return 1\n",
+  "a": "apro solo il browser.\")\n        if not args.senza_browser and not _apri_browser(f\"http://{HOST}:{esistente}/\"):\n            return 0\n",
+  "test": "tests/test_giro54.py::test_g54_01_istanza_gia_aperta_browser_non_aperto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G54-01-eccezione",
+  "file": "tutorprova/avvio.py",
+  "da": "    except Exception:\n        aperto = False\n",
+  "a": "    except ZeroDivisionError:\n        aperto = False\n",
+  "test": "tests/test_giro54.py::test_g54_01_istanza_gia_aperta_browser_non_aperto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G54-02-perimetro",
+  "file": "tutorprova/avvio.py",
+  "da": "            if istanza is not None:\n",
+  "a": "            if False:\n",
+  "test": "tests/test_giro54.py::test_g54_02_pulizia_se_la_scrittura_del_blocco_fallisce",
+  "atteso": "assert"
+ },
+ {
+  "id": "G54-02-annidato",
+  "file": "tutorprova/avvio.py",
+  "da": "                try:\n                    istanza.chiudi()\n                finally:\n                    rimuovi_blocco(istanza.porta)\n        finally:\n            blocco.rilascia()\n",
+  "a": "                istanza.chiudi()\n                rimuovi_blocco(istanza.porta)\n            blocco.rilascia()\n        finally:\n            pass\n",
+  "test": "tests/test_giro54.py::test_g54_02_blocco_rilasciato_anche_se_la_chiusura_fallisce",
+  "atteso": "assert"
+ },
+ {
+  "id": "G54-03",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "                raise ErroreDominio(f\"Ollama: risorsa non trovata (errore 404) all'indirizzo {url}. Controlla \"\n",
+  "a": "                raise ErroreDominio(f\"Ollama: modello non trovato. Controlla \"\n",
+  "test": "tests/test_giro54.py::test_g54_03_ollama_404_non_e_sempre_il_modello",
+  "atteso": "assert"
  }
 ]

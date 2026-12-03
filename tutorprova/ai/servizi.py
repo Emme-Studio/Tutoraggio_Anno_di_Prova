@@ -177,8 +177,11 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
                                 f"Riprova fra qualche minuto o controlla il piano del servizio.{extra}", 502)
         if e.code == 404:
             if servizio == "ollama":
-                raise ErroreDominio("Ollama: modello non trovato. Scaricalo con 'ollama pull <nome del modello>' "
-                                    f"oppure correggi il nome nelle impostazioni.{extra}", 502)
+                # G54-03 (audit giro 54): un 404 dice che la risorsa non c'è, non quale: può mancare il modello, ma
+                # anche essere sbagliato l'indirizzo (è ammesso un prefisso di percorso)
+                raise ErroreDominio(f"Ollama: risorsa non trovata (errore 404) all'indirizzo {url}. Controlla "
+                                    "l'indirizzo del servizio e il nome del modello nelle impostazioni; se il modello "
+                                    f"non è installato, scaricalo con 'ollama pull <nome del modello>'.{extra}", 502)
             raise ErroreDominio(f"{nome}: modello o indirizzo non trovato (errore 404). "
                                 f"Controlla il nome del modello nelle impostazioni.{extra}", 502)
         raise ErroreDominio(f"{nome}: il servizio ha risposto con errore {e.code}.{extra}", 502)

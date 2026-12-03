@@ -123,7 +123,7 @@ def test_blocco_corrotto_ignorato(cartella_dati):
 def test_blocco_valido_apre_solo_il_browser(cartella_dati, server_finto, monkeypatch):
     avvio.scrivi_blocco(server_finto)
     aperti = []
-    monkeypatch.setattr(avvio.webbrowser, "open", lambda url: aperti.append(url))
+    monkeypatch.setattr(avvio.webbrowser, "open", lambda url: aperti.append(url) or True)  # G54-01: aperto
 
     def _non_deve_partire(*a, **k):
         raise AssertionError("non deve avviare una seconda istanza")
@@ -138,7 +138,7 @@ def test_seconda_istanza_vera_non_parte(cartella_dati, monkeypatch):
     try:
         avvio.scrivi_blocco(prima.porta)
         aperti = []
-        monkeypatch.setattr(avvio.webbrowser, "open", lambda url: aperti.append(url))
+        monkeypatch.setattr(avvio.webbrowser, "open", lambda url: aperti.append(url) or True)  # G54-01: aperto
         assert avvio.principale(["--dati", str(cartella_dati)]) == 0
         assert aperti == [f"http://127.0.0.1:{prima.porta}/"]
     finally:
@@ -276,7 +276,7 @@ def test_avvio_concorrente_senza_seconda_istanza(cartella_dati, server_finto, mo
         monkeypatch.setattr(avvio.time, "sleep", lambda s: None)
         monkeypatch.setattr(avvio, "avvia_server", lambda *a, **k: (_ for _ in ()).throw(AssertionError("seconda istanza")))
         aperti = []
-        monkeypatch.setattr(avvio.webbrowser, "open", lambda url: aperti.append(url))
+        monkeypatch.setattr(avvio.webbrowser, "open", lambda url: aperti.append(url) or True)  # G54-01: aperto
         assert avvio.principale(["--dati", str(cartella_dati)]) == 0
         assert aperti == [f"http://127.0.0.1:{server_finto}/"]
     finally:

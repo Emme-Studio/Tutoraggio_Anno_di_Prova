@@ -361,12 +361,28 @@ def principale(argv: list[str] | None = None) -> int:
         return 1
 
 
+def _apri_browser(url: str) -> bool:
+    """Apre l'interfaccia nel browser; se non ci riesce lo dice, con l'indirizzo da aprire a mano.
+
+    G54-01 (audit giro 54): webbrowser.open può fallire restituendo un valore falso, senza eccezioni; prima il
+    fallimento era muto e, con un'istanza già aperta, il programma usciva con 0."""
+    try:
+        aperto = bool(webbrowser.open(url))
+    except Exception:
+        aperto = False
+    if not aperto:
+        testo = f"Non sono riuscito ad aprire il browser. Apri tu questo indirizzo: {url}"
+        scrivi_registro(testo)
+        mostra_errore(testo)
+    return aperto
+
+
 def _esegui(args: argparse.Namespace) -> int:
     esistente = istanza_attiva()
     if esistente is not None:
         scrivi_registro(f"Istanza già attiva sulla porta {esistente}: apro solo il browser.")
-        if not args.senza_browser:
-            webbrowser.open(f"http://{HOST}:{esistente}/")
+        if not args.senza_browser and not _apri_browser(f"http://{HOST}:{esistente}/"):
+            return 1
         return 0
 
     blocco = BloccoProcesso(percorso_blocco_processo())
@@ -376,33 +392,38 @@ def _esegui(args: argparse.Namespace) -> int:
             esistente = istanza_attiva()
             if esistente is not None:
                 scrivi_registro(f"Istanza in avvio sulla porta {esistente}: apro solo il browser.")
-                if not args.senza_browser:
-                    webbrowser.open(f"http://{HOST}:{esistente}/")
+                if not args.senza_browser and not _apri_browser(f"http://{HOST}:{esistente}/"):
+                    return 1
                 return 0
             time.sleep(0.5)
         raise RuntimeError("un'altra copia del programma sta partendo ma non risponde: riprova tra poco")
 
+    # G54-02 (audit giro 54): avvio del server e scrittura del blocco stanno nello stesso perimetro di pulizia; prima
+    # un errore nella scrittura del blocco lasciava server e blocco del processo senza chiusura esplicita. I finally
+    # annidati rilasciano il blocco anche se la chiusura del server fallisce.
+    istanza = None
     try:
         istanza = avvia_server(args.porta)
-    except Exception:
-        blocco.rilascia()
-        raise
-    scrivi_blocco(istanza.porta)
-    try:
+        scrivi_blocco(istanza.porta)
         if not _attendi_salute(istanza.porta):
             raise RuntimeError("il server locale non risponde dopo l'avvio")
         url = f"http://{HOST}:{istanza.porta}/"
         scrivi_registro(f"Avviato {APP_NAME} {APP_VERSION} su {url}")
         if not args.senza_browser:
-            webbrowser.open(url)
+            _apri_browser(url)   # se non si apre, il server resta avviato e il messaggio dice l'indirizzo
         try:
             while not istanza.fermato.wait(0.5):
                 pass
         except KeyboardInterrupt:
             pass
     finally:
-        istanza.chiudi()
-        rimuovi_blocco(istanza.porta)
-        blocco.rilascia()
+        try:
+            if istanza is not None:
+                try:
+                    istanza.chiudi()
+                finally:
+                    rimuovi_blocco(istanza.porta)
+        finally:
+            blocco.rilascia()
     scrivi_registro("Arresto regolare.")
     return 0
