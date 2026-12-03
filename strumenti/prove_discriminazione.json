@@ -5057,15 +5057,15 @@
  {
   "id": "G58-02",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "                precedente_rimasta = _togli_precedente(kr, servizio)\n",
-  "a": "                precedente_rimasta = False\n",
+  "da": "                precedente = _togli_precedente(kr, servizio)\n",
+  "a": "                precedente = \"nessuna\"\n",
   "test": "tests/test_giro58.py::test_g58_02_la_chiave_precedente_non_torna_al_riavvio",
   "atteso": "assert"
  },
  {
   "id": "G58-02-avviso",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "    if precedente_rimasta:\n",
+  "da": "    if precedente == \"rimasta\":\n",
   "a": "    if False:\n",
   "test": "tests/test_giro58.py::test_g58_02_se_la_precedente_non_si_toglie_lo_si_dice",
   "atteso": "assert"
@@ -5092,6 +5092,54 @@
   "da": "Dettagli in {NOME_REGISTRO}.\" if scritto else\n",
   "a": "Dettagli in {NOME_REGISTRO}.\" if True else\n",
   "test": "tests/test_giro58.py::test_g58_03_l_avvio_non_dichiara_un_registro_non_scritto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G59-01",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    return type(backend).__module__ in MODULI_PORTACHIAVI_SICURI\n",
+  "a": "    return True\n",
+  "test": "tests/test_giro59.py::test_g59_01_backend_non_di_sistema_non_riceve_la_chiave",
+  "atteso": "assert"
+ },
+ {
+  "id": "G59-01-catena",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            return bool(figli) and all(_backend_sicuro(f) for f in figli)\n",
+  "a": "            return True\n",
+  "test": "tests/test_giro59.py::test_g59_01_catena_ammessa_solo_se_tutti_i_componenti_lo_sono",
+  "atteso": "assert"
+ },
+ {
+  "id": "G59-01-kr",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    if not _backend_sicuro(backend):\n",
+  "a": "    if False:\n",
+  "test": "tests/test_giro59.py::test_g59_01_backend_non_di_sistema_non_riceve_la_chiave",
+  "atteso": "assert"
+ },
+ {
+  "id": "G59-02",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "                if kr.get_password(APP_SLUG, servizio) != chiave:\n",
+  "a": "                if False:\n",
+  "test": "tests/test_giro59.py::test_g59_02_salvataggio_non_conservato_non_e_persistente",
+  "atteso": "assert"
+ },
+ {
+  "id": "G59-03",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        return \"nessuna\" if _senza_portachiavi(e) else \"incerta\"\n",
+  "a": "        return \"nessuna\" if _senza_portachiavi(e) else \"rimasta\"\n",
+  "test": "tests/test_giro59.py::test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta",
+  "atteso": "assert"
+ },
+ {
+  "id": "G59-03-avviso",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    if precedente == \"incerta\":\n",
+  "a": "    if False:\n",
+  "test": "tests/test_giro59.py::test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta",
   "atteso": "assert"
  }
 ]

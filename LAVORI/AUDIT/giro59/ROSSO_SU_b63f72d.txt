@@ -1,0 +1,92 @@
+# tests/test_giro59.py eseguito sul commit congelato b63f72d (worktree separato), prima delle correzioni, con -rA
+# Nota: tre test falliscono qui anche per AttributeError (_backend_sicuro e MODULI_PORTACHIAVI_SICURI non esistevano);
+# la loro discriminazione sul comportamento è nelle prove G59-01, G59-01-catena, G59-01-kr e G59-02.
+
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+___________ test_g59_01_backend_non_di_sistema_non_riceve_la_chiave ____________
+
+backend = <function backend.<locals>.usa at 0x7f1fd39bf9c0>
+
+    def test_g59_01_backend_non_di_sistema_non_riceve_la_chiave(backend):
+        b = backend(_InChiaro())
+        esito = chiavi.imposta_chiave("openai", "sk-prova-1234567890")
+>       assert esito["persistente"] is False
+E       assert True is False
+
+tests/test_giro59.py:65: AssertionError
+____________________ test_g59_01_backend_nullo_non_ammesso _____________________
+
+backend = <function backend.<locals>.usa at 0x7f1fd38647c0>
+
+    def test_g59_01_backend_nullo_non_ammesso(backend):
+        backend(null.Keyring())
+        esito = chiavi.imposta_chiave("openai", "sk-prova-1234567890")
+>       assert esito["persistente"] is False
+E       assert True is False
+
+tests/test_giro59.py:74: AssertionError
+_________________ test_g59_01_backend_di_sistema_riconosciuti __________________
+
+    def test_g59_01_backend_di_sistema_riconosciuti():
+        """Protettivo: i portachiavi di sistema sono ammessi, gli altri no."""
+>       for modulo in chiavi.MODULI_PORTACHIAVI_SICURI:
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.ai.chiavi' has no attribute 'MODULI_PORTACHIAVI_SICURI'
+
+tests/test_giro59.py:79: AttributeError
+________ test_g59_01_catena_ammessa_solo_se_tutti_i_componenti_lo_sono _________
+
+    def test_g59_01_catena_ammessa_solo_se_tutti_i_componenti_lo_sono():
+        from keyring.backends.chainer import ChainerBackend
+        sicuro = type("Keyring", (), {"__module__": "keyring.backends.Windows"})()
+        insicuro = _InChiaro()
+    
+        class Catena(ChainerBackend):
+            def __init__(self, figli):
+                self._figli = figli
+    
+            @property
+            def backends(self):
+                return self._figli
+    
+>       assert chiavi._backend_sicuro(Catena([sicuro]))
+               ^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.ai.chiavi' has no attribute '_backend_sicuro'
+
+tests/test_giro59.py:99: AttributeError
+___________ test_g59_02_salvataggio_non_conservato_non_e_persistente ___________
+
+backend = <function backend.<locals>.usa at 0x7f1fd38645e0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f1fd398b130>
+
+    def test_g59_02_salvataggio_non_conservato_non_e_persistente(backend, monkeypatch):
+        backend(_CheButta())
+>       monkeypatch.setattr(chiavi, "_backend_sicuro", lambda b: True)   # anche un backend «sicuro» può non conservare
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: <module 'tutorprova.ai.chiavi' from '/tmp/wt59/tutorprova/ai/chiavi.py'> has no attribute '_backend_sicuro'
+
+tests/test_giro59.py:108: AttributeError
+________ test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f1fd3977450>
+
+    def test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta(monkeypatch):
+        monkeypatch.setattr(chiavi, "_kr", lambda: _NonVerificabile())
+        chiavi._SESSIONE.clear()
+        try:
+            esito = chiavi.imposta_chiave("openai", "sk-prova-1234567890")
+>           assert not esito.get("precedente_rimasta")
+E           AssertionError: assert not True
+E            +  where True = <built-in method get of dict object at 0x7f1fd387eb40>('precedente_rimasta')
+E            +    where <built-in method get of dict object at 0x7f1fd387eb40> = {'persistente': False, 'precedente_rimasta': True, 'avviso': 'Il portachiavi di sistema non ha accettato la nuova chia... da Gestione credenziali (Windows) o Accesso Portachiavi (Mac), oppure reinserisci la nuova chiave al prossimo avvio.'}.get
+
+tests/test_giro59.py:132: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_giro59.py::test_g59_01_backend_non_di_sistema_non_riceve_la_chiave
+FAILED tests/test_giro59.py::test_g59_01_backend_nullo_non_ammesso - assert T...
+FAILED tests/test_giro59.py::test_g59_01_backend_di_sistema_riconosciuti - At...
+FAILED tests/test_giro59.py::test_g59_01_catena_ammessa_solo_se_tutti_i_componenti_lo_sono
+FAILED tests/test_giro59.py::test_g59_02_salvataggio_non_conservato_non_e_persistente
+FAILED tests/test_giro59.py::test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta
+6 failed in 0.23s

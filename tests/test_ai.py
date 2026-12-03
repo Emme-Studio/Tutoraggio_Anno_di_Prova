@@ -343,6 +343,8 @@ def test_chiave_portachiavi_disponibile(monkeypatch):
 
     originale = keyring.get_keyring()
     keyring.set_keyring(Memoria())
+    # G59-01: un backend definito nel test non è fra quelli di sistema; qui lo si dichiara sicuro per provare il resto
+    monkeypatch.setattr(chiavi, "_backend_sicuro", lambda b: True)
     try:
         esito = chiavi.imposta_chiave("anthropic", "ak-1")
         assert esito == {"persistente": True, "avviso": ""}
@@ -820,7 +822,7 @@ def test_g2_07_testo_unico_senza_pagina(archivio, percorso_tutor):
     assert cop[0]["senza_pagine"] is True and "testo unico" in testo
 
 
-def test_g2_10_eliminazione_chiave_verificata():
+def test_g2_10_eliminazione_chiave_verificata(monkeypatch):
     """G2-10 (audit giro 2): se il portachiavi non cancella davvero, l'utente lo sa."""
     import keyring
     from keyring.backend import KeyringBackend
@@ -840,6 +842,7 @@ def test_g2_10_eliminazione_chiave_verificata():
 
     originale = keyring.get_keyring()
     keyring.set_keyring(Ostinato())
+    monkeypatch.setattr(chiavi, "_backend_sicuro", lambda b: True)  # G59-01: backend del test dichiarato sicuro
     try:
         with pytest.raises(ErroreDominio, match="confermare l'eliminazione"):
             chiavi.elimina_chiave("openai")

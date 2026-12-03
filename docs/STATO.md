@@ -1282,3 +1282,11 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro59/RISPOSTA_CHATGPT_SINTESI.md`.
 - **Fermo alle 18:00** come richiesto dal committente. La rimediazione del giro 59 non è iniziata nel codice: nessun
   commit o prova lasciati a metà. Correzione prevista descritta nella sintesi.
+- **Ripresa alle 17:40**: il committente sceglie l'opzione A (correggere il giro 59 e fare un giro 60 di conferma,
+  blocco di circa 2 ore). Il promemoria delle 18:00 è superato da questa scelta.
+- **Rimediazione del giro 59** (ripresa alle 17:40, opzione A): D-096. Tabella in
+  `LAVORI/AUDIT/giro59/RIMEDIAZIONE.md`. Test rossi in `LAVORI/AUDIT/giro59/ROSSO_SU_b63f72d.txt` (6 su 6 falliti;
+  per tre la ragione sul congelato comprende la funzione mancante, e la discriminazione è nelle prove). G59-03 era un
+  difetto della mia correzione G58-02.
+- Suite: 1539 test verdi su Linux (1533 + 6), su una copia verificata dell'albero.
+- Prove di discriminazione: 612/612 (6 nuove, 2 riposizionate).

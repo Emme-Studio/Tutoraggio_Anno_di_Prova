@@ -23,12 +23,38 @@ def _controlla(servizio: str) -> bool:
     return True
 
 
-def _kr():
+# G59-01 (audit giro 59): la chiave va solo nei portachiavi del sistema operativo, cifrati e protetti dall'account
+# dell'utente. Un altro backend della libreria keyring (per esempio uno che salva in un file in chiaro, o uno che non
+# conserva nulla) non è ammesso: la chiave resta solo nella memoria della sessione, con l'avviso.
+MODULI_PORTACHIAVI_SICURI = ("keyring.backends.Windows", "keyring.backends.macOS", "keyring.backends.SecretService",
+                             "keyring.backends.libsecret", "keyring.backends.kwallet")
+
+
+def _backend_sicuro(backend) -> bool:
+    try:
+        from keyring.backends.chainer import ChainerBackend
+        if isinstance(backend, ChainerBackend):
+            figli = list(backend.backends)
+            return bool(figli) and all(_backend_sicuro(f) for f in figli)
+    except Exception:  # noqa: BLE001
+        return False
+    return type(backend).__module__ in MODULI_PORTACHIAVI_SICURI
+
+
+def _kr_e_motivo():
+    """(modulo keyring, None) se il portachiavi attivo è uno di quelli sicuri del sistema; altrimenti (None, motivo)."""
     try:
         import keyring
-        return keyring
-    except Exception:
-        return None
+        backend = keyring.get_keyring()
+    except Exception:  # noqa: BLE001
+        return None, "assente"
+    if not _backend_sicuro(backend):
+        return None, f"non sicuro:{type(backend).__name__}"
+    return keyring, None
+
+
+def _kr():
+    return _kr_e_motivo()[0]
 
 
 def imposta_chiave(servizio: str, chiave: str) -> dict:
@@ -44,39 +70,62 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
                             "caratteri invisibili): copiala di nuovo dalla pagina del servizio.")
     with _BLOCCO_CHIAVI:
         kr = _kr()
-        precedente_rimasta = False
+        motivo = None if kr is not None else _kr_e_motivo()[1]
+        precedente = "nessuna"
         if kr is not None:
             try:
                 kr.set_password(APP_SLUG, servizio, chiave)
+                # G59-02 (audit giro 59): un salvataggio senza errori non prova che la chiave sia stata conservata:
+                # si rilegge, e vale come salvata solo se coincide
+                if kr.get_password(APP_SLUG, servizio) != chiave:
+                    raise RuntimeError("il portachiavi non ha conservato la chiave")
                 _SESSIONE.pop(servizio, None)
                 return {"persistente": True, "avviso": ""}
             except Exception:  # noqa: BLE001
                 # G58-02 (audit giro 58): la nuova chiave non è stata salvata; una chiave precedente rimasta nel
                 # portachiavi tornerebbe attiva al prossimo avvio: si prova a toglierla e si dice com'è andata
-                precedente_rimasta = _togli_precedente(kr, servizio)
+                precedente = _togli_precedente(kr, servizio)
         _SESSIONE[servizio] = chiave
     etichetta = ETICHETTE[servizio]
-    if precedente_rimasta:
+    if precedente == "rimasta":
         return {"persistente": False, "precedente_rimasta": True,
                 "avviso": f"Il portachiavi di sistema non ha accettato la nuova chiave di {etichetta}, e la chiave "
                           "precedente è ancora salvata: in questa sessione si usa la nuova, ma al prossimo avvio "
                           "tornerebbe la precedente. Rimuovila da Gestione credenziali (Windows) o Accesso "
                           "Portachiavi (Mac), oppure reinserisci la nuova chiave al prossimo avvio."}
+    if precedente == "incerta":
+        # G59-03 (audit giro 59): se non si è potuto verificare, non lo si dichiara come certo
+        return {"persistente": False, "precedente_incerta": True,
+                "avviso": f"Il portachiavi di sistema non ha accettato la nuova chiave di {etichetta}, e non è stato "
+                          "possibile verificare se vi è rimasta una chiave precedente: in questa sessione si usa la "
+                          "nuova; se ce n'era una precedente, al prossimo avvio potrebbe tornare. Controlla in Gestione "
+                          "credenziali (Windows) o Accesso Portachiavi (Mac)."}
+    if motivo and motivo.startswith("non sicuro:"):
+        return {"persistente": False,
+                "avviso": f"Il portachiavi disponibile ({motivo.split(':', 1)[1]}) non è uno di quelli sicuri del "
+                          f"sistema: per non salvarla in un posto non protetto, la chiave di {etichetta} vale solo "
+                          "finché il programma resta aperto e andrà reinserita al prossimo avvio."}
     return {"persistente": False,
             "avviso": f"Il portachiavi di sistema non è disponibile: la chiave di {etichetta} "
                       "vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio."}
 
 
-def _togli_precedente(kr, servizio: str) -> bool:
-    """Dopo un salvataggio fallito: toglie dal portachiavi la chiave precedente, se c'è. Restituisce True se una chiave
-    precedente risulta ancora salvata (o non si può verificare che non lo sia)."""
+def _togli_precedente(kr, servizio: str) -> str:
+    """Dopo un salvataggio fallito: toglie dal portachiavi la chiave precedente, se c'è. Restituisce "nessuna" (non
+    c'era), "tolta", "rimasta" (c'è ancora, accertato) oppure "incerta" (non si è potuto verificare)."""
     try:
         if not kr.get_password(APP_SLUG, servizio):
-            return False
-        kr.delete_password(APP_SLUG, servizio)
-        return bool(kr.get_password(APP_SLUG, servizio))
+            return "nessuna"
     except Exception as e:  # noqa: BLE001
-        return not _senza_portachiavi(e)
+        return "nessuna" if _senza_portachiavi(e) else "incerta"
+    try:
+        kr.delete_password(APP_SLUG, servizio)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        return "rimasta" if kr.get_password(APP_SLUG, servizio) else "tolta"
+    except Exception:  # noqa: BLE001
+        return "incerta"
 
 
 def leggi_chiave(servizio: str) -> str | None:

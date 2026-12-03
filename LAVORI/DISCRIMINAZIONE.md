@@ -1,8 +1,8 @@
-# Esito delle prove di discriminazione — 03/12/2026, rimediazione del giro 58 (prima del commit rev65)
+# Esito delle prove di discriminazione — 03/12/2026, rimediazione del giro 59 (prima del commit rev66)
 
 Comando: `python strumenti/prova_discriminazione.py` (una riga JSON per prova), con il runner del giro 44. Eseguito
-sull'albero di lavoro che diventa il commit rev65, dalle 15:33 alle 16:19, a lotti di 40 prove. In parallelo, solo nei
-primi 4 minuti, la suite completa (1533 verdi) è girata su una copia separata. Impronte dei 22 file perturbabili prima
+sull'albero di lavoro che diventa il commit rev66, dalle 17:45 alle 18:32, a lotti di 40 prove. In parallelo, solo nei
+primi 4 minuti, la suite completa (1539 verdi) è girata su una copia separata. Impronte dei 22 file perturbabili prima
 e dopo coincidenti (`sha256sum -c`, 0 differenze). Durante l'esecuzione sono stati modificati solo documenti non
 perturbati dalle prove.
 
@@ -68,7 +68,7 @@ perturbati dalle prove.
 {"id": "G2-05-ui-campo", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G2-05-ui-pulsante", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G2-07", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "dc0a7f474c99bd187c13e28392b5526d66bb0fe9db2deb1ef1bfa091d690a112"}
-{"id": "G2-10", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "c47057f53b840f58962368aa58e3997692a8e34ab9f05c6f2e385f7d64c53a65"}
+{"id": "G2-10", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
 {"id": "G2-12", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G2-intero", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
 {"id": "G2-numero-finito", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "7452f1e526e03b5fb524f0f025d2e1f962c18340c4bc91290d23c68e21a0a841"}
@@ -417,7 +417,7 @@ perturbati dalle prove.
 {"id": "G30-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G30-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "1178dca0501cd11d41d95f31e6e84c4bfa3d50ef0d5c9b55d554132b5f47015d"}
 {"id": "G31-01-interfaccia", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
-{"id": "G31-01-portachiavi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "c47057f53b840f58962368aa58e3997692a8e34ab9f05c6f2e385f7d64c53a65"}
+{"id": "G31-01-portachiavi", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
 {"id": "G31-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G31-02-compiti", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
 {"id": "G32-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "fc27c5e15937ebcae90cef96d6204b89a427138bc794e14944856e7b87a34feb"}
@@ -607,10 +607,16 @@ perturbati dalle prove.
 {"id": "G57-02-scambio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bdc1ff4ef02af8d3563ec9c54e5a91927d5cc84fd61a15f4bfaa9ccc9dceb46f"}
 {"id": "G58-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "bdc1ff4ef02af8d3563ec9c54e5a91927d5cc84fd61a15f4bfaa9ccc9dceb46f"}
 {"id": "G58-01-ripristino", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "ffecb09295bfc800bd98545bdf3308baa734c319b70857f9d0b3183f4890ea68"}
-{"id": "G58-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "c47057f53b840f58962368aa58e3997692a8e34ab9f05c6f2e385f7d64c53a65"}
-{"id": "G58-02-avviso", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "c47057f53b840f58962368aa58e3997692a8e34ab9f05c6f2e385f7d64c53a65"}
+{"id": "G58-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
+{"id": "G58-02-avviso", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
 {"id": "G58-03-ritorno", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "07a9b617db88e64b3968d99b51dc889e06c8735ae4cd34108a468dc870157326"}
 {"id": "G58-03-rotta", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "19e0181865f5109cdf3e1f75e193236a497aa2742ed11cc59caca55407913e80"}
 {"id": "G58-03-avvio", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "07a9b617db88e64b3968d99b51dc889e06c8735ae4cd34108a468dc870157326"}
+{"id": "G59-01", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
+{"id": "G59-01-catena", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
+{"id": "G59-01-kr", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
+{"id": "G59-02", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
+{"id": "G59-03", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
+{"id": "G59-03-avviso", "esito": "DISCRIMINA", "rosso": true, "ragione_attesa_trovata": true, "ripristino_identico": true, "verde_dopo": true, "sha256": "f4aab63adf4a6bb7ccae6069c18e9dd2884b060de6455bceaae068b383e88f26"}
 
-606/606 prove discriminano
+612/612 prove discriminano
