@@ -1191,3 +1191,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`.
 - **Fermo alle 9:00 come richiesto dal committente** («continua fino a domani mattina alle 9:00 poi fermati»). Il giro
   55 non è stato preparato né inviato: si decide con il committente se continuare.
+- **Ripresa alle 9:56** su indicazione del committente («Procedi fino alle 14»). Lettura dell'esecutore, dichiarata:
+  si riprende il ciclo dal giro 55 fino alle 14:00, poi fermo e recap; ci si ferma prima se il revisore conferma il
+  criterio di arresto.
