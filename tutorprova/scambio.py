@@ -18,7 +18,7 @@ from pathlib import Path
 
 from . import APP_VERSION
 from . import dominio
-from .db import Archivio
+from .db import Archivio, ErroreArchivio
 from .dominio import ErroreDominio
 
 SCHEMA_SCAMBIO = "tutorprova.scambio/1"
@@ -574,8 +574,8 @@ def _applica_atomico(a: Archivio, pid: str, locale: str, remoto: str, doc: dict,
             if prima is not None:
                 prima()
             return _applica_dati(a, pid, locale, remoto, doc)
-    except ErroreDominio:
-        raise
+    except (ErroreDominio, ErroreArchivio):
+        raise  # G57-02 (audit giro 57): un errore dell'archivio non è attribuito al file di scambio
     except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError) as e:
         raise ErroreDominio(f"Il file di scambio contiene dati non applicabili ({type(e).__name__}: {e}). "
                             "Nessuna modifica applicata.")

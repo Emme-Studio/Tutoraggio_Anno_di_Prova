@@ -4921,18 +4921,10 @@
  {
   "id": "G55-01-ingresso",
   "file": "tutorprova/db.py",
-  "da": "                a._senza_orfane()  # G56-01: la stessa regola delle letture\n",
-  "a": "                pass\n",
+  "da": "            a._senza_orfane()\n            if profondita > 0:\n",
+  "a": "            if profondita > 0:\n",
   "test": "tests/test_giro55.py::test_g55_01_rollback_fallito_non_lascia_la_transazione_aperta",
   "atteso": "cannot start a transaction within a transaction"
- },
- {
-  "id": "G55-01-profondita",
-  "file": "tutorprova/db.py",
-  "da": "            if profondita > 0:\n",
-  "a": "            if a._con.in_transaction:\n",
-  "test": "tests/test_giro55.py::test_g55_01_rollback_fallito_non_lascia_la_transazione_aperta",
-  "atteso": "assert"
  },
  {
   "id": "G55-01-errore-originale",
@@ -4953,15 +4945,15 @@
  {
   "id": "G55-01-savepoint",
   "file": "tutorprova/db.py",
-  "da": "                            a._da_annullare = True\n",
-  "a": "                            pass\n",
+  "da": "                                a._da_annullare = True\n",
+  "a": "                                pass\n",
   "test": "tests/test_giro55.py::test_g55_01_savepoint_non_annullabile_annulla_la_transazione_esterna",
   "atteso": "DID NOT RAISE"
  },
  {
   "id": "G56-01-regola",
   "file": "tutorprova/db.py",
-  "da": "        if getattr(self, \"_profondita\", 0) == 0 and self._con.in_transaction:\n",
+  "da": "        if profondita == 0 and self._con.in_transaction:\n",
   "a": "        if False:\n",
   "test": "tests/test_giro56.py::test_g56_01_profilo_fallito_non_si_legge",
   "atteso": "DID NOT RAISE"
@@ -4993,9 +4985,57 @@
  {
   "id": "G56-02",
   "file": "tutorprova/db.py",
-  "da": "                        a._da_annullare = True\n                        if tipo is None:\n                            raise\n",
-  "a": "                        if tipo is None:\n                            raise\n",
+  "da": "                            a._da_annullare = True\n                            if tipo is None:\n                                raise\n",
+  "a": "                            if tipo is None:\n                                raise\n",
   "test": "tests/test_giro56.py::test_g56_02_release_fallito_parte_interna_mai_salvata",
   "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G57-01-istruzione",
+  "file": "tutorprova/db.py",
+  "da": "        elif profondita > 0 and not self._con.in_transaction:\n",
+  "a": "        elif False:\n",
+  "test": "tests/test_giro57.py::test_g57_01_dopo_l_annullamento_di_sqlite_nessuna_scrittura_in_autocommit",
+  "atteso": "assert"
+ },
+ {
+  "id": "G57-01-savepoint",
+  "file": "tutorprova/db.py",
+  "da": "            a._senza_orfane()\n            if profondita > 0:\n",
+  "a": "            if profondita > 0:\n",
+  "test": "tests/test_giro57.py::test_g57_01_nessuna_transazione_interna_dopo_l_annullamento",
+  "atteso": "assert"
+ },
+ {
+  "id": "G57-01-uscita-interna",
+  "file": "tutorprova/db.py",
+  "da": "                    if not a._con.in_transaction:\n                        # G57-01 (audit giro 57)",
+  "a": "                    if False:\n                        # G57-01 (audit giro 57)",
+  "test": "tests/test_giro57.py::test_g57_01_parte_interna_che_ha_intercettato_l_errore",
+  "atteso": "savepoint"
+ },
+ {
+  "id": "G57-01-uscita-esterna",
+  "file": "tutorprova/db.py",
+  "da": "                    if not a._con.in_transaction:\n                        # G57-01: SQLite",
+  "a": "                    if False:\n                        # G57-01: SQLite",
+  "test": "tests/test_giro57.py::test_g57_01_l_operazione_esterna_non_risulta_riuscita",
+  "atteso": "cannot rollback"
+ },
+ {
+  "id": "G57-02-rotte",
+  "file": "tutorprova/server.py",
+  "da": "    @app.errorhandler(ErroreArchivio)\n",
+  "a": "    @app.errorhandler(ZeroDivisionError)\n",
+  "test": "tests/test_giro57.py::test_g57_02_le_rotte_mostrano_il_messaggio_dell_archivio",
+  "atteso": "assert"
+ },
+ {
+  "id": "G57-02-scambio",
+  "file": "tutorprova/scambio.py",
+  "da": "    except (ErroreDominio, ErroreArchivio):\n",
+  "a": "    except ErroreDominio:\n",
+  "test": "tests/test_giro57.py::test_g57_02_lo_scambio_non_attribuisce_al_file_un_errore_dell_archivio",
+  "atteso": "ErroreDominio"
  }
 ]

@@ -7,7 +7,7 @@ from pathlib import Path
 from flask import Flask, jsonify, request
 
 from . import APP_NAME, APP_VERSION
-from .db import Archivio
+from .db import Archivio, ErroreArchivio
 from .dominio import ErroreDominio
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -39,6 +39,11 @@ def create_app(archivio: Archivio, porta: int | None = None) -> Flask:
 
     @app.errorhandler(ErroreDominio)
     def _errore_dominio(e: ErroreDominio):
+        return jsonify(errore=e.messaggio), e.codice
+
+    @app.errorhandler(ErroreArchivio)
+    def _errore_archivio(e: ErroreArchivio):
+        # G57-02 (audit giro 57): l'errore controllato dell'archivio porta un'indicazione di recupero: si mostra
         return jsonify(errore=e.messaggio), e.codice
 
     @app.get("/api/salute")

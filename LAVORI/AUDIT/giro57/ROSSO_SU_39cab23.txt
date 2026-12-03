@@ -1,0 +1,135 @@
+# tests/test_giro57.py eseguito sul commit congelato 39cab23 (worktree separato), prima delle correzioni, con -rA
+# Nota: i test che usano ErroreArchivio falliscono qui anche per AttributeError (la classe non esisteva): la loro
+# discriminazione sul comportamento è nelle prove G57-01-uscita-esterna, G57-01-uscita-interna e G57-02-scambio.
+
+FFF.FF.F                                                                 [100%]
+=================================== FAILURES ===================================
+__ test_g57_01_dopo_l_annullamento_di_sqlite_nessuna_scrittura_in_autocommit ___
+
+arch = (<tutorprova.db.Archivio object at 0x7f7758a78440>, PosixPath('/tmp/pytest-of-root/pytest-47140/test_g57_01_dopo_l_annullament0/a.sqlite3'))
+
+    def test_g57_01_dopo_l_annullamento_di_sqlite_nessuna_scrittura_in_autocommit(arch):
+        a, percorso = arch
+        _pieno(a)
+        with pytest.raises(sqlite3.DatabaseError):
+            with a.transazione():
+                a.esegui("INSERT INTO prova VALUES ('1')")
+                try:
+                    with a.transazione():
+                        a.esegui("INSERT INTO prova VALUES (?)", (GRANDE,))   # SQLITE_FULL: SQLite annulla tutto
+                except sqlite3.OperationalError:
+                    pass                                                    # l'operazione esterna prosegue
+                a.esegui("INSERT INTO prova VALUES ('2')")                  # non deve finire in autocommit
+        _libero(a)
+>       assert _salvate(percorso) == []
+E       AssertionError: assert ['2'] == []
+E         
+E         Left contains one more item: '2'
+E         Use -v to get more diff
+
+tests/test_giro57.py:65: AssertionError
+____________ test_g57_01_l_operazione_esterna_non_risulta_riuscita _____________
+
+arch = (<tutorprova.db.Archivio object at 0x7f77589d9310>, PosixPath('/tmp/pytest-of-root/pytest-47140/test_g57_01_l_operazione_ester0/a.sqlite3'))
+
+    def test_g57_01_l_operazione_esterna_non_risulta_riuscita(arch):
+        """Se dopo l'annullamento di SQLite l'operazione esterna non scrive più, non deve comunque risultare riuscita."""
+        a, percorso = arch
+        _pieno(a)
+>       with pytest.raises(moddb.ErroreArchivio) as e:
+                           ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.db' has no attribute 'ErroreArchivio'
+
+tests/test_giro57.py:73: AttributeError
+_________ test_g57_01_nessuna_transazione_interna_dopo_l_annullamento __________
+
+arch = (<tutorprova.db.Archivio object at 0x7f77589d9d10>, PosixPath('/tmp/pytest-of-root/pytest-47140/test_g57_01_nessuna_transazion0/a.sqlite3'))
+
+    def test_g57_01_nessuna_transazione_interna_dopo_l_annullamento(arch):
+        """Un SAVEPOINT dopo l'annullamento aprirebbe in SQLite una transazione nuova, scollegata da quella del programma."""
+        a, percorso = arch
+        _pieno(a)
+        with pytest.raises(sqlite3.DatabaseError):
+            with a.transazione():
+                try:
+                    with a.transazione():
+                        a.esegui("INSERT INTO prova VALUES (?)", (GRANDE,))
+                except sqlite3.OperationalError:
+                    pass
+                with a.transazione():                                       # deve essere rifiutata
+                    a.esegui("INSERT INTO prova VALUES ('3')")
+        _libero(a)
+>       assert _salvate(percorso) == []
+E       AssertionError: assert ['3'] == []
+E         
+E         Left contains one more item: '3'
+E         Use -v to get more diff
+
+tests/test_giro57.py:100: AssertionError
+___________ test_g57_02_le_rotte_mostrano_il_messaggio_dell_archivio ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-47140/test_g57_02_le_rotte_mostrano_0')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-47140/test_g57_02_le_rotte_mostrano_0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f77589e5bf0>
+
+    def test_g57_02_le_rotte_mostrano_il_messaggio_dell_archivio(tmp_path, cartella_dati, monkeypatch):
+        from tutorprova.server import create_app
+        a = Archivio(tmp_path / "r.sqlite3")
+        try:
+            c = create_app(a).test_client()
+    
+            def guasto(self, *x, **k):
+                raise moddb.ErroreArchivio(moddb.MESSAGGIO_ORFANA)
+    
+            monkeypatch.setattr(Archivio, "riga", guasto)
+            r = c.get("/api/stato")
+>           assert r.status_code == 503
+E           assert 500 == 503
+E            +  where 500 = <WrapperTestResponse streamed [500 INTERNAL SERVER ERROR]>.status_code
+
+tests/test_giro57.py:129: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    tutorprova:rotte.py:107 Errore imprevisto in GET /api/stato: AttributeError
+____ test_g57_02_lo_scambio_non_attribuisce_al_file_un_errore_dell_archivio ____
+
+arch = (<tutorprova.db.Archivio object at 0x7f7757122b10>, PosixPath('/tmp/pytest-of-root/pytest-47140/test_g57_02_lo_scambio_non_att0/a.sqlite3'))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f775727f450>
+
+    def test_g57_02_lo_scambio_non_attribuisce_al_file_un_errore_dell_archivio(arch, monkeypatch):
+        a, percorso = arch
+    
+        def guasto(*x, **k):
+            raise moddb.ErroreArchivio(moddb.MESSAGGIO_PERSA)
+    
+        monkeypatch.setattr(scambio, "_applica_dati", guasto)
+        monkeypatch.setattr(scambio.dominio, "valida_integrita", lambda a: [])
+>       with pytest.raises(moddb.ErroreArchivio) as e:
+                           ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.db' has no attribute 'ErroreArchivio'
+
+tests/test_giro57.py:145: AttributeError
+____________ test_g57_01_parte_interna_che_ha_intercettato_l_errore ____________
+
+arch = (<tutorprova.db.Archivio object at 0x7f77571809e0>, PosixPath('/tmp/pytest-of-root/pytest-47140/test_g57_01_parte_interna_che_0/a.sqlite3'))
+
+    def test_g57_01_parte_interna_che_ha_intercettato_l_errore(arch):
+        """La parte interna intercetta da sola l'errore ed esce normalmente: all'uscita SQLite non ha più la transazione,
+        quindi l'operazione è dichiarata annullata dal database, con il messaggio che lo spiega."""
+        a, percorso = arch
+        _pieno(a)
+>       with pytest.raises(moddb.ErroreArchivio) as e:
+                           ^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.db' has no attribute 'ErroreArchivio'
+
+tests/test_giro57.py:172: AttributeError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro57.py::test_g57_01_dopo_il_guasto_si_salva_di_nuovo
+PASSED tests/test_giro57.py::test_g57_01_errore_originale_della_parte_interna
+FAILED tests/test_giro57.py::test_g57_01_dopo_l_annullamento_di_sqlite_nessuna_scrittura_in_autocommit
+FAILED tests/test_giro57.py::test_g57_01_l_operazione_esterna_non_risulta_riuscita
+FAILED tests/test_giro57.py::test_g57_01_nessuna_transazione_interna_dopo_l_annullamento
+FAILED tests/test_giro57.py::test_g57_02_le_rotte_mostrano_il_messaggio_dell_archivio
+FAILED tests/test_giro57.py::test_g57_02_lo_scambio_non_attribuisce_al_file_un_errore_dell_archivio
+FAILED tests/test_giro57.py::test_g57_01_parte_interna_che_ha_intercettato_l_errore
+6 failed, 2 passed in 0.37s

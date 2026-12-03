@@ -1245,3 +1245,10 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Sintesi: `LAVORI/AUDIT/giro57/RISPOSTA_CHATGPT_SINTESI.md`.
 - **Fermo alle 14:00** come richiesto dal committente («Procedi fino alle 14»). La rimediazione del giro 57 non è
   iniziata nel codice: nessun commit o prova lasciati a metà. Correzione prevista descritta nella sintesi.
+- **Ripresa alle 14:11** su indicazione del committente («Vai avanti fino alle 18. Tutti i cicli che entrano»):
+  rimediazione del giro 57 e cicli successivi fino alle 18:00, poi fermo e recap.
+- **Rimediazione del giro 57** (ripresa alle 14:11): D-094. Tabella in `LAVORI/AUDIT/giro57/RIMEDIAZIONE.md`. Test
+  rossi in `LAVORI/AUDIT/giro57/ROSSO_SU_39cab23.txt` (6 falliti, 2 verdi; per tre test la ragione sul congelato
+  comprende la classe mancante, e la discriminazione è nelle prove).
+- Suite: 1521 test verdi su Linux (1513 + 8), su una copia verificata dell'albero.
+- Prove di discriminazione: 599/599 (6 nuove, 4 riposizionate, 1 tolta perché resa equivalente dalla regola unica).

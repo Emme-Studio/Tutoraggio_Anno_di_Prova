@@ -11,6 +11,24 @@ from . import modello_nazionale as _mn
 SCHEMA_VERSIONE = 3
 
 
+class ErroreArchivio(sqlite3.DatabaseError):
+    """G57-02 (audit giro 57): errore controllato dell'archivio, con un messaggio per l'utente. Le rotte lo mostrano
+    così com'è (non come «errore imprevisto») e lo scambio non lo attribuisce al file ricevuto."""
+
+    def __init__(self, messaggio: str, codice: int = 503):
+        super().__init__(messaggio)
+        self.messaggio = messaggio
+        self.codice = codice
+
+
+MESSAGGIO_ORFANA = ("L'archivio ha un'operazione non conclusa che non si è potuta annullare: chiudi e riapri il "
+                    "programma. Nessun dato non salvato viene mostrato.")
+MESSAGGIO_PERSA = ("Il database ha annullato l'operazione (per esempio per disco pieno o file non scrivibile): non è "
+                   "stato salvato nulla. Controlla lo spazio su disco e riprova.")
+MESSAGGIO_ANNULLATA = ("Operazione annullata: una sua parte non riuscita non si è potuta annullare da sola, quindi non "
+                       "è stato salvato nulla. Riprova.")
+
+
 def _in(valori) -> str:
     return "(" + ",".join(f"'{v}'" for v in valori) + ")"
 
@@ -264,16 +282,23 @@ class Archivio:
                 raise
 
     def _senza_orfane(self) -> None:
-        """Regola unica (G55-01, G56-01): fuori da una transazione del programma la connessione non deve averne una
-        aperta. Una transazione rimasta aperta da un COMMIT o un ROLLBACK fallito è orfana: il suo esito è già stato
-        dichiarato fallito, quindi si annulla prima di leggere o scrivere. Se non si riesce ad annullarla, l'operazione
-        si rifiuta: non si mostrano mai dati che il database non ha confermato. Da chiamare con il lock preso."""
-        if getattr(self, "_profondita", 0) == 0 and self._con.in_transaction:
+        """Regola unica dello stato delle transazioni (G55-01, G56-01, G57-01), da chiamare con il lock preso prima di
+        ogni istruzione: lo stato del programma (profondità delle sue transazioni) e quello di SQLite devono coincidere.
+        - Fuori da una transazione del programma, una transazione aperta è orfana (resta da un COMMIT o un ROLLBACK
+          fallito, il suo esito è già stato dichiarato fallito): si annulla; se non si riesce, l'operazione si rifiuta
+          e non si mostrano mai dati non confermati.
+        - Dentro una transazione del programma, se SQLite non ne ha più una l'ha annullata lui (database pieno, errore
+          di I/O, interruzione): ogni istruzione successiva andrebbe in autocommit e resterebbe salvata, quindi si
+          rifiuta e l'operazione è annullata."""
+        profondita = getattr(self, "_profondita", 0)
+        if profondita == 0 and self._con.in_transaction:
             try:
                 self._con.execute("ROLLBACK")
             except sqlite3.Error:
-                raise sqlite3.DatabaseError("L'archivio ha un'operazione non conclusa che non si è potuta annullare: "
-                                            "chiudi e riapri il programma. Nessun dato non salvato viene mostrato.") from None
+                raise ErroreArchivio(MESSAGGIO_ORFANA) from None
+        elif profondita > 0 and not self._con.in_transaction:
+            self._da_annullare = True
+            raise ErroreArchivio(MESSAGGIO_PERSA)
 
     def esegui(self, sql: str, parametri: tuple | dict = ()) -> sqlite3.Cursor:
         with self._lock:
@@ -324,16 +349,17 @@ class _Transazione:
         a._lock.acquire()
         try:
             # G55-01 (audit giro 55): l'annidamento si decide con la profondità delle transazioni del programma, non con
-            # in_transaction: una transazione rimasta aperta da un COMMIT o un ROLLBACK fallito non appartiene a
-            # nessuna operazione in corso (il suo esito è già stato dichiarato fallito) e si annulla prima di iniziare
+            # in_transaction. Prima di iniziare, la regola unica controlla che i due stati coincidano (G56-01, G57-01):
+            # al primo livello annulla un'orfana, ai livelli interni rifiuta se SQLite ha già annullato tutto (un
+            # SAVEPOINT in autocommit aprirebbe una transazione nuova, scollegata da quella del programma)
             profondita = getattr(a, "_profondita", 0)
+            a._senza_orfane()
             if profondita > 0:
                 nome = f"sp{getattr(a, '_livello', 0) + 1}"
                 a._con.execute(f"SAVEPOINT {nome}")
                 a._livello = getattr(a, "_livello", 0) + 1
                 self.nome = nome
             else:
-                a._senza_orfane()  # G56-01: la stessa regola delle letture
                 a._con.execute("BEGIN IMMEDIATE")
                 a._da_annullare = False
             a._profondita = profondita + 1
@@ -347,30 +373,42 @@ class _Transazione:
         try:
             if self.nome:
                 try:
-                    if tipo is not None:
-                        try:
-                            a._con.execute(f"ROLLBACK TO {self.nome}")
-                        except sqlite3.Error:
-                            # G55-01, stessa forma: la parte interna fallita non si è potuta annullare; la transazione
-                            # esterna non la salverà (si annulla tutta all'uscita) e si propaga l'errore dell'operazione
-                            a._da_annullare = True
-                    try:
-                        a._con.execute(f"RELEASE {self.nome}")
-                    except sqlite3.Error:
-                        # G56-02 (audit giro 56): RELEASE fallito: la parte interna è dichiarata fallita, quindi la
-                        # transazione esterna non deve salvarla; si annulla tutta all'uscita
+                    if not a._con.in_transaction:
+                        # G57-01 (audit giro 57): SQLite ha già annullato tutta la transazione; niente ROLLBACK TO né
+                        # RELEASE (non c'è più nulla); l'operazione esterna è annullata
                         a._da_annullare = True
                         if tipo is None:
-                            raise
+                            raise ErroreArchivio(MESSAGGIO_PERSA)
+                    else:
+                        if tipo is not None:
+                            try:
+                                a._con.execute(f"ROLLBACK TO {self.nome}")
+                            except sqlite3.Error:
+                                # G55-01, stessa forma: la parte interna fallita non si è potuta annullare; la
+                                # transazione esterna non la salverà (si annulla tutta all'uscita) e si propaga
+                                # l'errore dell'operazione
+                                a._da_annullare = True
+                        try:
+                            a._con.execute(f"RELEASE {self.nome}")
+                        except sqlite3.Error:
+                            # G56-02 (audit giro 56): RELEASE fallito: la parte interna è dichiarata fallita, quindi la
+                            # transazione esterna non deve salvarla; si annulla tutta all'uscita
+                            a._da_annullare = True
+                            if tipo is None:
+                                raise
                 finally:
                     a._livello -= 1
             else:
                 try:
-                    if tipo is None and getattr(a, "_da_annullare", False):
+                    if not a._con.in_transaction:
+                        # G57-01: SQLite ha già annullato tutto: non c'è nulla da confermare; se l'operazione non ha
+                        # già un suo errore, lo si dice
+                        if tipo is None:
+                            raise ErroreArchivio(MESSAGGIO_PERSA)
+                    elif tipo is None and getattr(a, "_da_annullare", False):
                         a._con.execute("ROLLBACK")
-                        raise sqlite3.DatabaseError("Operazione annullata: una sua parte non riuscita non si è potuta "
-                                                    "annullare da sola, quindi non è stato salvato nulla. Riprova.")
-                    if tipo is None:
+                        raise ErroreArchivio(MESSAGGIO_ANNULLATA)
+                    elif tipo is None:
                         a._con.execute("COMMIT")
                     else:
                         try:
