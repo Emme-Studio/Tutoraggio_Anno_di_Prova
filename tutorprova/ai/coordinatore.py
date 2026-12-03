@@ -155,8 +155,7 @@ def esegui(a: Archivio, ruolo: str, percorso_id: str, richiesta: str, documenti_
         dichiarazioni.append({"passo": i, "subagente": nome,
                               "pagine_lette": dati.get("pagine_lette"), "non_trovato": dati.get("non_trovato"),
                               "non_riscontrato": dati.get("non_riscontrato"),
-                              "copertura": [subagenti.dichiarazione_copertura(
-                                  next((d["nome"] for d in disponibili if d["id"] == c["documento_id"]), c["documento_id"]),
-                                  c) for c in cop_passo]})
+                              # G52-01 (audit giro 52): la stessa frase inviata all'assistente (D-039), non ricalcolata
+                              "copertura": [c["dichiarazione"] for c in cop_passo]})
     return {"piano": passi, "proposte": proposte_create, "copertura": list(copertura.values()),
             "errori": errori, "avvisi": avvisi, "dichiarazioni": dichiarazioni}

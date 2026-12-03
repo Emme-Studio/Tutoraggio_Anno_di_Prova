@@ -1131,3 +1131,20 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 52 inviato** a ChatGPT il 2026-12-03 alle 04:05 circa, sul commit f9c53f7 (codice cbd9bfb + evidenze CI).
   Allegati `codice.zip` (2 145 580 byte, sha256 91e380f9afcad175…) e `CONTESTO.md` (sha256 f684edc8ccc18bda…).
   Conversazione https://chatgpt.com/c/6b10dc45-cfc8-83eb-bca7-0fd5a4973f80. Prompt identico al giro 51 tranne il numero.
+
+## Audit giro 52 (ChatGPT, commit f9c53f7, contratto v27) — esito
+
+- Verdetto 8,8/10 (giro 51: 8,7). **Terzo giro consecutivo senza Critici e senza Alti.** 2 Medi (copertura mostrata
+  dall'interfaccia diversa da quella inviata all'assistente; indirizzo Ollama con porta, query o frammento non validi
+  accettato) e 2 Bassi (limite di caratteri superato dagli a capo fra le pagine; istruzione impossibile nella
+  dichiarazione del limite troppo basso). G52-01 e G52-04 erano difetti introdotti dalla mia rimediazione del giro 51.
+  Sintesi: `LAVORI/AUDIT/giro52/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 52:** D-089. Tabella in `LAVORI/AUDIT/giro52/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro52/ROSSO_SU_f9c53f7.txt` (12 falliti, 10 verdi di controllo).
+- Scelta funzionale lasciata dal revisore al committente: rendere il limite di caratteri per documento modificabile
+  dall'interfaccia (non fatto; oggi si cambia solo nel file delle impostazioni).
+- Trovato dall'autore durante la rimediazione: i test che non chiedevano la fixture `cartella_dati` scrivevano le
+  impostazioni nella cartella reale; un valore lasciato da `test_g52_04` faceva fallire `test_g40_01`. Corretto con
+  l'isolamento automatico in `tests/conftest.py`. Le prove complete già avviate sono state fermate e rifatte da capo.
+- Suite: 1453 test verdi su Linux. Prove di discriminazione: 567, di cui 11 nuove e 1 riposizionata (esito in
+  `LAVORI/DISCRIMINAZIONE.md`).

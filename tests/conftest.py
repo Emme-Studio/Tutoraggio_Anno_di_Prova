@@ -7,11 +7,22 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 
-@pytest.fixture
-def cartella_dati(tmp_path, monkeypatch):
+@pytest.fixture(autouse=True)
+def _dati_isolati(tmp_path, monkeypatch):
+    """Ogni test ha la propria cartella dei dati (impostazioni, documenti, archivio predefinito).
+
+    Trovato dall'autore durante la rimediazione del giro 52: prima solo i test con la fixture `cartella_dati` erano
+    isolati; gli altri scrivevano le impostazioni nella cartella reale dell'utente, dove restavano fra un test e
+    l'altro e fra un'esecuzione e l'altra (un limite di 5 caratteri scritto da un test faceva fallire un test
+    successivo)."""
     d = tmp_path / "dati"
     monkeypatch.setenv("TUTORPROVA_DATI", str(d))
     return d
+
+
+@pytest.fixture
+def cartella_dati(_dati_isolati):
+    return _dati_isolati
 
 
 @pytest.fixture

@@ -1,0 +1,23 @@
+PASSED tests/test_giro52.py::test_g52_02_limite_rispettato_con_i_separatori[29-incluse0]
+PASSED tests/test_giro52.py::test_g52_02_limite_rispettato_con_i_separatori[31-incluse2]
+PASSED tests/test_giro52.py::test_g52_02_limite_rispettato_con_i_separatori[40-incluse3]
+PASSED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1 :11434]
+PASSED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[]
+PASSED tests/test_giro52.py::test_g52_03_indirizzi_validi[http://127.0.0.1:11434]
+PASSED tests/test_giro52.py::test_g52_03_indirizzi_validi[http://localhost:11434]
+PASSED tests/test_giro52.py::test_g52_03_indirizzi_validi[http://[::1]:11434]
+PASSED tests/test_giro52.py::test_g52_03_indirizzi_validi[http://localhost]
+PASSED tests/test_giro52.py::test_g52_03_indirizzi_validi[https://127.0.0.1:8443/ollama]
+FAILED tests/test_giro52.py::test_g52_01_copertura_uguale_fra_assistente_e_interfaccia
+FAILED tests/test_giro52.py::test_g52_02_limite_rispettato_con_i_separatori[30-incluse1]
+FAILED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1:abc]
+FAILED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1:99999]
+FAILED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://localhost:11434?x=1]
+FAILED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://localhost:11434#x]
+FAILED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://utente:segreto@127.0.0.1:11434]
+FAILED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1:]
+FAILED tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1:0]
+FAILED tests/test_giro52.py::test_g52_03_indirizzo_vuoto_non_sostituito - Typ...
+FAILED tests/test_giro52.py::test_g52_03_rotta_rifiuta_porta_non_valida - ass...
+FAILED tests/test_giro52.py::test_g52_04_nessuna_istruzione_impossibile - Ass...
+12 failed, 10 passed in 0.48s

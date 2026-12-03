@@ -330,10 +330,11 @@
  {
   "id": "R09",
   "file": "tutorprova/ai/servizi.py",
-  "da": "        return parti.scheme in (\"http\", \"https\") and (parti.hostname or \"\") in HOST_LOCALI",
-  "a": "        return parti.scheme in (\"http\", \"https\")",
+  "da": "        return (parti.scheme in (\"http\", \"https\") and (parti.hostname or \"\") in HOST_LOCALI",
+  "a": "        return (parti.scheme in (\"http\", \"https\")",
   "test": "tests/test_api.py::test_ollama_solo_locale_e_privacy_lato_server",
-  "atteso": "assert"
+  "atteso": "assert",
+  "nota": "Riposizionata al giro 52: la condizione ora controlla anche porta e credenziali (G52-03)."
  },
  {
   "id": "R10",
@@ -4686,5 +4687,99 @@
   "a": "    if False:  # G51-04",
   "test": "tests/test_giro51.py::test_g51_04_pdf_senza_pagine_non_e_testo_unico",
   "atteso": "assert"
+ },
+ {
+  "id": "G52-01",
+  "file": "tutorprova/ai/coordinatore.py",
+  "da": "                              \"copertura\": [c[\"dichiarazione\"] for c in cop_passo]})",
+  "a": "                              \"copertura\": [subagenti.dichiarazione_copertura(c[\"documento_id\"], c) for c in cop_passo]})",
+  "test": "tests/test_giro52.py::test_g52_01_copertura_uguale_fra_assistente_e_interfaccia",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-02",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        costo = len(blocco) + (1 if blocchi else 0)",
+  "a": "        costo = len(blocco)",
+  "test": "tests/test_giro52.py::test_g52_02_limite_rispettato_con_i_separatori[30-incluse1]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-03-porta",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        porta = parti.port\n",
+  "a": "        porta = None\n",
+  "test": "tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1:abc]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-03-porta-intervallo",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        porta = parti.port\n",
+  "a": "        porta = None\n",
+  "test": "tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1:99999]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-03-query",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if not url or any(ch.isspace() for ch in url) or \"?\" in url or \"#\" in url:",
+  "a": "    if not url or any(ch.isspace() for ch in url):",
+  "test": "tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://localhost:11434?x=1]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-03-frammento",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if not url or any(ch.isspace() for ch in url) or \"?\" in url or \"#\" in url:",
+  "a": "    if not url or any(ch.isspace() for ch in url):",
+  "test": "tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://localhost:11434#x]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-03-credenziali",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "                and parti.username is None and parti.password is None)",
+  "a": ")",
+  "test": "tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://utente:segreto@127.0.0.1:11434]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-03-porta-zero",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "                and porta != 0 and not parti.netloc.endswith(\":\")",
+  "a": "                and True",
+  "test": "tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://127.0.0.1:0]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-03-vuoto",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        base = config.leggi_impostazioni()[\"ollama_url\"]",
+  "a": "        base = config.leggi_impostazioni()[\"ollama_url\"] or \"http://127.0.0.1:11434\"",
+  "test": "tests/test_giro52.py::test_g52_03_indirizzo_vuoto_non_sostituito",
+  "atteso": [
+   "DID NOT RAISE",
+   "AttributeError",
+   "TypeError",
+   "Regex pattern did not match",
+   "assert"
+  ]
+ },
+ {
+  "id": "G52-04",
+  "file": "tutorprova/ai/subagenti.py",
+  "da": "        return (f\"{nome}: il limite di caratteri per documento (max_caratteri_documento nel file delle impostazioni) \"",
+  "a": "        return (f\"{nome}: il limite di caratteri per documento non lascia passare nessun testo leggibile. Aumenta il limite nelle impostazioni \"",
+  "test": "tests/test_giro52.py::test_g52_04_nessuna_istruzione_impossibile",
+  "atteso": "assert"
+ },
+ {
+  "id": "G52-autore-isolamento",
+  "file": "tests/conftest.py",
+  "da": "@pytest.fixture(autouse=True)",
+  "a": "@pytest.fixture",
+  "test": "tests/test_giro52.py::test_g52_autore_impostazioni_dei_test_mai_nella_cartella_reale",
+  "atteso": "isolata"
  }
 ]

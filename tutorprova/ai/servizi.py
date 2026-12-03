@@ -89,9 +89,16 @@ def url_locale(url: str) -> bool:
     from urllib.parse import urlsplit
     if not isinstance(url, str) or dominio.RE_CONTROLLO.search(url):  # G10-04, §4.2: solo testo ammesso
         return False
+    # G52-03 (audit giro 52): un indirizzo base completo e valido: niente spazi, query, frammento o credenziali; la
+    # porta, se c'è, è un numero valido (urlsplit da solo non lo controlla: lo fa l'accesso a .port)
+    if not url or any(ch.isspace() for ch in url) or "?" in url or "#" in url:
+        return False
     try:
         parti = urlsplit(url)
-        return parti.scheme in ("http", "https") and (parti.hostname or "") in HOST_LOCALI
+        porta = parti.port
+        return (parti.scheme in ("http", "https") and (parti.hostname or "") in HOST_LOCALI
+                and porta != 0 and not parti.netloc.endswith(":")
+                and parti.username is None and parti.password is None)
     except ValueError:
         return False
 
@@ -99,10 +106,14 @@ def url_locale(url: str) -> bool:
 def _base(servizio: str) -> str:
     base = URL_BASE.get(servizio)
     if servizio == "ollama" and not base:
-        base = config.leggi_impostazioni().get("ollama_url") or "http://127.0.0.1:11434"
+        # G52-03: l'indirizzo salvato, anche vuoto, non si sostituisce in silenzio (il predefinito vale solo se manca,
+        # e lo mette già leggi_impostazioni)
+        base = config.leggi_impostazioni()["ollama_url"]
         if not url_locale(base):
-            raise ErroreDominio("Ollama si può usare solo sul tuo computer (indirizzo 127.0.0.1 o localhost): "
-                                "un indirizzo di rete invierebbe i documenti fuori dal computer.")
+            raise ErroreDominio("Ollama si può usare solo sul tuo computer, con un indirizzo valido (per esempio "
+                                "http://127.0.0.1:11434): un indirizzo di rete invierebbe i documenti fuori dal "
+                                "computer. Controlla indirizzo e porta nelle impostazioni; nessuna richiesta è stata "
+                                "inviata.")
     return base.rstrip("/")
 
 
