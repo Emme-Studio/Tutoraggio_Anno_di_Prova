@@ -19,6 +19,10 @@ eseguiti su questo commit.
   esito per ogni test): 39 falliti per la ragione attesa.
   - I 6 verdi sono le forme ammesse da D-086, che il vecchio parser accettava già (5 casi), e il messaggio «nessun
     oggetto JSON».
+  - Dopo quell'esecuzione sono cambiati due test. Il testo di `ACCENTI` contiene ora anche l'esempio del revisore
+    («```a``` e ```b```»), e il test continua a fallire sul commit congelato per la stessa ragione. È stato aggiunto
+    `test_g50_01_consenso_solo_booleano_anche_nella_rotta`, che sul commit congelato passa: la rotta faceva già quel
+    controllo.
   - `test_g50_01_impostazioni_valide_invariate` falliva sul commit congelato perché la lettura non toglieva gli
     spazi ai bordi del nome del modello. Ora li toglie, con la stessa regola della scrittura.
 

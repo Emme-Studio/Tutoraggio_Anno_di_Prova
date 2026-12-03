@@ -1108,3 +1108,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1413 test verdi su Linux. Prove di discriminazione: 547/547 (18 nuove, 21 riposizionate), eseguite a
   lotti per due riavvii dell'ambiente (al secondo `app.js` era rimasto perturbato ed è stato ripristinato dalla copia
   verificata con le impronte; dettagli in `LAVORI/DISCRIMINAZIONE.md`). Contratto v27.
+- **CI rev57 (78e47e7):** 1413/1413 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 51 preparato su questo codice.
