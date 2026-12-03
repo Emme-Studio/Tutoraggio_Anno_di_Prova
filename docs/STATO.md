@@ -1128,3 +1128,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   l'indirizzo salvato non è valido (oggi la richiesta si rifiuta all'uso, con il motivo).
 - **CI rev58 (cbd9bfb):** 1430/1430 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 52 preparato su questo codice.
+- **Audit giro 52 inviato** a ChatGPT il 2026-12-03 alle 04:05 circa, sul commit f9c53f7 (codice cbd9bfb + evidenze CI).
+  Allegati `codice.zip` (2 145 580 byte, sha256 91e380f9afcad175…) e `CONTESTO.md` (sha256 f684edc8ccc18bda…).
+  Conversazione https://chatgpt.com/c/6b10dc45-cfc8-83eb-bca7-0fd5a4973f80. Prompt identico al giro 51 tranne il numero.
