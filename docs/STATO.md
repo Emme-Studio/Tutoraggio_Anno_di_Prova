@@ -1252,3 +1252,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   comprende la classe mancante, e la discriminazione è nelle prove).
 - Suite: 1521 test verdi su Linux (1513 + 8), su una copia verificata dell'albero.
 - Prove di discriminazione: 599/599 (6 nuove, 4 riposizionate, 1 tolta perché resa equivalente dalla regola unica).
+- **CI rev64 (41c337b):** 1521/1521 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 58 preparato su questo codice.
