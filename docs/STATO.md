@@ -1194,3 +1194,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Ripresa alle 9:56** su indicazione del committente («Procedi fino alle 14»). Lettura dell'esecutore, dichiarata:
   si riprende il ciclo dal giro 55 fino alle 14:00, poi fermo e recap; ci si ferma prima se il revisore conferma il
   criterio di arresto.
+- **Audit giro 55 inviato** a ChatGPT il 2026-12-03 alle 09:57 circa, sul commit 68456c6 (codice 0db6dc4 + evidenze CI).
+  Allegati `codice.zip` (2 198 375 byte, sha256 66d7b8b5e7e99b2a…) e `CONTESTO.md` (sha256 9a796a7fb3039798…).
+  Conversazione https://chatgpt.com/c/6b112ee1-c9f8-83eb-9d07-f447d930e4ae. Prompt identico al giro 54 tranne il numero.
