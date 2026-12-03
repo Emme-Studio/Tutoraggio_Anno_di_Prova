@@ -1126,3 +1126,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   3 riposizionate). Contratto v27.
 - Proposta del revisore che spetta al committente: revocare il consenso a Ollama e spegnere l'assistente quando
   l'indirizzo salvato non è valido (oggi la richiesta si rifiuta all'uso, con il motivo).
+- **CI rev58 (cbd9bfb):** 1430/1430 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 52 preparato su questo codice.
