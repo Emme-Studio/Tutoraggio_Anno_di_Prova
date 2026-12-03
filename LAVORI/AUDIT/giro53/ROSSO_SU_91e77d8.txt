@@ -1,0 +1,552 @@
+# tests/test_giro53.py eseguito sul commit congelato 91e77d8 (worktree separato), prima delle correzioni, con -rA
+
+FFFFFFF.....FF.FFFFFF.F.FFFFFFFF..F..                                    [100%]
+=================================== FAILURES ===================================
+____ test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/\xe9] ____
+
+url = 'http://localhost:11434/é'
+
+    @pytest.mark.parametrize("url", [
+        "http://localhost:11434/é",
+        "http://localhost:11434/%ZZ",
+        "http://localhost:11434/%",
+        "http://localhost:11434/a%2",
+        "http://localhost:11434/a\\b",
+        "http://localhost:11434/a​",
+        "http://localhost:11434/a<b>",
+    ])
+    def test_g53_01_percorso_non_valido_rifiutato(url):
+>       assert not servizi.url_locale(url)
+E       AssertionError: assert not True
+E        +  where True = <function url_locale at 0x7f2e34638d60>('http://localhost:11434/é')
+E        +    where <function url_locale at 0x7f2e34638d60> = servizi.url_locale
+
+tests/test_giro53.py:40: AssertionError
+____ test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/%ZZ] _____
+
+url = 'http://localhost:11434/%ZZ'
+
+    @pytest.mark.parametrize("url", [
+        "http://localhost:11434/é",
+        "http://localhost:11434/%ZZ",
+        "http://localhost:11434/%",
+        "http://localhost:11434/a%2",
+        "http://localhost:11434/a\\b",
+        "http://localhost:11434/a​",
+        "http://localhost:11434/a<b>",
+    ])
+    def test_g53_01_percorso_non_valido_rifiutato(url):
+>       assert not servizi.url_locale(url)
+E       AssertionError: assert not True
+E        +  where True = <function url_locale at 0x7f2e34638d60>('http://localhost:11434/%ZZ')
+E        +    where <function url_locale at 0x7f2e34638d60> = servizi.url_locale
+
+tests/test_giro53.py:40: AssertionError
+_____ test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/%] ______
+
+url = 'http://localhost:11434/%'
+
+    @pytest.mark.parametrize("url", [
+        "http://localhost:11434/é",
+        "http://localhost:11434/%ZZ",
+        "http://localhost:11434/%",
+        "http://localhost:11434/a%2",
+        "http://localhost:11434/a\\b",
+        "http://localhost:11434/a​",
+        "http://localhost:11434/a<b>",
+    ])
+    def test_g53_01_percorso_non_valido_rifiutato(url):
+>       assert not servizi.url_locale(url)
+E       AssertionError: assert not True
+E        +  where True = <function url_locale at 0x7f2e34638d60>('http://localhost:11434/%')
+E        +    where <function url_locale at 0x7f2e34638d60> = servizi.url_locale
+
+tests/test_giro53.py:40: AssertionError
+____ test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a%2] _____
+
+url = 'http://localhost:11434/a%2'
+
+    @pytest.mark.parametrize("url", [
+        "http://localhost:11434/é",
+        "http://localhost:11434/%ZZ",
+        "http://localhost:11434/%",
+        "http://localhost:11434/a%2",
+        "http://localhost:11434/a\\b",
+        "http://localhost:11434/a​",
+        "http://localhost:11434/a<b>",
+    ])
+    def test_g53_01_percorso_non_valido_rifiutato(url):
+>       assert not servizi.url_locale(url)
+E       AssertionError: assert not True
+E        +  where True = <function url_locale at 0x7f2e34638d60>('http://localhost:11434/a%2')
+E        +    where <function url_locale at 0x7f2e34638d60> = servizi.url_locale
+
+tests/test_giro53.py:40: AssertionError
+____ test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a\\b] ____
+
+url = 'http://localhost:11434/a\\b'
+
+    @pytest.mark.parametrize("url", [
+        "http://localhost:11434/é",
+        "http://localhost:11434/%ZZ",
+        "http://localhost:11434/%",
+        "http://localhost:11434/a%2",
+        "http://localhost:11434/a\\b",
+        "http://localhost:11434/a​",
+        "http://localhost:11434/a<b>",
+    ])
+    def test_g53_01_percorso_non_valido_rifiutato(url):
+>       assert not servizi.url_locale(url)
+E       AssertionError: assert not True
+E        +  where True = <function url_locale at 0x7f2e34638d60>('http://localhost:11434/a\\b')
+E        +    where <function url_locale at 0x7f2e34638d60> = servizi.url_locale
+
+tests/test_giro53.py:40: AssertionError
+__ test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a\u200b] ___
+
+url = 'http://localhost:11434/a\u200b'
+
+    @pytest.mark.parametrize("url", [
+        "http://localhost:11434/é",
+        "http://localhost:11434/%ZZ",
+        "http://localhost:11434/%",
+        "http://localhost:11434/a%2",
+        "http://localhost:11434/a\\b",
+        "http://localhost:11434/a​",
+        "http://localhost:11434/a<b>",
+    ])
+    def test_g53_01_percorso_non_valido_rifiutato(url):
+>       assert not servizi.url_locale(url)
+E       AssertionError: assert not True
+E        +  where True = <function url_locale at 0x7f2e34638d60>('http://localhost:11434/a\u200b')
+E        +    where <function url_locale at 0x7f2e34638d60> = servizi.url_locale
+
+tests/test_giro53.py:40: AssertionError
+____ test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a<b>] ____
+
+url = 'http://localhost:11434/a<b>'
+
+    @pytest.mark.parametrize("url", [
+        "http://localhost:11434/é",
+        "http://localhost:11434/%ZZ",
+        "http://localhost:11434/%",
+        "http://localhost:11434/a%2",
+        "http://localhost:11434/a\\b",
+        "http://localhost:11434/a​",
+        "http://localhost:11434/a<b>",
+    ])
+    def test_g53_01_percorso_non_valido_rifiutato(url):
+>       assert not servizi.url_locale(url)
+E       AssertionError: assert not True
+E        +  where True = <function url_locale at 0x7f2e34638d60>('http://localhost:11434/a<b>')
+E        +    where <function url_locale at 0x7f2e34638d60> = servizi.url_locale
+
+tests/test_giro53.py:40: AssertionError
+____________ test_g53_02_messaggio_con_l_indirizzo_della_richiesta _____________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_02_messaggio_con_l_in0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2e346c7110>
+
+    def test_g53_02_messaggio_con_l_indirizzo_della_richiesta(cartella_dati, monkeypatch):
+        iniziale = "http://127.0.0.1:11434"
+        config.scrivi_impostazioni({"ollama_url": iniziale})
+        monkeypatch.setitem(servizi.URL_BASE, "ollama", None)
+        richieste = []
+    
+        def cambia_poi_fallisce(req, timeout):
+            richieste.append(req.full_url)
+            config.scrivi_impostazioni({"ollama_url": ""})   # un'altra operazione cambia le impostazioni
+            raise urllib.error.URLError("connessione rifiutata")
+    
+        monkeypatch.setattr(servizi, "_apri", cambia_poi_fallisce)
+        with pytest.raises(ErroreDominio) as e:
+            servizi._post("ollama", servizi._base("ollama") + "/api/chat", {}, {}, None)
+        assert richieste == [iniziale + "/api/chat"]
+>       assert "nessuna richiesta è stata inviata" not in e.value.messaggio
+E       AssertionError: assert 'nessuna ric...tata inviata' not in 'Ollama si p...ata inviata.'
+E         
+E         'nessuna richiesta è stata inviata' is contained here:
+E           stazioni; nessuna richiesta è stata inviata.
+
+tests/test_giro53.py:72: AssertionError
+___________________ test_g53_03_nessun_modello_per_il_ponte ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_03_nessun_modello_per0')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_03_nessun_modello_per0/dati')
+
+    def test_g53_03_nessun_modello_per_il_ponte(tmp_path, cartella_dati):
+        a, c = _client(tmp_path)
+        try:
+            r = c.post("/api/impostazioni", headers={"X-TutorProva": "1"}, json={"ai_modello": {"ponte": "x"}})
+>           assert r.status_code == 400
+E           assert 200 == 400
+E            +  where 200 = <WrapperTestResponse streamed [200 OK]>.status_code
+
+tests/test_giro53.py:90: AssertionError
+__________ test_g53_04_servizio_estraneo_non_e_un_istanza[risposta0] ___________
+
+risposta = {'ok': True, 'app': 'finta', 'versione': '0'}
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_servizio_estraneo_0/dati')
+
+    @pytest.mark.parametrize("risposta", [
+        {"ok": True, "app": "finta", "versione": "0"},
+        {"ok": True},
+        {"ok": True, "versione": APP_VERSION},
+        {"ok": True, "app": APP_NAME},
+        {"ok": True, "app": APP_NAME, "versione": ""},
+        {"ok": True, "app": APP_NAME, "versione": 1},
+        {"ok": False, "app": APP_NAME, "versione": APP_VERSION},
+    ])
+    def test_g53_04_servizio_estraneo_non_e_un_istanza(risposta, cartella_dati):
+        srv = _server(risposta)
+        try:
+            porta = srv.server_address[1]
+>           assert not avvio.risponde_salute(porta, timeout=2)
+E           assert not True
+E            +  where True = <function risponde_salute at 0x7f2e34637240>(40933, timeout=2)
+E            +    where <function risponde_salute at 0x7f2e34637240> = avvio.risponde_salute
+
+tests/test_giro53.py:144: AssertionError
+__________ test_g53_04_servizio_estraneo_non_e_un_istanza[risposta1] ___________
+
+risposta = {'ok': True}
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_servizio_estraneo_1/dati')
+
+    @pytest.mark.parametrize("risposta", [
+        {"ok": True, "app": "finta", "versione": "0"},
+        {"ok": True},
+        {"ok": True, "versione": APP_VERSION},
+        {"ok": True, "app": APP_NAME},
+        {"ok": True, "app": APP_NAME, "versione": ""},
+        {"ok": True, "app": APP_NAME, "versione": 1},
+        {"ok": False, "app": APP_NAME, "versione": APP_VERSION},
+    ])
+    def test_g53_04_servizio_estraneo_non_e_un_istanza(risposta, cartella_dati):
+        srv = _server(risposta)
+        try:
+            porta = srv.server_address[1]
+>           assert not avvio.risponde_salute(porta, timeout=2)
+E           assert not True
+E            +  where True = <function risponde_salute at 0x7f2e34637240>(46613, timeout=2)
+E            +    where <function risponde_salute at 0x7f2e34637240> = avvio.risponde_salute
+
+tests/test_giro53.py:144: AssertionError
+__________ test_g53_04_servizio_estraneo_non_e_un_istanza[risposta2] ___________
+
+risposta = {'ok': True, 'versione': '0.1.0'}
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_servizio_estraneo_2/dati')
+
+    @pytest.mark.parametrize("risposta", [
+        {"ok": True, "app": "finta", "versione": "0"},
+        {"ok": True},
+        {"ok": True, "versione": APP_VERSION},
+        {"ok": True, "app": APP_NAME},
+        {"ok": True, "app": APP_NAME, "versione": ""},
+        {"ok": True, "app": APP_NAME, "versione": 1},
+        {"ok": False, "app": APP_NAME, "versione": APP_VERSION},
+    ])
+    def test_g53_04_servizio_estraneo_non_e_un_istanza(risposta, cartella_dati):
+        srv = _server(risposta)
+        try:
+            porta = srv.server_address[1]
+>           assert not avvio.risponde_salute(porta, timeout=2)
+E           assert not True
+E            +  where True = <function risponde_salute at 0x7f2e34637240>(41741, timeout=2)
+E            +    where <function risponde_salute at 0x7f2e34637240> = avvio.risponde_salute
+
+tests/test_giro53.py:144: AssertionError
+__________ test_g53_04_servizio_estraneo_non_e_un_istanza[risposta3] ___________
+
+risposta = {'ok': True, 'app': 'Tutor & Prova'}
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_servizio_estraneo_3/dati')
+
+    @pytest.mark.parametrize("risposta", [
+        {"ok": True, "app": "finta", "versione": "0"},
+        {"ok": True},
+        {"ok": True, "versione": APP_VERSION},
+        {"ok": True, "app": APP_NAME},
+        {"ok": True, "app": APP_NAME, "versione": ""},
+        {"ok": True, "app": APP_NAME, "versione": 1},
+        {"ok": False, "app": APP_NAME, "versione": APP_VERSION},
+    ])
+    def test_g53_04_servizio_estraneo_non_e_un_istanza(risposta, cartella_dati):
+        srv = _server(risposta)
+        try:
+            porta = srv.server_address[1]
+>           assert not avvio.risponde_salute(porta, timeout=2)
+E           assert not True
+E            +  where True = <function risponde_salute at 0x7f2e34637240>(35389, timeout=2)
+E            +    where <function risponde_salute at 0x7f2e34637240> = avvio.risponde_salute
+
+tests/test_giro53.py:144: AssertionError
+__________ test_g53_04_servizio_estraneo_non_e_un_istanza[risposta4] ___________
+
+risposta = {'ok': True, 'app': 'Tutor & Prova', 'versione': ''}
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_servizio_estraneo_4/dati')
+
+    @pytest.mark.parametrize("risposta", [
+        {"ok": True, "app": "finta", "versione": "0"},
+        {"ok": True},
+        {"ok": True, "versione": APP_VERSION},
+        {"ok": True, "app": APP_NAME},
+        {"ok": True, "app": APP_NAME, "versione": ""},
+        {"ok": True, "app": APP_NAME, "versione": 1},
+        {"ok": False, "app": APP_NAME, "versione": APP_VERSION},
+    ])
+    def test_g53_04_servizio_estraneo_non_e_un_istanza(risposta, cartella_dati):
+        srv = _server(risposta)
+        try:
+            porta = srv.server_address[1]
+>           assert not avvio.risponde_salute(porta, timeout=2)
+E           assert not True
+E            +  where True = <function risponde_salute at 0x7f2e34637240>(40125, timeout=2)
+E            +    where <function risponde_salute at 0x7f2e34637240> = avvio.risponde_salute
+
+tests/test_giro53.py:144: AssertionError
+__________ test_g53_04_servizio_estraneo_non_e_un_istanza[risposta5] ___________
+
+risposta = {'ok': True, 'app': 'Tutor & Prova', 'versione': 1}
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_servizio_estraneo_5/dati')
+
+    @pytest.mark.parametrize("risposta", [
+        {"ok": True, "app": "finta", "versione": "0"},
+        {"ok": True},
+        {"ok": True, "versione": APP_VERSION},
+        {"ok": True, "app": APP_NAME},
+        {"ok": True, "app": APP_NAME, "versione": ""},
+        {"ok": True, "app": APP_NAME, "versione": 1},
+        {"ok": False, "app": APP_NAME, "versione": APP_VERSION},
+    ])
+    def test_g53_04_servizio_estraneo_non_e_un_istanza(risposta, cartella_dati):
+        srv = _server(risposta)
+        try:
+            porta = srv.server_address[1]
+>           assert not avvio.risponde_salute(porta, timeout=2)
+E           assert not True
+E            +  where True = <function risponde_salute at 0x7f2e34637240>(35931, timeout=2)
+E            +    where <function risponde_salute at 0x7f2e34637240> = avvio.risponde_salute
+
+tests/test_giro53.py:144: AssertionError
+_____________________ test_g53_04_redirezione_non_seguita ______________________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_redirezione_non_se0/dati')
+
+    def test_g53_04_redirezione_non_seguita(cartella_dati):
+        """Un servizio che risponde con una redirezione verso un'istanza vera non è un'istanza."""
+        vera = _server({"ok": True, "app": APP_NAME, "versione": APP_VERSION})
+        rinvio = _server(stato=302, intestazioni=[("Location", f"http://127.0.0.1:{vera.server_address[1]}/api/salute")])
+        try:
+            assert avvio.risponde_salute(vera.server_address[1], timeout=2)
+>           assert not avvio.risponde_salute(rinvio.server_address[1], timeout=2)
+E           assert not True
+E            +  where True = <function risponde_salute at 0x7f2e34637240>(45993, timeout=2)
+E            +    where <function risponde_salute at 0x7f2e34637240> = avvio.risponde_salute
+
+tests/test_giro53.py:158: AssertionError
+______________ test_g53_04_autotest_rifiuta_una_versione_diversa _______________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_04_autotest_rifiuta_u0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f2e32f7acf0>
+capsys = <_pytest.capture.CaptureFixture object at 0x7f2e338ef8c0>
+
+    def test_g53_04_autotest_rifiuta_una_versione_diversa(cartella_dati, monkeypatch, capsys):
+        monkeypatch.setattr(avvio, "APP_VERSION", "9.9.9-attesa")
+>       assert avvio.autotest() == 1
+E       assert 0 == 1
+E        +  where 0 = <function autotest at 0x7f2e34637ba0>()
+E        +    where <function autotest at 0x7f2e34637ba0> = avvio.autotest
+
+tests/test_giro53.py:183: AssertionError
+----------------------------- Captured stdout call -----------------------------
+AUTOTEST OK 0.1.0
+___________ test_g53_05_blocco_non_valido_e_orfano[{"porta": 1e309}] ___________
+
+contenuto = '{"porta": 1e309}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_0/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+               ^^^^^^^^^^^^^^^^^^^^
+
+tests/test_giro53.py:197: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+    def leggi_blocco() -> int | None:
+        try:
+>           return int(json.loads(percorso_blocco().read_text(encoding="utf-8"))["porta"])
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           OverflowError: cannot convert float infinity to integer
+
+tutorprova/avvio.py:111: OverflowError
+___________ test_g53_05_blocco_non_valido_e_orfano[{"porta": true}] ____________
+
+contenuto = '{"porta": true}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_1/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+E       assert 1 is None
+E        +  where 1 = <function leggi_blocco at 0x7f2e346372e0>()
+E        +    where <function leggi_blocco at 0x7f2e346372e0> = avvio.leggi_blocco
+
+tests/test_giro53.py:197: AssertionError
+___________ test_g53_05_blocco_non_valido_e_orfano[{"porta": 12.5}] ____________
+
+contenuto = '{"porta": 12.5}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_2/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+E       assert 12 is None
+E        +  where 12 = <function leggi_blocco at 0x7f2e346372e0>()
+E        +    where <function leggi_blocco at 0x7f2e346372e0> = avvio.leggi_blocco
+
+tests/test_giro53.py:197: AssertionError
+_____________ test_g53_05_blocco_non_valido_e_orfano[{"porta": 0}] _____________
+
+contenuto = '{"porta": 0}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_3/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+E       assert 0 is None
+E        +  where 0 = <function leggi_blocco at 0x7f2e346372e0>()
+E        +    where <function leggi_blocco at 0x7f2e346372e0> = avvio.leggi_blocco
+
+tests/test_giro53.py:197: AssertionError
+____________ test_g53_05_blocco_non_valido_e_orfano[{"porta": -1}] _____________
+
+contenuto = '{"porta": -1}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_4/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+E       assert -1 is None
+E        +  where -1 = <function leggi_blocco at 0x7f2e346372e0>()
+E        +    where <function leggi_blocco at 0x7f2e346372e0> = avvio.leggi_blocco
+
+tests/test_giro53.py:197: AssertionError
+___________ test_g53_05_blocco_non_valido_e_orfano[{"porta": 65536}] ___________
+
+contenuto = '{"porta": 65536}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_5/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+E       assert 65536 is None
+E        +  where 65536 = <function leggi_blocco at 0x7f2e346372e0>()
+E        +    where <function leggi_blocco at 0x7f2e346372e0> = avvio.leggi_blocco
+
+tests/test_giro53.py:197: AssertionError
+__________ test_g53_05_blocco_non_valido_e_orfano[{"porta": "12345"}] __________
+
+contenuto = '{"porta": "12345"}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_6/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+E       assert 12345 is None
+E        +  where 12345 = <function leggi_blocco at 0x7f2e346372e0>()
+E        +    where <function leggi_blocco at 0x7f2e346372e0> = avvio.leggi_blocco
+
+tests/test_giro53.py:197: AssertionError
+_______ test_g53_05_blocco_non_valido_e_orfano[{"porta": 1, "porta": 2}] _______
+
+contenuto = '{"porta": 1, "porta": 2}'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-42091/test_g53_05_blocco_non_valido_9/dati')
+
+    @pytest.mark.parametrize("contenuto", [
+        '{"porta": 1e309}', '{"porta": true}', '{"porta": 12.5}', '{"porta": 0}', '{"porta": -1}',
+        '{"porta": 65536}', '{"porta": "12345"}', '{"porta": null}', '[]', '{"porta": 1, "porta": 2}',
+        pytest.param('{"porta": 1' + '0' * 5000 + '}', id="intero-di-5000-cifre"),
+    ])
+    def test_g53_05_blocco_non_valido_e_orfano(contenuto, cartella_dati):
+        avvio.percorso_blocco().write_text(contenuto, encoding="utf-8")
+>       assert avvio.leggi_blocco() is None
+E       assert 2 is None
+E        +  where 2 = <function leggi_blocco at 0x7f2e346372e0>()
+E        +    where <function leggi_blocco at 0x7f2e346372e0> = avvio.leggi_blocco
+
+tests/test_giro53.py:197: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro53.py::test_g53_01_indirizzi_validi_restano_ammessi[http://localhost:11434]
+PASSED tests/test_giro53.py::test_g53_01_indirizzi_validi_restano_ammessi[http://127.0.0.1:11434]
+PASSED tests/test_giro53.py::test_g53_01_indirizzi_validi_restano_ammessi[http://[::1]:11434]
+PASSED tests/test_giro53.py::test_g53_01_indirizzi_validi_restano_ammessi[https://127.0.0.1:8443/ollama]
+PASSED tests/test_giro53.py::test_g53_01_indirizzi_validi_restano_ammessi[http://localhost:11434/caf%C3%A9/]
+PASSED tests/test_giro53.py::test_g53_03_modello_e_consenso_dei_servizi_restano_ammessi
+PASSED tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza[risposta6]
+PASSED tests/test_giro53.py::test_g53_04_controllo_locale_senza_proxy
+PASSED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": null}]
+PASSED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[[]]
+PASSED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[intero-di-5000-cifre]
+PASSED tests/test_giro53.py::test_g53_05_blocco_valido_letto
+FAILED tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/\xe9]
+FAILED tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/%ZZ]
+FAILED tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/%]
+FAILED tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a%2]
+FAILED tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a\\b]
+FAILED tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a\u200b]
+FAILED tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato[http://localhost:11434/a<b>]
+FAILED tests/test_giro53.py::test_g53_02_messaggio_con_l_indirizzo_della_richiesta
+FAILED tests/test_giro53.py::test_g53_03_nessun_modello_per_il_ponte - assert...
+FAILED tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza[risposta0]
+FAILED tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza[risposta1]
+FAILED tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza[risposta2]
+FAILED tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza[risposta3]
+FAILED tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza[risposta4]
+FAILED tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza[risposta5]
+FAILED tests/test_giro53.py::test_g53_04_redirezione_non_seguita - assert not...
+FAILED tests/test_giro53.py::test_g53_04_autotest_rifiuta_una_versione_diversa
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": 1e309}]
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": true}]
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": 12.5}]
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": 0}]
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": -1}]
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": 65536}]
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": "12345"}]
+FAILED tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano[{"porta": 1, "porta": 2}]
+25 failed, 12 passed in 2.24s

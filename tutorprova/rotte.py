@@ -502,8 +502,10 @@ def registra(app) -> None:
             if serv not in ids_servizi or type(v) is not bool:
                 raise ErroreDominio("La conferma dell'avviso privacy deve essere sì/no per un servizio esistente.")
         for serv, v in (d.get("ai_modello") or {}).items():
-            if serv not in ids_servizi:
-                raise ErroreDominio("Il nome del modello deve essere un testo, per un servizio esistente.")
+            # G53-03 (audit giro 53): il modello si sceglie solo per i servizi che ne hanno uno (non per il ponte),
+            # con la stessa regola della lettura (config._valore_salvato); il consenso resta per tutti i servizi
+            if serv not in servizi.SERVIZI:
+                raise ErroreDominio("Il modello si sceglie solo per OpenAI, Anthropic, Gemini e Ollama.")
             # G10-04 (audit giro 10): la regola unica dei testi (un surrogato rompeva la scrittura delle impostazioni)
             d["ai_modello"][serv] = dominio.valida_testo(v, "nome del modello", "Il nome del modello deve essere un "
                                                                                "testo, per un servizio esistente.")

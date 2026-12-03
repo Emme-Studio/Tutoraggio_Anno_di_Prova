@@ -276,7 +276,7 @@ def test_provider_non_raggiungibile(accesa, monkeypatch):
         monkeypatch.setitem(servizi.URL_BASE, "openai", "http://127.0.0.1:9/v1")
         servizi.chiama("openai", "s", "u", "m", "k")
     monkeypatch.setitem(servizi.URL_BASE, "ollama", "http://127.0.0.1:9")
-    with pytest.raises(ErroreDominio, match=r"Ollama non risulta avviato su http://127\.0\.0\.1:9"):
+    with pytest.raises(ErroreDominio, match=r"Ollama non è raggiungibile all'indirizzo http://127\.0\.0\.1:9\."):
         servizi.chiama("ollama", "s", "u", "m", None)
 
 

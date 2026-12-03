@@ -4739,8 +4739,8 @@
  {
   "id": "G52-03-credenziali",
   "file": "tutorprova/ai/servizi.py",
-  "da": "                and parti.username is None and parti.password is None)",
-  "a": ")",
+  "da": "                and parti.username is None and parti.password is None\n",
+  "a": "                and True\n",
   "test": "tests/test_giro52.py::test_g52_03_indirizzi_non_validi[http://utente:segreto@127.0.0.1:11434]",
   "atteso": "assert"
  },
@@ -4781,5 +4781,85 @@
   "a": "@pytest.fixture",
   "test": "tests/test_giro52.py::test_g52_autore_impostazioni_dei_test_mai_nella_cartella_reale",
   "atteso": "isolata"
+ },
+ {
+  "id": "G53-01-percorso",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "                and _PERCORSO_URI.fullmatch(parti.path) is not None)",
+  "a": "                and True)",
+  "test": "tests/test_giro53.py::test_g53_01_percorso_non_valido_rifiutato",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-02",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        base = f\"{parti.scheme}://{parti.netloc}\"",
+  "a": "        base = _base('ollama')",
+  "test": "tests/test_giro53.py::test_g53_02_messaggio_con_l_indirizzo_della_richiesta",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-03",
+  "file": "tutorprova/rotte.py",
+  "da": "            if serv not in servizi.SERVIZI:",
+  "a": "            if serv not in ids_servizi:",
+  "test": "tests/test_giro53.py::test_g53_03_nessun_modello_per_il_ponte",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-04-app",
+  "file": "tutorprova/avvio.py",
+  "da": "    if (not isinstance(dati, dict) or dati.get(\"ok\") is not True or dati.get(\"app\") != APP_NAME",
+  "a": "    if (not isinstance(dati, dict) or dati.get(\"ok\") is not True",
+  "test": "tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-04-versione",
+  "file": "tutorprova/avvio.py",
+  "da": "            or not isinstance(dati.get(\"versione\"), str) or not dati[\"versione\"]):",
+  "a": "            or False):",
+  "test": "tests/test_giro53.py::test_g53_04_servizio_estraneo_non_e_un_istanza",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-04-redirezione",
+  "file": "tutorprova/avvio.py",
+  "da": "        return None\n\n\ndef leggi_salute(",
+  "a": "        return super().redirect_request(req, fp, code, msg, headers, newurl)\n\n\ndef leggi_salute(",
+  "test": "tests/test_giro53.py::test_g53_04_redirezione_non_seguita",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-04-autotest",
+  "file": "tutorprova/avvio.py",
+  "da": "        if dati[\"versione\"] != APP_VERSION:",
+  "a": "        if False:",
+  "test": "tests/test_giro53.py::test_g53_04_autotest_rifiuta_una_versione_diversa",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-05-tipo",
+  "file": "tutorprova/avvio.py",
+  "da": "    if type(porta) is not int or not 1 <= porta <= 65535:",
+  "a": "    if porta is None or not 1 <= int(porta) <= 65535:",
+  "test": "tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-05-intervallo",
+  "file": "tutorprova/avvio.py",
+  "da": "    if type(porta) is not int or not 1 <= porta <= 65535:",
+  "a": "    if type(porta) is not int:",
+  "test": "tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano",
+  "atteso": "assert"
+ },
+ {
+  "id": "G53-05-rigorosa",
+  "file": "tutorprova/avvio.py",
+  "da": "        dati = carica_json(percorso_blocco().read_text(encoding=\"utf-8\"))",
+  "a": "        dati = json.loads(percorso_blocco().read_text(encoding=\"utf-8\"))",
+  "test": "tests/test_giro53.py::test_g53_05_blocco_non_valido_e_orfano",
+  "atteso": "assert"
  }
 ]

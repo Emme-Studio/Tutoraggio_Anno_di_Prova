@@ -98,9 +98,15 @@ def url_locale(url: str) -> bool:
         porta = parti.port
         return (parti.scheme in ("http", "https") and (parti.hostname or "") in HOST_LOCALI
                 and porta != 0 and not parti.netloc.endswith(":")
-                and parti.username is None and parti.password is None)
+                and parti.username is None and parti.password is None
+                # G53-01 (audit giro 53): anche il percorso deve essere valido (RFC 3986: solo caratteri ammessi, quindi
+                # ASCII, e sequenze %HH complete); prima passava il controllo e falliva solo al momento della richiesta
+                and _PERCORSO_URI.fullmatch(parti.path) is not None)
     except ValueError:
         return False
+
+
+_PERCORSO_URI = re.compile(r"(?:[A-Za-z0-9._~!$&'()*+,;=:@/-]|%[0-9A-Fa-f]{2})*")  # G53-01: RFC 3986, §3.3
 
 
 def _base(servizio: str) -> str:
@@ -181,13 +187,13 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
     except urllib.error.URLError as e:
         if isinstance(e.reason, (TimeoutError, socket.timeout)):
             raise ErroreDominio(f"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.", 504)
-        _non_raggiungibile(servizio)
+        _non_raggiungibile(servizio, url)
     except http.client.HTTPException:
         # G51-02 (audit giro 51): risposta interrotta o malformata a livello HTTP (IncompleteRead, BadStatusLine):
         # non si usa, e il testo dell'eccezione (che può contenere parte della risposta) non entra nel messaggio
         raise ErroreDominio(f"{nome}: risposta HTTP incompleta o non valida: non è stata usata. Riprova.", 502) from None
     except OSError:
-        _non_raggiungibile(servizio)
+        _non_raggiungibile(servizio, url)
     try:
         dati = dominio.carica_json(grezzo.decode("utf-8"))  # G48-02, G48-03, stessa forma
     except (ValueError, UnicodeDecodeError):
@@ -197,9 +203,14 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
     return dati
 
 
-def _non_raggiungibile(servizio: str):
+def _non_raggiungibile(servizio: str, url: str):
     if servizio == "ollama":
-        raise ErroreDominio(f"Ollama non risulta avviato su {_base('ollama')}. Avvialo e riprova.", 502)
+        # G53-02 (audit giro 53): l'indirizzo è quello della richiesta fallita (non si rileggono le impostazioni, che
+        # nel frattempo possono essere cambiate); un errore di connessione non prova che Ollama sia spento
+        parti = urlsplit(url)
+        base = f"{parti.scheme}://{parti.netloc}"
+        raise ErroreDominio(f"Ollama non è raggiungibile all'indirizzo {base}. Controlla che sia avviato e che "
+                            "indirizzo e porta nelle impostazioni siano corretti.", 502)
     raise ErroreDominio(f"{ETICHETTE[servizio]}: servizio non raggiungibile. Controlla la connessione a internet.", 502)
 
 

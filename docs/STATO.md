@@ -1153,3 +1153,19 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 53 inviato** a ChatGPT il 2026-12-03 alle 05:45 circa, sul commit 91e77d8 (codice 5982d6b + evidenze CI).
   Allegati `codice.zip` (2 156 481 byte, sha256 0d5f6f13e384c6c0…) e `CONTESTO.md` (sha256 24da773a1331b350…).
   Conversazione https://chatgpt.com/c/6b10f2f7-47c0-83ed-832c-15edefe0d9d7. Prompt identico al giro 52 tranne il numero.
+
+## Audit giro 53 (ChatGPT, commit 91e77d8, contratto v27) — esito
+
+- Verdetto 8,5/10 (giro 52: 8,8). **Quarto giro consecutivo senza Critici e senza Alti.** 3 Medi (percorso
+  dell'indirizzo Ollama non controllato; servizio locale estraneo preso per un'istanza del programma; file di blocco
+  con porta non valida che blocca l'avvio) e 2 Bassi (messaggio di Ollama non raggiungibile costruito su impostazioni
+  rilette; modello del ponte accettato in scrittura e scartato in lettura). Sintesi:
+  `LAVORI/AUDIT/giro53/RISPOSTA_CHATGPT_SINTESI.md`.
+- Il revisore raccomanda un giro 54, e osserva che dopo 53 iterazioni l'audit statico non sostituisce il collaudo
+  operativo (livello C, misure dell'interfaccia, suite eseguita in modo indipendente).
+- **Rimediazione del giro 53:** D-090. Tabella in `LAVORI/AUDIT/giro53/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro53/ROSSO_SU_91e77d8.txt` (25 falliti, 12 verdi di controllo).
+- Suite: 1491 test verdi su Linux (1453 + 38), eseguita su una copia dell'albero di lavoro con i file perturbabili
+  verificati con le impronte, mentre le prove giravano sull'albero. Ora che i test sono isolati, le due esecuzioni
+  non si toccano. Prove di discriminazione: 577 (10 nuove, 1 riposizionata, 1 scartata perché non discriminava, con
+  il controllo ridondante tolto).

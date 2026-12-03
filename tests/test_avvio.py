@@ -11,15 +11,17 @@ from pathlib import Path
 
 import pytest
 
-from tutorprova import APP_VERSION, avvio
+from tutorprova import APP_NAME, APP_VERSION, avvio
 from tutorprova.dominio import ErroreDominio
 
 RADICE = Path(__file__).resolve().parents[1]
 
 
 class _SaluteFinta(BaseHTTPRequestHandler):
+    """Un'altra istanza del programma (G53-04, audit giro 53: prima rispondeva "app": "finta", e il test richiedeva che
+    un'applicazione estranea fosse presa per un'istanza; il caso estraneo è ora in tests/test_giro53.py)."""
     def do_GET(self):
-        corpo = json.dumps({"ok": True, "app": "finta", "versione": "0"}).encode()
+        corpo = json.dumps({"ok": True, "app": APP_NAME, "versione": APP_VERSION}).encode()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
         self.send_header("Content-Length", str(len(corpo)))

@@ -97,20 +97,52 @@ def percorso_blocco() -> Path:
     return config.cartella_dati() / NOME_BLOCCO
 
 
-def risponde_salute(porta: int, timeout: float = 2.0) -> bool:
-    """Vero se su 127.0.0.1:porta c'è un'istanza che risponde ok a /api/salute."""
+class _SenzaRedirezioni(urllib.request.HTTPRedirectHandler):
+    """G53-04: il controllo dell'istanza non segue redirezioni (risponde chi è su quella porta, o nessuno)."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+def leggi_salute(porta: int, timeout: float = 2.0) -> dict | None:
+    """Risposta di /api/salute su 127.0.0.1:porta, solo se viene da questo programma; altrimenti None.
+
+    G53-04 (audit giro 53): prima bastava {"ok": true}, quindi un altro servizio locale sulla porta di un blocco
+    orfano veniva preso per un'istanza del programma (si apriva il suo indirizzo e il programma non partiva). Ora
+    servono anche il nome dell'applicazione e una versione; la richiesta va diretta a 127.0.0.1 (senza proxy) e non
+    segue redirezioni. Non è un'autenticazione contro un processo locale deliberatamente ostile."""
+    from .dominio import carica_json
     try:
-        with urllib.request.urlopen(f"http://{HOST}:{porta}/api/salute", timeout=timeout) as r:
-            return json.loads(r.read().decode("utf-8")).get("ok") is True
+        apri = urllib.request.build_opener(urllib.request.ProxyHandler({}), _SenzaRedirezioni())
+        with apri.open(f"http://{HOST}:{porta}/api/salute", timeout=timeout) as r:
+            dati = carica_json(r.read().decode("utf-8"))
     except Exception:
-        return False
+        return None
+    if (not isinstance(dati, dict) or dati.get("ok") is not True or dati.get("app") != APP_NAME
+            or not isinstance(dati.get("versione"), str) or not dati["versione"]):
+        return None
+    return dati
+
+
+def risponde_salute(porta: int, timeout: float = 2.0) -> bool:
+    """Vero se su 127.0.0.1:porta c'è un'istanza di questo programma che risponde a /api/salute."""
+    return leggi_salute(porta, timeout) is not None
 
 
 def leggi_blocco() -> int | None:
+    """Porta scritta nel file di blocco, o None se il file manca o non è valido (allora il blocco è orfano).
+
+    G53-05 (audit giro 53): solo un intero JSON vero fra 1 e 65535, letto con la decodifica rigorosa; prima un
+    valore come 1e309 faceva cadere l'avvio, e booleani o numeri con la virgola diventavano una porta."""
+    from .dominio import carica_json
     try:
-        return int(json.loads(percorso_blocco().read_text(encoding="utf-8"))["porta"])
-    except (OSError, ValueError, KeyError, TypeError):
+        dati = carica_json(percorso_blocco().read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return None
+    porta = dati.get("porta") if isinstance(dati, dict) else None
+    if type(porta) is not int or not 1 <= porta <= 65535:
+        return None
+    return porta
 
 
 def istanza_attiva() -> int | None:
@@ -283,11 +315,13 @@ def autotest() -> int:
         url = f"http://{HOST}:{istanza.porta}/api/salute"
         if not _attendi_salute(istanza.porta):
             raise RuntimeError(f"nessuna risposta da {url}")
-        with urllib.request.urlopen(url, timeout=5) as r:
-            dati = json.loads(r.read().decode("utf-8"))
-        if dati.get("ok") is not True:
-            raise RuntimeError(f"risposta inattesa da {url}: {dati}")
-        riga = f"AUTOTEST OK {dati.get('versione', APP_VERSION)}"
+        dati = leggi_salute(istanza.porta, timeout=5)
+        if dati is None:
+            raise RuntimeError(f"risposta inattesa da {url}")
+        # G53-04: la versione deve esserci ed essere quella di questo programma (niente ripiego su APP_VERSION)
+        if dati["versione"] != APP_VERSION:
+            raise RuntimeError(f"versione inattesa da {url}: {dati['versione']} (attesa {APP_VERSION})")
+        riga = f"AUTOTEST OK {dati['versione']}"
         _stampa(riga)
         scrivi_registro(riga)
         return 0
