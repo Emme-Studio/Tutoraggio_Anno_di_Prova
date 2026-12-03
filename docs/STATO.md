@@ -1187,3 +1187,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   `LAVORI/AUDIT/giro54/ROSSO_SU_20d9a10.txt` (7 falliti, 1 verde di controllo).
 - Suite: 1499 test verdi su Linux (1491 + 8), su una copia verificata dell'albero. Prove di discriminazione: 583/583
   (6 nuove), esecuzione completa senza il passaggio delle mirate.
+- **CI rev61 (0db6dc4):** 1499/1499 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`.
+- **Fermo alle 9:00 come richiesto dal committente** («continua fino a domani mattina alle 9:00 poi fermati»). Il giro
+  55 non è stato preparato né inviato: si decide con il committente se continuare.
