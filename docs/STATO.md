@@ -1230,3 +1230,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   perturbato e l'ho ripristinato dalla copia verificata con le impronte (identico a git). Le prove sono riprese dal
   lotto interrotto; i lotti già conclusi restano validi.
 - Prove di discriminazione: 594/594 (5 nuove, 1 riposizionata).
+- **CI rev63 (f38ab53):** 1513/1513 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 57 preparato su questo codice.
