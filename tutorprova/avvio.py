@@ -31,8 +31,11 @@ def percorso_registro() -> Path:
     return config.cartella_dati() / NOME_REGISTRO
 
 
-def scrivi_registro(riga: str) -> None:
-    """Aggiunge una riga a registro.log; oltre 1 MB il file vecchio diventa registro.log.1."""
+def scrivi_registro(riga: str) -> bool:
+    """Aggiunge una riga a registro.log; oltre 1 MB il file vecchio diventa registro.log.1.
+
+    G58-03 (audit giro 58): restituisce se la riga è stata scritta, così un messaggio non dice «dettagli nel
+    registro» quando la scrittura è fallita."""
     try:
         p = percorso_registro()
         if p.exists() and p.stat().st_size > MAX_REGISTRO:
@@ -40,8 +43,9 @@ def scrivi_registro(riga: str) -> None:
             os.replace(p, vecchio)
         with open(p, "a", encoding="utf-8") as f:
             f.write(f"{datetime.now().isoformat(timespec='seconds')} {riga}\n")
+        return True
     except OSError:
-        pass  # il registro non deve mai far fallire l'avvio
+        return False  # il registro non deve mai far fallire l'avvio
 
 
 def _stampa(riga: str) -> None:
@@ -368,8 +372,9 @@ def principale(argv: list[str] | None = None) -> int:
         return _esegui(args)
     except Exception as e:
         testo = f"Errore di avvio: {e}"
-        scrivi_registro(testo + "\n" + traceback.format_exc())
-        mostra_errore(f"{testo}\n\nDettagli in {NOME_REGISTRO}.")
+        scritto = scrivi_registro(testo + "\n" + traceback.format_exc())
+        mostra_errore(f"{testo}\n\n" + (f"Dettagli in {NOME_REGISTRO}." if scritto else
+                                          f"Non è stato possibile scrivere i dettagli in {NOME_REGISTRO}."))
         return 1
 
 

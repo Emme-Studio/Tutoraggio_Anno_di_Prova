@@ -1,0 +1,354 @@
+# tests/test_giro58.py eseguito sul commit congelato 0cf3767 (worktree separato), prima delle correzioni, con -rA
+
+FFF.FF.FFF.F                                                             [100%]
+=================================== FAILURES ===================================
+________ test_g58_01_errore_del_database_non_attribuito_al_file[pieno] _________
+
+x = (<tutorprova.db.Archivio object at 0x7f48a0e2c440>, 'p', 'tutor', 'neoassunto', {})
+k = {}
+
+    def applica(*x, **k):
+>       raise errore
+E       sqlite3.OperationalError: database or disk is full
+
+tests/test_giro58.py:31: OperationalError
+
+During handling of the above exception, another exception occurred:
+
+errore = OperationalError('database or disk is full')
+archivio_vuoto = <tutorprova.db.Archivio object at 0x7f48a0e2c440>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f48a0b92d70>
+
+    @pytest.mark.parametrize("errore", [sqlite3.OperationalError("database or disk is full"),
+                                        sqlite3.OperationalError("attempt to write a readonly database"),
+                                        sqlite3.DatabaseError("disk I/O error")], ids=["pieno", "sola-lettura", "io"])
+    def test_g58_01_errore_del_database_non_attribuito_al_file(errore, archivio_vuoto, monkeypatch):
+        esegui = _scambio_con(errore, monkeypatch, archivio_vuoto)
+        with pytest.raises(sqlite3.DatabaseError) as e:
+>           esegui()
+
+tests/test_giro58.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_giro58.py:35: in <lambda>
+    return lambda: scambio._applica_atomico(a, "p", "tutor", "neoassunto", {})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+a = <tutorprova.db.Archivio object at 0x7f48a0e2c440>, pid = 'p'
+locale = 'tutor', remoto = 'neoassunto', doc = {}, prima = None
+
+    def _applica_atomico(a: Archivio, pid: str, locale: str, remoto: str, doc: dict, prima=None) -> dict:
+        """Una sola transazione: o tutto o niente (I8). Errori imprevisti diventano messaggi leggibili."""
+        try:
+            # G5-01 (audit giro 5): barriera di consolidamento: se il file (per esempio incoerente) lasciasse l'archivio
+            # in uno stato non valido, non si applica nulla
+            with dominio.transazione_verificata(a, "Sincronizzazione"):
+                if prima is not None:
+                    prima()
+                return _applica_dati(a, pid, locale, remoto, doc)
+        except (ErroreDominio, ErroreArchivio):
+            raise  # G57-02 (audit giro 57): un errore dell'archivio non è attribuito al file di scambio
+        except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError) as e:
+>           raise ErroreDominio(f"Il file di scambio contiene dati non applicabili ({type(e).__name__}: {e}). "
+                                "Nessuna modifica applicata.")
+E           tutorprova.dominio.ErroreDominio: Il file di scambio contiene dati non applicabili (OperationalError: database or disk is full). Nessuna modifica applicata.
+
+tutorprova/scambio.py:580: ErroreDominio
+_____ test_g58_01_errore_del_database_non_attribuito_al_file[sola-lettura] _____
+
+x = (<tutorprova.db.Archivio object at 0x7f48a0c05bd0>, 'p', 'tutor', 'neoassunto', {})
+k = {}
+
+    def applica(*x, **k):
+>       raise errore
+E       sqlite3.OperationalError: attempt to write a readonly database
+
+tests/test_giro58.py:31: OperationalError
+
+During handling of the above exception, another exception occurred:
+
+errore = OperationalError('attempt to write a readonly database')
+archivio_vuoto = <tutorprova.db.Archivio object at 0x7f48a0c05bd0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f48a0b929e0>
+
+    @pytest.mark.parametrize("errore", [sqlite3.OperationalError("database or disk is full"),
+                                        sqlite3.OperationalError("attempt to write a readonly database"),
+                                        sqlite3.DatabaseError("disk I/O error")], ids=["pieno", "sola-lettura", "io"])
+    def test_g58_01_errore_del_database_non_attribuito_al_file(errore, archivio_vuoto, monkeypatch):
+        esegui = _scambio_con(errore, monkeypatch, archivio_vuoto)
+        with pytest.raises(sqlite3.DatabaseError) as e:
+>           esegui()
+
+tests/test_giro58.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_giro58.py:35: in <lambda>
+    return lambda: scambio._applica_atomico(a, "p", "tutor", "neoassunto", {})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+a = <tutorprova.db.Archivio object at 0x7f48a0c05bd0>, pid = 'p'
+locale = 'tutor', remoto = 'neoassunto', doc = {}, prima = None
+
+    def _applica_atomico(a: Archivio, pid: str, locale: str, remoto: str, doc: dict, prima=None) -> dict:
+        """Una sola transazione: o tutto o niente (I8). Errori imprevisti diventano messaggi leggibili."""
+        try:
+            # G5-01 (audit giro 5): barriera di consolidamento: se il file (per esempio incoerente) lasciasse l'archivio
+            # in uno stato non valido, non si applica nulla
+            with dominio.transazione_verificata(a, "Sincronizzazione"):
+                if prima is not None:
+                    prima()
+                return _applica_dati(a, pid, locale, remoto, doc)
+        except (ErroreDominio, ErroreArchivio):
+            raise  # G57-02 (audit giro 57): un errore dell'archivio non è attribuito al file di scambio
+        except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError) as e:
+>           raise ErroreDominio(f"Il file di scambio contiene dati non applicabili ({type(e).__name__}: {e}). "
+                                "Nessuna modifica applicata.")
+E           tutorprova.dominio.ErroreDominio: Il file di scambio contiene dati non applicabili (OperationalError: attempt to write a readonly database). Nessuna modifica applicata.
+
+tutorprova/scambio.py:580: ErroreDominio
+__________ test_g58_01_errore_del_database_non_attribuito_al_file[io] __________
+
+x = (<tutorprova.db.Archivio object at 0x7f48a0c05d10>, 'p', 'tutor', 'neoassunto', {})
+k = {}
+
+    def applica(*x, **k):
+>       raise errore
+E       sqlite3.DatabaseError: disk I/O error
+
+tests/test_giro58.py:31: DatabaseError
+
+During handling of the above exception, another exception occurred:
+
+errore = DatabaseError('disk I/O error')
+archivio_vuoto = <tutorprova.db.Archivio object at 0x7f48a0c05d10>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f48a0bef0b0>
+
+    @pytest.mark.parametrize("errore", [sqlite3.OperationalError("database or disk is full"),
+                                        sqlite3.OperationalError("attempt to write a readonly database"),
+                                        sqlite3.DatabaseError("disk I/O error")], ids=["pieno", "sola-lettura", "io"])
+    def test_g58_01_errore_del_database_non_attribuito_al_file(errore, archivio_vuoto, monkeypatch):
+        esegui = _scambio_con(errore, monkeypatch, archivio_vuoto)
+        with pytest.raises(sqlite3.DatabaseError) as e:
+>           esegui()
+
+tests/test_giro58.py:44: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_giro58.py:35: in <lambda>
+    return lambda: scambio._applica_atomico(a, "p", "tutor", "neoassunto", {})
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+a = <tutorprova.db.Archivio object at 0x7f48a0c05d10>, pid = 'p'
+locale = 'tutor', remoto = 'neoassunto', doc = {}, prima = None
+
+    def _applica_atomico(a: Archivio, pid: str, locale: str, remoto: str, doc: dict, prima=None) -> dict:
+        """Una sola transazione: o tutto o niente (I8). Errori imprevisti diventano messaggi leggibili."""
+        try:
+            # G5-01 (audit giro 5): barriera di consolidamento: se il file (per esempio incoerente) lasciasse l'archivio
+            # in uno stato non valido, non si applica nulla
+            with dominio.transazione_verificata(a, "Sincronizzazione"):
+                if prima is not None:
+                    prima()
+                return _applica_dati(a, pid, locale, remoto, doc)
+        except (ErroreDominio, ErroreArchivio):
+            raise  # G57-02 (audit giro 57): un errore dell'archivio non è attribuito al file di scambio
+        except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError) as e:
+>           raise ErroreDominio(f"Il file di scambio contiene dati non applicabili ({type(e).__name__}: {e}). "
+                                "Nessuna modifica applicata.")
+E           tutorprova.dominio.ErroreDominio: Il file di scambio contiene dati non applicabili (DatabaseError: disk I/O error). Nessuna modifica applicata.
+
+tutorprova/scambio.py:580: ErroreDominio
+____________ test_g58_02_la_chiave_precedente_non_torna_al_riavvio _____________
+
+portachiavi = <function portachiavi.<locals>.installa at 0x7f48a0c71c60>
+
+    def test_g58_02_la_chiave_precedente_non_torna_al_riavvio(portachiavi):
+        kr = portachiavi(_Portachiavi("sk-vecchia-1234567890"))
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-1234567890")
+        assert esito["persistente"] is False
+        assert chiavi.leggi_chiave("openai") == "sk-nuova-1234567890"
+        chiavi._SESSIONE.clear()                                   # riavvio: la memoria della sessione si perde
+>       assert chiavi.leggi_chiave("openai") is None, "al riavvio è tornata la chiave precedente"
+E       AssertionError: al riavvio è tornata la chiave precedente
+E       assert 'sk-vecchia-1234567890' is None
+E        +  where 'sk-vecchia-1234567890' = <function leggi_chiave at 0x7f48a0c122a0>('openai')
+E        +    where <function leggi_chiave at 0x7f48a0c122a0> = chiavi.leggi_chiave
+
+tests/test_giro58.py:93: AssertionError
+____________ test_g58_02_se_la_precedente_non_si_toglie_lo_si_dice _____________
+
+portachiavi = <function portachiavi.<locals>.installa at 0x7f48a0c72020>
+
+    def test_g58_02_se_la_precedente_non_si_toglie_lo_si_dice(portachiavi):
+        portachiavi(_Portachiavi("sk-vecchia-1234567890", cancellabile=False))
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-1234567890")
+>       assert esito["persistente"] is False and esito.get("precedente_rimasta") is True
+E       AssertionError: assert (False is False and None is True)
+E        +  where None = <built-in method get of dict object at 0x7f48a0ca9000>('precedente_rimasta')
+E        +    where <built-in method get of dict object at 0x7f48a0ca9000> = {'persistente': False, 'avviso': 'Il portachiavi di sistema non è disponibile: la chiave di OpenAI vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio.'}.get
+
+tests/test_giro58.py:100: AssertionError
+________________ test_g58_03_scrivi_registro_dice_se_ha_scritto ________________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-48365/test_g58_03_scrivi_registro_di0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f48a0c48230>
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-48365/test_g58_03_scrivi_registro_di0')
+
+    def test_g58_03_scrivi_registro_dice_se_ha_scritto(cartella_dati, monkeypatch, tmp_path):
+>       assert avvio.scrivi_registro("prova") is True
+E       AssertionError: assert None is True
+E        +  where None = <function scrivi_registro at 0x7f48a0bd04a0>('prova')
+E        +    where <function scrivi_registro at 0x7f48a0bd04a0> = avvio.scrivi_registro
+
+tests/test_giro58.py:115: AssertionError
+__________ test_g58_03_la_rotta_non_dichiara_un_registro_non_scritto ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-48365/test_g58_03_la_rotta_non_dichi0')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-48365/test_g58_03_la_rotta_non_dichi0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f48a0c48c80>
+
+    def test_g58_03_la_rotta_non_dichiara_un_registro_non_scritto(tmp_path, cartella_dati, monkeypatch):
+        from tutorprova import dominio
+        from tutorprova.server import create_app
+        a = Archivio(tmp_path / "r.sqlite3")
+        try:
+            c = create_app(a).test_client()
+            monkeypatch.setattr(dominio, "leggi_profilo", lambda a: (_ for _ in ()).throw(RuntimeError("imprevisto")))
+            monkeypatch.setattr(avvio, "scrivi_registro", lambda riga: False)
+            r = c.get("/api/stato")
+            assert r.status_code == 500
+>           assert "sono stati scritti" not in r.get_json()["errore"]
+E           AssertionError: assert 'sono stati scritti' not in 'Si è verifi...a dei dati).'
+E             
+E             'sono stati scritti' is contained here:
+E                dettagli sono stati scritti nel registro (registro.log nella cartella dei dati).
+E             ?           ++++++++++++++++++
+
+tests/test_giro58.py:132: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    tutorprova:rotte.py:107 Errore imprevisto in GET /api/stato: RuntimeError
+___________ test_g58_03_l_avvio_non_dichiara_un_registro_non_scritto ___________
+
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-48365/test_g58_03_l_avvio_non_dichia0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f489f3303d0>
+
+    def test_g58_03_l_avvio_non_dichiara_un_registro_non_scritto(cartella_dati, monkeypatch):
+        messaggi = []
+        monkeypatch.setattr(avvio, "_esegui", lambda args: (_ for _ in ()).throw(RuntimeError("guasto")))
+        monkeypatch.setattr(avvio, "scrivi_registro", lambda riga: False)
+        monkeypatch.setattr(avvio, "mostra_errore", messaggi.append)
+        assert avvio.principale(["--dati", str(cartella_dati)]) == 1
+>       assert len(messaggi) == 1 and "Dettagli in" not in messaggi[0] and "Non è stato possibile" in messaggi[0]
+E       AssertionError: assert (1 == 1 and 'Dettagli in' not in 'Errore di a...egistro.log.'
+E        +  where 1 = len(['Errore di avvio: guasto\n\nDettagli in registro.log.'])
+E         
+E         'Dettagli in' is contained here:
+E           Errore di avvio: guasto
+E           
+E           Dettagli in registro.log.)
+
+tests/test_giro58.py:145: AssertionError
+_________ test_g58_01_ripristino_lascia_passare_l_errore_dell_archivio _________
+
+a = <tutorprova.db.Archivio object at 0x7f489f48d7b0>
+
+>   lambda a: (_ for _ in ()).throw(moddb.ErroreArchivio(moddb.MESSAGGIO_PERSA)))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_giro58.py:167: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+.0 = <tuple_iterator object at 0x7f48a0640af0>
+
+>   lambda a: (_ for _ in ()).throw(moddb.ErroreArchivio(moddb.MESSAGGIO_PERSA)))
+E   tutorprova.db.ErroreArchivio: Il database ha annullato l'operazione (per esempio per disco pieno o file non scrivibile): non è stato salvato nulla. Controlla lo spazio su disco e riprova.
+
+tests/test_giro58.py:167: ErroreArchivio
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-48365/test_g58_01_ripristino_lascia_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f48a0e6f380>
+
+    def test_g58_01_ripristino_lascia_passare_l_errore_dell_archivio(tmp_path, monkeypatch):
+        """Stessa forma, nel ripristino del backup: l'errore dell'archivio arriva con il suo messaggio di recupero."""
+        from tutorprova import db as moddb
+        from tutorprova import esporta
+        sorgente = Archivio(tmp_path / "s.sqlite3")
+        dati = esporta.backup_json(sorgente)
+        sorgente.chiudi()
+        a = Archivio(tmp_path / "d.sqlite3")
+        try:
+            monkeypatch.setattr(esporta.dominio, "valida_integrita",
+                                lambda a: (_ for _ in ()).throw(moddb.ErroreArchivio(moddb.MESSAGGIO_PERSA)))
+            with pytest.raises(moddb.ErroreArchivio):
+>               esporta.ripristina_json(a, dati)
+
+tests/test_giro58.py:169: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+a = <tutorprova.db.Archivio object at 0x7f489f48d7b0>
+dati = {'schema': 'tutorprova.backup/3', 'app_versione': '0.1.0', 'creato_il': '2026-12-03T14:31:24+00:00', 'avvertenza': 'Il...atto dei documenti, ma NON i file dei documenti caricati (copie interne): vanno conservati a parte o ricaricati.', ...}
+
+    def ripristina_json(a: Archivio, dati: dict) -> None:
+        # G21-02: un backup dello schema 2 (senza gli avvisi dei documenti) resta ripristinabile, con avvisi vuoti
+        if not isinstance(dati, dict) or dati.get("schema") not in SCHEMI_BACKUP_AMMESSI:
+            raise ErroreDominio("Il file non è un backup di questa versione del programma "
+                                f"(atteso schema '{SCHEMA_BACKUP}', trovato {dati.get('schema')!r}): ripristino annullato."
+                                if isinstance(dati, dict) else "Il file di backup non è valido: ripristino annullato.")
+        tabelle = dati.get("tabelle")
+        if not isinstance(tabelle, dict) or set(tabelle) != set(TABELLE_BACKUP):
+            raise ErroreDominio("Il backup è incompleto o ha tabelle sconosciute: ripristino annullato.")
+        try:
+            with a.transazione():
+                # G4-04: il controllo "archivio vuoto" sta nella stessa transazione delle scritture
+                pieni = [t for t in TABELLE_BACKUP if a.riga(f"SELECT 1 AS x FROM {t} LIMIT 1")]
+                if pieni:
+                    raise ErroreDominio("L'archivio non è vuoto (contiene dati in: " + ", ".join(pieni) + "): il "
+                                        "ripristino è consentito solo su un archivio vuoto, per non sovrascrivere nulla.",
+                                        409)
+                for t in TABELLE_BACKUP:
+                    info = {r["name"]: (r["type"] or "").upper() for r in a.righe(f"PRAGMA table_info({t})")}
+                    colonne = set(info)
+                    righe = tabelle[t]
+                    if not isinstance(righe, list):
+                        raise ErroreDominio(f"Il backup è danneggiato nella tabella '{t}': ripristino annullato.")
+                    for r in righe:
+                        if not isinstance(r, dict) or not r or not set(r) <= colonne:
+                            raise ErroreDominio(f"Il backup contiene colonne sconosciute nella tabella '{t}': "
+                                                "ripristino annullato.")
+                        _controlla_tipi(t, r, info)  # G3-04: tipi JSON prima che SQLite li converta
+                        if t == "documento":
+                            from .documenti import percorso_interno
+                            percorso_interno(r.get("file_interno"))  # R08: nessun percorso fuori dalla cartella
+                        nomi = list(r)
+                        a.esegui(f"INSERT INTO {t} ({', '.join(nomi)}) VALUES ({', '.join('?' * len(nomi))})",
+                                 tuple(r[n] for n in nomi))
+                # G2-02 (audit giro 2): le regole di dominio valgono anche per i dati che arrivano da un backup;
+                # la transazione si conferma solo se l'archivio ripristinato le rispetta tutte.
+                errori = dominio.valida_integrita(a)
+                if errori:
+                    raise ErroreDominio("Il backup contiene dati non validi: ripristino annullato, l'archivio è rimasto "
+                                        "vuoto. Primi problemi: " + "; ".join(errori[:5]) + ".")
+        except ErroreDominio:
+            raise
+        except Exception as e:  # noqa: BLE001 - qualunque errore del database diventa un messaggio, dati intatti
+>           raise ErroreDominio(f"Ripristino annullato, l'archivio è rimasto vuoto ({type(e).__name__}: {e}).")
+E           tutorprova.dominio.ErroreDominio: Ripristino annullato, l'archivio è rimasto vuoto (ErroreArchivio: Il database ha annullato l'operazione (per esempio per disco pieno o file non scrivibile): non è stato salvato nulla. Controlla lo spazio su disco e riprova.).
+
+tutorprova/esporta.py:296: ErroreDominio
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro58.py::test_g58_01_dati_del_file_non_validi_restano_attribuiti_al_file
+PASSED tests/test_giro58.py::test_g58_02_senza_chiave_precedente_messaggio_di_sempre
+PASSED tests/test_giro58.py::test_g58_03_registro_scritto_si_dice
+FAILED tests/test_giro58.py::test_g58_01_errore_del_database_non_attribuito_al_file[pieno]
+FAILED tests/test_giro58.py::test_g58_01_errore_del_database_non_attribuito_al_file[sola-lettura]
+FAILED tests/test_giro58.py::test_g58_01_errore_del_database_non_attribuito_al_file[io]
+FAILED tests/test_giro58.py::test_g58_02_la_chiave_precedente_non_torna_al_riavvio
+FAILED tests/test_giro58.py::test_g58_02_se_la_precedente_non_si_toglie_lo_si_dice
+FAILED tests/test_giro58.py::test_g58_03_scrivi_registro_dice_se_ha_scritto
+FAILED tests/test_giro58.py::test_g58_03_la_rotta_non_dichiara_un_registro_non_scritto
+FAILED tests/test_giro58.py::test_g58_03_l_avvio_non_dichiara_un_registro_non_scritto
+FAILED tests/test_giro58.py::test_g58_01_ripristino_lascia_passare_l_errore_dell_archivio
+9 failed, 3 passed in 0.42s

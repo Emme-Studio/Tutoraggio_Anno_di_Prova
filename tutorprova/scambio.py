@@ -576,9 +576,15 @@ def _applica_atomico(a: Archivio, pid: str, locale: str, remoto: str, doc: dict,
             return _applica_dati(a, pid, locale, remoto, doc)
     except (ErroreDominio, ErroreArchivio):
         raise  # G57-02 (audit giro 57): un errore dell'archivio non è attribuito al file di scambio
-    except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError) as e:
+    except (sqlite3.IntegrityError, sqlite3.DataError, KeyError, TypeError, ValueError, AttributeError) as e:
+        # dati del file che violano i vincoli o i tipi dell'archivio
         raise ErroreDominio(f"Il file di scambio contiene dati non applicabili ({type(e).__name__}: {e}). "
                             "Nessuna modifica applicata.")
+    except sqlite3.Error as e:
+        # G58-01 (audit giro 58): un errore del database stesso (pieno, non scrivibile, bloccato, errore di I/O) non
+        # dipende dal file ricevuto: lo si dice come errore dell'archivio, senza il testo interno
+        raise ErroreArchivio(f"Il programma non è riuscito a scrivere nell'archivio ({type(e).__name__}): nessuna "
+                             "modifica applicata. Controlla lo spazio su disco e riprova.") from None
 
 
 # ---------------------------------------------------------------- operazioni pubbliche

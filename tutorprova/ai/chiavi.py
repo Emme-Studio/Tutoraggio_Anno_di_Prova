@@ -44,17 +44,39 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
                             "caratteri invisibili): copiala di nuovo dalla pagina del servizio.")
     with _BLOCCO_CHIAVI:
         kr = _kr()
+        precedente_rimasta = False
         if kr is not None:
             try:
                 kr.set_password(APP_SLUG, servizio, chiave)
                 _SESSIONE.pop(servizio, None)
                 return {"persistente": True, "avviso": ""}
-            except Exception:
-                pass
+            except Exception:  # noqa: BLE001
+                # G58-02 (audit giro 58): la nuova chiave non è stata salvata; una chiave precedente rimasta nel
+                # portachiavi tornerebbe attiva al prossimo avvio: si prova a toglierla e si dice com'è andata
+                precedente_rimasta = _togli_precedente(kr, servizio)
         _SESSIONE[servizio] = chiave
+    etichetta = ETICHETTE[servizio]
+    if precedente_rimasta:
+        return {"persistente": False, "precedente_rimasta": True,
+                "avviso": f"Il portachiavi di sistema non ha accettato la nuova chiave di {etichetta}, e la chiave "
+                          "precedente è ancora salvata: in questa sessione si usa la nuova, ma al prossimo avvio "
+                          "tornerebbe la precedente. Rimuovila da Gestione credenziali (Windows) o Accesso "
+                          "Portachiavi (Mac), oppure reinserisci la nuova chiave al prossimo avvio."}
     return {"persistente": False,
-            "avviso": f"Il portachiavi di sistema non è disponibile: la chiave di {ETICHETTE[servizio]} "
+            "avviso": f"Il portachiavi di sistema non è disponibile: la chiave di {etichetta} "
                       "vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio."}
+
+
+def _togli_precedente(kr, servizio: str) -> bool:
+    """Dopo un salvataggio fallito: toglie dal portachiavi la chiave precedente, se c'è. Restituisce True se una chiave
+    precedente risulta ancora salvata (o non si può verificare che non lo sia)."""
+    try:
+        if not kr.get_password(APP_SLUG, servizio):
+            return False
+        kr.delete_password(APP_SLUG, servizio)
+        return bool(kr.get_password(APP_SLUG, servizio))
+    except Exception as e:  # noqa: BLE001
+        return not _senza_portachiavi(e)
 
 
 def leggi_chiave(servizio: str) -> str | None:

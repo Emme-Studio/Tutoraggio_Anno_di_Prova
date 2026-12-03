@@ -1272,8 +1272,8 @@
  {
   "id": "G7-03-registro",
   "file": "tutorprova/rotte.py",
-  "da": "{type(e).__name__} (testo dell'errore \"",
-  "a": "{type(e).__name__}: {e} (testo dell'errore \"",
+  "da": "{type(e).__name__} (testo \"",
+  "a": "{type(e).__name__}: {e} (testo \"",
   "test": "tests/test_api.py::test_g7_03_chiave_mai_nel_registro_ne_nella_risposta",
   "atteso": "CHIAVE_FITTIZIA_RICONOSCIBILE"
  },
@@ -5036,6 +5036,62 @@
   "da": "    except (ErroreDominio, ErroreArchivio):\n",
   "a": "    except ErroreDominio:\n",
   "test": "tests/test_giro57.py::test_g57_02_lo_scambio_non_attribuisce_al_file_un_errore_dell_archivio",
+  "atteso": "non è riuscito a scrivere nell'archivio (ErroreArchivio)"
+ },
+ {
+  "id": "G58-01",
+  "file": "tutorprova/scambio.py",
+  "da": "    except (sqlite3.IntegrityError, sqlite3.DataError, KeyError, TypeError, ValueError, AttributeError) as e:\n",
+  "a": "    except (sqlite3.Error, KeyError, TypeError, ValueError, AttributeError) as e:\n",
+  "test": "tests/test_giro58.py::test_g58_01_errore_del_database_non_attribuito_al_file",
+  "atteso": "Il file di scambio contiene dati non applicabili"
+ },
+ {
+  "id": "G58-01-ripristino",
+  "file": "tutorprova/esporta.py",
+  "da": "    except (ErroreDominio, ErroreArchivio):\n        raise  # G58-01",
+  "a": "    except ErroreDominio:\n        raise  # G58-01",
+  "test": "tests/test_giro58.py::test_g58_01_ripristino_lascia_passare_l_errore_dell_archivio",
   "atteso": "ErroreDominio"
+ },
+ {
+  "id": "G58-02",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "                precedente_rimasta = _togli_precedente(kr, servizio)\n",
+  "a": "                precedente_rimasta = False\n",
+  "test": "tests/test_giro58.py::test_g58_02_la_chiave_precedente_non_torna_al_riavvio",
+  "atteso": "assert"
+ },
+ {
+  "id": "G58-02-avviso",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    if precedente_rimasta:\n",
+  "a": "    if False:\n",
+  "test": "tests/test_giro58.py::test_g58_02_se_la_precedente_non_si_toglie_lo_si_dice",
+  "atteso": "assert"
+ },
+ {
+  "id": "G58-03-ritorno",
+  "file": "tutorprova/avvio.py",
+  "da": "    except OSError:\n        return False  # il registro",
+  "a": "    except OSError:\n        return True  # il registro",
+  "test": "tests/test_giro58.py::test_g58_03_scrivi_registro_dice_se_ha_scritto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G58-03-rotta",
+  "file": "tutorprova/rotte.py",
+  "da": " if scritto is True\n",
+  "a": " if True\n",
+  "test": "tests/test_giro58.py::test_g58_03_la_rotta_non_dichiara_un_registro_non_scritto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G58-03-avvio",
+  "file": "tutorprova/avvio.py",
+  "da": "Dettagli in {NOME_REGISTRO}.\" if scritto else\n",
+  "a": "Dettagli in {NOME_REGISTRO}.\" if True else\n",
+  "test": "tests/test_giro58.py::test_g58_03_l_avvio_non_dichiara_un_registro_non_scritto",
+  "atteso": "assert"
  }
 ]

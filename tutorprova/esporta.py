@@ -12,7 +12,7 @@ from openpyxl.styles import Alignment, Font, PatternFill
 
 from . import APP_VERSION, dominio
 from . import modello_nazionale as mn
-from .db import SCHEMA_VERSIONE, Archivio
+from .db import SCHEMA_VERSIONE, Archivio, ErroreArchivio
 from .dominio import ErroreDominio
 
 COLONNE_SCADENZARIO = ["N.", "Fase", "Attività", "Chi", "Scadenza", "Natura scadenza", "Giorni mancanti", "Stato",
@@ -290,8 +290,8 @@ def ripristina_json(a: Archivio, dati: dict) -> None:
             if errori:
                 raise ErroreDominio("Il backup contiene dati non validi: ripristino annullato, l'archivio è rimasto "
                                     "vuoto. Primi problemi: " + "; ".join(errori[:5]) + ".")
-    except ErroreDominio:
-        raise
+    except (ErroreDominio, ErroreArchivio):
+        raise  # G58-01, stessa forma: l'errore dell'archivio arriva con il suo messaggio di recupero
     except Exception as e:  # noqa: BLE001 - qualunque errore del database diventa un messaggio, dati intatti
         raise ErroreDominio(f"Ripristino annullato, l'archivio è rimasto vuoto ({type(e).__name__}: {e}).")
 

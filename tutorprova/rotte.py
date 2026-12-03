@@ -97,6 +97,7 @@ def registra(app) -> None:
             return jsonify(errore=messaggi.get(e.code, "Richiesta non gestibile.")), e.code or 400
         # G7-03 (audit giro 7): nel registro e nel log vanno il tipo dell'errore e i punti del codice, mai il testo
         # dell'eccezione (una libreria può metterci un'intestazione con la chiave API) né l'indirizzo con i parametri
+        scritto = False
         try:
             import traceback
             from .avvio import scrivi_registro
@@ -105,12 +106,14 @@ def registra(app) -> None:
             punti = "".join(f'  File "{fs.filename}", line {fs.lineno}, in {fs.name}\n'
                             for fs in traceback.extract_tb(e.__traceback__))
             log.error("Errore imprevisto in %s %s: %s", request.method, rotta, type(e).__name__)
-            scrivi_registro(f"Errore imprevisto in {request.method} {rotta}: {type(e).__name__} (testo dell'errore "
-                            f"omesso: può contenere dati riservati)\n{punti}")
+            scritto = scrivi_registro(f"Errore imprevisto in {request.method} {rotta}: {type(e).__name__} (testo "
+                                      f"dell'errore omesso: può contenere dati riservati)\n{punti}")
         except Exception:  # noqa: BLE001 - il registro non deve mai peggiorare la risposta
             pass
-        return jsonify(errore="Si è verificato un errore imprevisto del programma. "
-                              "I dettagli sono stati scritti nel registro (registro.log nella cartella dei dati)."), 500
+        # G58-03 (audit giro 58): si dice che i dettagli sono nel registro solo se la scrittura è riuscita
+        dove = ("I dettagli sono stati scritti nel registro (registro.log nella cartella dei dati)." if scritto is True
+                else "Non è stato possibile scrivere i dettagli nel registro (registro.log nella cartella dei dati).")
+        return jsonify(errore="Si è verificato un errore imprevisto del programma. " + dove), 500
 
     # ------------------------------------------------------------ stato, profilo
 

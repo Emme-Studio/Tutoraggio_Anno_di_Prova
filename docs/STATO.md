@@ -1257,3 +1257,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 58 inviato** a ChatGPT il 2026-12-03 alle 15:11 circa, sul commit 0cf3767 (codice 41c337b + evidenze CI).
   Allegati `codice.zip` (2 226 184 byte, sha256 17b8ab7a8d1da715…) e `CONTESTO.md` (sha256 8e6334cbc2315670…).
   Conversazione https://chatgpt.com/c/6b117874-7058-83eb-8bfe-085285585fb7. Prompt identico al giro 57 tranne il numero.
+
+## Audit giro 58 (ChatGPT, commit 0cf3767, contratto v27) — esito
+
+- Verdetto 9,0/10 (come il giro 57). **Zero Critici e zero Alti** (secondo giro consecutivo). 2 Medi (errore del
+  database attribuito al file di scambio; chiave API precedente che torna al riavvio) e 1 Basso (registro dichiarato
+  scritto senza esserlo). Sintesi: `LAVORI/AUDIT/giro58/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 58:** D-095. Tabella in `LAVORI/AUDIT/giro58/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro58/ROSSO_SU_0cf3767.txt` (9 falliti, 3 verdi di controllo).
+- Suite: 1533 test verdi su Linux (1521 + 12), su una copia verificata dell'albero.
+- Prove di discriminazione: 606/606 (7 nuove, 1 riposizionata, 2 corrette nella ragione attesa).

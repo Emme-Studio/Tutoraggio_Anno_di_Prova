@@ -145,6 +145,7 @@ def test_g57_02_lo_scambio_non_attribuisce_al_file_un_errore_dell_archivio(arch,
     with pytest.raises(moddb.ErroreArchivio) as e:
         scambio._applica_atomico(a, "p", "tutor", "neoassunto", {})
     assert "file di scambio" not in e.value.messaggio
+    assert e.value.messaggio == moddb.MESSAGGIO_PERSA     # il messaggio di recupero originale, non uno generico
 
 
 def test_g57_01_errore_originale_della_parte_interna(arch):
