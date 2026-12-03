@@ -272,11 +272,23 @@ def avvia_server(porta: int | None = None, host: str = HOST) -> Istanza:
 
     porta = scegli_porta(porta, host)
     archivio = Archivio(config.percorso_archivio())
-    app = create_app(archivio, porta)
-    server = waitress.create_server(app, host=host, port=porta, threads=8, ident=None)
-    istanza = Istanza(archivio, server, porta)
-    istanza.thread = threading.Thread(target=istanza.ciclo, name="waitress", daemon=True)
-    istanza.thread.start()
+    server = None
+    try:
+        app = create_app(archivio, porta)
+        server = waitress.create_server(app, host=host, port=porta, threads=8, ident=None)
+        istanza = Istanza(archivio, server, porta)
+        istanza.thread = threading.Thread(target=istanza.ciclo, name="waitress", daemon=True)
+        istanza.thread.start()
+    except BaseException:
+        # G55-02 (audit giro 55): se la costruzione dell'app o del server fallisce, ciò che è già stato aperto si
+        # chiude qui (il chiamante non riceve nessuna istanza da chiudere)
+        if server is not None:
+            try:
+                server.close()
+            except Exception:
+                pass
+        archivio.chiudi()
+        raise
     app.config["ARRESTO"] = richiedi_arresto
     _corrente = istanza
     return istanza

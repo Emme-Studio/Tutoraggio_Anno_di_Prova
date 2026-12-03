@@ -1197,3 +1197,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 55 inviato** a ChatGPT il 2026-12-03 alle 09:57 circa, sul commit 68456c6 (codice 0db6dc4 + evidenze CI).
   Allegati `codice.zip` (2 198 375 byte, sha256 66d7b8b5e7e99b2a…) e `CONTESTO.md` (sha256 9a796a7fb3039798…).
   Conversazione https://chatgpt.com/c/6b112ee1-c9f8-83eb-9d07-f447d930e4ae. Prompt identico al giro 54 tranne il numero.
+
+## Audit giro 55 (ChatGPT, commit 68456c6, contratto v27) — esito
+
+- Verdetto 8,0/10 provvisorio (giro 54: 9,3), **non ancora idoneo**. **1 Alto** (COMMIT fallito: la transazione
+  resta aperta e le operazioni successive sembrano riuscire senza essere salvate; riguarda ogni scrittura) e 1 Basso
+  (archivio non chiuso se la costruzione del server fallisce). Il revisore chiede un giro 56. Sintesi:
+  `LAVORI/AUDIT/giro55/RISPOSTA_CHATGPT_SINTESI.md`; testo integrale nella conversazione.
+- **Rimediazione del giro 55:** D-092. Tabella in `LAVORI/AUDIT/giro55/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro55/ROSSO_SU_68456c6.txt` (4 falliti, 2 verdi: uno protettivo, uno spiegato nella rimediazione).
+- Errore di metodo, corretto: avevo modificato il codice durante l'esecuzione completa delle prove. L'esecuzione è
+  stata fermata, un file perturbato è stato ripristinato dalla copia verificata, e l'esecuzione è ripartita da capo.
+- Suite: 1505 test verdi su Linux (1499 + 6), su una copia verificata dell'albero.
+- Prove di discriminazione: 589/589 (6 nuove).

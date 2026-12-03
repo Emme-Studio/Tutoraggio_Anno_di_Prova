@@ -305,30 +305,66 @@ class _Transazione:
         self.nome = None
 
     def __enter__(self):
-        self.a._lock.acquire()
+        a = self.a
+        a._lock.acquire()
         try:
-            if self.a._con.in_transaction:
-                self.a._livello = getattr(self.a, "_livello", 0) + 1
-                self.nome = f"sp{self.a._livello}"
-                self.a._con.execute(f"SAVEPOINT {self.nome}")
+            # G55-01 (audit giro 55): l'annidamento si decide con la profondità delle transazioni del programma, non con
+            # in_transaction: una transazione rimasta aperta da un COMMIT o un ROLLBACK fallito non appartiene a
+            # nessuna operazione in corso (il suo esito è già stato dichiarato fallito) e si annulla prima di iniziare
+            profondita = getattr(a, "_profondita", 0)
+            if profondita > 0:
+                nome = f"sp{getattr(a, '_livello', 0) + 1}"
+                a._con.execute(f"SAVEPOINT {nome}")
+                a._livello = getattr(a, "_livello", 0) + 1
+                self.nome = nome
             else:
-                self.a._con.execute("BEGIN IMMEDIATE")
+                if a._con.in_transaction:
+                    a._con.execute("ROLLBACK")
+                a._con.execute("BEGIN IMMEDIATE")
+                a._da_annullare = False
+            a._profondita = profondita + 1
         except BaseException:
-            self.a._lock.release()
+            a._lock.release()
             raise
-        return self.a
+        return a
 
     def __exit__(self, tipo, valore, tb):
+        a = self.a
         try:
             if self.nome:
-                if tipo is not None:
-                    self.a._con.execute(f"ROLLBACK TO {self.nome}")
-                self.a._con.execute(f"RELEASE {self.nome}")
-                self.a._livello -= 1
-            elif tipo is None:
-                self.a._con.execute("COMMIT")
+                try:
+                    if tipo is not None:
+                        try:
+                            a._con.execute(f"ROLLBACK TO {self.nome}")
+                        except sqlite3.Error:
+                            # G55-01, stessa forma: la parte interna fallita non si è potuta annullare; la transazione
+                            # esterna non la salverà (si annulla tutta all'uscita) e si propaga l'errore dell'operazione
+                            a._da_annullare = True
+                    a._con.execute(f"RELEASE {self.nome}")
+                finally:
+                    a._livello -= 1
             else:
-                self.a._con.execute("ROLLBACK")
+                try:
+                    if tipo is None and getattr(a, "_da_annullare", False):
+                        a._con.execute("ROLLBACK")
+                        raise sqlite3.DatabaseError("Operazione annullata: una sua parte non riuscita non si è potuta "
+                                                    "annullare da sola, quindi non è stato salvato nulla. Riprova.")
+                    if tipo is None:
+                        a._con.execute("COMMIT")
+                    else:
+                        try:
+                            a._con.execute("ROLLBACK")
+                        except sqlite3.Error:
+                            pass  # si propaga l'errore dell'operazione; la transazione si chiude qui sotto o dopo
+                finally:
+                    # G55-01: dopo un COMMIT o un ROLLBACK fallito la transazione non resta aperta per la prossima
+                    # operazione; se nemmeno questo riesce, la annulla la prossima transazione esterna prima di iniziare
+                    if a._con.in_transaction:
+                        try:
+                            a._con.execute("ROLLBACK")
+                        except sqlite3.Error:
+                            pass
         finally:
-            self.a._lock.release()
+            a._profondita -= 1
+            a._lock.release()
         return False

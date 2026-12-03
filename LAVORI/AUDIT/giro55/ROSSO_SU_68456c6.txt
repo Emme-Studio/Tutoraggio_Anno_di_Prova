@@ -1,0 +1,150 @@
+# tests/test_giro55.py eseguito sul commit congelato 68456c6 (worktree separato), prima delle correzioni, con -rA
+
+FF.FF.                                                                   [100%]
+=================================== FAILURES ===================================
+_______________ test_g55_01_commit_fallito_chiude_la_transazione _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-44738/test_g55_01_commit_fallito_chi0')
+
+    def test_g55_01_commit_fallito_chiude_la_transazione(tmp_path):
+        percorso = tmp_path / "a.sqlite3"
+        a = Archivio(percorso)
+        try:
+            a._con.execute("CREATE TABLE prova(x)")
+            stato = _nega(a._con, "COMMIT")
+            with pytest.raises(sqlite3.DatabaseError):
+                with a.transazione():
+                    a._con.execute("INSERT INTO prova VALUES (1)")
+>           assert not a._con.in_transaction, "la transazione è rimasta aperta dopo il COMMIT fallito"
+E           AssertionError: la transazione è rimasta aperta dopo il COMMIT fallito
+E           assert not True
+E            +  where True = <sqlite3.Connection object at 0x7f237fdb34c0>.in_transaction
+E            +    where <sqlite3.Connection object at 0x7f237fdb34c0> = <tutorprova.db.Archivio object at 0x7f237fba6a50>._con
+
+tests/test_giro55.py:49: AssertionError
+________ test_g55_01_rollback_fallito_non_lascia_la_transazione_aperta _________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-44738/test_g55_01_rollback_fallito_n0')
+
+    def test_g55_01_rollback_fallito_non_lascia_la_transazione_aperta(tmp_path):
+        """Stessa forma: se il ROLLBACK di un'operazione fallita non riesce, si propaga l'errore dell'operazione (non quello
+        del ROLLBACK) e la prossima operazione non viene scambiata per una transazione annidata: si salva davvero."""
+        percorso = tmp_path / "a.sqlite3"
+        a = Archivio(percorso)
+        try:
+            a._con.execute("CREATE TABLE prova(x)")
+            stato = _nega(a._con, "ROLLBACK")
+            with pytest.raises(ValueError):
+                with a.transazione():
+                    a._con.execute("INSERT INTO prova VALUES (1)")
+>                   raise ValueError("errore del dominio")
+E                   ValueError: errore del dominio
+
+tests/test_giro55.py:70: ValueError
+
+During handling of the above exception, another exception occurred:
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-44738/test_g55_01_rollback_fallito_n0')
+
+    def test_g55_01_rollback_fallito_non_lascia_la_transazione_aperta(tmp_path):
+        """Stessa forma: se il ROLLBACK di un'operazione fallita non riesce, si propaga l'errore dell'operazione (non quello
+        del ROLLBACK) e la prossima operazione non viene scambiata per una transazione annidata: si salva davvero."""
+        percorso = tmp_path / "a.sqlite3"
+        a = Archivio(percorso)
+        try:
+            a._con.execute("CREATE TABLE prova(x)")
+            stato = _nega(a._con, "ROLLBACK")
+            with pytest.raises(ValueError):
+>               with a.transazione():
+                     ^^^^^^^^^^^^^^^
+
+tests/test_giro55.py:68: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <tutorprova.db._Transazione object at 0x7f237fac8cd0>
+tipo = <class 'ValueError'>, valore = ValueError('errore del dominio')
+tb = <traceback object at 0x7f237fac0440>
+
+    def __exit__(self, tipo, valore, tb):
+        try:
+            if self.nome:
+                if tipo is not None:
+                    self.a._con.execute(f"ROLLBACK TO {self.nome}")
+                self.a._con.execute(f"RELEASE {self.nome}")
+                self.a._livello -= 1
+            elif tipo is None:
+                self.a._con.execute("COMMIT")
+            else:
+>               self.a._con.execute("ROLLBACK")
+E               sqlite3.DatabaseError: not authorized
+
+tutorprova/db.py:331: DatabaseError
+______ test_g55_02_archivio_chiuso_se_la_costruzione_fallisce[create_app] ______
+
+dove = 'create_app'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-44738/test_g55_02_archivio_chiuso_se0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f237fb93790>
+
+    @pytest.mark.parametrize("dove", ["create_app", "create_server"])
+    def test_g55_02_archivio_chiuso_se_la_costruzione_fallisce(dove, cartella_dati, monkeypatch):
+        aperti = []
+        originale = Archivio.__init__
+    
+        def registra(self, *a, **k):
+            originale(self, *a, **k)
+            aperti.append(self)
+    
+        monkeypatch.setattr(Archivio, "__init__", registra)
+        if dove == "create_app":
+            import tutorprova.server as server
+            monkeypatch.setattr(server, "create_app", lambda *a, **k: (_ for _ in ()).throw(OSError("app fallita")))
+        else:
+            import waitress
+            monkeypatch.setattr(waitress, "create_server", lambda *a, **k: (_ for _ in ()).throw(OSError("bind fallito")))
+        with pytest.raises(OSError):
+            avvio.avvia_server(None)
+        assert len(aperti) == 1
+>       with pytest.raises(sqlite3.ProgrammingError):     # connessione chiusa
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ProgrammingError
+
+tests/test_giro55.py:118: Failed
+____ test_g55_02_archivio_chiuso_se_la_costruzione_fallisce[create_server] _____
+
+dove = 'create_server'
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-44738/test_g55_02_archivio_chiuso_se1/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f237f6c48d0>
+
+    @pytest.mark.parametrize("dove", ["create_app", "create_server"])
+    def test_g55_02_archivio_chiuso_se_la_costruzione_fallisce(dove, cartella_dati, monkeypatch):
+        aperti = []
+        originale = Archivio.__init__
+    
+        def registra(self, *a, **k):
+            originale(self, *a, **k)
+            aperti.append(self)
+    
+        monkeypatch.setattr(Archivio, "__init__", registra)
+        if dove == "create_app":
+            import tutorprova.server as server
+            monkeypatch.setattr(server, "create_app", lambda *a, **k: (_ for _ in ()).throw(OSError("app fallita")))
+        else:
+            import waitress
+            monkeypatch.setattr(waitress, "create_server", lambda *a, **k: (_ for _ in ()).throw(OSError("bind fallito")))
+        with pytest.raises(OSError):
+            avvio.avvia_server(None)
+        assert len(aperti) == 1
+>       with pytest.raises(sqlite3.ProgrammingError):     # connessione chiusa
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ProgrammingError
+
+tests/test_giro55.py:118: Failed
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro55.py::test_g55_01_transazioni_annidate_invariate
+PASSED tests/test_giro55.py::test_g55_01_savepoint_non_annullabile_annulla_la_transazione_esterna
+FAILED tests/test_giro55.py::test_g55_01_commit_fallito_chiude_la_transazione
+FAILED tests/test_giro55.py::test_g55_01_rollback_fallito_non_lascia_la_transazione_aperta
+FAILED tests/test_giro55.py::test_g55_02_archivio_chiuso_se_la_costruzione_fallisce[create_app]
+FAILED tests/test_giro55.py::test_g55_02_archivio_chiuso_se_la_costruzione_fallisce[create_server]
+4 failed, 2 passed in 0.36s
