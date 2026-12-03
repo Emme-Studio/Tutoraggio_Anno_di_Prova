@@ -1290,3 +1290,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   difetto della mia correzione G58-02.
 - Suite: 1539 test verdi su Linux (1533 + 6), su una copia verificata dell'albero.
 - Prove di discriminazione: 612/612 (6 nuove, 2 riposizionate).
+- **CI rev66 (64acd3c):** 1539/1539 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS
+  (macOS al secondo tentativo, primo annullato senza runner). Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 60
+  preparato su questo codice.
