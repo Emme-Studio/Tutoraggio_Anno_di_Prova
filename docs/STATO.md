@@ -1148,3 +1148,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   l'isolamento automatico in `tests/conftest.py`. Le prove complete già avviate sono state fermate e rifatte da capo.
 - Suite: 1453 test verdi su Linux. Prove di discriminazione: 567, di cui 11 nuove e 1 riposizionata (esito in
   `LAVORI/DISCRIMINAZIONE.md`).
+- **CI rev59 (5982d6b):** 1453/1453 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 53 preparato su questo codice.
