@@ -1296,3 +1296,11 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 60 inviato** a ChatGPT il 2026-12-03 alle 18:52 circa, sul commit 5b5f478 (codice 64acd3c + evidenze CI).
   Allegati `codice.zip` (2 247 497 byte, sha256 0692935839fadee3…) e `CONTESTO.md` (sha256 12dd08af90ca714e…).
   Conversazione https://chatgpt.com/c/6b11ac40-23b8-83eb-ada4-4d5424aae6eb. Prompt identico al giro 59 tranne il numero.
+
+## Audit giro 60 (ChatGPT, commit 5b5f478, contratto v27) — esito, NON ancora rimediato
+
+- Verdetto 8,5/10 (giro 59: 8,0). 1 Alto condizionato (con il portachiavi non raggiungibile, la chiave precedente non
+  è verificata né eliminata e l'eliminazione risulta riuscita) e 1 Basso (chiave di sola sessione mostrata come
+  salvata). Sintesi: `LAVORI/AUDIT/giro60/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Fine del blocco** scelto alle 17:40 (opzione A). La rimediazione del giro 60 non è iniziata nel codice: nessun
+  commit o prova lasciati a metà.
