@@ -263,16 +263,31 @@ class Archivio:
                 c.execute("ROLLBACK")
                 raise
 
+    def _senza_orfane(self) -> None:
+        """Regola unica (G55-01, G56-01): fuori da una transazione del programma la connessione non deve averne una
+        aperta. Una transazione rimasta aperta da un COMMIT o un ROLLBACK fallito è orfana: il suo esito è già stato
+        dichiarato fallito, quindi si annulla prima di leggere o scrivere. Se non si riesce ad annullarla, l'operazione
+        si rifiuta: non si mostrano mai dati che il database non ha confermato. Da chiamare con il lock preso."""
+        if getattr(self, "_profondita", 0) == 0 and self._con.in_transaction:
+            try:
+                self._con.execute("ROLLBACK")
+            except sqlite3.Error:
+                raise sqlite3.DatabaseError("L'archivio ha un'operazione non conclusa che non si è potuta annullare: "
+                                            "chiudi e riapri il programma. Nessun dato non salvato viene mostrato.") from None
+
     def esegui(self, sql: str, parametri: tuple | dict = ()) -> sqlite3.Cursor:
         with self._lock:
+            self._senza_orfane()
             return self._con.execute(sql, parametri)
 
     def righe(self, sql: str, parametri: tuple | dict = ()) -> list[dict]:
         with self._lock:
+            self._senza_orfane()
             return [dict(r) for r in self._con.execute(sql, parametri).fetchall()]
 
     def riga(self, sql: str, parametri: tuple | dict = ()) -> dict | None:
         with self._lock:
+            self._senza_orfane()
             r = self._con.execute(sql, parametri).fetchone()
             return dict(r) if r else None
 
@@ -318,8 +333,7 @@ class _Transazione:
                 a._livello = getattr(a, "_livello", 0) + 1
                 self.nome = nome
             else:
-                if a._con.in_transaction:
-                    a._con.execute("ROLLBACK")
+                a._senza_orfane()  # G56-01: la stessa regola delle letture
                 a._con.execute("BEGIN IMMEDIATE")
                 a._da_annullare = False
             a._profondita = profondita + 1
@@ -340,7 +354,14 @@ class _Transazione:
                             # G55-01, stessa forma: la parte interna fallita non si è potuta annullare; la transazione
                             # esterna non la salverà (si annulla tutta all'uscita) e si propaga l'errore dell'operazione
                             a._da_annullare = True
-                    a._con.execute(f"RELEASE {self.nome}")
+                    try:
+                        a._con.execute(f"RELEASE {self.nome}")
+                    except sqlite3.Error:
+                        # G56-02 (audit giro 56): RELEASE fallito: la parte interna è dichiarata fallita, quindi la
+                        # transazione esterna non deve salvarla; si annulla tutta all'uscita
+                        a._da_annullare = True
+                        if tipo is None:
+                            raise
                 finally:
                     a._livello -= 1
             else:

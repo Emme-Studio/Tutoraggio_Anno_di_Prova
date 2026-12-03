@@ -1215,3 +1215,18 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 56 inviato** a ChatGPT il 2026-12-03 alle 11:21 circa, sul commit bdca96c (codice a2701c0 + evidenze CI).
   Allegati `codice.zip` (2 208 180 byte, sha256 fa305a32f897f9f9…) e `CONTESTO.md` (sha256 e98fdb009045c7ff…).
   Conversazione https://chatgpt.com/c/6b11425e-81f0-83eb-914d-87ad3ef8acf1. Prompt identico al giro 55 tranne il numero.
+
+## Audit giro 56 (ChatGPT, commit bdca96c, contratto v27) — esito
+
+- Verdetto 8,7/10 provvisorio (giro 55: 8,0), **non ancora idoneo**. **1 Alto** (transazione orfana leggibile se
+  falliscono sia il COMMIT sia il ROLLBACK) e 1 Medio (RELEASE fallito: la parte interna dichiarata fallita veniva
+  salvata dal COMMIT esterno). Il revisore chiede di verificare in modo sistematico la macchina a stati delle
+  transazioni e un giro 57. Sintesi: `LAVORI/AUDIT/giro56/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Rimediazione del giro 56:** D-093. Tabella in `LAVORI/AUDIT/giro56/RIMEDIAZIONE.md`. Test rossi in
+  `LAVORI/AUDIT/giro56/ROSSO_SU_bdca96c.txt` (4 falliti, 4 verdi). G56-02 smentisce una mia affermazione della
+  rimediazione del giro 55.
+- Suite: 1513 test verdi su Linux (1505 + 8), su una copia verificata dell'albero.
+- Riavvio dell'ambiente alle 12:24 durante le prove complete del giro 56: `tutorprova/static/app.js` era rimasto
+  perturbato e l'ho ripristinato dalla copia verificata con le impronte (identico a git). Le prove sono riprese dal
+  lotto interrotto; i lotti già conclusi restano validi.
+- Prove di discriminazione: 594/594 (5 nuove, 1 riposizionata).

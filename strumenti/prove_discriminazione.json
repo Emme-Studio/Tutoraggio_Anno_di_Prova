@@ -4921,8 +4921,8 @@
  {
   "id": "G55-01-ingresso",
   "file": "tutorprova/db.py",
-  "da": "                if a._con.in_transaction:\n                    a._con.execute(\"ROLLBACK\")\n",
-  "a": "                if False:\n                    a._con.execute(\"ROLLBACK\")\n",
+  "da": "                a._senza_orfane()  # G56-01: la stessa regola delle letture\n",
+  "a": "                pass\n",
   "test": "tests/test_giro55.py::test_g55_01_rollback_fallito_non_lascia_la_transazione_aperta",
   "atteso": "cannot start a transaction within a transaction"
  },
@@ -4956,6 +4956,46 @@
   "da": "                            a._da_annullare = True\n",
   "a": "                            pass\n",
   "test": "tests/test_giro55.py::test_g55_01_savepoint_non_annullabile_annulla_la_transazione_esterna",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G56-01-regola",
+  "file": "tutorprova/db.py",
+  "da": "        if getattr(self, \"_profondita\", 0) == 0 and self._con.in_transaction:\n",
+  "a": "        if False:\n",
+  "test": "tests/test_giro56.py::test_g56_01_profilo_fallito_non_si_legge",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G56-01-riga",
+  "file": "tutorprova/db.py",
+  "da": "            self._senza_orfane()\n            r = self._con.execute",
+  "a": "            r = self._con.execute",
+  "test": "tests/test_giro56.py::test_g56_01_profilo_fallito_non_si_legge",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G56-01-righe",
+  "file": "tutorprova/db.py",
+  "da": "            self._senza_orfane()\n            return [dict(r)",
+  "a": "            return [dict(r)",
+  "test": "tests/test_giro56.py::test_g56_01_commit_e_rollback_falliti_nessuna_lettura_della_transazione_orfana",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G56-01-esegui",
+  "file": "tutorprova/db.py",
+  "da": "            self._senza_orfane()\n            return self._con.execute(sql, parametri)\n",
+  "a": "            return self._con.execute(sql, parametri)\n",
+  "test": "tests/test_giro56.py::test_g56_01_commit_e_rollback_falliti_nessuna_lettura_della_transazione_orfana",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G56-02",
+  "file": "tutorprova/db.py",
+  "da": "                        a._da_annullare = True\n                        if tipo is None:\n                            raise\n",
+  "a": "                        if tipo is None:\n                            raise\n",
+  "test": "tests/test_giro56.py::test_g56_02_release_fallito_parte_interna_mai_salvata",
   "atteso": "DID NOT RAISE"
  }
 ]

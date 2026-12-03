@@ -1,0 +1,74 @@
+# tests/test_giro56.py eseguito sul commit congelato bdca96c (worktree separato), prima delle correzioni, con -rA
+
+..FFF.F.                                                                 [100%]
+=================================== FAILURES ===================================
+_ test_g56_01_commit_e_rollback_falliti_nessuna_lettura_della_transazione_orfana _
+
+arch = (<tutorprova.db.Archivio object at 0x7f1cfb2d0cd0>, PosixPath('/tmp/pytest-of-root/pytest-45945/test_g56_01_commit_e_rollback_0/a.sqlite3'))
+
+    def test_g56_01_commit_e_rollback_falliti_nessuna_lettura_della_transazione_orfana(arch):
+        a, percorso = arch
+        g = _Guasto(a._con, (T, "COMMIT"), (T, "ROLLBACK"))
+        with pytest.raises(sqlite3.DatabaseError):
+            with a.transazione():
+                a._con.execute("INSERT INTO prova VALUES (1)")
+>       with pytest.raises(sqlite3.DatabaseError):             # finché l'orfana non si annulla, nessuna lettura
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE DatabaseError
+
+tests/test_giro56.py:95: Failed
+___________________ test_g56_01_profilo_fallito_non_si_legge ___________________
+
+arch = (<tutorprova.db.Archivio object at 0x7f1cfb4e9220>, PosixPath('/tmp/pytest-of-root/pytest-45945/test_g56_01_profilo_fallito_no0/a.sqlite3'))
+
+    def test_g56_01_profilo_fallito_non_si_legge(arch):
+        """Il caso riprodotto dal revisore, con le funzioni del dominio: la scrittura del profilo fallisce e il profilo non
+        deve comparire in lettura."""
+        a, percorso = arch
+        g = _Guasto(a._con, (T, "COMMIT"), (T, "ROLLBACK"))
+        with pytest.raises(sqlite3.DatabaseError):
+            dominio.imposta_profilo(a, "tutor", "Profilo fallito")
+>       with pytest.raises(sqlite3.DatabaseError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE DatabaseError
+
+tests/test_giro56.py:114: Failed
+______ test_g56_rollback_fallito_errore_dell_operazione_e_nessuna_lettura ______
+
+arch = (<tutorprova.db.Archivio object at 0x7f1cfb4eb820>, PosixPath('/tmp/pytest-of-root/pytest-45945/test_g56_rollback_fallito_erro0/a.sqlite3'))
+
+    def test_g56_rollback_fallito_errore_dell_operazione_e_nessuna_lettura(arch):
+        a, percorso = arch
+        g = _Guasto(a._con, (T, "ROLLBACK"))
+        with pytest.raises(ValueError):
+            with a.transazione():
+                a._con.execute("INSERT INTO prova VALUES (1)")
+                raise ValueError("errore del dominio")
+>       with pytest.raises(sqlite3.DatabaseError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE DatabaseError
+
+tests/test_giro56.py:127: Failed
+____________ test_g56_02_release_fallito_parte_interna_mai_salvata _____________
+
+arch = (<tutorprova.db.Archivio object at 0x7f1cfb2cde10>, PosixPath('/tmp/pytest-of-root/pytest-45945/test_g56_02_release_fallito_pa0/a.sqlite3'))
+
+    def test_g56_02_release_fallito_parte_interna_mai_salvata(arch):
+        a, percorso = arch
+        g = _Guasto(a._con, (S, "RELEASE"))
+>       with pytest.raises(sqlite3.DatabaseError):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE DatabaseError
+
+tests/test_giro56.py:154: Failed
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro56.py::test_g56_begin_fallito_nessuna_operazione_iniziata
+PASSED tests/test_giro56.py::test_g56_savepoint_fallito_nessuna_operazione_interna_iniziata
+PASSED tests/test_giro56.py::test_g56_rollback_to_fallito_transazione_esterna_annullata
+PASSED tests/test_giro56.py::test_g56_percorso_ordinario_invariato
+FAILED tests/test_giro56.py::test_g56_01_commit_e_rollback_falliti_nessuna_lettura_della_transazione_orfana
+FAILED tests/test_giro56.py::test_g56_01_profilo_fallito_non_si_legge - Faile...
+FAILED tests/test_giro56.py::test_g56_rollback_fallito_errore_dell_operazione_e_nessuna_lettura
+FAILED tests/test_giro56.py::test_g56_02_release_fallito_parte_interna_mai_salvata
+4 failed, 4 passed in 0.15s
