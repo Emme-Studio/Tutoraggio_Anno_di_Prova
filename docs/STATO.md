@@ -1212,3 +1212,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Prove di discriminazione: 589/589 (6 nuove).
 - **CI rev62 (a2701c0):** 1505/1505 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 56 preparato su questo codice.
+- **Audit giro 56 inviato** a ChatGPT il 2026-12-03 alle 11:21 circa, sul commit bdca96c (codice a2701c0 + evidenze CI).
+  Allegati `codice.zip` (2 208 180 byte, sha256 fa305a32f897f9f9…) e `CONTESTO.md` (sha256 e98fdb009045c7ff…).
+  Conversazione https://chatgpt.com/c/6b11425e-81f0-83eb-914d-87ad3ef8acf1. Prompt identico al giro 55 tranne il numero.
