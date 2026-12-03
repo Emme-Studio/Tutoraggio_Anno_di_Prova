@@ -1169,3 +1169,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   verificati con le impronte, mentre le prove giravano sull'albero. Ora che i test sono isolati, le due esecuzioni
   non si toccano. Prove di discriminazione: 577 (10 nuove, 1 riposizionata, 1 scartata perché non discriminava, con
   il controllo ridondante tolto).
+- **CI rev60 (a530f25):** 1491/1491 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  al primo tentativo (l'autotest ora richiede anche nome e versione esatti del programma). Evidenze in
+  `LAVORI/CI_EVIDENZE.md`. Audit giro 54 preparato su questo codice.
