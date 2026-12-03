@@ -1270,3 +1270,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev65 (423a5fa):** 1533/1533 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS.
   Job macOS annullati senza passi (nessun runner) e rilanciati: test al terzo tentativo, eseguibile al secondo.
   Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 59 preparato su questo codice.
+- **Audit giro 59 inviato** a ChatGPT il 2026-12-03 alle 17:05 circa, sul commit b63f72d (codice 423a5fa + evidenze CI).
+  Allegati `codice.zip` (2 238 242 byte, sha256 5d705f339d3ab47d…) e `CONTESTO.md` (sha256 48692da2b067aa4b…).
+  Conversazione https://chatgpt.com/c/6b119316-67c4-83ed-af3f-7258ef07b20e. Prompt identico al giro 58 tranne il numero.
