@@ -1095,3 +1095,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 50 inviato** a ChatGPT il 2026-12-02 alle 23:31 circa, sul commit d129a1d (codice eb6b083 + evidenze CI).
   Allegati `codice.zip` (2 123 809 byte, sha256 1e520fff282002c8…) e `CONTESTO.md` (sha256 bc77485865aa89a3…).
   Conversazione https://chatgpt.com/c/6b109bc4-f88c-83eb-94ff-bbe1ee7c2f60. Prompt identico al giro 49 tranne il numero.
+
+## Audit giro 50 (ChatGPT, commit d129a1d, contratto v27) — esito
+
+- Verdetto 8,7/10 (giro 49: 8,0). **Nessun Critico e nessun Alto** (primo giro così dal 44). 3 Medi: impostazioni
+  con campi del tipo sbagliato; JSON valido con ``` nelle stringhe rifiutato; avviso «citazione NON trovata nel
+  documento» più forte di quanto verificato. La risposta si era interrotta nel §11: completata su richiesta, con lo
+  stesso bilancio. Sintesi: `LAVORI/AUDIT/giro50/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Decisione del committente D-086** (02/12, 23:56): opzione C, il ponte accetta solo il JSON o un unico blocco
+  ```json con testo intorno senza parentesi. Applicata con le correzioni del giro (D-087). Tabella in
+  `LAVORI/AUDIT/giro50/RIMEDIAZIONE.md`; test rossi in `LAVORI/AUDIT/giro50/ROSSO_SU_d129a1d.txt` (39 falliti).
+- Suite: 1413 test verdi su Linux. Prove di discriminazione: 547/547 (18 nuove, 21 riposizionate), eseguite a
+  lotti per due riavvii dell'ambiente (al secondo `app.js` era rimasto perturbato ed è stato ripristinato dalla copia
+  verificata con le impronte; dettagli in `LAVORI/DISCRIMINAZIONE.md`). Contratto v27.

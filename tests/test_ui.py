@@ -493,7 +493,8 @@ def test_assistente_ponte_fino_all_approvazione(pagina):
     expect(prop).to_contain_text("la data si registra come inserita da te")
     prop.get_by_role("button", name="Approva").click()
     expect(prop).to_contain_text("Proposta 1 di 1")
-    expect(prop).to_contain_text("NON trovata nel documento")
+    expect(prop).to_contain_text("NON riscontrata nel testo che il programma ha letto")  # G50-03
+    expect(prop).not_to_contain_text("trovata nel documento")
     prop.get_by_role("button", name="Rifiuta").click()
     expect(pagina.get_by_text("Nessuna proposta in attesa.")).to_be_visible()
     creati = [c for c in compiti(pagina, pid) if c["origine"] == "ai_approvato"]

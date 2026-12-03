@@ -692,7 +692,7 @@ def test_ponte_prepara(archivio, percorso_tutor, doc):
     assert "[pagina 1]" in m and "[pagina 2]" in m and "[pagina 3]" not in m
     assert f"incluse le pagine 1–2 su 3" in m                  # copertura dichiarata
     assert doc in m                                            # il modello può citare il documento_id
-    assert m.rstrip().endswith("Rispondi solo con il JSON.")
+    assert m.rstrip().endswith("Rispondi solo con l'oggetto JSON, senza testo prima o dopo e in un solo blocco.")  # D-086
     assert r["copertura"] == [{"documento_id": doc, "pagine_incluse": [1, 2], "pagine_totali": 3, "troncato": True,
                                "senza_pagine": False, "ultima_pagina_parziale": False, "pagine_senza_testo": [],
                                "testo_disponibile": True,  # G7-02 (audit giro 7)
@@ -718,8 +718,8 @@ def test_ponte_importa(archivio, percorso_tutor, doc):
     config.scrivi_impostazioni({"ai_attiva": True, "ai_servizio": "ponte"})
     pid = percorso_tutor["id"]
     puro = json.dumps(_uscita_estrattore(doc))
-    for incollato in (puro, "```json\n" + puro + "\n```", "Certo! Ecco il risultato:\n```json\n" + puro + "\n```\nSpero sia utile.",
-                      "Ecco il JSON {non è questo} richiesto:\n" + puro + "\nFine."):
+    # D-086 (decisione del committente): solo il JSON, o un unico blocco con testo intorno senza parentesi { o [
+    for incollato in (puro, "```json\n" + puro + "\n```", "Certo! Ecco il risultato:\n```json\n" + puro + "\n```\nSpero sia utile."):
         r = ponte.importa(archivio, "tutor", pid, "estrattore_scadenze", incollato)
         assert len(r["proposte"]) == 1 and r["proposte"][0]["stato"] == "in_attesa"
     assert _n_compiti(archivio, pid) == 0  # solo proposte

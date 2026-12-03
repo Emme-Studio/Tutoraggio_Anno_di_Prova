@@ -60,6 +60,40 @@ IMPOSTAZIONI_PREDEFINITE = {
 CHIAVI_VIETATE = {"chiave", "api_key", "key", "token", "password", "segreto"}
 
 
+_SERVIZI_AI = ("ponte",) + tuple(IMPOSTAZIONI_PREDEFINITE["ai_modello"])
+
+
+def _valore_salvato(chiave: str, valore, predefinito):
+    """G50-01 (audit giro 50): ogni voce letta dal file delle impostazioni si controlla con le stesse regole della
+    scrittura (rotta /api/impostazioni), perché il file può essere stato modificato a mano o da un'altra versione.
+    Restituisce il valore da usare, oppure None se non è ammesso: allora vale il predefinito, che per l'interruttore
+    dell'assistente è «spento». Le voci che il programma non conosce si conservano come sono."""
+    if chiave == "ai_attiva":
+        return valore if type(valore) is bool else None
+    if chiave == "ai_servizio":
+        return valore if isinstance(valore, str) and valore in _SERVIZI_AI else None
+    if chiave == "ai_modello":
+        if not isinstance(valore, dict):
+            return None
+        modelli = dict(predefinito)
+        for servizio, nome in valore.items():
+            if servizio in modelli and isinstance(nome, str):
+                try:
+                    modelli[servizio] = dominio.valida_testo(nome, "nome del modello")
+                except dominio.ErroreDominio:
+                    pass
+        return modelli
+    if chiave == "ai_privacy_ok":
+        if not isinstance(valore, dict):
+            return None
+        return {s: v for s, v in valore.items() if s in _SERVIZI_AI and type(v) is bool}
+    if chiave == "ollama_url":
+        return valore if isinstance(valore, str) else None
+    if chiave == "max_caratteri_documento":
+        return valore if type(valore) is int and valore > 0 else None
+    return valore
+
+
 def leggi_impostazioni() -> dict:
     p = percorso_impostazioni()
     dati = json.loads(json.dumps(IMPOSTAZIONI_PREDEFINITE))
@@ -73,10 +107,9 @@ def leggi_impostazioni() -> dict:
         for k, v in salvate.items():
             if k in CHIAVI_VIETATE:
                 continue
-            if isinstance(v, dict) and isinstance(dati.get(k), dict):
-                dati[k].update(v)
-            else:
-                dati[k] = v
+            ammesso = _valore_salvato(k, v, dati.get(k))  # G50-01
+            if ammesso is not None:
+                dati[k] = ammesso
     return dati
 
 

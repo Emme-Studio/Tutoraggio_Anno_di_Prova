@@ -57,9 +57,7 @@ def test_g49_01_ponte_nessuna_proposta(archivio, percorso_tutor, testo):
 
 
 @pytest.mark.parametrize("testo,atteso", [
-    ('Vedi [1], [2, 3] e [pagina 3]: {"a": 1}', {"a": 1}),
-    ('Ecco il JSON {non è questo} richiesto:\n{"a": 1}\nFine.', {"a": 1}),
-    (R + " (vedi {nota} e [cap. 2])", json.loads(R)),
+    # D-086: la prosa senza blocco ora si rifiuta (test_giro50); restano i numeri nella risposta intera
     ('{"a": [1e5, -2.5E-3, true, null]}', {"a": [100000.0, -0.0025, True, None]}),
 ])
 def test_g49_01_prosa_e_numeri_restano_accettati(testo, atteso):

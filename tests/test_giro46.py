@@ -42,9 +42,12 @@ def test_g46_03_json_malformato_nel_recinto(archivio, percorso_tutor):
 
 
 def test_g46_03_testo_con_graffe_chiuse_prima_del_json_resta_accettato():
-    """La tolleranza voluta resta: graffe di testo chiuse prima dell'oggetto non lo nascondono."""
-    assert subagenti.estrai_json('Ecco il JSON {non è questo} richiesto:\n{"a": 1}\nFine.') == {"a": 1}
-    assert subagenti.estrai_json('Testo "con {graffe tra virgolette"\n{"b": 2}') == {"b": 2}
+    """Dal giro 50 la tolleranza per la prosa intorno al JSON non c'è più (D-086, decisione del committente): senza un
+    blocco di codice si accetta solo il JSON. Il nome del test resta per continuità con le prove di discriminazione."""
+    for testo in ('Ecco il JSON {non è questo} richiesto:\n{"a": 1}\nFine.', 'Testo "con {graffe tra virgolette"\n{"b": 2}'):
+        with pytest.raises(ErroreDominio, match="non è JSON valido da sola"):
+            subagenti.estrai_json(testo)
+    assert subagenti.estrai_json('Ecco il JSON richiesto:\n```json\n{"a": 1}\n```\nFine.') == {"a": 1}
 
 
 def test_g46_01_somma_esatta_anche_con_addendi_minimi(archivio, percorso_neo):

@@ -200,152 +200,72 @@ def valida_uscita(nome: str, dati) -> list[str]:
 
 # ------------------------------------------------------------------ JSON dalla risposta di una chat
 
-_RE_RECINTO = re.compile(r"```[a-zA-Z]*\s*\n?(.*?)```", re.S)
+_RE_APERTURA_RECINTO = re.compile(r"```[A-Za-z]*[ \t]*\r?\n")
+_COME_COPIARE = ("Copia solo l'oggetto JSON richiesto, oppure un unico blocco ```json, senza parentesi { o [ nel testo "
+                 "intorno.")
 
 
-_RE_CHIAVE_JSON = re.compile(r'["\u201c\u201d]\s*:')  # «"chiave":» o «“chiave”:»: un frammento che vuole essere JSON
-_CHIUSURE = {"}": "{", "]": "["}
-
-
-def _contenitori(testo: str):
-    """G47-01 (audit giro 47): i contenitori di primo livello del testo, cioè i tratti fra '{' o '[' e la parentesi che
-    li chiude. Restituisce (chiusi, aperto): l'elenco dei tratti chiusi come (inizio, fine) e l'inizio del contenitore
-    rimasto aperto alla fine del testo (None se non ce n'è). Le parentesi fra virgolette non contano, anche fuori dai
-    contenitori, come in «Testo "con {graffe tra virgolette"» (tolleranza di G46-03). Una chiusura che non corrisponde
-    all'apertura (come in «[1, 2}») chiude il contenitore, che poi risulterà malformato."""
-    chiusi, pila, inizio = [], [], None
-    in_stringa = escape = False
-    for i, ch in enumerate(testo):
-        if in_stringa:
-            if escape:
-                escape = False
-            elif ch == "\\":
-                escape = True
-            elif ch == '"':
-                in_stringa = False
-            continue
-        if ch == '"':
-            in_stringa = True
-        elif ch in "{[":
-            if not pila:
-                inizio = i
-            pila.append(ch)
-        elif not pila:
-            continue
-        elif ch in "}]":
-            if pila[-1] == _CHIUSURE[ch]:
-                pila.pop()
-            else:
-                pila.clear()
-            if not pila:
-                chiusi.append((inizio, i + 1))
-    if pila:
-        return chiusi, inizio
-    # G49-01 (audit giro 49): una virgoletta mai chiusa può nascondere un contenitore, come in «"{"x":»: la risposta
-    # è tagliata o ambigua quanto con una parentesi aperta
-    return chiusi, (len(testo) if in_stringa else None)
-
-
-_RE_STRINGA_JSON = re.compile(r'"(?:[^"\\]|\\.)*"')
-_RE_LETTERALI_JSON = re.compile(r"\b(?:true|false|null|NaN|Infinity)\b")
-_RE_LETTERA = re.compile(r"[^\W\d_]")
-
-
-def _sembra_json(tratto: str) -> bool:
-    """G49-01 (audit giro 49): un tratto fra parentesi che non si decodifica è JSON malformato, non prosa, se contiene
-    «"chiave":» oppure se, tolte le stringhe fra virgolette e le parole true, false e null, non contiene lettere:
-    fuori dalle stringhe il JSON è fatto solo di parentesi, virgole, due punti, numeri e quelle parole. «[[1,]]» e
-    «[1,]» sono JSON malformato; «{non è questo}» e «[pagina 3]» restano prosa."""
-    if _RE_CHIAVE_JSON.search(tratto):
-        return True
-    resto = _RE_LETTERALI_JSON.sub(" ", _RE_STRINGA_JSON.sub(" ", tratto))
-    resto = re.sub(r"(?<=\d)[eE](?=[+\-]?\d)", " ", resto)  # l'esponente di un numero non è una lettera
-    return not _RE_LETTERA.search(resto)
-
-
-def _e_json_strutturato(valore) -> bool:
-    """Vero per un oggetto o per un elenco che contiene un oggetto o un altro elenco: è JSON, non un rimando della
-    prosa come «[1]» o «[2, 3]». G48-03 (audit giro 48): si guarda solo il primo livello, senza ricorsione."""
-    if isinstance(valore, dict):
-        return True
-    return isinstance(valore, list) and any(isinstance(e, (dict, list)) for e in valore)
-
-
-def _json_nel_testo(testo: str):
-    """G47-01: (valori, problema). `valori` sono i valori JSON di primo livello che sono oggetti o elenchi che
-    contengono oggetti o altri elenchi (un elenco come «[1]» o un tratto come «{non è questo}» resta prosa).
-    `problema` descrive il primo tratto che vuole essere JSON (contiene «"chiave":») ma non lo è, il primo che è JSON
-    non univoco (chiave ripetuta, NaN, annidamento eccessivo: G48-02, G48-03) o un contenitore rimasto aperto,
-    qualunque cosa contenga (G48-01: «{» da solo in fondo alla risposta è una risposta tagliata quanto
-    «{"chiave":»); None se non ce n'è."""
-    chiusi, aperto = _contenitori(testo)
-    valori, problema = [], None
-    for inizio, fine in chiusi:
-        tratto = testo[inizio:fine]
-        try:
-            valore = dominio.carica_json(tratto)
-        except dominio.JSONNonAmmesso as e:  # G48-02, G48-03: sintassi giusta ma non univoca: mai prosa
-            problema = problema or str(e)
-            continue
-        except ValueError as e:
-            if problema is None and _sembra_json(tratto):  # G49-01
-                problema = str(e)
-            continue
-        if _e_json_strutturato(valore):
-            valori.append(valore)
-    if problema is None and aperto is not None:  # G48-01, G49-01
-        problema = "manca una parentesi o una virgoletta di chiusura: la risposta sembra tagliata"
-    return valori, problema
-
-
-_PIU_RISPOSTE = ("La risposta contiene più di un blocco JSON: non so quale sia la risposta. Copia solo l'oggetto JSON "
-                 "richiesto.")
+def _oggetto_json(testo: str, dove: str) -> dict:
+    """Decodifica rigorosa (dominio.carica_json) di `testo`, che deve essere per intero un oggetto JSON."""
+    try:
+        valore = dominio.carica_json(testo)
+    except ValueError as e:
+        raise ErroreDominio(f"{dove} non è JSON valido ({e}). Controlla che non siano state sostituite le virgolette o "
+                            "tagliata la fine.") from None
+    if not isinstance(valore, dict):
+        raise ErroreDominio(f"{dove} non è un oggetto JSON (deve iniziare con '{{' e finire con '}}').")
+    return valore
 
 
 def estrai_json(testo: str):
-    """L'oggetto JSON della risposta, anche in un recinto ```json o preceduto da altro testo (che può contenere graffe
-    chiuse, come «Ecco il JSON {non è questo} richiesto: {...}»). Solleva ErroreDominio se non c'è un oggetto JSON
-    valido.
+    """L'oggetto JSON della risposta di un assistente (ponte copia-incolla e richiesta diretta).
 
-    G46-03 (audit giro 46): il contenuto di un recinto si decodifica per intero; se l'oggetto principale è malformato
-    la risposta si rifiuta: non si recupera un oggetto annidato, che sarebbe un frammento della risposta.
-    G47-01 (audit giro 47): si valida la risposta intera, non solo il frammento utile. Si rifiutano un recinto aperto
-    e mai chiuso, più recinti, JSON anche fuori dal recinto, un contenitore troncato, un elenco al posto dell'oggetto
-    e due o più blocchi JSON: in tutti questi casi non si sa quale sia la risposta, o si sa che è incompleta."""
+    D-086 (decisione del committente, dopo i giri 46–49): niente riconoscimento euristico della prosa. Si accettano
+    due sole forme, e ogni altra si rifiuta con un messaggio che dice come copiare la risposta:
+    1. il testo intero, tolti gli spazi ai bordi, è un oggetto JSON;
+    2. il testo contiene un unico blocco di codice: si prende dalla prima sequenza ``` (con l'eventuale nome del
+       linguaggio e l'a capo) all'ultima, il contenuto deve essere per intero un oggetto JSON e il testo fuori dal
+       blocco non deve contenere parentesi { o [ né altre sequenze ```.
+    Prima o ultima ``` dentro il JSON non spezzano il blocco: per questo si prendono la prima e l'ultima, e se in
+    mezzo c'è più di un blocco il contenuto non è JSON e la risposta si rifiuta (G50-02). La decodifica è sempre
+    quella rigorosa: chiavi ripetute, NaN, numeri infiniti e annidamenti eccessivi si rifiutano (G48-02, G48-03)."""
     testo = dominio.valida_testo(testo, "risposta da importare")  # G10-04: un numero o una lista → messaggio
-    if testo.count("```") % 2:
-        raise ErroreDominio("La risposta contiene un blocco di codice (```) aperto e mai chiuso: sembra tagliata. "
-                            "Copia di nuovo la risposta intera.")
-    recinti = list(_RE_RECINTO.finditer(testo))
-    if len(recinti) > 1:
-        raise ErroreDominio("La risposta contiene più blocchi di codice (```): non so quale sia la risposta. Copia "
-                            "solo il blocco JSON richiesto.")
-    if recinti:
-        recinto = recinti[0]
-        corpo = recinto.group(1).strip()
-        try:
-            oggetto = dominio.carica_json(corpo)  # G48-02, G48-03
-        except ValueError as e:
-            raise ErroreDominio("Il blocco JSON della risposta non è valido (" + str(e) + "). Controlla che non siano "
-                                "state sostituite le virgolette o tagliata la fine.") from None
-        if not isinstance(oggetto, dict):
-            raise ErroreDominio("Il blocco JSON della risposta non è un oggetto (manca la '{' iniziale).")
-        valori, problema = _json_nel_testo(testo[:recinto.start()] + "\n" + testo[recinto.end():])
-        if valori or problema:
-            raise ErroreDominio("Oltre al blocco di codice la risposta contiene altro testo in forma JSON: non so "
-                                "quale sia la risposta. Copia solo il blocco JSON richiesto.")
-        return oggetto
-    if "{" not in testo:
-        raise ErroreDominio("Nella risposta non c'è nessun oggetto JSON (non trovo una '{').")
-    valori, problema = _json_nel_testo(testo)
-    if problema is not None or not valori:
-        raise ErroreDominio("Nella risposta c'è del testo tra graffe ma non è JSON valido (" + (problema or "formato "
-                            "errato") + "). Controlla che non siano state sostituite le virgolette o tagliata la fine.")
-    if len(valori) > 1:
-        raise ErroreDominio(_PIU_RISPOSTE)
-    if not isinstance(valori[0], dict):
-        raise ErroreDominio("Il JSON della risposta non è un oggetto: è un elenco (inizia con '[' invece che con '{').")
-    return valori[0]
+    intero = testo.strip()
+    if not intero:
+        raise ErroreDominio("La risposta incollata è vuota.")
+    try:
+        valore = dominio.carica_json(intero)  # forma 1 (G50-02: prima di cercare blocchi di codice)
+    except dominio.JSONNonAmmesso as e:
+        raise ErroreDominio(f"La risposta non è JSON valido ({e}).") from None
+    except ValueError:
+        valore = None
+    else:
+        if not isinstance(valore, dict):
+            raise ErroreDominio("La risposta non è un oggetto JSON (deve iniziare con '{' e finire con '}').")
+        return valore
+    inizio = testo.find("```")
+    if inizio == -1:
+        if "{" not in testo:
+            raise ErroreDominio("Nella risposta non c'è nessun oggetto JSON (non trovo una '{'). " + _COME_COPIARE)
+        raise ErroreDominio("La risposta non è JSON valido da sola: è tagliata o malformata, oppure contiene anche "
+                            "altro testo. " + _COME_COPIARE)
+    apertura = _RE_APERTURA_RECINTO.match(testo, inizio)
+    fine = testo.rfind("```")
+    if apertura is None or fine < apertura.end():
+        raise ErroreDominio("Il blocco di codice (```) della risposta è aperto e mai chiuso, o non va a capo dopo "
+                            "l'apertura: sembra tagliato. Copia di nuovo la risposta intera.")
+    fuori = testo[:inizio] + testo[fine + 3:]
+    if "{" in fuori or "[" in fuori:
+        raise ErroreDominio("Fuori dal blocco di codice la risposta contiene parentesi { o [: non so quale sia la "
+                            "risposta. " + _COME_COPIARE)
+    contenuto = testo[apertura.end():fine].strip()
+    try:
+        return _oggetto_json(contenuto, "Il blocco di codice della risposta")
+    except ErroreDominio as e:
+        if "```" in contenuto:  # più blocchi: dalla prima all'ultima ``` il contenuto non è un JSON solo
+            raise ErroreDominio("La risposta contiene più di un blocco di codice (```), oppure il blocco non è JSON "
+                                "valido. " + _COME_COPIARE) from None
+        raise e
 
 
 # ------------------------------------------------------------------ documenti

@@ -43,7 +43,8 @@ def prepara(a: Archivio, percorso_id: str, subagente: str, istruzione: str, docu
     else:
         parti.append("COMPITI DEL PERCORSO (json):\n" + json.dumps(
             subagenti.compiti_per_prompt(a, percorso_id), ensure_ascii=False, indent=2))
-    parti.append("Rispondi solo con il JSON.")
+    # D-086: il programma accetta solo il JSON, oppure un unico blocco ```json con testo intorno senza parentesi
+    parti.append("Rispondi solo con l'oggetto JSON, senza testo prima o dopo e in un solo blocco.")
     return {"messaggio": "\n\n".join(parti), "copertura": copertura}
 
 

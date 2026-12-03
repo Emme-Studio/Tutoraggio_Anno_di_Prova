@@ -136,6 +136,9 @@ riferiscono.
   fare (es. «estrattore scadenze») e i documenti, premi **Prepara messaggio**, copialo nella tua
   chat, poi incolla la risposta e premi **Importa la risposta**. Il programma non invia nulla; prima del primo
   messaggio compare comunque un avviso, perché incollando il messaggio in una chat esterna lo invii tu.
+  Incolla **solo il JSON** della risposta, oppure la risposta con **un unico blocco** ```json, purché il testo
+  intorno al blocco non contenga parentesi { o [ (decisione D-086). Se la chat aggiunge altro testo o più blocchi,
+  il programma rifiuta la risposta e ti dice come copiarla.
 - **Servizio con chiave API** (OpenAI, Anthropic, Gemini; l'uso si paga al fornitore secondo i suoi prezzi). Per
   Gemini: i termini aggiuntivi di Gemini API (Google) prevedono che le applicazioni messe a disposizione di utenti
   nello Spazio economico europeo, in Svizzera o nel Regno Unito usino solo i servizi a pagamento, cioè una chiave di
@@ -160,7 +163,7 @@ programma è aperto (anche se nel frattempo hai cambiato sezione); spegnendo l'a
 L'assistente **propone**, tu **decidi**: ogni proposta mostra il brano citato e il documento indicato. Il
 programma **non dice mai** che il brano è nel documento: se lo trova nel testo che ha letto, lo presenta come
 «Riferimento indicato dall'assistente», da controllare sull'originale; se non lo trova, ti avvisa («Citazione NON
-trovata nel documento»). Il testo che il programma legge da un file può essere incompleto, per questo un riscontro
+riscontrata nel testo che il programma ha letto»): l'avviso riguarda il testo letto, non il documento originale. Il testo che il programma legge da un file può essere incompleto, per questo un riscontro
 positivo non vale come verifica (decisione D-058). Del Word il programma legge corpo, tabelle, caselle di testo, intestazioni e piè di pagina, ma non le
 note e i commenti: una scadenza scritta solo in una nota non arriva all'assistente. Sotto il messaggio preparato
 trovi la copertura di ogni documento (la stessa frase che riceve la chat): «nessun testo disponibile» vuol dire che

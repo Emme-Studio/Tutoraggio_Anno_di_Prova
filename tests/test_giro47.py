@@ -51,12 +51,13 @@ def test_g47_01_ponte_nessuna_proposta(archivio, percorso_tutor, testo):
 
 
 @pytest.mark.parametrize("testo,messaggio", [
-    pytest.param("[" + R + "]", "è un elenco", id="elenco"),
+    # D-086: messaggi delle due forme ammesse (solo JSON, oppure un unico blocco)
+    pytest.param("[" + R + "]", "non è un oggetto JSON", id="elenco"),
     pytest.param("[" + R, "tagliata", id="troncato"),
-    pytest.param(R + " " + R, "più di un blocco JSON", id="due-oggetti"),
-    pytest.param("```json\n" + R + "\n```\n```json\n" + R + "\n```", "più blocchi di codice", id="due-recinti"),
+    pytest.param(R + " " + R, "non è JSON valido da sola", id="due-oggetti"),
+    pytest.param("```json\n" + R + "\n```\n```json\n" + R + "\n```", "più di un blocco di codice", id="due-recinti"),
     pytest.param("```json\n" + R + "\n", "aperto e mai chiuso", id="recinto-mai-chiuso"),
-    pytest.param("```json\n" + R + "\n```\n" + R, "Oltre al blocco di codice", id="json-fuori-dal-recinto"),
+    pytest.param("```json\n" + R + "\n```\n" + R, "Fuori dal blocco di codice", id="json-fuori-dal-recinto"),
 ])
 def test_g47_01_il_messaggio_dice_perche(testo, messaggio):
     """Un rifiuto spiega la ragione (§4.5): tagliata, più risposte, elenco al posto dell'oggetto."""
@@ -65,11 +66,10 @@ def test_g47_01_il_messaggio_dice_perche(testo, messaggio):
 
 
 @pytest.mark.parametrize("testo,atteso", [
-    ('Ecco il JSON {non è questo} richiesto:\n{"a": 1}\nFine.', {"a": 1}),
-    ('Testo "con {graffe tra virgolette"\n{"b": 2}', {"b": 2}),
-    ('Vedi [1] e [pagina 3]: {"a": 1}', {"a": 1}),
+    # D-086: le forme con prosa senza blocco ora si rifiutano (test_giro50); restano le due forme ammesse
+    ('Ecco il JSON richiesto:\n```json\n{"a": 1}\n```\nFine.', {"a": 1}),
     ('{"a": "x } ] { ["}', {"a": "x } ] { ["}),
-    ('```json\n{"a": {"b": [1, {"c": 2}]}}\n```\nFine {nota}.', {"a": {"b": [1, {"c": 2}]}}),
+    ('```json\n{"a": {"b": [1, {"c": 2}]}}\n```\nFine (nota).', {"a": {"b": [1, {"c": 2}]}}),
     ('{"elenco": [{"x": 1}, {"x": 2}]}', {"elenco": [{"x": 1}, {"x": 2}]}),
 ])
 def test_g47_01_risposte_regolari_restano_accettate(testo, atteso):

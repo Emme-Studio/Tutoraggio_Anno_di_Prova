@@ -80,14 +80,13 @@ def test_g48_02_il_messaggio_dice_perche():
         subagenti.estrai_json('{"a": 1, "a": 2}')
     with pytest.raises(ErroreDominio, match="NaN"):
         subagenti.estrai_json('{"a": NaN}')
-    with pytest.raises(ErroreDominio, match="annidate troppo"):
-        subagenti.estrai_json(R + " " + PROFONDO)
+    with pytest.raises(ErroreDominio, match="annidate troppo"):  # D-086: l'annidamento nella risposta intera
+        subagenti.estrai_json('{"a": ' + PROFONDO + "}")
 
 
 @pytest.mark.parametrize("testo,atteso", [
-    ('Vedi [1] e [2, 3]: {"a": 1}', {"a": 1}),
+    # D-086: la prosa con rimandi fra parentesi senza blocco ora si rifiuta (test_giro50)
     ('{"a": 1.5e3, "b": -0, "c": [1, [2]], "d": "{ ["}', {"a": 1500.0, "b": 0, "c": [1, [2]], "d": "{ ["}),
-    ('Ecco il JSON {non è questo} richiesto:\n{"a": 1}\nFine.', {"a": 1}),
 ])
 def test_g48_risposte_regolari_restano_accettate(testo, atteso):
     """Protettivo: i rimandi fra quadre della prosa, i numeri ordinari e gli elenchi annidati dentro l'oggetto."""

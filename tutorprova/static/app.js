@@ -1449,7 +1449,7 @@ async function vistaProposte(aggiorna) {
   // D-058 (decisione del committente): il programma non dichiara mai che la citazione è nel documento; avvisa solo
   // quando non la trova nel testo che ha letto
   if (p.verifica_citazione === "trovata") esito = h("p", { id: "esito-citazione" }, `Riferimento indicato dall'assistente ${dove(cit)}: il programma non attesta che il brano sia nel documento, controllalo sull'originale.`);
-  else if (p.verifica_citazione === "non_trovata") esito = h("p", { class: "errore" }, "Citazione NON trovata nel documento: controllala prima di approvare.");
+  else if (p.verifica_citazione === "non_trovata") esito = h("p", { class: "errore" }, "Citazione NON riscontrata nel testo che il programma ha letto, nella posizione indicata: controllala sull'originale prima di approvare."  /* G50-03 (audit giro 50): l'esito riguarda il testo letto, non il documento */);
   else esito = h("p", { class: "avviso" }, "Nessuna citazione: la proposta non si può verificare sul documento.");
   const campi = {};
   let editor;

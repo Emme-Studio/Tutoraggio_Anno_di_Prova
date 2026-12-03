@@ -1,0 +1,46 @@
+PASSED tests/test_giro50.py::test_d086_forme_ammesse[solo-json]
+PASSED tests/test_giro50.py::test_d086_forme_ammesse[solo-json-con-spazi]
+PASSED tests/test_giro50.py::test_d086_forme_ammesse[solo-blocco]
+PASSED tests/test_giro50.py::test_d086_forme_ammesse[blocco-senza-linguaggio]
+PASSED tests/test_giro50.py::test_d086_forme_ammesse[frase-e-blocco]
+PASSED tests/test_giro50.py::test_d086_il_messaggio_dice_perche[nessun-json]
+FAILED tests/test_giro50.py::test_d086_prosa_senza_blocco_rifiutata[graffe-nella-prosa]
+FAILED tests/test_giro50.py::test_d086_prosa_senza_blocco_rifiutata[rimandi-fra-quadre]
+FAILED tests/test_giro50.py::test_d086_prosa_senza_blocco_rifiutata[parentesi-dopo-la-risposta]
+FAILED tests/test_giro50.py::test_d086_prosa_senza_blocco_rifiutata[frase-prima-senza-blocco]
+FAILED tests/test_giro50.py::test_d086_prosa_senza_blocco_rifiutata[quadre-fuori-dal-blocco]
+FAILED tests/test_giro50.py::test_d086_prosa_senza_blocco_rifiutata[graffe-fuori-dal-blocco]
+FAILED tests/test_giro50.py::test_d086_prosa_senza_blocco_rifiutata[blocco-su-una-riga]
+FAILED tests/test_giro50.py::test_d086_ponte_nessuna_proposta[graffe-nella-prosa]
+FAILED tests/test_giro50.py::test_d086_ponte_nessuna_proposta[rimandi-fra-quadre]
+FAILED tests/test_giro50.py::test_d086_ponte_nessuna_proposta[parentesi-dopo-la-risposta]
+FAILED tests/test_giro50.py::test_d086_ponte_nessuna_proposta[frase-prima-senza-blocco]
+FAILED tests/test_giro50.py::test_d086_ponte_nessuna_proposta[quadre-fuori-dal-blocco]
+FAILED tests/test_giro50.py::test_d086_ponte_nessuna_proposta[graffe-fuori-dal-blocco]
+FAILED tests/test_giro50.py::test_d086_ponte_nessuna_proposta[blocco-su-una-riga]
+FAILED tests/test_giro50.py::test_g50_02_apici_nelle_stringhe_accettati[solo-json]
+FAILED tests/test_giro50.py::test_g50_02_apici_nelle_stringhe_accettati[nel-blocco]
+FAILED tests/test_giro50.py::test_g50_02_apici_nelle_stringhe_accettati[nel-blocco-con-frase]
+FAILED tests/test_giro50.py::test_g50_02_ponte_crea_la_proposta - tutorprova....
+FAILED tests/test_giro50.py::test_d086_il_messaggio_dice_perche[due-blocchi]
+FAILED tests/test_giro50.py::test_d086_il_messaggio_dice_perche[elenco] - Ass...
+FAILED tests/test_giro50.py::test_d086_il_messaggio_dice_perche[vuota] - Asse...
+FAILED tests/test_giro50.py::test_g50_01_modelli_non_validi[x] - AssertionErr...
+FAILED tests/test_giro50.py::test_g50_01_modelli_non_validi[modelli1] - Asser...
+FAILED tests/test_giro50.py::test_g50_01_modelli_non_validi[1] - AssertionErr...
+FAILED tests/test_giro50.py::test_g50_01_modelli_non_validi[modelli3] - Asser...
+FAILED tests/test_giro50.py::test_g50_01_modelli_non_validi[modelli4] - Asser...
+FAILED tests/test_giro50.py::test_g50_01_modelli_non_validi[modelli5] - Asser...
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[ai_attiva-true]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[ai_attiva-1]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[ai_servizio-inventato]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[ai_servizio-valore3]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[ollama_url-5]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[max_caratteri_documento-molti]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[max_caratteri_documento-True]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[max_caratteri_documento--3]
+FAILED tests/test_giro50.py::test_g50_01_voci_non_valide_valgono_il_predefinito[ai_privacy_ok-si]
+FAILED tests/test_giro50.py::test_g50_01_consensi_solo_booleani_di_servizi_esistenti
+FAILED tests/test_giro50.py::test_g50_01_impostazioni_valide_invariate - Asse...
+FAILED tests/test_ui.py::test_assistente_ponte_fino_all_approvazione - Assert...
+39 failed, 6 passed in 7.99s
