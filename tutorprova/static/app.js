@@ -82,6 +82,28 @@ async function apiDiretta(metodo, url, corpo) {
   return dati;
 }
 
+// G61-02 (audit giro 61): lo stato della chiave distingue «assente» da «non verificabile»; se il portachiavi non si può
+// leggere, una chiave salvata prima può esserci, quindi lo si dice e si offre comunque «Elimina la chiave»
+function statoPortachiavi(chiaviPresenti, servizio) {
+  return (chiaviPresenti.stato_portachiavi || {})[servizio] || "non_verificabile";
+}
+function mostraEliminaChiave(chiaviPresenti, servizio) {
+  const stato = statoPortachiavi(chiaviPresenti, servizio);
+  return Boolean(chiaviPresenti[servizio]) || stato !== "assente";
+}
+function statoChiave(chiaviPresenti, servizio) {
+  const stato = statoPortachiavi(chiaviPresenti, servizio);
+  const sessione = Boolean((chiaviPresenti.solo_sessione || {})[servizio]);
+  const righe = [];
+  if (sessione) righe.push(h("p", {}, h("span", { class: "avviso" }, "Una chiave è in uso solo per questa sessione (non viene mai mostrata): sparirà alla chiusura del programma.")));
+  else if (stato === "presente") righe.push(h("p", {}, h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).")));
+  else if (stato === "assente") righe.push(h("p", {}, "Nessuna chiave salvata."));
+  else righe.push(h("p", {}, "Non è possibile verificare se una chiave è salvata: il portachiavi del sistema non è raggiungibile o non è sicuro."));
+  if (stato === "non_verificabile") righe.push(h("p", { class: "avviso" }, "Una chiave salvata in precedenza potrebbe essere ancora nel portachiavi e tornare attiva quando sarà di nuovo disponibile. Controlla in Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."));
+  else if (sessione && stato === "presente") righe.push(h("p", { class: "avviso" }, "Nel portachiavi del sistema c'è anche una chiave salvata in precedenza: tornerà attiva alla chiusura del programma."));
+  return righe;
+}
+
 function avvisa(testo, tipo) {
   const box = document.getElementById("messaggi");
   const m = h("div", { class: "msg " + (tipo || "ok"), role: tipo === "errore" ? "alert" : null }, testo);
@@ -1249,13 +1271,11 @@ async function vistaAssistente() {
     // bloccati il campo e entrambi i pulsanti
     const comandiChiave = () => [...chiave.closest(".scheda").querySelectorAll("input, button")];
     radice.append(legaVista(`chiave:${servizio}`, h("div", { class: "scheda" }, h("h3", {}, `Chiave API di ${info.nome}`),
-      h("p", {}, !chiaviPresenti[servizio] ? "Nessuna chiave salvata."
-        : (chiaviPresenti.solo_sessione || {})[servizio] ? h("span", { class: "avviso" }, "Una chiave è in uso solo per questa sessione (non viene mai mostrata): non è nel portachiavi del sistema e sparirà alla chiusura del programma.")
-        : h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).")),
+      ...statoChiave(chiaviPresenti, servizio),
       campo("Chiave API", chiave, "Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."),
       h("div", { class: "barra" },
         h("button", { onclick: () => carica(async () => { const c = contestoScrittura(chiave.closest(".scheda")); const r = await bloccaDurante(comandiChiave(), () => api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value }), TESTO_BLOCCO, `chiave:${servizio}`); if (r === undefined) return; chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); aggiornaDopoScrittura(c); }) }, "Salva la chiave"),
-        chiaviPresenti[servizio] ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); const r = await bloccaDurante(comandiChiave(), () => api("DELETE", `/api/chiavi/${servizio}`), TESTO_BLOCCO, `chiave:${servizio}`); if (r && r.avviso) avvisa(r.avviso, "errore"); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null))));
+        mostraEliminaChiave(chiaviPresenti, servizio) ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); const r = await bloccaDurante(comandiChiave(), () => api("DELETE", `/api/chiavi/${servizio}`), TESTO_BLOCCO, `chiave:${servizio}`); if (r && r.avviso) avvisa(r.avviso, "errore"); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null))));
   }
   // ---- richiesta
   const scelti = new Set();

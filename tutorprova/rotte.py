@@ -522,9 +522,11 @@ def registra(app) -> None:
     def api_chiavi():
         # Solo la presenza: mai il valore (C29). G60-02 (audit giro 60): «solo_sessione» dice quali chiavi in uso non
         # sono salvate nel portachiavi e spariranno alla chiusura del programma
-        presenti = {s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE}
-        return jsonify({**presenti, "solo_sessione": {s: presenti[s] and chiavi.solo_sessione(s)
-                                                      for s in servizi.SERVIZI_CON_CHIAVE}})
+        # G61-02 (audit giro 61): «stato_portachiavi» distingue chiave assente da portachiavi non verificabile
+        stati = {s: chiavi.stato_chiave(s) for s in servizi.SERVIZI_CON_CHIAVE}
+        return jsonify({**{s: v["presente"] for s, v in stati.items()},
+                        "solo_sessione": {s: v["solo_sessione"] for s, v in stati.items()},
+                        "stato_portachiavi": {s: v["stato_portachiavi"] for s, v in stati.items()}})
 
     @app.post("/api/chiavi/<servizio>")
     def api_chiave_imposta(servizio):

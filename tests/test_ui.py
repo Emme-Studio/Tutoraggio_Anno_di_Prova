@@ -22,6 +22,7 @@ from tutorprova.ai import chiavi  # noqa: E402
 # G60-02 (audit giro 60): nell'ambiente di prova non c'è un portachiavi di sistema sicuro, quindi la chiave vale solo per la
 # sessione; fino al giro 59 questi test si aspettavano «Una chiave è salvata», cioè proprio la frase inesatta del rilievo
 SOLO_SESSIONE = "Una chiave è in uso solo per questa sessione"
+NON_VERIFICABILE = "Non è possibile verificare se una chiave è salvata"   # G61-02 (audit giro 61)
 from tutorprova.db import Archivio  # noqa: E402
 
 pytestmark = pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")  # chiusura di waitress
@@ -2626,4 +2627,51 @@ def test_g60_01_elimina_senza_portachiavi_avvisa(pagina, monkeypatch):
     pagina.evaluate("document.getElementById('messaggi').replaceChildren()")
     pagina.get_by_role("button", name="Elimina la chiave").click()
     expect(pagina.get_by_role("alert").filter(has_text="potrebbe essere ancora lì")).to_be_visible()
+    # G61-02: senza portachiavi non si dichiara «Nessuna chiave salvata», ma che non si può verificare
+    expect(pagina.get_by_text(NON_VERIFICABILE)).to_be_visible()
+
+
+class _PortachiaviIrraggiungibile:
+    """Il portachiavi c'è ma ogni lettura fallisce (bloccato, servizio fermo)."""
+
+    def set_password(self, s, u, p):
+        raise RuntimeError("portachiavi non raggiungibile")
+
+    def get_password(self, s, u):
+        raise RuntimeError("portachiavi non raggiungibile")
+
+    def delete_password(self, s, u):
+        raise RuntimeError("portachiavi non raggiungibile")
+
+
+def test_g61_02_portachiavi_non_leggibile_non_e_nessuna_chiave(pagina, monkeypatch):
+    """G61-02 (audit giro 61): sul commit congelato, se il portachiavi non si poteva leggere, l'interfaccia scriveva
+    «Nessuna chiave salvata.» e nascondeva «Elimina la chiave», mentre una chiave salvata prima poteva esserci."""
+    monkeypatch.setattr(chiavi, "_kr", lambda: _PortachiaviIrraggiungibile())
+    _apri_assistente(pagina)
+    expect(pagina.get_by_text(NON_VERIFICABILE)).to_be_visible()
+    expect(pagina.get_by_text("potrebbe essere ancora nel portachiavi")).to_be_visible()
+    expect(pagina.get_by_text("Nessuna chiave salvata.")).to_have_count(0)
+    expect(pagina.get_by_role("button", name="Elimina la chiave")).to_be_visible()
+
+
+def test_g61_02_assenza_verificata_resta_nessuna_chiave(pagina, monkeypatch):
+    """Protettivo: con il portachiavi leggibile e vuoto, «Nessuna chiave salvata.» e nessun comando di eliminazione."""
+    kr = _PortachiaviSicuroFinto()
+    monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+    _apri_assistente(pagina)
     expect(pagina.get_by_text("Nessuna chiave salvata.")).to_be_visible()
+    expect(pagina.get_by_text(NON_VERIFICABILE)).to_have_count(0)
+    expect(pagina.get_by_role("button", name="Elimina la chiave")).to_have_count(0)
+
+
+def test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera(pagina, monkeypatch):
+    """G61-02, stessa forma: con una chiave di sessione e un'altra ancora salvata nel portachiavi, si dice che quella
+    salvata tornerà attiva alla chiusura."""
+    kr = _PortachiaviSicuroFinto()
+    kr.dati[(chiavi.APP_SLUG, "openai")] = "sk-prova-salvata-prima"
+    monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+    chiavi._SESSIONE["openai"] = "sk-prova-di-sessione"
+    _apri_assistente(pagina)
+    expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()
+    expect(pagina.get_by_text("tornerà attiva alla chiusura del programma")).to_be_visible()

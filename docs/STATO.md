@@ -1321,3 +1321,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 61 inviato** a ChatGPT il 2026-12-04 alle 00:13 circa, sul commit 351b5af (codice 2bc5ca8 + evidenze CI).
   Allegati `codice.zip` (2 258 955 byte, sha256 13f2b0f84247103d…) e `CONTESTO.md` (sha256 97233b2573f6c9d1…).
   Conversazione https://chatgpt.com/c/6b11f750-5bbc-83ed-a0f7-27997816875b. Prompt identico al giro 60 tranne il numero.
+
+## Audit giro 61 (ChatGPT, commit 351b5af) — esito e rimediazione (rev68)
+
+- Verdetto 8,5/10 (giro 60: 8,5). 2 Alti condizionati, 0 Medi, 0 Bassi. Sintesi:
+  `LAVORI/AUDIT/giro61/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-098, `LAVORI/AUDIT/giro61/RIMEDIAZIONE.md`. Test nuovi: 8 in `tests/test_giro61.py`, 3 in
+  `tests/test_ui.py`; su 351b5af 9 rossi per la ragione attesa e 2 protettivi verdi. Aggiornato il test
+  d'interfaccia G60-01 (si aspettava la forma di G61-02), anch'esso rosso su 351b5af.
+- Suite: 1561/1561 verdi su Linux (1550 + 11), su una copia verificata dell'albero.
+- Prove di discriminazione: 626/626 (7 nuove, 4 riposizionate), dalle 00:35 alle 01:26; impronte dei 22 file
+  perturbabili coincidenti prima e dopo.

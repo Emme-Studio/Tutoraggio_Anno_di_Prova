@@ -126,8 +126,9 @@ def _togli_precedente(kr, servizio: str) -> str:
     try:
         if not kr.get_password(APP_SLUG, servizio):
             return "nessuna"
-    except Exception as e:  # noqa: BLE001
-        return "nessuna" if _senza_portachiavi(e) else "incerta"
+    except Exception:  # noqa: BLE001
+        # G61-01 (audit giro 61): un errore di lettura, anche «nessun portachiavi», non prova che non ci sia una chiave
+        return "incerta"
     try:
         kr.delete_password(APP_SLUG, servizio)
     except Exception:  # noqa: BLE001
@@ -138,10 +139,23 @@ def _togli_precedente(kr, servizio: str) -> str:
         return "incerta"
 
 
-def solo_sessione(servizio: str) -> bool:
-    """G60-02 (audit giro 60): vero se la chiave in uso è solo nella memoria della sessione (sparirà alla chiusura)."""
+def stato_chiave(servizio: str) -> dict:
+    """G61-02 (audit giro 61): stato pubblico della chiave, mai il valore. Tiene distinti tre casi del portachiavi:
+    «presente», «assente» (letto e vuoto) e «non_verificabile» (portachiavi non raggiungibile, non sicuro o lettura
+    non riuscita). «presente» del risultato dice se una chiave è utilizzabile adesso; «solo_sessione» se quella in uso
+    è nella memoria della sessione."""
+    if not _controlla(servizio):
+        return {"presente": False, "solo_sessione": False, "stato_portachiavi": "non_richiesto"}
     with _BLOCCO_CHIAVI:
-        return servizio in _SESSIONE
+        sessione = servizio in _SESSIONE
+        stato = "non_verificabile"
+        kr = _kr()
+        if kr is not None:
+            try:
+                stato = "presente" if kr.get_password(APP_SLUG, servizio) else "assente"
+            except Exception:  # noqa: BLE001
+                stato = "non_verificabile"
+        return {"presente": sessione or stato == "presente", "solo_sessione": sessione, "stato_portachiavi": stato}
 
 
 def leggi_chiave(servizio: str) -> str | None:

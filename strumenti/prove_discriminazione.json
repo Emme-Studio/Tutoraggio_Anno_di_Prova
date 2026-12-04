@@ -245,9 +245,9 @@
  },
  {
   "id": "chiavi-mai-restituite",
-  "file": "tutorprova/rotte.py",
-  "da": "presenti = {s: chiavi.leggi_chiave(s) is not None for s in servizi.SERVIZI_CON_CHIAVE}",
-  "a": "presenti = {s: chiavi.leggi_chiave(s) or False for s in servizi.SERVIZI_CON_CHIAVE}",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "return {\"presente\": sessione or stato == \"presente\", \"solo_sessione\": sessione,",
+  "a": "return {\"presente\": _SESSIONE.get(servizio) or stato == \"presente\", \"solo_sessione\": sessione,",
   "test": "tests/test_api.py::test_chiavi_mai_restituite",
   "atteso": "SEGRETISSIMA"
  },
@@ -5129,8 +5129,8 @@
  {
   "id": "G59-03",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "        return \"nessuna\" if _senza_portachiavi(e) else \"incerta\"\n",
-  "a": "        return \"nessuna\" if _senza_portachiavi(e) else \"rimasta\"\n",
+  "da": "non prova che non ci sia una chiave\n        return \"incerta\"\n",
+  "a": "non prova che non ci sia una chiave\n        return \"rimasta\"\n",
   "test": "tests/test_giro59.py::test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta",
   "atteso": "assert"
  },
@@ -5184,18 +5184,74 @@
  },
  {
   "id": "G60-02-api",
-  "file": "tutorprova/rotte.py",
-  "da": "\"solo_sessione\": {s: presenti[s] and chiavi.solo_sessione(s)",
-  "a": "\"solo_sessione\": {s: False",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "\"solo_sessione\": sessione, \"stato_portachiavi\": stato}",
+  "a": "\"solo_sessione\": False, \"stato_portachiavi\": stato}",
   "test": "tests/test_giro60.py::test_g60_02_api_distingue_la_chiave_di_sessione",
   "atteso": "assert"
  },
  {
   "id": "G60-02-interfaccia",
   "file": "tutorprova/static/app.js",
-  "da": ": (chiaviPresenti.solo_sessione || {})[servizio] ?",
-  "a": ": false ?",
+  "da": "const sessione = Boolean((chiaviPresenti.solo_sessione || {})[servizio]);",
+  "a": "const sessione = false;",
   "test": "tests/test_ui.py::test_g60_02_chiave_di_sessione_non_dichiarata_salvata",
+  "atteso": "to_be_visible"
+ },
+ {
+  "id": "G61-01",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "non prova che non ci sia una chiave\n        return \"incerta\"\n",
+  "a": "non prova che non ci sia una chiave\n        return \"nessuna\"\n",
+  "test": "tests/test_giro61.py::test_g61_01_nessun_portachiavi_durante_il_salvataggio_non_e_nessuna_precedente",
+  "atteso": "assert"
+ },
+ {
+  "id": "G61-02-lettura",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            except Exception:  # noqa: BLE001\n                stato = \"non_verificabile\"\n",
+  "a": "            except Exception:  # noqa: BLE001\n                stato = \"assente\"\n",
+  "test": "tests/test_giro61.py::test_g61_02_portachiavi_non_raggiungibile_e_non_verificabile",
+  "atteso": "assert"
+ },
+ {
+  "id": "G61-02-senza",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        stato = \"non_verificabile\"\n        kr = _kr()\n",
+  "a": "        stato = \"assente\"\n        kr = _kr()\n",
+  "test": "tests/test_giro61.py::test_g61_02_senza_portachiavi_e_non_verificabile",
+  "atteso": "assert"
+ },
+ {
+  "id": "G61-02-api",
+  "file": "tutorprova/rotte.py",
+  "da": "\"stato_portachiavi\": {s: v[\"stato_portachiavi\"]",
+  "a": "\"stato_portachiavi\": {s: \"assente\"",
+  "test": "tests/test_giro61.py::test_g61_02_api_distingue_assenza_e_incertezza",
+  "atteso": "assert"
+ },
+ {
+  "id": "G61-02-elimina",
+  "file": "tutorprova/static/app.js",
+  "da": "return Boolean(chiaviPresenti[servizio]) || stato !== \"assente\";",
+  "a": "return Boolean(chiaviPresenti[servizio]);",
+  "test": "tests/test_ui.py::test_g61_02_portachiavi_non_leggibile_non_e_nessuna_chiave",
+  "atteso": "to_be_visible"
+ },
+ {
+  "id": "G61-02-testo",
+  "file": "tutorprova/static/app.js",
+  "da": "else if (stato === \"assente\") righe.push(",
+  "a": "else if (stato !== \"presente\") righe.push(",
+  "test": "tests/test_ui.py::test_g61_02_portachiavi_non_leggibile_non_e_nessuna_chiave",
+  "atteso": "to_be_visible"
+ },
+ {
+  "id": "G61-02-sessione",
+  "file": "tutorprova/static/app.js",
+  "da": "else if (sessione && stato === \"presente\") righe.push(",
+  "a": "else if (false) righe.push(",
+  "test": "tests/test_ui.py::test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera",
   "atteso": "to_be_visible"
  }
 ]

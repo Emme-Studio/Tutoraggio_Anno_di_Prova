@@ -1,0 +1,342 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt61
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 117 items / 105 deselected / 12 selected
+
+tests/test_giro61.py FFFFFFF.                                            [ 66%]
+tests/test_ui.py FF.F                                                    [100%]
+
+=================================== FAILURES ===================================
+_ test_g61_01_nessun_portachiavi_durante_il_salvataggio_non_e_nessuna_precedente _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc22301f360>
+
+    def test_g61_01_nessun_portachiavi_durante_il_salvataggio_non_e_nessuna_precedente(monkeypatch):
+        kr = _Intermittente()
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+        assert esito["persistente"] is False
+>       assert esito.get("precedente_incerta") is True
+E       AssertionError: assert None is True
+E        +  where None = <built-in method get of dict object at 0x7fc2231bb780>('precedente_incerta')
+E        +    where <built-in method get of dict object at 0x7fc2231bb780> = {'persistente': False, 'avviso': 'Il portachiavi di sistema non è disponibile: la chiave di OpenAI vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio.'}.get
+
+tests/test_giro61.py:68: AssertionError
+_________ test_g61_02_portachiavi_non_raggiungibile_e_non_verificabile _________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc2241eafd0>
+
+    def test_g61_02_portachiavi_non_raggiungibile_e_non_verificabile(monkeypatch):
+        monkeypatch.setattr(chiavi, "_kr", lambda: _Intermittente())
+>       assert chiavi.stato_chiave("openai") == {"presente": False, "solo_sessione": False,
+               ^^^^^^^^^^^^^^^^^^^
+                                                 "stato_portachiavi": "non_verificabile"}
+E       AttributeError: module 'tutorprova.ai.chiavi' has no attribute 'stato_chiave'
+
+tests/test_giro61.py:80: AttributeError
+_______________ test_g61_02_senza_portachiavi_e_non_verificabile _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc223259010>
+
+    def test_g61_02_senza_portachiavi_e_non_verificabile(monkeypatch):
+        monkeypatch.setattr(chiavi, "_kr", lambda: None)
+>       assert chiavi.stato_chiave("openai")["stato_portachiavi"] == "non_verificabile"
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.ai.chiavi' has no attribute 'stato_chiave'
+
+tests/test_giro61.py:86: AttributeError
+________________ test_g61_02_api_distingue_assenza_e_incertezza ________________
+
+client = <FlaskClient <Flask 'tutorprova.server'>>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc223116690>
+
+    def test_g61_02_api_distingue_assenza_e_incertezza(client, monkeypatch):
+        monkeypatch.setattr(chiavi, "_kr", lambda: _Intermittente())
+        dati = client.get("/api/chiavi").get_json()
+        assert dati["openai"] is False
+>       assert dati["stato_portachiavi"]["openai"] == "non_verificabile"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'stato_portachiavi'
+
+tests/test_giro61.py:93: KeyError
+________________________ test_g61_02_assenza_verificata ________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc22352f570>
+
+    def test_g61_02_assenza_verificata(monkeypatch):
+        """Protettivo: portachiavi leggibile e vuoto."""
+        kr = _Intermittente(valore=None)
+        kr.disponibile = True
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+>       assert chiavi.stato_chiave("openai") == {"presente": False, "solo_sessione": False, "stato_portachiavi": "assente"}
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.ai.chiavi' has no attribute 'stato_chiave'
+
+tests/test_giro61.py:101: AttributeError
+_____________________ test_g61_02_chiave_salvata_leggibile _____________________
+
+client = <FlaskClient <Flask 'tutorprova.server'>>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc223548b50>
+
+    def test_g61_02_chiave_salvata_leggibile(client, monkeypatch):
+        """Protettivo: portachiavi leggibile con la chiave."""
+        kr = _Intermittente()
+        kr.disponibile = True
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        dati = client.get("/api/chiavi").get_json()
+        assert dati["openai"] is True
+        assert dati["solo_sessione"]["openai"] is False
+>       assert dati["stato_portachiavi"]["openai"] == "presente"
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'stato_portachiavi'
+
+tests/test_giro61.py:112: KeyError
+_______________ test_g61_02_sessione_e_portachiavi_indipendenti ________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc223548e50>
+
+    def test_g61_02_sessione_e_portachiavi_indipendenti(monkeypatch):
+        """Una chiave di sessione non dice nulla della copia nel portachiavi: lo stato del portachiavi si legge comunque."""
+        kr = _Intermittente()
+        kr.disponibile = True
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        chiavi._SESSIONE["openai"] = "sk-di-sessione"
+>       assert chiavi.stato_chiave("openai") == {"presente": True, "solo_sessione": True, "stato_portachiavi": "presente"}
+               ^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'tutorprova.ai.chiavi' has no attribute 'stato_chiave'
+
+tests/test_giro61.py:121: AttributeError
+_________________ test_g60_01_elimina_senza_portachiavi_avvisa _________________
+
+pagina = <Page url='http://127.0.0.1:55015/'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc2235699a0>
+
+    def test_g60_01_elimina_senza_portachiavi_avvisa(pagina, monkeypatch):
+        """G60-01 (audit giro 60): sul commit congelato, senza portachiavi raggiungibile, «Elimina la chiave» toglieva la
+        chiave della sessione e non diceva nulla di una chiave salvata in precedenza, che può tornare."""
+        monkeypatch.setattr(chiavi, "_kr", lambda: None)
+        _apri_assistente(pagina)
+        pagina.get_by_label("Chiave API").fill("sk-prova-da-eliminare")
+        pagina.get_by_role("button", name="Salva la chiave").click()
+        expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()
+        # anche l'avviso del salvataggio contiene la frase: lo si toglie, così resta solo quello dell'eliminazione
+        pagina.evaluate("document.getElementById('messaggi').replaceChildren()")
+        pagina.get_by_role("button", name="Elimina la chiave").click()
+        expect(pagina.get_by_role("alert").filter(has_text="potrebbe essere ancora lì")).to_be_visible()
+        # G61-02: senza portachiavi non si dichiara «Nessuna chiave salvata», ma che non si può verificare
+>       expect(pagina.get_by_text(NON_VERIFICABILE)).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_text("Non è possibile verificare se una chiave è salvata") with timeout 5000ms
+E         - waiting for get_by_text("Non è possibile verificare se una chiave è salvata")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status:
+E         - alert: "Il portachiavi del sistema non è raggiungibile in questo momento: se una chiave era stata salvata in precedenza, potrebbe essere ancora lì e tornare attiva quando il portachiavi sarà di nuovo disponibile. Controlla in Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)"
+E           - option "OpenAI" [selected]
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - text: Modello (puoi cambiarlo se il fornitore lo rinomina)
+E         - textbox "Modello (puoi cambiarlo se il fornitore lo rinomina)": gpt-6-luna
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Chiave API di OpenAI" [level=3]
+E         - paragraph: Nessuna chiave salvata.
+E         - text: Chiave API
+E         - textbox "Chiave API Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."
+E         - text: Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto.
+E         - button "Salva la chiave"
+E         - heading "Chiedi all'assistente" [level=3]
+E         - text: Cosa vuoi chiedere?
+E         - 'textbox "Cosa vuoi chiedere? Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."'
+E         - text: "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - paragraph: Il testo dei documenti scelti viene inviato a OpenAI.
+E         - button "Invia la richiesta all'assistente"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2631: AssertionError
+__________ test_g61_02_portachiavi_non_leggibile_non_e_nessuna_chiave __________
+
+pagina = <Page url='http://127.0.0.1:32993/'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc220217e70>
+
+    def test_g61_02_portachiavi_non_leggibile_non_e_nessuna_chiave(pagina, monkeypatch):
+        """G61-02 (audit giro 61): sul commit congelato, se il portachiavi non si poteva leggere, l'interfaccia scriveva
+        «Nessuna chiave salvata.» e nascondeva «Elimina la chiave», mentre una chiave salvata prima poteva esserci."""
+        monkeypatch.setattr(chiavi, "_kr", lambda: _PortachiaviIrraggiungibile())
+        _apri_assistente(pagina)
+>       expect(pagina.get_by_text(NON_VERIFICABILE)).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_text("Non è possibile verificare se una chiave è salvata") with timeout 5000ms
+E         - waiting for get_by_text("Non è possibile verificare se una chiave è salvata")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)"
+E           - option "OpenAI" [selected]
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - text: Modello (puoi cambiarlo se il fornitore lo rinomina)
+E         - textbox "Modello (puoi cambiarlo se il fornitore lo rinomina)": gpt-6-luna
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Chiave API di OpenAI" [level=3]
+E         - paragraph: Nessuna chiave salvata.
+E         - text: Chiave API
+E         - textbox "Chiave API Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."
+E         - text: Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto.
+E         - button "Salva la chiave"
+E         - heading "Chiedi all'assistente" [level=3]
+E         - text: Cosa vuoi chiedere?
+E         - 'textbox "Cosa vuoi chiedere? Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."'
+E         - text: "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - paragraph: Il testo dei documenti scelti viene inviato a OpenAI.
+E         - button "Invia la richiesta all'assistente"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2652: AssertionError
+__________ test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera __________
+
+pagina = <Page url='http://127.0.0.1:41373/'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc220224390>
+
+    def test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera(pagina, monkeypatch):
+        """G61-02, stessa forma: con una chiave di sessione e un'altra ancora salvata nel portachiavi, si dice che quella
+        salvata tornerà attiva alla chiusura."""
+        kr = _PortachiaviSicuroFinto()
+        kr.dati[(chiavi.APP_SLUG, "openai")] = "sk-prova-salvata-prima"
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        chiavi._SESSIONE["openai"] = "sk-prova-di-sessione"
+        _apri_assistente(pagina)
+        expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()
+>       expect(pagina.get_by_text("tornerà attiva alla chiusura del programma")).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_text("tornerà attiva alla chiusura del programma") with timeout 5000ms
+E         - waiting for get_by_text("tornerà attiva alla chiusura del programma")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)"
+E           - option "OpenAI" [selected]
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - text: Modello (puoi cambiarlo se il fornitore lo rinomina)
+E         - textbox "Modello (puoi cambiarlo se il fornitore lo rinomina)": gpt-6-luna
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Chiave API di OpenAI" [level=3]
+E         - paragraph: "Una chiave è in uso solo per questa sessione (non viene mai mostrata): non è nel portachiavi del sistema e sparirà alla chiusura del programma."
+E         - text: Chiave API
+E         - textbox "Chiave API Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."
+E         - text: Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto.
+E         - button "Salva la chiave"
+E         - button "Elimina la chiave"
+E         - heading "Chiedi all'assistente" [level=3]
+E         - text: Cosa vuoi chiedere?
+E         - 'textbox "Cosa vuoi chiedere? Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."'
+E         - text: "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - paragraph: Il testo dei documenti scelti viene inviato a OpenAI.
+E         - button "Invia la richiesta all'assistente"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2677: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro61.py::test_g61_02_mai_il_valore
+PASSED tests/test_ui.py::test_g61_02_assenza_verificata_resta_nessuna_chiave
+FAILED tests/test_giro61.py::test_g61_01_nessun_portachiavi_durante_il_salvataggio_non_e_nessuna_precedente
+FAILED tests/test_giro61.py::test_g61_02_portachiavi_non_raggiungibile_e_non_verificabile
+FAILED tests/test_giro61.py::test_g61_02_senza_portachiavi_e_non_verificabile
+FAILED tests/test_giro61.py::test_g61_02_api_distingue_assenza_e_incertezza
+FAILED tests/test_giro61.py::test_g61_02_assenza_verificata - AttributeError:...
+FAILED tests/test_giro61.py::test_g61_02_chiave_salvata_leggibile - KeyError:...
+FAILED tests/test_giro61.py::test_g61_02_sessione_e_portachiavi_indipendenti
+FAILED tests/test_ui.py::test_g60_01_elimina_senza_portachiavi_avvisa - Asser...
+FAILED tests/test_ui.py::test_g61_02_portachiavi_non_leggibile_non_e_nessuna_chiave
+FAILED tests/test_ui.py::test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera
+================ 10 failed, 2 passed, 105 deselected in 18.35s =================
