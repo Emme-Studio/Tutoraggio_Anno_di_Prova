@@ -246,8 +246,8 @@
  {
   "id": "chiavi-mai-restituite",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "return {\"presente\": sessione or stato == \"presente\", \"solo_sessione\": sessione,",
-  "a": "return {\"presente\": _SESSIONE.get(servizio) or stato == \"presente\", \"solo_sessione\": sessione,",
+  "da": "return {\"presente\": sessione or utilizzabile, \"solo_sessione\": sessione,",
+  "a": "return {\"presente\": _SESSIONE.get(servizio) or utilizzabile, \"solo_sessione\": sessione,",
   "test": "tests/test_api.py::test_chiavi_mai_restituite",
   "atteso": "SEGRETISSIMA"
  },
@@ -4777,8 +4777,8 @@
  {
   "id": "G52-autore-isolamento",
   "file": "tests/conftest.py",
-  "da": "@pytest.fixture(autouse=True)",
-  "a": "@pytest.fixture",
+  "da": "@pytest.fixture(autouse=True)\ndef _dati_isolati",
+  "a": "@pytest.fixture\ndef _dati_isolati",
   "test": "tests/test_giro52.py::test_g52_autore_impostazioni_dei_test_mai_nella_cartella_reale",
   "atteso": "isolata"
  },
@@ -5209,16 +5209,16 @@
  {
   "id": "G61-02-lettura",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "            except Exception:  # noqa: BLE001\n                stato = \"non_verificabile\"\n",
-  "a": "            except Exception:  # noqa: BLE001\n                stato = \"assente\"\n",
+  "da": "                except Exception:  # noqa: BLE001\n                    illeggibile = True\n            stato = ",
+  "a": "                except Exception:  # noqa: BLE001\n                    illeggibile = False\n            stato = ",
   "test": "tests/test_giro61.py::test_g61_02_portachiavi_non_raggiungibile_e_non_verificabile",
   "atteso": "assert"
  },
  {
   "id": "G61-02-senza",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "        stato = \"non_verificabile\"\n        kr = _kr()\n",
-  "a": "        stato = \"assente\"\n        kr = _kr()\n",
+  "da": "        stato = \"non_verificabile\"\n        utilizzabile = False\n",
+  "a": "        stato = \"assente\"\n        utilizzabile = False\n",
   "test": "tests/test_giro61.py::test_g61_02_senza_portachiavi_e_non_verificabile",
   "atteso": "assert"
  },
@@ -5428,6 +5428,62 @@
   "da": "Un'attività fuori dall'anno non si può più registrare a mano",
   "a": "Un'attività fuori dall'anno si registra a mano",
   "test": "tests/test_giro67.py::test_g67_02_collaudo_coerente_con_d054_d058_d078",
+  "atteso": "assert"
+ },
+ {
+  "id": "G68-01",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            stato = \"presente\" if salvata else",
+  "a": "            stato = \"presente\" if utilizzabile else",
+  "test": "tests/test_giro68.py::test_g68_01_voce_vuota_nel_primo_non_nasconde_la_chiave_salvata",
+  "atteso": "assert"
+ },
+ {
+  "id": "G68-01-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": "  else if (stato === \"presente\") righe.push(h(\"p\", { class: \"avviso\" }, \"Nel portachiavi del sistema c'è una voce",
+  "a": "  else if (false) righe.push(h(\"p\", { class: \"avviso\" }, \"Nel portachiavi del sistema c'è una voce",
+  "test": "tests/test_ui.py::test_g68_01_voce_vuota_non_nasconde_la_chiave_salvata",
+  "atteso": "to_be_visible"
+ },
+ {
+  "id": "G68-02",
+  "file": "tutorprova/config.py",
+  "da": "        except OSError:\n            raise ErroreDominio(\"Non riesco a salvare le impostazioni: la cartella",
+  "a": "        except ZeroDivisionError:\n            raise ErroreDominio(\"Non riesco a salvare le impostazioni: la cartella",
+  "test": "tests/test_giro68.py::test_g68_02_scrittura_del_temporaneo_fallita_e_errore_che_spiega",
+  "atteso": "PermissionError"
+ },
+ {
+  "id": "G68-02-temporaneo",
+  "file": "tutorprova/config.py",
+  "da": "        except OSError:\n            pass   # un file temporaneo rimasto",
+  "a": "        except ZeroDivisionError:\n            pass   # un file temporaneo rimasto",
+  "test": "tests/test_giro68.py::test_g68_02_cancellazione_del_temporaneo_fallita_non_cambia_l_esito",
+  "atteso": "PermissionError"
+ },
+ {
+  "id": "G68-03",
+  "file": "docs/COLLAUDO_LIVELLO_C.md",
+  "da": "oppure Gemini con un progetto con fatturazione attiva",
+  "a": "oppure Gemini gratuito",
+  "test": "tests/test_giro68.py::test_g68_03_04_collaudo_coerente_con_la_guida_e_con_il_codice",
+  "atteso": "assert"
+ },
+ {
+  "id": "G68-04",
+  "file": "docs/COLLAUDO_LIVELLO_C.md",
+  "da": "da un backup o da un cambio d'anno del percorso",
+  "a": "o da un backup (e da nient'altro)",
+  "test": "tests/test_giro68.py::test_g68_03_04_collaudo_coerente_con_la_guida_e_con_il_codice",
+  "atteso": "assert"
+ },
+ {
+  "id": "G68-autore-portachiavi",
+  "file": "tests/conftest.py",
+  "da": "@pytest.fixture(autouse=True)\ndef _portachiavi_neutro",
+  "a": "@pytest.fixture\ndef _portachiavi_neutro",
+  "test": "tests/test_giro68.py::test_g68_autore_ogni_test_parte_con_il_portachiavi_neutro",
   "atteso": "assert"
  }
 ]

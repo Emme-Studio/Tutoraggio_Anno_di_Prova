@@ -96,7 +96,10 @@ function statoChiave(chiaviPresenti, servizio) {
   const sessione = Boolean((chiaviPresenti.solo_sessione || {})[servizio]);
   const righe = [];
   if (sessione) righe.push(h("p", {}, h("span", { class: "avviso" }, "Una chiave è in uso solo per questa sessione (non viene mai mostrata): sparirà alla chiusura del programma.")));
-  else if (stato === "presente") righe.push(h("p", {}, h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).")));
+  else if (stato === "presente" && chiaviPresenti[servizio]) righe.push(h("p", {}, h("span", { class: "ok-testo" }, "Una chiave è salvata (non viene mai mostrata).")));
+  // G68-01 (audit giro 68): una voce è salvata nel portachiavi ma il programma non la può usare (vuota o dietro un
+  // portachiavi che non si legge): lo si dice e si offre l'eliminazione
+  else if (stato === "presente") righe.push(h("p", { class: "avviso" }, "Nel portachiavi del sistema c'è una voce salvata per questo servizio che il programma non riesce a usare: eliminala e salva di nuovo la chiave."));
   else if (stato === "assente") righe.push(h("p", {}, "Nessuna chiave salvata."));
   else righe.push(h("p", {}, "Non è possibile verificare se una chiave è salvata: il portachiavi del sistema non è raggiungibile o non è sicuro."));
   if (stato === "non_verificabile") righe.push(h("p", { class: "avviso" }, "Una chiave salvata in precedenza potrebbe essere ancora nel portachiavi e tornare attiva quando sarà di nuovo disponibile. Controlla in Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."));

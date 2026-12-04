@@ -136,8 +136,16 @@ def _scrivi_impostazioni(nuove: dict) -> dict:
             dati[k] = v
     p = percorso_impostazioni()
     tmp = p.with_name(f".{p.name}.{uuid.uuid4().hex}.tmp")  # G6-02: nome diverso per ogni scrittura
+    from .dominio import ErroreDominio  # import locale: dominio non dipende da config
     try:
-        tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+        # G68-02 (audit giro 68): anche la scrittura del file temporaneo può fallire (cartella non scrivibile, disco
+        # pieno): diventa un errore che spiega, non un'eccezione grezza
+        try:
+            tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+        except OSError:
+            raise ErroreDominio("Non riesco a salvare le impostazioni: la cartella dei dati non è scrivibile o il "
+                                "disco è pieno. Controlla lo spazio libero e i permessi della cartella, poi "
+                                "riprova.", 503) from None
         for tentativo in range(5):
             try:
                 os.replace(tmp, p)
@@ -145,7 +153,9 @@ def _scrivi_impostazioni(nuove: dict) -> dict:
             except OSError:  # su Windows un antivirus o l'indicizzazione possono tenere il file aperto un istante
                 time.sleep(0.2 * (tentativo + 1))
     finally:
-        tmp.unlink(missing_ok=True)
-    from .dominio import ErroreDominio  # import locale: dominio non dipende da config
+        try:
+            tmp.unlink(missing_ok=True)
+        except OSError:
+            pass   # un file temporaneo rimasto non cambia l'esito; ha un nome che non si confonde con le impostazioni
     raise ErroreDominio("Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. "
                         "Riprova tra qualche secondo.", 503)

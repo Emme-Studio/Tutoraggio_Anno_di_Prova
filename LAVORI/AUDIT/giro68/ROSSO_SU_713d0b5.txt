@@ -1,0 +1,209 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt68
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 117 items / 110 deselected / 7 selected
+
+tests/test_giro68.py F..FFF                                              [ 85%]
+tests/test_ui.py F                                                       [100%]
+
+=================================== FAILURES ===================================
+_______ test_g68_01_voce_vuota_nel_primo_non_nasconde_la_chiave_salvata ________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fec3956a520>
+
+    def test_g68_01_voce_vuota_nel_primo_non_nasconde_la_chiave_salvata(portachiavi_attivo):
+        portachiavi_attivo(_Catena([_Sistema(""), _Sistema("sk-nel-secondo")]))
+        stato = chiavi.stato_chiave("openai")
+>       assert stato["stato_portachiavi"] == "presente"
+E       AssertionError: assert 'assente' == 'presente'
+E         
+E         - presente
+E         + assente
+
+tests/test_giro68.py:72: AssertionError
+_______ test_g68_02_scrittura_del_temporaneo_fallita_e_errore_che_spiega _______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fec39b33020>
+
+    def test_g68_02_scrittura_del_temporaneo_fallita_e_errore_che_spiega(monkeypatch):
+        originale = Path.write_text
+    
+        def rifiuta(self, *a, **k):
+            if self.name.endswith(".tmp"):
+                raise PermissionError("cartella non scrivibile")
+            return originale(self, *a, **k)
+        monkeypatch.setattr(Path, "write_text", rifiuta)
+        with pytest.raises(ErroreDominio) as e:
+>           config.scrivi_impostazioni({"ai_attiva": False})
+
+tests/test_giro68.py:97: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/config.py:124: in scrivi_impostazioni
+    return _scrivi_impostazioni(nuove)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tutorprova/config.py:140: in _scrivi_impostazioni
+    tmp.write_text(json.dumps(dati, ensure_ascii=False, indent=2), encoding="utf-8")
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-root/pytest-61169/test_g68_02_scrittura_del_temp0/dati/.impostazioni.json.4de77146e03d4fa481f3cf00e96e103f.tmp')
+a = ('{\n  "ai_attiva": false,\n  "ai_servizio": "ponte",\n  "ai_modello": {\n    "openai": "gpt-6-luna",\n    "anthropic"...",\n    "ollama": "llama3.1"\n  },\n  "ollama_url": "http://127.0.0.1:11434",\n  "max_caratteri_documento": 60000\n}',)
+k = {'encoding': 'utf-8'}
+
+    def rifiuta(self, *a, **k):
+        if self.name.endswith(".tmp"):
+>           raise PermissionError("cartella non scrivibile")
+E           PermissionError: cartella non scrivibile
+
+tests/test_giro68.py:93: PermissionError
+_____ test_g68_02_cancellazione_del_temporaneo_fallita_non_cambia_l_esito ______
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fec39b32ad0>
+
+    def test_g68_02_cancellazione_del_temporaneo_fallita_non_cambia_l_esito(monkeypatch):
+        """Protettivo: il salvataggio riuscito resta riuscito anche se il temporaneo non si cancella (non c'è più)."""
+        def rifiuta(self, *a, **k):
+            raise PermissionError("non cancellabile")
+        monkeypatch.setattr(Path, "unlink", rifiuta)
+>       assert config.scrivi_impostazioni({"ai_attiva": False})["ai_attiva"] is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_giro68.py:106: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/config.py:124: in scrivi_impostazioni
+    return _scrivi_impostazioni(nuove)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tutorprova/config.py:148: in _scrivi_impostazioni
+    tmp.unlink(missing_ok=True)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-root/pytest-61169/test_g68_02_cancellazione_del_0/dati/.impostazioni.json.c6ca346d08be4707ad2bb63d4afebc9a.tmp')
+a = (), k = {'missing_ok': True}
+
+    def rifiuta(self, *a, **k):
+>       raise PermissionError("non cancellabile")
+E       PermissionError: non cancellabile
+
+tests/test_giro68.py:104: PermissionError
+________ test_g68_03_04_collaudo_coerente_con_la_guida_e_con_il_codice _________
+
+    def test_g68_03_04_collaudo_coerente_con_la_guida_e_con_il_codice():
+        righe = (RADICE / "docs" / "COLLAUDO_LIVELLO_C.md").read_text(encoding="utf-8").splitlines()
+        g4 = next(r for r in righe if r.startswith("| G4 |"))
+>       assert "Gemini gratuito" not in g4 and "fatturazione attiva" in g4
+E       AssertionError: assert ('Gemini gratuito' not in '| G4 | Con ...a dati | | |'
+E         
+E         'Gemini gratuito' is contained here:
+E           thropic o Gemini gratuito): inserire la chiave, chiudere e riaprire il programma | la chiave è ancora presente (portachiavi del sistema) e non compare in nessun file della cartella dati | | |
+E         ?           +++++++++++++++)
+
+tests/test_giro68.py:112: AssertionError
+____________ test_g68_01_voce_vuota_non_nasconde_la_chiave_salvata _____________
+
+pagina = <Page url='http://127.0.0.1:48095/'>
+
+    def test_g68_01_voce_vuota_non_nasconde_la_chiave_salvata(pagina):
+        """G68-01 (audit giro 68): sul commit congelato, con una voce vuota nel primo portachiavi e una chiave nel secondo,
+        l'interfaccia scriveva «Nessuna chiave salvata.» e non offriva «Elimina la chiave». Percorso reale: il portachiavi
+        attivo si imposta con keyring.set_keyring, senza sostituire `_kr`."""
+        import keyring
+        from keyring.backend import KeyringBackend
+        from keyring.backends.chainer import ChainerBackend
+    
+        class Sistema(KeyringBackend):
+            priority = 1
+    
+            def __init__(self, valore=None):
+                super().__init__()
+                self.valore = valore
+    
+            def get_password(self, s, u):
+                return self.valore
+    
+            def set_password(self, s, u, p):
+                self.valore = p
+    
+            def delete_password(self, s, u):
+                self.valore = None
+        Sistema.__module__ = "keyring.backends.SecretService"
+    
+        class Catena(ChainerBackend):
+            def __init__(self, figli):
+                self._figli = figli
+    
+            @property
+            def backends(self):
+                return self._figli
+    
+        originale = keyring.get_keyring()
+        keyring.set_keyring(Catena([Sistema(""), Sistema("sk-nel-secondo")]))
+        try:
+            _apri_assistente(pagina)
+>           expect(pagina.get_by_text("c'è una voce salvata per questo servizio")).to_be_visible()
+E           AssertionError: Locator expected to be visible
+E           Actual value: None
+E           Error: element(s) not found 
+E           Call log:
+E             - Expect "to_be_visible" get_by_text("c'è una voce salvata per questo servizio") with timeout 5000ms
+E             - waiting for get_by_text("c'è una voce salvata per questo servizio")
+E           
+E           Aria snapshot:
+E           - link "Vai al contenuto":
+E             - /url: "#contenuto"
+E           - status
+E           - banner:
+E             - heading "Tutor & Prova" [level=1]
+E             - text: "Tutor: Prova tutor"
+E             - button "Nuovo percorso"
+E             - text: Condivisione spenta (nessuna cartella di scambio).
+E           - navigation "Sezioni":
+E             - button "Scadenzario"
+E             - button "Ore"
+E             - button "Giorni di servizio"
+E             - button "Documenti"
+E             - button "Punti aperti"
+E             - button "Condivisione"
+E             - button "Assistente AI"
+E             - button "Impostazioni"
+E           - main:
+E             - heading "Assistente AI" [level=2]
+E             - strong: L'assistente è acceso.
+E             - button "Spegni l'assistente"
+E             - text: Servizio
+E             - combobox "Servizio":
+E               - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)"
+E               - option "OpenAI" [selected]
+E               - option "Anthropic"
+E               - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E               - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E             - text: Modello (puoi cambiarlo se il fornitore lo rinomina)
+E             - textbox "Modello (puoi cambiarlo se il fornitore lo rinomina)": gpt-6-luna
+E             - button "Salva la scelta"
+E             - paragraph
+E             - heading "Chiave API di OpenAI" [level=3]
+E             - paragraph: Nessuna chiave salvata.
+E             - text: Chiave API
+E             - textbox "Chiave API Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."
+E             - text: Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto.
+E             - button "Salva la chiave"
+E             - heading "Chiedi all'assistente" [level=3]
+E             - text: Cosa vuoi chiedere?
+E             - 'textbox "Cosa vuoi chiedere? Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."'
+E             - text: "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."
+E             - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E             - paragraph: Il testo dei documenti scelti viene inviato a OpenAI.
+E             - button "Invia la richiesta all'assistente"
+E             - heading "Proposte dell'assistente" [level=3]
+E             - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2756: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro68.py::test_g68_01_chiave_utilizzabile_resta_presente
+PASSED tests/test_giro68.py::test_g68_01_nessuna_voce_resta_assente
+FAILED tests/test_giro68.py::test_g68_01_voce_vuota_nel_primo_non_nasconde_la_chiave_salvata
+FAILED tests/test_giro68.py::test_g68_02_scrittura_del_temporaneo_fallita_e_errore_che_spiega
+FAILED tests/test_giro68.py::test_g68_02_cancellazione_del_temporaneo_fallita_non_cambia_l_esito
+FAILED tests/test_giro68.py::test_g68_03_04_collaudo_coerente_con_la_guida_e_con_il_codice
+FAILED tests/test_ui.py::test_g68_01_voce_vuota_non_nasconde_la_chiave_salvata
+================= 5 failed, 2 passed, 110 deselected in 6.58s ==================

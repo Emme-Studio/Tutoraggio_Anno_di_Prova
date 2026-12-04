@@ -239,13 +239,24 @@ def stato_chiave(servizio: str) -> dict:
     with _BLOCCO_CHIAVI:
         sessione = servizio in _SESSIONE
         stato = "non_verificabile"
+        utilizzabile = False
         kr = _kr()
         if kr is not None:
             try:
-                stato = "presente" if kr.get_password(APP_SLUG, servizio) else "assente"
+                utilizzabile = bool(kr.get_password(APP_SLUG, servizio))   # la chiave che il programma userebbe
             except Exception:  # noqa: BLE001
-                stato = "non_verificabile"
-        return {"presente": sessione or stato == "presente", "solo_sessione": sessione, "stato_portachiavi": stato}
+                utilizzabile = False
+            # G68-01 (audit giro 68): «salvata» si decide per componente, come le modifiche (D-103): una voce vuota
+            # nel primo componente non deve far dichiarare assente una chiave salvata in un altro
+            salvata = illeggibile = False
+            for b in _componenti(kr):
+                try:
+                    if b.get_password(APP_SLUG, servizio) is not None:
+                        salvata = True
+                except Exception:  # noqa: BLE001
+                    illeggibile = True
+            stato = "presente" if salvata else "non_verificabile" if illeggibile else "assente"
+        return {"presente": sessione or utilizzabile, "solo_sessione": sessione, "stato_portachiavi": stato}
 
 
 def leggi_chiave(servizio: str) -> str | None:

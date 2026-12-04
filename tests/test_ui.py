@@ -2714,3 +2714,47 @@ def test_g62_01_eliminazione_fallita_rilegge_lo_stato(pagina, monkeypatch):
     expect(pagina.get_by_role("alert").filter(has_text="Non riesco a confermare l'eliminazione")).to_be_visible()
     expect(pagina.get_by_text(NON_VERIFICABILE)).to_be_visible()
     expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_have_count(0)
+
+
+def test_g68_01_voce_vuota_non_nasconde_la_chiave_salvata(pagina):
+    """G68-01 (audit giro 68): sul commit congelato, con una voce vuota nel primo portachiavi e una chiave nel secondo,
+    l'interfaccia scriveva «Nessuna chiave salvata.» e non offriva «Elimina la chiave». Percorso reale: il portachiavi
+    attivo si imposta con keyring.set_keyring, senza sostituire `_kr`."""
+    import keyring
+    from keyring.backend import KeyringBackend
+    from keyring.backends.chainer import ChainerBackend
+
+    class Sistema(KeyringBackend):
+        priority = 1
+
+        def __init__(self, valore=None):
+            super().__init__()
+            self.valore = valore
+
+        def get_password(self, s, u):
+            return self.valore
+
+        def set_password(self, s, u, p):
+            self.valore = p
+
+        def delete_password(self, s, u):
+            self.valore = None
+    Sistema.__module__ = "keyring.backends.SecretService"
+
+    class Catena(ChainerBackend):
+        def __init__(self, figli):
+            self._figli = figli
+
+        @property
+        def backends(self):
+            return self._figli
+
+    originale = keyring.get_keyring()
+    keyring.set_keyring(Catena([Sistema(""), Sistema("sk-nel-secondo")]))
+    try:
+        _apri_assistente(pagina)
+        expect(pagina.get_by_text("c'è una voce salvata per questo servizio")).to_be_visible()
+        expect(pagina.get_by_text("Nessuna chiave salvata.")).to_have_count(0)
+        expect(pagina.get_by_role("button", name="Elimina la chiave")).to_be_visible()
+    finally:
+        keyring.set_keyring(originale)

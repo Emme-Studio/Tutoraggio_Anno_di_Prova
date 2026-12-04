@@ -1435,3 +1435,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 68 inviato** a ChatGPT il 2026-12-04 alle 10:39 circa, sul commit 713d0b5 (codice 2e0ac2e + evidenze CI).
   Allegati `codice.zip` (2 308 980 byte, sha256 aefe232bc5a5268b…) e `CONTESTO.md` (sha256 5fc35f5631b4a4a7…).
   Conversazione https://chatgpt.com/c/6b128a2f-7430-83eb-b55b-b825c13e7ddb. Prompt identico al giro 67 tranne il numero.
+
+## Audit giro 68 (ChatGPT, commit 713d0b5) — esito e rimediazione (rev75)
+
+- Verdetto 8,5/10. 1 Alto condizionato (stato «assente» con una chiave in un altro componente), 2 Medi
+  (impostazioni: errore di scrittura grezzo; collaudo G4 con Gemini gratuito), 1 Basso (collaudo H33). Sintesi:
+  `LAVORI/AUDIT/giro68/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-105, `LAVORI/AUDIT/giro68/RIMEDIAZIONE.md`. Test nuovi: 7 in `tests/test_giro68.py`, 1 in
+  `tests/test_ui.py`; su 713d0b5 5 rossi per la ragione attesa, 2 protettivi verdi (il test del portachiavi neutro
+  è stato aggiunto dopo l'esecuzione sul commit congelato). Trovato da me: test dell'interfaccia dipendenti
+  dall'ordine di esecuzione (portachiavi attivo casuale) → portachiavi neutro in `conftest.py`.
+- Suite: 1596/1596 verdi su Linux (1588 + 8), su una copia verificata dell'albero.
+- Prove di discriminazione: 655/655 (7 nuove, 4 riposizionate), dalle 11:04 alle 12:06; impronte dei 23 file
+  perturbabili coincidenti prima e dopo.

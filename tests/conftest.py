@@ -20,6 +20,28 @@ def _dati_isolati(tmp_path, monkeypatch):
     return d
 
 
+@pytest.fixture(autouse=True)
+def _portachiavi_neutro():
+    """Ogni test parte con un portachiavi attivo noto e non sicuro (keyring.backends.fail): le chiavi restano nella
+    sessione, finché il test non imposta un portachiavi suo.
+
+    Trovato dall'autore durante la rimediazione del giro 68: il portachiavi predefinito dipendeva da quali portachiavi
+    finti dei test erano già stati importati (keyring registra ogni sottoclasse di KeyringBackend). Eseguendo solo
+    alcuni file, un portachiavi finto «di sistema» diventava quello attivo e i test dell'interfaccia vedevano la chiave
+    salvata; sui computer della CI con un portachiavi vero, il risultato dipendeva dalla composizione automatica
+    della catena. In nessun caso un test deve scrivere nel portachiavi reale del sistema."""
+    try:
+        import keyring
+        from keyring.backends import fail
+    except Exception:  # noqa: BLE001
+        yield
+        return
+    originale = keyring.get_keyring()
+    keyring.set_keyring(fail.Keyring())
+    yield
+    keyring.set_keyring(originale)
+
+
 @pytest.fixture
 def cartella_dati(_dati_isolati):
     return _dati_isolati
