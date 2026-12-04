@@ -5325,5 +5325,29 @@
   "a": "        if kr.get_password(APP_SLUG, servizio):\n            kr.delete_password(APP_SLUG, servizio)\n        ancora = ",
   "test": "tests/test_giro63.py::test_g63_01_eliminazione_dal_secondo_componente",
   "atteso": "Error"
+ },
+ {
+  "id": "G64-01",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    return backend, None\n",
+  "a": "    return keyring, None\n",
+  "test": "tests/test_giro63.py::test_g64_01_eliminazione_dal_secondo_componente_nel_percorso_reale",
+  "atteso": "Error"
+ },
+ {
+  "id": "G64-01-componenti",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    if isinstance(kr, ChainerBackend):\n        foglie = []\n",
+  "a": "    if False:\n        foglie = []\n",
+  "test": "tests/test_giro63.py::test_g64_01_eliminazione_dal_secondo_componente_nel_percorso_reale",
+  "atteso": "Error"
+ },
+ {
+  "id": "G64-01-precedente",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    return backend, None\n",
+  "a": "    return keyring, None\n",
+  "test": "tests/test_giro63.py::test_g64_01_salvataggio_fallito_toglie_la_precedente_nel_percorso_reale",
+  "atteso": "assert"
  }
 ]

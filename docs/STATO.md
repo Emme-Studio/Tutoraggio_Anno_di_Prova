@@ -1367,3 +1367,16 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 64 inviato** a ChatGPT il 2026-12-04 alle 04:27 circa, sul commit 87697b7 (codice 0092699 + evidenze CI).
   Allegati `codice.zip` (2 286 645 byte, sha256 c35d6a309d8e7f8a…) e `CONTESTO.md` (sha256 f4c86d92fd31b8d4…).
   Conversazione https://chatgpt.com/c/6b1232ef-83ac-83ea-aafd-f3e079113b61. Prompt identico al giro 63 tranne il numero.
+
+## Audit giro 64 (ChatGPT, commit 87697b7) — esito e rimediazione (rev71)
+
+- Verdetto 8,5/10 (giro 63: 9,0). 1 Alto condizionato: la correzione del giro 63 era inattiva in produzione (`_kr()`
+  restituiva il modulo keyring); errore mio di strato di test. Sintesi: `LAVORI/AUDIT/giro64/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-101, `LAVORI/AUDIT/giro64/RIMEDIAZIONE.md`. Test nuovi: 4 in `tests/test_giro63.py` (sezione
+  G64-01, percorso reale); su 87697b7 3 rossi per la ragione attesa, 1 protettivo verde.
+- Suite: 1576/1576 verdi su Linux (1572 + 4), su una copia verificata dell'albero.
+- Alle 05:08 circa l'ambiente si è riavviato durante il lotto 5 delle prove: una prova ha lasciato perturbato
+  `tutorprova/scambio.py`. Ripristinato dalla copia verificata (`sha256sum -c` di nuovo coincidente), lotto 5
+  rieseguito da capo; i lotti 0–4 erano completi.
+- Prove di discriminazione: 638/638 (3 nuove), dalle 04:46 alle 05:45 (con la ripresa descritta sopra); impronte dei
+  22 file perturbabili coincidenti prima e dopo.

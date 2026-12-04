@@ -1,0 +1,97 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt64
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 9 items / 5 deselected / 4 selected
+
+tests/test_giro63.py FFF.                                                [100%]
+
+=================================== FAILURES ===================================
+_______________ test_g64_01_kr_restituisce_il_backend_verificato _______________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fa784a663e0>
+
+    def test_g64_01_kr_restituisce_il_backend_verificato(portachiavi_attivo):
+        catena = portachiavi_attivo(_Catena([_SistemaFinto(), _SistemaFinto("sk-x")]))
+>       assert chiavi._kr() is catena
+E       AssertionError: assert <module 'keyring' from '/usr/local/lib/python3.13/site-packages/keyring/__init__.py'> is <test_giro63._Catena object at 0x7fa7849e9590>
+E        +  where <module 'keyring' from '/usr/local/lib/python3.13/site-packages/keyring/__init__.py'> = <function _kr at 0x7fa784a736a0>()
+E        +    where <function _kr at 0x7fa784a736a0> = chiavi._kr
+
+tests/test_giro63.py:149: AssertionError
+______ test_g64_01_eliminazione_dal_secondo_componente_nel_percorso_reale ______
+
+self = <keyring.backends.SecretService._SistemaFinto object at 0x7fa784a603e0>
+s = 'TutorProva', u = 'openai'
+
+    def delete_password(self, s, u):
+        if self.valore is None:
+>           raise PasswordDeleteError("No such password!")
+E           keyring.errors.PasswordDeleteError: No such password!
+
+tests/test_giro63.py:129: PasswordDeleteError
+
+During handling of the above exception, another exception occurred:
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fa783d62660>
+
+    def test_g64_01_eliminazione_dal_secondo_componente_nel_percorso_reale(portachiavi_attivo):
+        primo, secondo = _SistemaFinto(), _SistemaFinto("sk-nel-secondo")
+        portachiavi_attivo(_Catena([primo, secondo]))
+>       assert chiavi.elimina_chiave("openai") == ""
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_giro63.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/ai/chiavi.py:221: in elimina_chiave
+    return _elimina(servizio)
+           ^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+servizio = 'openai'
+
+    def _elimina(servizio: str) -> str:
+        # G62-01 (audit giro 62): la chiave della sessione si toglie solo quando l'esito è riuscito o con l'avviso del
+        # portachiavi non raggiungibile; se la cancellazione dal portachiavi fallisce resta in uso, altrimenti la chiave
+        # salvata in precedenza diventerebbe subito quella usata, mentre l'operazione risulta fallita
+        kr = _kr()
+        if kr is None:
+            _SESSIONE.pop(servizio, None)
+            # G60-01 (audit giro 60): la chiave della sessione è tolta, ma il portachiavi non è raggiungibile: non si
+            # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza
+            return AVVISO_PRECEDENTE_NON_VERIFICABILE
+        try:
+            _cancella_dove_presente(kr, servizio)
+            ancora = kr.get_password(APP_SLUG, servizio)
+        except Exception as e:  # noqa: BLE001
+            if _senza_portachiavi(e):
+                _SESSIONE.pop(servizio, None)
+                return AVVISO_PRECEDENTE_NON_VERIFICABILE  # G60-01: stessa forma
+>           raise ErroreDominio("Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema "
+                                f"({type(e).__name__}). La chiave potrebbe essere ancora salvata: riprova o "
+                                "rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."
+                                + _nota_sessione(servizio), 503)
+E           tutorprova.dominio.ErroreDominio: Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema (PasswordDeleteError). La chiave potrebbe essere ancora salvata: riprova o rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac).
+
+tutorprova/ai/chiavi.py:241: ErroreDominio
+___ test_g64_01_salvataggio_fallito_toglie_la_precedente_nel_percorso_reale ____
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fa783d63d80>
+
+    def test_g64_01_salvataggio_fallito_toglie_la_precedente_nel_percorso_reale(portachiavi_attivo):
+        primo, secondo = _SistemaFinto(rifiuta_scrittura=True), _SistemaFinto("sk-vecchia")
+        portachiavi_attivo(_Catena([primo, secondo]))
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+>       assert esito["persistente"] is False and not esito.get("precedente_rimasta")
+E       AssertionError: assert (False is False and not True)
+E        +  where True = <built-in method get of dict object at 0x7fa784c06200>('precedente_rimasta')
+E        +    where <built-in method get of dict object at 0x7fa784c06200> = {'persistente': False, 'precedente_rimasta': True, 'avviso': 'Il portachiavi di sistema non ha accettato la nuova chia... da Gestione credenziali (Windows) o Accesso Portachiavi (Mac), oppure reinserisci la nuova chiave al prossimo avvio.'}.get
+
+tests/test_giro63.py:163: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro63.py::test_g64_01_salvataggio_riuscito_nel_percorso_reale
+FAILED tests/test_giro63.py::test_g64_01_kr_restituisce_il_backend_verificato
+FAILED tests/test_giro63.py::test_g64_01_eliminazione_dal_secondo_componente_nel_percorso_reale
+FAILED tests/test_giro63.py::test_g64_01_salvataggio_fallito_toglie_la_precedente_nel_percorso_reale
+================== 3 failed, 1 passed, 5 deselected in 0.14s ===================

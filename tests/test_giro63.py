@@ -97,3 +97,76 @@ def test_g63_01_portachiavi_semplice_invariato(monkeypatch):
     solo = _Semplice("sk-unica")
     monkeypatch.setattr(chiavi, "_kr", lambda: solo)
     assert chiavi.elimina_chiave("openai") == "" and solo.valore is None
+
+
+# ---------------------------------------------------------------- G64-01 (audit giro 64)
+# Gli stessi casi, ma dal percorso reale: nessuna sostituzione di `_kr`; il portachiavi attivo si imposta con
+# keyring.set_keyring e il controllo `_backend_sicuro` è quello di produzione. Sul commit congelato 87697b7 la
+# scomposizione non avveniva, perché `_kr()` restituiva il modulo keyring (LAVORI/AUDIT/giro64/ROSSO_SU_87697b7.txt).
+
+from keyring.backend import KeyringBackend  # noqa: E402
+
+
+class _SistemaFinto(KeyringBackend):
+    """Un portachiavi semplice che `_backend_sicuro` riconosce come di sistema (modulo di keyring per Secret Service)."""
+    priority = 1
+
+    def __init__(self, valore=None, rifiuta_scrittura=False):
+        super().__init__()
+        self.valore = valore
+        self.rifiuta_scrittura = rifiuta_scrittura
+
+    def get_password(self, s, u):
+        return self.valore
+
+    def set_password(self, s, u, p):
+        if self.rifiuta_scrittura:
+            raise RuntimeError("scrittura rifiutata")
+        self.valore = p
+
+    def delete_password(self, s, u):
+        if self.valore is None:
+            raise PasswordDeleteError("No such password!")
+        self.valore = None
+
+
+_SistemaFinto.__module__ = "keyring.backends.SecretService"
+
+
+@pytest.fixture
+def portachiavi_attivo():
+    originale = keyring.get_keyring()
+
+    def usa(b):
+        keyring.set_keyring(b)
+        return b
+    yield usa
+    keyring.set_keyring(originale)
+
+
+def test_g64_01_kr_restituisce_il_backend_verificato(portachiavi_attivo):
+    catena = portachiavi_attivo(_Catena([_SistemaFinto(), _SistemaFinto("sk-x")]))
+    assert chiavi._kr() is catena
+
+
+def test_g64_01_eliminazione_dal_secondo_componente_nel_percorso_reale(portachiavi_attivo):
+    primo, secondo = _SistemaFinto(), _SistemaFinto("sk-nel-secondo")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    assert chiavi.elimina_chiave("openai") == ""
+    assert secondo.valore is None and chiavi.stato_chiave("openai")["stato_portachiavi"] == "assente"
+
+
+def test_g64_01_salvataggio_fallito_toglie_la_precedente_nel_percorso_reale(portachiavi_attivo):
+    primo, secondo = _SistemaFinto(rifiuta_scrittura=True), _SistemaFinto("sk-vecchia")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+    assert esito["persistente"] is False and not esito.get("precedente_rimasta")
+    assert secondo.valore is None
+
+
+def test_g64_01_salvataggio_riuscito_nel_percorso_reale(portachiavi_attivo):
+    """Protettivo: con il backend restituito al posto del modulo il salvataggio resta persistente."""
+    primo, secondo = _SistemaFinto(), _SistemaFinto()
+    portachiavi_attivo(_Catena([primo, secondo]))
+    assert chiavi.imposta_chiave("openai", "sk-nuova-di-prova") == {"persistente": True, "avviso": ""}
+    assert primo.valore == "sk-nuova-di-prova" and chiavi.leggi_chiave("openai") == "sk-nuova-di-prova"

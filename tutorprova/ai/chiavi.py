@@ -49,7 +49,10 @@ def _backend_sicuro(backend) -> bool:
 
 
 def _kr_e_motivo():
-    """(modulo keyring, None) se il portachiavi attivo è uno di quelli sicuri del sistema; altrimenti (None, motivo)."""
+    """(backend, None) se il portachiavi attivo è uno di quelli sicuri del sistema; altrimenti (None, motivo).
+    G64-01 (audit giro 64): si restituisce il backend verificato, non il modulo keyring: le operazioni avvengono così
+    sull'oggetto controllato, e un portachiavi composto si riconosce (prima `_componenti` riceveva il modulo e la
+    scomposizione del giro 63 non avveniva mai)."""
     try:
         import keyring
         backend = keyring.get_keyring()
@@ -57,7 +60,7 @@ def _kr_e_motivo():
         return None, "assente"
     if not _backend_sicuro(backend):
         return None, f"non sicuro:{type(backend).__name__}"
-    return keyring, None
+    return backend, None
 
 
 def _kr():
