@@ -1448,3 +1448,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1596/1596 verdi su Linux (1588 + 8), su una copia verificata dell'albero.
 - Prove di discriminazione: 655/655 (7 nuove, 4 riposizionate), dalle 11:04 alle 12:06; impronte dei 23 file
   perturbabili coincidenti prima e dopo.
+- **CI rev75 (4e774c3):** 1596/1596 su ubuntu, macOS e windows al secondo tentativo. Al primo, 1 test fallito su
+  windows (`test_g8_02…`: server di prova locale «non raggiungibile»), causa non indagata, verde rilanciando con lo
+  stesso commit. Eseguibili con `AUTOTEST OK 0.1.0` al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro
+  69 preparato su questo codice.
