@@ -76,7 +76,8 @@ def test_g68_01_voce_vuota_nel_primo_non_nasconde_la_chiave_salvata(portachiavi_
 def test_g68_01_chiave_utilizzabile_resta_presente(portachiavi_attivo):
     """Protettivo."""
     portachiavi_attivo(_Catena([_Sistema("sk-nel-primo"), _Sistema()]))
-    assert chiavi.stato_chiave("openai") == {"presente": True, "solo_sessione": False, "stato_portachiavi": "presente"}
+    assert chiavi.stato_chiave("openai") == {"presente": True, "solo_sessione": False, "stato_portachiavi": "presente",
+                                             "salvata_utilizzabile": True}  # G69-01: campo aggiunto al giro 69
 
 
 def test_g68_01_nessuna_voce_resta_assente(portachiavi_attivo):

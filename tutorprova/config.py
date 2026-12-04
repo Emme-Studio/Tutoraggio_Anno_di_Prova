@@ -27,8 +27,15 @@ def cartella_dati() -> Path:
     else:
         base = os.environ.get("XDG_DATA_HOME") or str(Path.home() / ".local" / "share")
         p = Path(base) / APP_SLUG
-    p.mkdir(parents=True, exist_ok=True)
-    (p / "documenti").mkdir(exist_ok=True)
+    # G69-02 (audit giro 69): un errore nel preparare la cartella (un file al posto della cartella, permessi) diventa
+    # un errore che spiega, per le impostazioni come per l'archivio e i documenti
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+        (p / "documenti").mkdir(exist_ok=True)
+    except OSError:
+        raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({p}): al posto della "
+                                    "cartella o della sua sottocartella «documenti» c'è un file, oppure mancano i "
+                                    "permessi. Controlla la cartella, poi riprova.", 503) from None
     return p
 
 

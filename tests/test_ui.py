@@ -2758,3 +2758,52 @@ def test_g68_01_voce_vuota_non_nasconde_la_chiave_salvata(pagina):
         expect(pagina.get_by_role("button", name="Elimina la chiave")).to_be_visible()
     finally:
         keyring.set_keyring(originale)
+
+
+def test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud(pagina):
+    """G69-03 (audit giro 69): sul commit congelato l'avviso diceva che Ollama è «un servizio esterno su internet»."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ollama"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca le scadenze")
+    pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+    dlg = pagina.get_by_role("dialog")
+    expect(dlg).to_contain_text("vengono elaborati sul tuo computer")
+    expect(dlg).not_to_contain_text("un servizio esterno su internet")
+
+
+def test_g69_01_sessione_con_voce_salvata_inutilizzabile_non_tornera(pagina):
+    """G69-01 (audit giro 69): con una chiave di sessione e una voce salvata non utilizzabile (caratteri non ammessi)
+    non si deve dire che quella salvata «tornerà attiva». Percorso reale (keyring.set_keyring)."""
+    import keyring
+    from keyring.backend import KeyringBackend
+
+    class Sistema(KeyringBackend):
+        priority = 1
+
+        def __init__(self, valore=None):
+            super().__init__()
+            self.valore = valore
+
+        def get_password(self, s, u):
+            return self.valore
+
+        def set_password(self, s, u, p):
+            self.valore = p
+
+        def delete_password(self, s, u):
+            self.valore = None
+    Sistema.__module__ = "keyring.backends.SecretService"
+
+    originale = keyring.get_keyring()
+    keyring.set_keyring(Sistema("sk-prova con spazio"))
+    chiavi._SESSIONE["openai"] = "sk-di-sessione-1234567890"
+    try:
+        _apri_assistente(pagina)
+        expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()
+        expect(pagina.get_by_text("che il programma non riesce a usare: eliminala, poi salva")).to_be_visible()
+        expect(pagina.get_by_text("tornerà attiva alla chiusura del programma")).to_have_count(0)
+    finally:
+        keyring.set_keyring(originale)
+        chiavi._SESSIONE.clear()

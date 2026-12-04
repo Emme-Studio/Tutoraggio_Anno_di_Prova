@@ -1,0 +1,137 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt69
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 117 items / 111 deselected / 6 selected
+
+tests/test_giro69.py FFFF.                                               [ 83%]
+tests/test_ui.py F                                                       [100%]
+
+=================================== FAILURES ===================================
+_______ test_g69_01_chiave_con_caratteri_non_ammessi_non_e_utilizzabile ________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fdc5d375e40>
+
+    def test_g69_01_chiave_con_caratteri_non_ammessi_non_e_utilizzabile(portachiavi_attivo):
+        portachiavi_attivo(_Sistema("sk-prova con spazio"))
+        stato = chiavi.stato_chiave("openai")
+>       assert stato["presente"] is False and stato["stato_portachiavi"] == "presente"
+E       assert (True is False)
+
+tests/test_giro69.py:61: AssertionError
+____________ test_g69_01_api_dice_se_la_voce_salvata_e_utilizzabile ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-62503/test_g69_01_api_dice_se_la_voc0')
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fdc5d84d9e0>
+
+    def test_g69_01_api_dice_se_la_voce_salvata_e_utilizzabile(tmp_path, portachiavi_attivo):
+        portachiavi_attivo(_Sistema("sk-prova con spazio"))
+        chiavi._SESSIONE["openai"] = "sk-di-sessione-1234567890"
+        a = Archivio(tmp_path / "a.sqlite3")
+        try:
+            dati = create_app(a).test_client().get("/api/chiavi").get_json()
+        finally:
+            a.chiudi()
+        assert dati["solo_sessione"]["openai"] is True and dati["stato_portachiavi"]["openai"] == "presente"
+>       assert dati["salvata_utilizzabile"]["openai"] is False
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'salvata_utilizzabile'
+
+tests/test_giro69.py:74: KeyError
+_________________ test_g69_01_chiave_valida_resta_utilizzabile _________________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fdc5d54dee0>
+
+    def test_g69_01_chiave_valida_resta_utilizzabile(portachiavi_attivo):
+        """Protettivo."""
+        portachiavi_attivo(_Sistema("sk-prova-valida-1234567890"))
+        stato = chiavi.stato_chiave("openai")
+>       assert stato["presente"] is True and stato["salvata_utilizzabile"] is True
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'salvata_utilizzabile'
+
+tests/test_giro69.py:81: KeyError
+___ test_g69_02_cartella_documenti_sostituita_da_un_file_e_errore_che_spiega ___
+
+_dati_isolati = PosixPath('/tmp/pytest-of-root/pytest-62503/test_g69_02_cartella_documenti0/dati')
+
+    def test_g69_02_cartella_documenti_sostituita_da_un_file_e_errore_che_spiega(_dati_isolati):
+        _dati_isolati.mkdir(parents=True, exist_ok=True)
+        (_dati_isolati / "documenti").write_text("non sono una cartella", encoding="utf-8")
+        with pytest.raises(ErroreDominio) as e:
+>           config.scrivi_impostazioni({"ai_attiva": False})
+
+tests/test_giro69.py:88: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/config.py:124: in scrivi_impostazioni
+    return _scrivi_impostazioni(nuove)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tutorprova/config.py:131: in _scrivi_impostazioni
+    dati = leggi_impostazioni()
+           ^^^^^^^^^^^^^^^^^^^^
+tutorprova/config.py:99: in leggi_impostazioni
+    p = percorso_impostazioni()
+        ^^^^^^^^^^^^^^^^^^^^^^^
+tutorprova/config.py:40: in percorso_impostazioni
+    return cartella_dati() / "impostazioni.json"
+           ^^^^^^^^^^^^^^^
+tutorprova/config.py:31: in cartella_dati
+    (p / "documenti").mkdir(exist_ok=True)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/pytest-of-root/pytest-62503/test_g69_02_cartella_documenti0/dati/documenti')
+mode = 511, parents = False, exist_ok = True
+
+    def mkdir(self, mode=0o777, parents=False, exist_ok=False):
+        """
+        Create a new directory at this given path.
+        """
+        try:
+>           os.mkdir(self, mode)
+E           FileExistsError: [Errno 17] File exists: '/tmp/pytest-of-root/pytest-62503/test_g69_02_cartella_documenti0/dati/documenti'
+
+/usr/local/lib/python3.13/pathlib/_local.py:722: FileExistsError
+________ test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud _________
+
+pagina = <Page url='http://127.0.0.1:59387/'>
+
+    def test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud(pagina):
+        """G69-03 (audit giro 69): sul commit congelato l'avviso diceva che Ollama è «un servizio esterno su internet»."""
+        prepara(pagina, "tutor")
+        post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ollama"})
+        pagina.goto(pagina.url_base + "/")
+        pagina.get_by_role("button", name="Assistente AI").click()
+        pagina.get_by_label("Cosa vuoi chiedere?").fill("Elenca le scadenze")
+        pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
+        dlg = pagina.get_by_role("dialog")
+>       expect(dlg).to_contain_text("vengono elaborati sul tuo computer")
+E       AssertionError: Locator expected to contain text 'vengono elaborati sul tuo computer'
+E       Actual value: Avviso sulla privacyVengono inviati a Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete), un servizio esterno su internet, il testo dei documenti scelti e, per alcune richieste, l'elenco dei compiti del percorso (titoli, scadenze, stati). Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.Ho capito, continuaAnnulla 
+E       Call log:
+E         - Expect "to_contain_text" get_by_role("dialog") with timeout 5000ms
+E         - waiting for get_by_role("dialog")
+E           14 × locator resolved to <dialog open="" aria-labelledby="titolo-privacy">…</dialog>
+E              - unexpected value "Avviso sulla privacyVengono inviati a Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete), un servizio esterno su internet, il testo dei documenti scelti e, per alcune richieste, l'elenco dei compiti del percorso (titoli, scadenze, stati). Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.Ho capito, continuaAnnulla"
+E       
+E       Aria snapshot:
+E       - dialog "Avviso sulla privacy":
+E         - heading "Avviso sulla privacy" [level=2]
+E         - paragraph: Vengono inviati a Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete), un servizio esterno su internet, il testo dei documenti scelti e, per alcune richieste, l'elenco dei compiti del percorso (titoli, scadenze, stati). Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.
+E         - button "Ho capito, continua"
+E         - button "Annulla"
+
+tests/test_ui.py:2772: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro69.py::test_g69_02_cartella_regolare_invariata
+FAILED tests/test_giro69.py::test_g69_01_chiave_con_caratteri_non_ammessi_non_e_utilizzabile
+FAILED tests/test_giro69.py::test_g69_01_api_dice_se_la_voce_salvata_e_utilizzabile
+FAILED tests/test_giro69.py::test_g69_01_chiave_valida_resta_utilizzabile - K...
+FAILED tests/test_giro69.py::test_g69_02_cartella_documenti_sostituita_da_un_file_e_errore_che_spiega
+FAILED tests/test_ui.py::test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud
+================= 5 failed, 1 passed, 111 deselected in 6.63s ==================
+E           AssertionError: Locator expected to be visible
+FAILED tests/test_ui.py::test_g69_01_sessione_con_voce_salvata_inutilizzabile_non_tornera
+E       assert (1 == 1 and '«documenti»' in "Errore di avvio: [Errno 17] File exists: '/tmp/pytest-of-root/pytest-62548/test_g69_02_avvio_con_cartella0/dati/documenti'\n\nNon è stato possibile scrivere i dettagli in registro.log.")
+PASSED tests/test_giro69.py::test_g69_02_registro_con_cartella_rotta_non_solleva
+FAILED tests/test_giro69.py::test_g69_02_avvio_con_cartella_rotta_mostra_il_motivo

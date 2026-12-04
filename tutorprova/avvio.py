@@ -44,8 +44,10 @@ def scrivi_registro(riga: str) -> bool:
         with open(p, "a", encoding="utf-8") as f:
             f.write(f"{datetime.now().isoformat(timespec='seconds')} {riga}\n")
         return True
-    except OSError:
-        return False  # il registro non deve mai far fallire l'avvio
+    except (OSError, ErroreDominio):
+        # il registro non deve mai far fallire l'avvio. G69-02 (§4.2, trovato dall'autore): ora anche la cartella dei
+        # dati non preparabile arriva qui come ErroreDominio, e il messaggio d'errore d'avvio deve comunque uscire
+        return False
 
 
 def _stampa(riga: str) -> None:
@@ -141,7 +143,7 @@ def leggi_blocco() -> int | None:
     from .dominio import carica_json
     try:
         dati = carica_json(percorso_blocco().read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except (OSError, ValueError, ErroreDominio):   # G69-02 (§4.2): cartella dei dati non preparabile
         return None
     porta = dati.get("porta") if isinstance(dati, dict) else None
     if type(porta) is not int or not 1 <= porta <= 65535:
@@ -215,7 +217,7 @@ def rimuovi_blocco(porta: int) -> None:
     if leggi_blocco() == porta:
         try:
             percorso_blocco().unlink()
-        except OSError:
+        except (OSError, ErroreDominio):   # G69-02 (§4.2)
             pass
 
 

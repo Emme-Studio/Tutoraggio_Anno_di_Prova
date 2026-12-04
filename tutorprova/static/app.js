@@ -103,7 +103,9 @@ function statoChiave(chiaviPresenti, servizio) {
   else if (stato === "assente") righe.push(h("p", {}, "Nessuna chiave salvata."));
   else righe.push(h("p", {}, "Non è possibile verificare se una chiave è salvata: il portachiavi del sistema non è raggiungibile o non è sicuro."));
   if (stato === "non_verificabile") righe.push(h("p", { class: "avviso" }, "Una chiave salvata in precedenza potrebbe essere ancora nel portachiavi e tornare attiva quando sarà di nuovo disponibile. Controlla in Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."));
-  else if (sessione && stato === "presente") righe.push(h("p", { class: "avviso" }, "Nel portachiavi del sistema c'è anche una chiave salvata in precedenza: tornerà attiva alla chiusura del programma."));
+  // G69-01 (audit giro 69): «tornerà attiva» solo se la voce salvata è utilizzabile; altrimenti si dice che non lo è
+  else if (sessione && stato === "presente" && (chiaviPresenti.salvata_utilizzabile || {})[servizio]) righe.push(h("p", { class: "avviso" }, "Nel portachiavi del sistema c'è anche una chiave salvata in precedenza: tornerà attiva alla chiusura del programma."));
+  else if (sessione && stato === "presente") righe.push(h("p", { class: "avviso" }, "Nel portachiavi del sistema c'è anche una voce salvata in precedenza che il programma non riesce a usare: eliminala, poi salva di nuovo la chiave se vuoi conservarla."));
   return righe;
 }
 
@@ -1324,7 +1326,10 @@ function avvisoPrivacy(servizio, info, procedi) {
   const cosa = "il testo dei documenti scelti e, per alcune richieste, l'elenco dei compiti del percorso (titoli, scadenze, stati)";
   const testo = info.avviso_copia
     ? `Il messaggio che prepari contiene ${cosa}. Il programma non invia nulla, ma se incolli il messaggio in una chat esterna (ChatGPT, Claude, Gemini o altre) lo invii tu a quel servizio. Non scegliere documenti con dati personali di alunni o di colleghi e, prima di incollarlo, togli dal messaggio ciò che non serve.`
-    : `Vengono inviati a ${info.nome}, un servizio esterno su internet, ${cosa}. Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.`;
+    // G69-03 (audit giro 69): Ollama elabora sul computer, salvo i modelli «cloud», che inviano i dati in rete
+    : servizio === "ollama"
+      ? `Con Ollama ${cosa} vengono elaborati sul tuo computer; se scegli un modello «cloud» di Ollama, invece, vengono inviati ai server di Ollama su internet. Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.`
+      : `Vengono inviati a ${info.nome}, un servizio esterno su internet, ${cosa}. Non scegliere documenti con dati personali di alunni o di colleghi. L'invio avviene solo quando premi il pulsante di invio.`;
   // G35-01 (audit giro 35): conferma e annullamento si escludono. Mentre il consenso si salva, «Annulla» (e il tasto
   // Esc) non chiudono la finestra; se la finestra è stata annullata, la prosecuzione non parte.
   let inCorso = false, annullato = false;

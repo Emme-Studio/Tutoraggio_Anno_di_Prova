@@ -78,7 +78,8 @@ def test_g61_01_nessun_portachiavi_durante_il_salvataggio_non_e_nessuna_preceden
 def test_g61_02_portachiavi_non_raggiungibile_e_non_verificabile(monkeypatch):
     monkeypatch.setattr(chiavi, "_kr", lambda: _Intermittente())
     assert chiavi.stato_chiave("openai") == {"presente": False, "solo_sessione": False,
-                                             "stato_portachiavi": "non_verificabile"}
+                                             "stato_portachiavi": "non_verificabile",
+                                             "salvata_utilizzabile": False}  # G69-01: campo aggiunto al giro 69
 
 
 def test_g61_02_senza_portachiavi_e_non_verificabile(monkeypatch):
@@ -98,7 +99,8 @@ def test_g61_02_assenza_verificata(monkeypatch):
     kr = _Intermittente(valore=None)
     kr.disponibile = True
     monkeypatch.setattr(chiavi, "_kr", lambda: kr)
-    assert chiavi.stato_chiave("openai") == {"presente": False, "solo_sessione": False, "stato_portachiavi": "assente"}
+    assert chiavi.stato_chiave("openai") == {"presente": False, "solo_sessione": False, "stato_portachiavi": "assente",
+                                             "salvata_utilizzabile": False}  # G69-01: campo aggiunto al giro 69
 
 
 def test_g61_02_chiave_salvata_leggibile(client, monkeypatch):
@@ -118,7 +120,8 @@ def test_g61_02_sessione_e_portachiavi_indipendenti(monkeypatch):
     kr.disponibile = True
     monkeypatch.setattr(chiavi, "_kr", lambda: kr)
     chiavi._SESSIONE["openai"] = "sk-di-sessione"
-    assert chiavi.stato_chiave("openai") == {"presente": True, "solo_sessione": True, "stato_portachiavi": "presente"}
+    assert chiavi.stato_chiave("openai") == {"presente": True, "solo_sessione": True, "stato_portachiavi": "presente",
+                                             "salvata_utilizzabile": True}  # G69-01: campo aggiunto al giro 69
 
 
 def test_g61_02_mai_il_valore(client, monkeypatch):

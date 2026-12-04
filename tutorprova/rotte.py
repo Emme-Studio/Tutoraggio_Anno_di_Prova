@@ -526,7 +526,9 @@ def registra(app) -> None:
         stati = {s: chiavi.stato_chiave(s) for s in servizi.SERVIZI_CON_CHIAVE}
         return jsonify({**{s: v["presente"] for s, v in stati.items()},
                         "solo_sessione": {s: v["solo_sessione"] for s, v in stati.items()},
-                        "stato_portachiavi": {s: v["stato_portachiavi"] for s, v in stati.items()}})
+                        "stato_portachiavi": {s: v["stato_portachiavi"] for s, v in stati.items()},
+                        # G69-01 (audit giro 69): la voce del portachiavi che tornerebbe in uso è utilizzabile?
+                        "salvata_utilizzabile": {s: v["salvata_utilizzabile"] for s, v in stati.items()}})
 
     @app.post("/api/chiavi/<servizio>")
     def api_chiave_imposta(servizio):

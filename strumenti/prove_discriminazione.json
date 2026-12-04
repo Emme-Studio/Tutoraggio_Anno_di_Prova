@@ -5073,8 +5073,8 @@
  {
   "id": "G58-03-ritorno",
   "file": "tutorprova/avvio.py",
-  "da": "    except OSError:\n        return False  # il registro",
-  "a": "    except OSError:\n        return True  # il registro",
+  "da": "        # dati non preparabile arriva qui come ErroreDominio, e il messaggio d'errore d'avvio deve comunque uscire\n        return False",
+  "a": "        # dati non preparabile arriva qui come ErroreDominio, e il messaggio d'errore d'avvio deve comunque uscire\n        return True",
   "test": "tests/test_giro58.py::test_g58_03_scrivi_registro_dice_se_ha_scritto",
   "atteso": "assert"
  },
@@ -5185,8 +5185,8 @@
  {
   "id": "G60-02-api",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "\"solo_sessione\": sessione, \"stato_portachiavi\": stato}",
-  "a": "\"solo_sessione\": False, \"stato_portachiavi\": stato}",
+  "da": "\"solo_sessione\": sessione, \"stato_portachiavi\": stato,",
+  "a": "\"solo_sessione\": False, \"stato_portachiavi\": stato,",
   "test": "tests/test_giro60.py::test_g60_02_api_distingue_la_chiave_di_sessione",
   "atteso": "assert"
  },
@@ -5249,8 +5249,8 @@
  {
   "id": "G61-02-sessione",
   "file": "tutorprova/static/app.js",
-  "da": "else if (sessione && stato === \"presente\") righe.push(",
-  "a": "else if (false) righe.push(",
+  "da": "(chiaviPresenti.salvata_utilizzabile || {})[servizio]) righe.push(h(\"p\", { class: \"avviso\" }, \"Nel portachiavi del sistema c'è anche una chiave salvata in precedenza: tornerà",
+  "a": "false) righe.push(h(\"p\", { class: \"avviso\" }, \"Nel portachiavi del sistema c'è anche una chiave salvata in precedenza: tornerà",
   "test": "tests/test_ui.py::test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera",
   "atteso": "to_be_visible"
  },
@@ -5485,5 +5485,61 @@
   "a": "@pytest.fixture\ndef _portachiavi_neutro",
   "test": "tests/test_giro68.py::test_g68_autore_ogni_test_parte_con_il_portachiavi_neutro",
   "atteso": "assert"
+ },
+ {
+  "id": "G69-01",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "utilizzabile = bool(valore) and chiave_ammessa(valore)",
+  "a": "utilizzabile = bool(valore)",
+  "test": "tests/test_giro69.py::test_g69_01_chiave_con_caratteri_non_ammessi_non_e_utilizzabile",
+  "atteso": "assert"
+ },
+ {
+  "id": "G69-01-api",
+  "file": "tutorprova/rotte.py",
+  "da": "\"salvata_utilizzabile\": {s: v[\"salvata_utilizzabile\"]",
+  "a": "\"salvata_utilizzabile\": {s: True",
+  "test": "tests/test_giro69.py::test_g69_01_api_dice_se_la_voce_salvata_e_utilizzabile",
+  "atteso": "assert"
+ },
+ {
+  "id": "G69-01-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": "else if (sessione && stato === \"presente\" && (chiaviPresenti.salvata_utilizzabile || {})[servizio])",
+  "a": "else if (sessione && stato === \"presente\")",
+  "test": "tests/test_ui.py::test_g69_01_sessione_con_voce_salvata_inutilizzabile_non_tornera",
+  "atteso": "to_be_visible"
+ },
+ {
+  "id": "G69-02",
+  "file": "tutorprova/config.py",
+  "da": "    except OSError:\n        raise dominio.ErroreDominio(f\"Non riesco a preparare",
+  "a": "    except ZeroDivisionError:\n        raise dominio.ErroreDominio(f\"Non riesco a preparare",
+  "test": "tests/test_giro69.py::test_g69_02_cartella_documenti_sostituita_da_un_file_e_errore_che_spiega",
+  "atteso": "FileExistsError"
+ },
+ {
+  "id": "G69-03",
+  "file": "tutorprova/static/app.js",
+  "da": "    : servizio === \"ollama\"\n      ?",
+  "a": "    : false\n      ?",
+  "test": "tests/test_ui.py::test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud",
+  "atteso": "to_contain_text"
+ },
+ {
+  "id": "G69-02-registro",
+  "file": "tutorprova/avvio.py",
+  "da": "    except (OSError, ErroreDominio):\n        # il registro non deve mai far fallire l'avvio",
+  "a": "    except OSError:\n        # il registro non deve mai far fallire l'avvio",
+  "test": "tests/test_giro69.py::test_g69_02_registro_con_cartella_rotta_non_solleva",
+  "atteso": "ErroreDominio"
+ },
+ {
+  "id": "G69-02-avvio",
+  "file": "tutorprova/avvio.py",
+  "da": "    except (OSError, ErroreDominio):\n        # il registro non deve mai far fallire l'avvio",
+  "a": "    except OSError:\n        # il registro non deve mai far fallire l'avvio",
+  "test": "tests/test_giro69.py::test_g69_02_avvio_con_cartella_rotta_mostra_il_motivo",
+  "atteso": "ErroreDominio"
  }
 ]

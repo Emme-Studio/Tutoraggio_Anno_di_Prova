@@ -243,7 +243,10 @@ def stato_chiave(servizio: str) -> dict:
         kr = _kr()
         if kr is not None:
             try:
-                utilizzabile = bool(kr.get_password(APP_SLUG, servizio))   # la chiave che il programma userebbe
+                valore = kr.get_password(APP_SLUG, servizio)   # la chiave che il programma userebbe
+                # G69-01 (audit giro 69): «utilizzabile» con lo stesso controllo dei servizi (chiave_ammessa): una voce
+                # con spazi o caratteri non ammessi sarebbe rifiutata al primo invio
+                utilizzabile = bool(valore) and chiave_ammessa(valore)
             except Exception:  # noqa: BLE001
                 utilizzabile = False
             # G68-01 (audit giro 68): «salvata» si decide per componente, come le modifiche (D-103): una voce vuota
@@ -256,7 +259,8 @@ def stato_chiave(servizio: str) -> dict:
                 except Exception:  # noqa: BLE001
                     illeggibile = True
             stato = "presente" if salvata else "non_verificabile" if illeggibile else "assente"
-        return {"presente": sessione or utilizzabile, "solo_sessione": sessione, "stato_portachiavi": stato}
+        return {"presente": sessione or utilizzabile, "solo_sessione": sessione, "stato_portachiavi": stato,
+                "salvata_utilizzabile": utilizzabile}
 
 
 def leggi_chiave(servizio: str) -> str | None:

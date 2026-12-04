@@ -1463,3 +1463,27 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Rilievi verificati sul codice; controllo E1 fatto. Sintesi e arbitrato: `LAVORI/AUDIT/giro69/RISPOSTA_CHATGPT_SINTESI.md`.
 - **Fine del blocco** iniziato alle 22:58 del 3 dicembre: alle 12:45 un altro ciclo completo non entrava prima delle
   14:00. Nessun commit o prova lasciati a metà; codice fermo a rev75 (4e774c3).
+
+## Decisione del committente — 2026-12-04, 14:16
+
+- Massimo sceglie l'**opzione A**: correggere i 3 rilievi del giro 69 (G69-01, G69-02, G69-03) e fare un giro 70 di
+  conferma.
+
+## Rimediazione del giro 69 (rev76) — 2026-12-04, dalle 14:16
+
+- G69-01, G69-02, G69-03 corretti: D-106, `LAVORI/AUDIT/giro69/RIMEDIAZIONE.md`. Test nuovi: 5 in
+  `tests/test_giro69.py`, 2 in `tests/test_ui.py`; su 7d79d8c 6 rossi (4 per il comportamento, 2 per il campo nuovo
+  del contratto), 1 protettivo verde.
+- Durante le prove complete ho trovato un errore mio (registro e file del blocco d'avvio intercettavano solo `OSError`,
+  ora la cartella rotta dà `ErroreDominio`): prove fermate, file ripristinati e verificati, correzione e 2 test in più,
+  prove rifatte da capo. Dettagli nella rimediazione.
+- Suite sulla copia, in parallelo alle prove complete (che eseguono anch'esse test dell'interfaccia): **non verde**.
+  Primo passaggio: 1602 verdi, 1 fallito e 1 errore (`test_g27_03…`, timeout di 30 s su un pulsante). Secondo
+  passaggio: 1604 verdi, 1 fallito (`test_g48_04…`). I due test passano da soli (`test_g48_04` una volta è fallito
+  anche da solo, poi è passato 7 volte di fila) e l'intero `test_ui.py` è passato (113/113). Ipotesi, non provata: il
+  carico delle prove in parallelo. La suite completa la rieseguo a prove finite, senza nulla in parallelo, prima del
+  commit.
+- Prove di discriminazione: 662/662 (7 nuove, 3 riposizionate), dalle 14:23 alle 15:22. G61-02-sessione non ha
+  discriminato nell'esecuzione completa (ancora finita sul ramo nuovo): riposizionata e rieseguita da sola, discrimina.
+  Impronte dei 23 file perturbabili coincidenti prima e dopo.
+- Suite completa a prove finite, senza nulla in parallelo: **1605/1605 verdi** (1596 + 9).
