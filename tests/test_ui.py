@@ -61,11 +61,15 @@ def pagina(browser, server):
     # I test che impostano `pagina.rifiuti_attesi = True` provocano di proposito un rifiuto (400/404) mostrato all'utente: il browser
     # lo registra come "Failed to load resource ... 4xx". Quel solo messaggio è ammesso lì; ogni altro errore no.
     p.rifiuti_attesi = False   # il test lo porta a True se provoca di proposito un rifiuto
+    # G62-01 (audit giro 62): un test che provoca di proposito un errore del server ne elenca i codici (per esempio 503)
+    p.stati_attesi = ()
 
     def raccogli(m):
         if m.type not in ("error", "assert"):
             return
         if p.rifiuti_attesi and re.search(r"Failed to load resource: the server responded with a status of 4\d\d", m.text):
+            return
+        if any(f"the server responded with a status of {c}" in m.text for c in p.stati_attesi):
             return
         errori.append(f"console.{m.type}: {m.text}")
     p.on("console", raccogli)
@@ -2675,3 +2679,38 @@ def test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera(pagina, monkeypat
     _apri_assistente(pagina)
     expect(pagina.get_by_text(SOLO_SESSIONE)).to_be_visible()
     expect(pagina.get_by_text("tornerà attiva alla chiusura del programma")).to_be_visible()
+
+
+class _CancellaPoiNonLegge:
+    """Il portachiavi cancella la chiave, poi ogni lettura fallisce: l'eliminazione risponde 503, ma lo stato è
+    cambiato."""
+
+    def __init__(self):
+        self.valore = "sk-prova-salvata"
+        self.rotto = False
+
+    def get_password(self, s, u):
+        if self.rotto:
+            raise RuntimeError("lettura non riuscita")
+        return self.valore
+
+    def set_password(self, s, u, p):
+        self.valore = p
+
+    def delete_password(self, s, u):
+        self.valore = None
+        self.rotto = True
+
+
+def test_g62_01_eliminazione_fallita_rilegge_lo_stato(pagina, monkeypatch):
+    """G62-01 (audit giro 62): sul commit congelato, dopo un'eliminazione fallita (503) la sezione non si rileggeva e
+    continuava a dire «Una chiave è salvata», anche se lo stato era cambiato."""
+    kr = _CancellaPoiNonLegge()
+    monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+    pagina.stati_attesi = (503,)   # il 503 è voluto
+    _apri_assistente(pagina)
+    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+    pagina.get_by_role("button", name="Elimina la chiave").click()
+    expect(pagina.get_by_role("alert").filter(has_text="Non riesco a confermare l'eliminazione")).to_be_visible()
+    expect(pagina.get_by_text(NON_VERIFICABILE)).to_be_visible()
+    expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_have_count(0)

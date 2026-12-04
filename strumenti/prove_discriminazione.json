@@ -5253,5 +5253,45 @@
   "a": "else if (false) righe.push(",
   "test": "tests/test_ui.py::test_g61_02_sessione_con_chiave_salvata_avvisa_che_tornera",
   "atteso": "to_be_visible"
+ },
+ {
+  "id": "G62-01-ordine",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    kr = _kr()\n    if kr is None:\n        _SESSIONE.pop(servizio, None)\n",
+  "a": "    _SESSIONE.pop(servizio, None)\n    kr = _kr()\n    if kr is None:\n        _SESSIONE.pop(servizio, None)\n",
+  "test": "tests/test_giro62.py::test_g62_01_rotta_delete_fallita_lascia_la_chiave_di_sessione",
+  "atteso": "assert"
+ },
+ {
+  "id": "G62-01-eccezione",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    kr = _kr()\n    if kr is None:\n        _SESSIONE.pop(servizio, None)\n",
+  "a": "    _SESSIONE.pop(servizio, None)\n    kr = _kr()\n    if kr is None:\n        _SESSIONE.pop(servizio, None)\n",
+  "test": "tests/test_giro62.py::test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso[eccezione]",
+  "atteso": "sk-vecchia-di-prova"
+ },
+ {
+  "id": "G62-01-nota",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            if servizio in _SESSIONE else \"\")",
+  "a": "            if False else \"\")",
+  "test": "tests/test_giro62.py::test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso[ignora]",
+  "atteso": "resta in uso"
+ },
+ {
+  "id": "G62-01-interfaccia",
+  "file": "tutorprova/static/app.js",
+  "da": "} catch (e) { rileggiDopoErrore(c); throw e; }",
+  "a": "} catch (e) { throw e; }",
+  "test": "tests/test_ui.py::test_g62_01_eliminazione_fallita_rilegge_lo_stato",
+  "atteso": "to_be_visible"
+ },
+ {
+  "id": "G62-01-rilettura",
+  "file": "tutorprova/static/app.js",
+  "da": "  if (revisioneBozza === c.revisione && !campiModificati.size) { mostraVista(); return; }\n  avvisa(\"L'operazione non è riuscita",
+  "a": "  if (false) { mostraVista(); return; }\n  avvisa(\"L'operazione non è riuscita",
+  "test": "tests/test_ui.py::test_g62_01_eliminazione_fallita_rilegge_lo_stato",
+  "atteso": "to_be_visible"
  }
 ]

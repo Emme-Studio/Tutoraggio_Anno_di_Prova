@@ -421,6 +421,15 @@ function rinfrescaVistaSuperata() {
   avvisa("Salvataggio completato. La sezione era stata ricaricata durante il salvataggio e potrebbe mostrare dati precedenti: riaprila dopo aver salvato quello che stai scrivendo.");
 }
 
+// G62-01 (audit giro 62): un'operazione fallita può aver cambiato comunque qualcosa (per esempio il portachiavi ha
+// cancellato la chiave e poi non si è potuto rileggerlo): si rilegge la sezione se l'utente non sta scrivendo,
+// altrimenti lo si avvisa. Niente «Salvataggio completato»: l'operazione non è riuscita
+function rileggiDopoErrore(c) {
+  if (!document.getElementById("contenuto") || S.pid !== c.pid || S.vista !== c.vista) return;
+  if (revisioneBozza === c.revisione && !campiModificati.size) { mostraVista(); return; }
+  avvisa("L'operazione non è riuscita e lo stato potrebbe essere cambiato. Quello che stai scrivendo non è stato toccato: riapri la sezione per vedere lo stato attuale.", "errore");
+}
+
 function aggiornaDopoScrittura(c) {
   const stessaVista = generazioneVista === c.generazione && S.pid === c.pid && S.vista === c.vista;
   const nienteDopo = revisioneBozza === c.revisione;
@@ -1275,7 +1284,7 @@ async function vistaAssistente() {
       campo("Chiave API", chiave, "Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."),
       h("div", { class: "barra" },
         h("button", { onclick: () => carica(async () => { const c = contestoScrittura(chiave.closest(".scheda")); const r = await bloccaDurante(comandiChiave(), () => api("POST", `/api/chiavi/${servizio}`, { chiave: chiave.value }), TESTO_BLOCCO, `chiave:${servizio}`); if (r === undefined) return; chiave.value = ""; avvisa(r.avviso || "Chiave salvata.", r.avviso ? "errore" : "ok"); aggiornaDopoScrittura(c); }) }, "Salva la chiave"),
-        mostraEliminaChiave(chiaviPresenti, servizio) ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); const r = await bloccaDurante(comandiChiave(), () => api("DELETE", `/api/chiavi/${servizio}`), TESTO_BLOCCO, `chiave:${servizio}`); if (r && r.avviso) avvisa(r.avviso, "errore"); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null))));
+        mostraEliminaChiave(chiaviPresenti, servizio) ? h("button", { class: "secondario", onclick: () => carica(async () => { const c = contestoScrittura(); let r; try { r = await bloccaDurante(comandiChiave(), () => api("DELETE", `/api/chiavi/${servizio}`), TESTO_BLOCCO, `chiave:${servizio}`); } catch (e) { rileggiDopoErrore(c); throw e; } if (r && r.avviso) avvisa(r.avviso, "errore"); aggiornaDopoScrittura(c); }) }, "Elimina la chiave") : null))));
   }
   // ---- richiesta
   const scelti = new Set();

@@ -191,9 +191,12 @@ def elimina_chiave(servizio: str) -> str:
 
 
 def _elimina(servizio: str) -> str:
-    _SESSIONE.pop(servizio, None)
+    # G62-01 (audit giro 62): la chiave della sessione si toglie solo quando l'esito è riuscito o con l'avviso del
+    # portachiavi non raggiungibile; se la cancellazione dal portachiavi fallisce resta in uso, altrimenti la chiave
+    # salvata in precedenza diventerebbe subito quella usata, mentre l'operazione risulta fallita
     kr = _kr()
     if kr is None:
+        _SESSIONE.pop(servizio, None)
         # G60-01 (audit giro 60): la chiave della sessione è tolta, ma il portachiavi non è raggiungibile: non si
         # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza
         return AVVISO_PRECEDENTE_NON_VERIFICABILE
@@ -203,11 +206,20 @@ def _elimina(servizio: str) -> str:
         ancora = kr.get_password(APP_SLUG, servizio)
     except Exception as e:  # noqa: BLE001
         if _senza_portachiavi(e):
+            _SESSIONE.pop(servizio, None)
             return AVVISO_PRECEDENTE_NON_VERIFICABILE  # G60-01: stessa forma
         raise ErroreDominio("Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema "
                             f"({type(e).__name__}). La chiave potrebbe essere ancora salvata: riprova o "
-                            "rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac).", 503)
+                            "rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."
+                            + _nota_sessione(servizio), 503)
     if ancora:
         raise ErroreDominio("La chiave risulta ancora nel portachiavi del sistema dopo l'eliminazione: rimuovila da "
-                            "Gestione credenziali (Windows) o Accesso Portachiavi (Mac).", 503)
+                            "Gestione credenziali (Windows) o Accesso Portachiavi (Mac)." + _nota_sessione(servizio),
+                            503)
+    _SESSIONE.pop(servizio, None)
     return ""
+
+
+def _nota_sessione(servizio: str) -> str:
+    return (" La chiave di questa sessione resta in uso finché l'eliminazione non riesce."
+            if servizio in _SESSIONE else "")

@@ -1,0 +1,152 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt62
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 115 items / 109 deselected / 6 selected
+
+tests/test_giro62.py FFF..                                               [ 83%]
+tests/test_ui.py F                                                       [100%]
+
+=================================== FAILURES ===================================
+___ test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso[eccezione] ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb11688afd0>
+comportamento = 'eccezione'
+
+    @pytest.mark.parametrize("comportamento", ["eccezione", "ignora"])
+    def test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso(monkeypatch, comportamento):
+        kr = _Ostinato(comportamento)
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        chiavi._SESSIONE["openai"] = "sk-nuova-di-prova"
+        with pytest.raises(ErroreDominio) as e:
+            chiavi.elimina_chiave("openai")
+>       assert chiavi.leggi_chiave("openai") == "sk-nuova-di-prova"
+E       AssertionError: assert 'sk-vecchia-di-prova' == 'sk-nuova-di-prova'
+E         
+E         - sk-nuova-di-prova
+E         ?    ---
+E         + sk-vecchia-di-prova
+E         ?     +++++
+
+tests/test_giro62.py:67: AssertionError
+_____ test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso[ignora] _____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb1176defd0>
+comportamento = 'ignora'
+
+    @pytest.mark.parametrize("comportamento", ["eccezione", "ignora"])
+    def test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso(monkeypatch, comportamento):
+        kr = _Ostinato(comportamento)
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        chiavi._SESSIONE["openai"] = "sk-nuova-di-prova"
+        with pytest.raises(ErroreDominio) as e:
+            chiavi.elimina_chiave("openai")
+>       assert chiavi.leggi_chiave("openai") == "sk-nuova-di-prova"
+E       AssertionError: assert 'sk-vecchia-di-prova' == 'sk-nuova-di-prova'
+E         
+E         - sk-nuova-di-prova
+E         ?    ---
+E         + sk-vecchia-di-prova
+E         ?     +++++
+
+tests/test_giro62.py:67: AssertionError
+________ test_g62_01_rotta_delete_fallita_lascia_la_chiave_di_sessione _________
+
+client = <FlaskClient <Flask 'tutorprova.server'>>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb116e745f0>
+
+    def test_g62_01_rotta_delete_fallita_lascia_la_chiave_di_sessione(client, monkeypatch):
+        kr = _Ostinato("ignora")
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        chiavi._SESSIONE["openai"] = "sk-nuova-di-prova"
+        r = client.delete("/api/chiavi/openai", headers=H)
+        assert r.status_code == 503
+        dati = client.get("/api/chiavi").get_json()
+>       assert dati["solo_sessione"]["openai"] is True and dati["stato_portachiavi"]["openai"] == "presente"
+E       assert (False is True)
+
+tests/test_giro62.py:78: AssertionError
+______________ test_g62_01_eliminazione_fallita_rilegge_lo_stato _______________
+
+pagina = <Page url='http://127.0.0.1:50181/'>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fb116c48650>
+
+    def test_g62_01_eliminazione_fallita_rilegge_lo_stato(pagina, monkeypatch):
+        """G62-01 (audit giro 62): sul commit congelato, dopo un'eliminazione fallita (503) la sezione non si rileggeva e
+        continuava a dire «Una chiave è salvata», anche se lo stato era cambiato."""
+        kr = _CancellaPoiNonLegge()
+        monkeypatch.setattr(chiavi, "_kr", lambda: kr)
+        pagina.stati_attesi = (503,)   # il 503 è voluto
+        _apri_assistente(pagina)
+        expect(pagina.get_by_text("Una chiave è salvata (non viene mai mostrata).")).to_be_visible()
+        pagina.get_by_role("button", name="Elimina la chiave").click()
+        expect(pagina.get_by_role("alert").filter(has_text="Non riesco a confermare l'eliminazione")).to_be_visible()
+>       expect(pagina.get_by_text(NON_VERIFICABILE)).to_be_visible()
+E       AssertionError: Locator expected to be visible
+E       Actual value: None
+E       Error: element(s) not found 
+E       Call log:
+E         - Expect "to_be_visible" get_by_text("Non è possibile verificare se una chiave è salvata") with timeout 5000ms
+E         - waiting for get_by_text("Non è possibile verificare se una chiave è salvata")
+E       
+E       Aria snapshot:
+E       - link "Vai al contenuto":
+E         - /url: "#contenuto"
+E       - status:
+E         - alert: "Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema (RuntimeError). La chiave potrebbe essere ancora salvata: riprova o rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."
+E       - banner:
+E         - heading "Tutor & Prova" [level=1]
+E         - text: "Tutor: Prova tutor"
+E         - button "Nuovo percorso"
+E         - text: Condivisione spenta (nessuna cartella di scambio).
+E       - navigation "Sezioni":
+E         - button "Scadenzario"
+E         - button "Ore"
+E         - button "Giorni di servizio"
+E         - button "Documenti"
+E         - button "Punti aperti"
+E         - button "Condivisione"
+E         - button "Assistente AI"
+E         - button "Impostazioni"
+E       - main:
+E         - heading "Assistente AI" [level=2]
+E         - strong: L'assistente è acceso.
+E         - button "Spegni l'assistente"
+E         - text: Servizio
+E         - combobox "Servizio":
+E           - option "Ponte copia-incolla (nessuna chiave, nessun invio dal programma)"
+E           - option "OpenAI" [selected]
+E           - option "Anthropic"
+E           - 'option "Google Gemini (nel SEE i termini Google chiedono i servizi a pagamento: vedi la guida)"'
+E           - option "Ollama (installato sul tuo computer; i modelli «cloud» inviano i dati in rete)"
+E         - text: Modello (puoi cambiarlo se il fornitore lo rinomina)
+E         - textbox "Modello (puoi cambiarlo se il fornitore lo rinomina)": gpt-6-luna
+E         - button "Salva la scelta"
+E         - paragraph
+E         - heading "Chiave API di OpenAI" [level=3]
+E         - paragraph: Una chiave è salvata (non viene mai mostrata).
+E         - text: Chiave API
+E         - textbox "Chiave API Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto."
+E         - text: Viene tenuta nel portachiavi del sistema; se non c'è, vale solo finché il programma resta aperto.
+E         - button "Salva la chiave"
+E         - button "Elimina la chiave"
+E         - heading "Chiedi all'assistente" [level=3]
+E         - text: Cosa vuoi chiedere?
+E         - 'textbox "Cosa vuoi chiedere? Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."'
+E         - text: "Per esempio: «Elenca i compiti con scadenza nel decreto di nomina»."
+E         - paragraph: "Non c'è ancora nessun documento caricato: caricane uno nella sezione Documenti."
+E         - paragraph: Il testo dei documenti scelti viene inviato a OpenAI.
+E         - button "Invia la richiesta all'assistente"
+E         - heading "Proposte dell'assistente" [level=3]
+E         - paragraph: Nessuna proposta in attesa.
+
+tests/test_ui.py:2715: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro62.py::test_g62_01_eliminazione_riuscita_toglie_tutto
+PASSED tests/test_giro62.py::test_g62_01_senza_portachiavi_toglie_la_sessione_con_l_avviso
+FAILED tests/test_giro62.py::test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso[eccezione]
+FAILED tests/test_giro62.py::test_g62_01_eliminazione_fallita_non_cambia_la_chiave_in_uso[ignora]
+FAILED tests/test_giro62.py::test_g62_01_rotta_delete_fallita_lascia_la_chiave_di_sessione
+FAILED tests/test_ui.py::test_g62_01_eliminazione_fallita_rilegge_lo_stato - ...
+================= 4 failed, 2 passed, 109 deselected in 6.11s ==================

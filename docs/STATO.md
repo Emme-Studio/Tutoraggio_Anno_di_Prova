@@ -1337,3 +1337,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 62 inviato** a ChatGPT il 2026-12-04 alle 01:50 circa, sul commit 2728a7a (codice 0d68e25 + evidenze CI).
   Allegati `codice.zip` (2 270 384 byte, sha256 b96a0ca18c5bbddd…) e `CONTESTO.md` (sha256 f9b99960c924982d…).
   Conversazione https://chatgpt.com/c/6b120e38-baa4-83eb-92b9-c29b99b32bac. Prompt identico al giro 61 tranne il numero.
+
+## Audit giro 62 (ChatGPT, commit 2728a7a) — esito e rimediazione (rev69)
+
+- Verdetto 8,5/10. 1 Alto condizionato (eliminazione fallita: la chiave salvata in precedenza diventava quella in
+  uso; interfaccia non riletta). Sintesi: `LAVORI/AUDIT/giro62/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-099, `LAVORI/AUDIT/giro62/RIMEDIAZIONE.md`. Test nuovi: 5 in `tests/test_giro62.py` (4
+  funzioni, una su due casi), 1 in `tests/test_ui.py`; su 2728a7a 4 rossi per la ragione attesa, 2 protettivi verdi.
+- Suite: 1567/1567 verdi su Linux (1561 + 6), su una copia verificata dell'albero.
+- Prove di discriminazione: 631/631 (5 nuove), dalle 02:11 alle 02:52; impronte dei 22 file perturbabili coincidenti
+  prima e dopo.
