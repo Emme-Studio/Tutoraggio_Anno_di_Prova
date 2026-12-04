@@ -5121,8 +5121,8 @@
  {
   "id": "G59-02",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "                if kr.get_password(APP_SLUG, servizio) != chiave:\n",
-  "a": "                if False:\n",
+  "da": "                if kr.get_password(APP_SLUG, servizio) != chiave:\n                    raise RuntimeError(\"il portachiavi non ha conservato la chiave\")\n",
+  "a": "                if False:\n                    raise RuntimeError(\"il portachiavi non ha conservato la chiave\")\n",
   "test": "tests/test_giro59.py::test_g59_02_salvataggio_non_conservato_non_e_persistente",
   "atteso": "assert"
  },
@@ -5348,6 +5348,38 @@
   "da": "    return backend, None\n",
   "a": "    return keyring, None\n",
   "test": "tests/test_giro63.py::test_g64_01_salvataggio_fallito_toglie_la_precedente_nel_percorso_reale",
+  "atteso": "assert"
+ },
+ {
+  "id": "G65-01",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "                altre = _togli_chiavi_diverse(kr, servizio, chiave)\n",
+  "a": "                altre = \"pulito\"\n",
+  "test": "tests/test_giro63.py::test_g65_01_salvataggio_riuscito_toglie_la_precedente_dagli_altri_componenti",
+  "atteso": "sk-vecchia"
+ },
+ {
+  "id": "G65-01-rimasta",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "                rimasta = True\n",
+  "a": "                rimasta = False\n",
+  "test": "tests/test_giro63.py::test_g65_01_precedente_che_non_si_toglie_e_dichiarata",
+  "atteso": "assert"
+ },
+ {
+  "id": "G65-01-incerta",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            incerta = True\n    return \"rimasta\"",
+  "a": "            incerta = False\n    return \"rimasta\"",
+  "test": "tests/test_giro63.py::test_g65_01_componente_non_leggibile_e_dichiarato_incerto",
+  "atteso": "assert"
+ },
+ {
+  "id": "G65-01-diverse",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            if valore is not None and valore != nuova:\n                b.delete_password(APP_SLUG, servizio)\n",
+  "a": "            if valore is not None:\n                b.delete_password(APP_SLUG, servizio)\n",
+  "test": "tests/test_giro63.py::test_g65_01_stessa_chiave_in_piu_componenti_non_si_tocca",
   "atteso": "assert"
  }
 ]

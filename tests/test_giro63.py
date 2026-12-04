@@ -170,3 +170,57 @@ def test_g64_01_salvataggio_riuscito_nel_percorso_reale(portachiavi_attivo):
     portachiavi_attivo(_Catena([primo, secondo]))
     assert chiavi.imposta_chiave("openai", "sk-nuova-di-prova") == {"persistente": True, "avviso": ""}
     assert primo.valore == "sk-nuova-di-prova" and chiavi.leggi_chiave("openai") == "sk-nuova-di-prova"
+
+
+# ---------------------------------------------------------------- G65-01 (audit giro 65)
+# Salvataggio riuscito in un portachiavi composto con una chiave precedente in un altro componente. Percorso reale
+# (keyring.set_keyring, nessuna sostituzione di `_kr`). Sul commit congelato d6e1314 la chiave precedente restava,
+# senza avviso (LAVORI/AUDIT/giro65/ROSSO_SU_d6e1314.txt).
+
+
+class _SistemaNonLeggibile(_SistemaFinto):
+    def get_password(self, s, u):
+        raise RuntimeError("lettura non riuscita")
+
+
+class _SistemaCheNonCancella(_SistemaFinto):
+    def delete_password(self, s, u):
+        pass   # risponde senza cancellare
+
+
+_SistemaNonLeggibile.__module__ = "keyring.backends.SecretService"
+_SistemaCheNonCancella.__module__ = "keyring.backends.SecretService"
+
+
+def test_g65_01_salvataggio_riuscito_toglie_la_precedente_dagli_altri_componenti(portachiavi_attivo):
+    primo, secondo = _SistemaFinto(), _SistemaFinto("sk-vecchia")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+    assert esito == {"persistente": True, "avviso": ""}
+    assert primo.valore == "sk-nuova-di-prova" and secondo.valore is None
+    primo.valore = None                         # il primo componente non ha più la chiave
+    assert chiavi.leggi_chiave("openai") is None, "la chiave precedente non deve poter tornare"
+
+
+def test_g65_01_precedente_che_non_si_toglie_e_dichiarata(portachiavi_attivo):
+    primo, secondo = _SistemaFinto(), _SistemaCheNonCancella("sk-vecchia")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+    assert esito["persistente"] is True and esito.get("precedente_rimasta") is True
+    assert "ancora in un altro portachiavi" in esito["avviso"]
+
+
+def test_g65_01_componente_non_leggibile_e_dichiarato_incerto(portachiavi_attivo):
+    primo, secondo = _SistemaFinto(), _SistemaNonLeggibile()
+    portachiavi_attivo(_Catena([primo, secondo]))
+    # la catena di keyring si ferma al primo componente che ha la chiave: la lettura aggregata riesce
+    esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+    assert esito["persistente"] is True and esito.get("precedente_incerta") is True
+
+
+def test_g65_01_stessa_chiave_in_piu_componenti_non_si_tocca(portachiavi_attivo):
+    """Protettivo: una copia uguale alla nuova chiave in un altro componente non è una chiave precedente."""
+    primo, secondo = _SistemaFinto(), _SistemaFinto("sk-nuova-di-prova")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    assert chiavi.imposta_chiave("openai", "sk-nuova-di-prova") == {"persistente": True, "avviso": ""}
+    assert secondo.valore == "sk-nuova-di-prova"

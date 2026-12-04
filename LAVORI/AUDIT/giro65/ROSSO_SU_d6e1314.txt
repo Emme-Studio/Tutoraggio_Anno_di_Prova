@@ -1,0 +1,61 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt65
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 13 items / 9 deselected / 4 selected
+
+tests/test_giro63.py FFF.                                                [100%]
+
+=================================== FAILURES ===================================
+_ test_g65_01_salvataggio_riuscito_toglie_la_precedente_dagli_altri_componenti _
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7f4ec4587240>
+
+    def test_g65_01_salvataggio_riuscito_toglie_la_precedente_dagli_altri_componenti(portachiavi_attivo):
+        primo, secondo = _SistemaFinto(), _SistemaFinto("sk-vecchia")
+        portachiavi_attivo(_Catena([primo, secondo]))
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+        assert esito == {"persistente": True, "avviso": ""}
+>       assert primo.valore == "sk-nuova-di-prova" and secondo.valore is None
+E       AssertionError: assert ('sk-nuova-di-prova' == 'sk-nuova-di-prova'
+E         
+E           sk-nuova-di-prova and 'sk-vecchia' is None)
+E        +  where 'sk-vecchia' = <keyring.backends.SecretService._SistemaFinto object at 0x7f4ec45b7610>.valore
+
+tests/test_giro63.py:200: AssertionError
+____________ test_g65_01_precedente_che_non_si_toglie_e_dichiarata _____________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7f4ec44731a0>
+
+    def test_g65_01_precedente_che_non_si_toglie_e_dichiarata(portachiavi_attivo):
+        primo, secondo = _SistemaFinto(), _SistemaCheNonCancella("sk-vecchia")
+        portachiavi_attivo(_Catena([primo, secondo]))
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+>       assert esito["persistente"] is True and esito.get("precedente_rimasta") is True
+E       AssertionError: assert (True is True and None is True)
+E        +  where None = <built-in method get of dict object at 0x7f4ec44da9c0>('precedente_rimasta')
+E        +    where <built-in method get of dict object at 0x7f4ec44da9c0> = {'persistente': True, 'avviso': ''}.get
+
+tests/test_giro63.py:209: AssertionError
+__________ test_g65_01_componente_non_leggibile_e_dichiarato_incerto ___________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7f4ec4473b00>
+
+    def test_g65_01_componente_non_leggibile_e_dichiarato_incerto(portachiavi_attivo):
+        primo, secondo = _SistemaFinto(), _SistemaNonLeggibile()
+        portachiavi_attivo(_Catena([primo, secondo]))
+        # la catena di keyring si ferma al primo componente che ha la chiave: la lettura aggregata riesce
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+>       assert esito["persistente"] is True and esito.get("precedente_incerta") is True
+E       AssertionError: assert (True is True and None is True)
+E        +  where None = <built-in method get of dict object at 0x7f4ec44d7600>('precedente_incerta')
+E        +    where <built-in method get of dict object at 0x7f4ec44d7600> = {'persistente': True, 'avviso': ''}.get
+
+tests/test_giro63.py:218: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro63.py::test_g65_01_stessa_chiave_in_piu_componenti_non_si_tocca
+FAILED tests/test_giro63.py::test_g65_01_salvataggio_riuscito_toglie_la_precedente_dagli_altri_componenti
+FAILED tests/test_giro63.py::test_g65_01_precedente_che_non_si_toglie_e_dichiarata
+FAILED tests/test_giro63.py::test_g65_01_componente_non_leggibile_e_dichiarato_incerto
+================== 3 failed, 1 passed, 9 deselected in 0.20s ===================

@@ -90,7 +90,24 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
                 # si rilegge, e vale come salvata solo se coincide
                 if kr.get_password(APP_SLUG, servizio) != chiave:
                     raise RuntimeError("il portachiavi non ha conservato la chiave")
+                # G65-01 (audit giro 65): in un portachiavi composto la nuova chiave va nel primo componente; una
+                # chiave diversa salvata in un altro componente resterebbe lì e potrebbe tornare in uso
+                # (si tolgono solo valori diversi dalla nuova chiave, componente per componente: la nuova non si tocca)
+                altre = _togli_chiavi_diverse(kr, servizio, chiave)
                 _SESSIONE.pop(servizio, None)
+                etichetta = ETICHETTE[servizio]
+                if altre == "rimasta":
+                    return {"persistente": True, "precedente_rimasta": True,
+                            "avviso": f"La nuova chiave di {etichetta} è salvata, ma una chiave precedente è ancora "
+                                      "in un altro portachiavi del sistema: se quello in uso cambia, potrebbe tornare "
+                                      "attiva. Rimuovila da Gestione credenziali (Windows), Accesso Portachiavi (Mac) "
+                                      "o dal portachiavi del tuo sistema."}
+                if altre == "incerta":
+                    return {"persistente": True, "precedente_incerta": True,
+                            "avviso": f"La nuova chiave di {etichetta} è salvata, ma non è stato possibile verificare "
+                                      "tutti i portachiavi del sistema: una chiave precedente potrebbe essere ancora "
+                                      "salvata in uno di essi e tornare attiva. Controlla in Gestione credenziali "
+                                      "(Windows), Accesso Portachiavi (Mac) o nel portachiavi del tuo sistema."}
                 return {"persistente": True, "avviso": ""}
             except Exception:  # noqa: BLE001
                 # G58-02 (audit giro 58): la nuova chiave non è stata salvata; una chiave precedente rimasta nel
@@ -152,6 +169,29 @@ def _cancella_dove_presente(kr, servizio: str) -> None:
                 errore = e
     if errore is not None:
         raise errore
+
+
+def _togli_chiavi_diverse(kr, servizio: str, nuova: str) -> str:
+    """G65-01 (audit giro 65): dopo un salvataggio riuscito toglie da ogni componente le chiavi diverse da quella appena
+    salvata, poi rilegge ogni componente. Restituisce "pulito", "rimasta" (accertato) o "incerta" (un componente non
+    si è potuto leggere)."""
+    componenti = _componenti(kr)
+    for b in componenti:
+        try:
+            valore = b.get_password(APP_SLUG, servizio)
+            if valore is not None and valore != nuova:
+                b.delete_password(APP_SLUG, servizio)
+        except Exception:  # noqa: BLE001
+            pass   # si prosegue con gli altri; la rilettura dirà com'è andata
+    rimasta = incerta = False
+    for b in componenti:
+        try:
+            valore = b.get_password(APP_SLUG, servizio)
+            if valore is not None and valore != nuova:
+                rimasta = True
+        except Exception:  # noqa: BLE001
+            incerta = True
+    return "rimasta" if rimasta else "incerta" if incerta else "pulito"
 
 
 def _togli_precedente(kr, servizio: str) -> str:

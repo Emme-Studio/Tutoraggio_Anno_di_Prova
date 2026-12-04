@@ -1386,3 +1386,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 65 inviato** a ChatGPT il 2026-12-04 alle 06:12 circa, sul commit d6e1314 (codice 297ef97 + evidenze CI).
   Allegati `codice.zip` (2 292 910 byte, sha256 e75b3769fa307293…) e `CONTESTO.md` (sha256 bb2aaab3aefbd129…).
   Conversazione https://chatgpt.com/c/6b124bbb-9db8-83ed-93af-a177828e9d3e. Prompt identico al giro 64 tranne il numero.
+
+## Audit giro 65 (ChatGPT, commit d6e1314) — esito e rimediazione (rev72)
+
+- Verdetto 8,5/10. 1 Alto condizionato (salvataggio riuscito con una chiave precedente in un altro componente del
+  portachiavi composto). Sintesi: `LAVORI/AUDIT/giro65/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-102, `LAVORI/AUDIT/giro65/RIMEDIAZIONE.md`. Test nuovi: 4 in `tests/test_giro63.py` (sezione
+  G65-01, percorso reale); su d6e1314 3 rossi per la ragione attesa, 1 protettivo verde.
+- Suite: 1580/1580 verdi su Linux (1576 + 4), su una copia verificata dell'albero.
+- Prove di discriminazione: 642/642 (4 nuove, 1 riposizionata), dalle 06:33 alle 07:28; impronte dei 22 file
+  perturbabili coincidenti prima e dopo.
