@@ -1380,3 +1380,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   rieseguito da capo; i lotti 0–4 erano completi.
 - Prove di discriminazione: 638/638 (3 nuove), dalle 04:46 alle 05:45 (con la ripresa descritta sopra); impronte dei
   22 file perturbabili coincidenti prima e dopo.
+- **CI rev71 (297ef97):** 1576/1576 su ubuntu, macOS e windows (secondo tentativo: al primo il job ubuntu era fermo
+  nell'installazione di Chromium, annullato e rilanciato); eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS al
+  primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 65 preparato su questo codice.
