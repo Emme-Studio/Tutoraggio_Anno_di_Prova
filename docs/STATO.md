@@ -1383,3 +1383,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev71 (297ef97):** 1576/1576 su ubuntu, macOS e windows (secondo tentativo: al primo il job ubuntu era fermo
   nell'installazione di Chromium, annullato e rilanciato); eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS al
   primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 65 preparato su questo codice.
+- **Audit giro 65 inviato** a ChatGPT il 2026-12-04 alle 06:12 circa, sul commit d6e1314 (codice 297ef97 + evidenze CI).
+  Allegati `codice.zip` (2 292 910 byte, sha256 e75b3769fa307293…) e `CONTESTO.md` (sha256 bb2aaab3aefbd129…).
+  Conversazione https://chatgpt.com/c/6b124bbb-9db8-83ed-93af-a177828e9d3e. Prompt identico al giro 64 tranne il numero.
