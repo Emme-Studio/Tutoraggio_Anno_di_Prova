@@ -1508,3 +1508,10 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Criterio di arresto raggiunto:** zero Critici e zero Alti nei giri 69 e 70; i Medi (2) e i Bassi (3) dei due giri
   chiusi. Nessun giro di audit dopo la correzione dei due Bassi del giro 70. Restano: collaudo di livello C e le
   decisioni del committente (merge su main e release, nome, licenza, Gemini, firma degli eseguibili).
+
+## Decisione del committente — 2026-12-04, 18:27
+
+- Massimo non è al PC e chiede se hanno senso altri giri; se sì, ottimizzati. Regola che ho proposto e applico:
+  un giro 71 di conferma su rev77. Se non trova Critici né Alti: correggo eventuali Medi e Bassi, nessun altro giro,
+  stop (collaudo di livello C domani). Se trova un Alto: correzione e un solo giro 72. Limite: entro le 8:00 del
+  5 dicembre, senza lasciare nulla a metà.
