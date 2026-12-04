@@ -1503,3 +1503,8 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   due test rafforzati. Prove: 2 nuove, 1 riposizionata, 664 in tutto. Nessun altro giro di audit dopo questa correzione.
 - Prove di discriminazione: 664/664, dalle 16:16 alle 17:17; impronte coincidenti. Suite completa a prove finite,
   senza nulla in parallelo: **1608/1608 verdi** (1605 + 3).
+- **CI rev77 (aa9b4f4):** 1608/1608 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  tutti al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`.
+- **Criterio di arresto raggiunto:** zero Critici e zero Alti nei giri 69 e 70; i Medi (2) e i Bassi (3) dei due giri
+  chiusi. Nessun giro di audit dopo la correzione dei due Bassi del giro 70. Restano: collaudo di livello C e le
+  decisioni del committente (merge su main e release, nome, licenza, Gemini, firma degli eseguibili).
