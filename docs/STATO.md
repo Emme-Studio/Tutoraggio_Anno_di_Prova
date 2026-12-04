@@ -1487,3 +1487,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   discriminato nell'esecuzione completa (ancora finita sul ramo nuovo): riposizionata e rieseguita da sola, discrimina.
   Impronte dei 23 file perturbabili coincidenti prima e dopo.
 - Suite completa a prove finite, senza nulla in parallelo: **1605/1605 verdi** (1596 + 9).
+- **CI rev76 (eb8595e):** 1605/1605 su ubuntu, macOS e windows al primo tentativo; eseguibili con `AUTOTEST OK 0.1.0`
+  (macOS al secondo tentativo: job annullato senza runner, rilanciato). Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit
+  giro 70 (conferma) preparato su questo codice.
