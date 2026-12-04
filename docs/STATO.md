@@ -1452,3 +1452,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   windows (`test_g8_02…`: server di prova locale «non raggiungibile»), causa non indagata, verde rilanciando con lo
   stesso commit. Eseguibili con `AUTOTEST OK 0.1.0` al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro
   69 preparato su questo codice.
+- **Audit giro 69 inviato** a ChatGPT il 2026-12-04 alle 12:25 circa, sul commit 7d79d8c (codice 4e774c3 + evidenze CI).
+  Allegati `codice.zip` (2 320 779 byte, sha256 266a31e865cbec48…) e `CONTESTO.md` (sha256 f4366f4d8dcee8e5…).
+  Conversazione https://chatgpt.com/c/6b12a31f-0aec-83ed-8e8b-07a46c236c71. Prompt identico al giro 68 tranne il numero.
