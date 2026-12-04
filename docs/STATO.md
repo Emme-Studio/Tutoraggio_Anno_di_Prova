@@ -1518,3 +1518,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 71 inviato** a ChatGPT il 2026-12-04 alle 18:29 circa, sul commit 03ae03c (codice aa9b4f4 + evidenze CI).
   Allegati `codice.zip` (2 337 460 byte, sha256 974ea63b558359e6…) e `CONTESTO.md` (sha256 01ca04e8050de55e…).
   Conversazione https://chatgpt.com/c/6b12f853-1f4c-83ed-8f64-3b7a99ac71ba. Prompt identico al giro 70 tranne il numero.
+
+## Audit giro 71 (ChatGPT, commit 03ae03c) — esito e chiusura (rev78)
+
+- Verdetto 9,0/10. **0 Critici, 0 Alti**, 1 Medio (G71-03), 2 Bassi (G71-01, G71-02). Terzo giro consecutivo senza
+  Alti. Sintesi: `LAVORI/AUDIT/giro71/RISPOSTA_CHATGPT_SINTESI.md`.
+- Per la regola delle 18:27: corretti tutti e tre, senza altri giri. D-108, `LAVORI/AUDIT/giro71/RIMEDIAZIONE.md`.
+  Test nuovi: 7 esecuzioni in `tests/test_giro71.py` (6 rosse su 03ae03c, 1 protettiva verde). Trovato da me: stessa
+  forma nelle esportazioni Excel e calendario, corretta.
+- Prove di discriminazione: 670/670 (6 nuove), dalle 18:49 alle 19:46; impronte coincidenti. Suite completa a prove finite,
+  senza nulla in parallelo: **1615/1615 verdi** (1608 + 7).

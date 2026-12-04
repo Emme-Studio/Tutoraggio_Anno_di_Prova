@@ -7,6 +7,7 @@ Nessuna cancellazione: un documento eliminato viene spostato in quarantena (rego
 from __future__ import annotations
 
 import contextvars
+import errno
 import hashlib
 import re
 import shutil
@@ -528,10 +529,25 @@ def carica_da_bytes(a: Archivio, ruolo: str, percorso_id: str, tipo: str, nome_f
     # G22-01 (audit giro 22): l'estensione sanificata e quella del nome originale si confrontano in carica_documento
     if not contenuto:
         raise ErroreDominio("Il file ricevuto è vuoto.")
-    with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
+    # G71-03 (audit giro 71): la cartella temporanea e il file provvisorio possono non riuscire (disco pieno, cartella
+    # temporanea non scrivibile): errore che spiega, prima di toccare l'archivio
+    try:
+        cartella_tmp = tempfile.TemporaryDirectory(prefix="tutorprova_")
+    except OSError as e:
+        raise ErroreDominio(_motivo_provvisorio(e), 503) from None
+    with cartella_tmp as tmp:
         provvisorio = Path(tmp) / nome
-        provvisorio.write_bytes(contenuto)
+        try:
+            provvisorio.write_bytes(contenuto)
+        except OSError as e:
+            raise ErroreDominio(_motivo_provvisorio(e), 503) from None
         return carica_documento(a, ruolo, percorso_id, tipo, provvisorio, nome_originale=originale)
+
+
+def _motivo_provvisorio(e: OSError) -> str:
+    causa = "il disco è pieno" if e.errno == errno.ENOSPC else f"il sistema ha risposto: {e.strerror or 'errore'}"
+    return (f"Non riesco a preparare il documento ricevuto nella cartella temporanea del sistema ({causa}). "
+            "Nessun documento è stato aggiunto. Libera spazio sul disco, poi riprova.")
 
 
 def leggi_documento(a: Archivio, documento_id: str) -> dict:

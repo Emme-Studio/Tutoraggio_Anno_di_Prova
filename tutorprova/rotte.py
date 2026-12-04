@@ -6,6 +6,7 @@ Le rotte non contengono regole di dominio: chiamano `dominio`, `documenti`, `esp
 
 from __future__ import annotations
 
+import errno
 import functools
 import io
 import json
@@ -437,6 +438,13 @@ def registra(app) -> None:
 
     # ------------------------------------------------------------ esportazioni
 
+    def _errore_file_temporaneo(e: OSError) -> ErroreDominio:
+        # G71-03 (§4.2, trovato dall'autore): come per il caricamento dei documenti, un errore nella cartella
+        # temporanea del sistema (disco pieno) diventa un errore che spiega, non un «errore imprevisto»
+        causa = "il disco è pieno" if e.errno == errno.ENOSPC else f"il sistema ha risposto: {e.strerror or 'errore'}"
+        return ErroreDominio(f"Non riesco a preparare il file da scaricare nella cartella temporanea del sistema "
+                             f"({causa}). Libera spazio sul disco, poi riprova.", 503)
+
     def nome_base(pid: str) -> str:
         p = dominio.leggi_percorso(arch(), pid)
         return "scadenzario_" + p["anno_scolastico"].replace("/", "-")
@@ -445,9 +453,12 @@ def registra(app) -> None:
     def api_esporta_xlsx(pid):
         r = ruolo()
         nome = nome_base(pid) + ".xlsx"
-        with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
-            dest = esporta.scadenzario_xlsx(arch(), r, pid, Path(tmp) / "scadenzario.xlsx")
-            dati = dest.read_bytes()
+        try:
+            with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
+                dest = esporta.scadenzario_xlsx(arch(), r, pid, Path(tmp) / "scadenzario.xlsx")
+                dati = dest.read_bytes()
+        except OSError as e:
+            raise _errore_file_temporaneo(e) from None
         return send_file(io.BytesIO(dati), as_attachment=True, download_name=nome,
                          mimetype="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
 
@@ -455,9 +466,12 @@ def registra(app) -> None:
     def api_esporta_ics(pid):
         ruolo()
         nome = nome_base(pid) + ".ics"
-        with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
-            dest = esporta.scadenze_ics(arch(), pid, Path(tmp) / "scadenze.ics")
-            dati = dest.read_bytes()
+        try:
+            with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
+                dest = esporta.scadenze_ics(arch(), pid, Path(tmp) / "scadenze.ics")
+                dati = dest.read_bytes()
+        except OSError as e:
+            raise _errore_file_temporaneo(e) from None
         return send_file(io.BytesIO(dati), as_attachment=True, download_name=nome, mimetype="text/calendar")
 
     @app.get("/api/backup")

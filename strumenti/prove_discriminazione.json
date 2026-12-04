@@ -5557,5 +5557,53 @@
   "a": ".",
   "test": "tests/test_ui.py::test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud",
   "atteso": "to_contain_text"
+ },
+ {
+  "id": "G71-01",
+  "file": "tutorprova/config.py",
+  "da": "        if p.is_dir():\n            raise ErroreDominio(f\"Non riesco a salvare le impostazioni: al posto",
+  "a": "        if False:\n            raise ErroreDominio(f\"Non riesco a salvare le impostazioni: al posto",
+  "test": "tests/test_giro71.py::test_g71_01_cartella_al_posto_del_file_delle_impostazioni",
+  "atteso": "assert"
+ },
+ {
+  "id": "G71-02",
+  "file": "tutorprova/config.py",
+  "da": "errno.ENOTDIR: \"uno degli elementi del percorso è un file e non una cartella\",",
+  "a": "errno.ENOTDIR: \"al posto della cartella o della sua sottocartella «documenti» c'è un file\",",
+  "test": "tests/test_giro71.py::test_g71_02_file_piu_a_monte_del_percorso",
+  "atteso": "assert"
+ },
+ {
+  "id": "G71-03-file",
+  "file": "tutorprova/documenti.py",
+  "da": "        except OSError as e:\n            raise ErroreDominio(_motivo_provvisorio(e), 503) from None\n        return carica_documento",
+  "a": "        except ZeroDivisionError as e:\n            raise ErroreDominio(_motivo_provvisorio(e), 503) from None\n        return carica_documento",
+  "test": "tests/test_giro71.py::test_g71_03_disco_pieno_nel_file_provvisorio",
+  "atteso": "No space left"
+ },
+ {
+  "id": "G71-03-cartella",
+  "file": "tutorprova/documenti.py",
+  "da": "    except OSError as e:\n        raise ErroreDominio(_motivo_provvisorio(e), 503) from None\n    with cartella_tmp",
+  "a": "    except ZeroDivisionError as e:\n        raise ErroreDominio(_motivo_provvisorio(e), 503) from None\n    with cartella_tmp",
+  "test": "tests/test_giro71.py::test_g71_03_cartella_temporanea_non_creabile",
+  "atteso": "Permission denied"
+ },
+ {
+  "id": "G71-03-esporta-xlsx",
+  "file": "tutorprova/rotte.py",
+  "da": "                dest = esporta.scadenzario_xlsx(arch(), r, pid, Path(tmp) / \"scadenzario.xlsx\")\n                dati = dest.read_bytes()\n        except OSError as e:",
+  "a": "                dest = esporta.scadenzario_xlsx(arch(), r, pid, Path(tmp) / \"scadenzario.xlsx\")\n                dati = dest.read_bytes()\n        except ZeroDivisionError as e:",
+  "test": "tests/test_giro71.py::test_g71_03_esportazione_con_cartella_temporanea_non_creabile[xlsx]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G71-03-esporta-ics",
+  "file": "tutorprova/rotte.py",
+  "da": "                dest = esporta.scadenze_ics(arch(), pid, Path(tmp) / \"scadenze.ics\")\n                dati = dest.read_bytes()\n        except OSError as e:",
+  "a": "                dest = esporta.scadenze_ics(arch(), pid, Path(tmp) / \"scadenze.ics\")\n                dati = dest.read_bytes()\n        except ZeroDivisionError as e:",
+  "test": "tests/test_giro71.py::test_g71_03_esportazione_con_cartella_temporanea_non_creabile[ics]",
+  "atteso": "assert"
  }
 ]

@@ -36,7 +36,8 @@ def cartella_dati() -> Path:
     except OSError as e:
         # G70-01 (audit giro 70): la spiegazione segue la causa; per una causa non riconosciuta, un testo neutro
         causa = {errno.EEXIST: "al posto della cartella o della sua sottocartella «documenti» c'è un file",
-                 errno.ENOTDIR: "al posto della cartella o della sua sottocartella «documenti» c'è un file",
+                 # G71-02 (audit giro 71): ENOTDIR può venire da una cartella più a monte del percorso
+                 errno.ENOTDIR: "uno degli elementi del percorso è un file e non una cartella",
                  errno.EACCES: "mancano i permessi per scriverci",
                  errno.EPERM: "mancano i permessi per scriverci",
                  errno.EROFS: "il disco è di sola lettura",
@@ -160,6 +161,10 @@ def _scrivi_impostazioni(nuove: dict) -> dict:
             raise ErroreDominio("Non riesco a salvare le impostazioni: la cartella dei dati non è scrivibile o il "
                                 "disco è pieno. Controlla lo spazio libero e i permessi della cartella, poi "
                                 "riprova.", 503) from None
+        # G71-01 (audit giro 71): al posto del file c'è una cartella: riprovare non serve, lo si dice subito
+        if p.is_dir():
+            raise ErroreDominio(f"Non riesco a salvare le impostazioni: al posto del file {p.name} c'è una cartella. "
+                                "Spostala o rinominala, poi riprova.", 503)
         for tentativo in range(5):
             try:
                 os.replace(tmp, p)

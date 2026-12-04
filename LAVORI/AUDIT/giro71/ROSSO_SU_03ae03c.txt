@@ -1,0 +1,159 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt71
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 7 items
+
+tests/test_giro71.py FF.FFFF                                             [100%]
+
+=================================== FAILURES ===================================
+__________ test_g71_01_cartella_al_posto_del_file_delle_impostazioni ___________
+
+_dati_isolati = PosixPath('/tmp/pytest-of-root/pytest-65246/test_g71_01_cartella_al_posto_0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc24d2bc9d0>
+
+    def test_g71_01_cartella_al_posto_del_file_delle_impostazioni(_dati_isolati, monkeypatch):
+        monkeypatch.setattr(config.time, "sleep", lambda s: None)
+        config.percorso_impostazioni().mkdir(parents=True)
+        with pytest.raises(ErroreDominio) as e:
+            config.scrivi_impostazioni({"ai_attiva": False})
+>       assert "c'è una cartella" in str(e.value) and "bloccato" not in str(e.value)
+E       assert ("c'è una cartella" in 'Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. Riprova tra qualche secondo.')
+E        +  where 'Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. Riprova tra qualche secondo.' = str(ErroreDominio('Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. Riprova tra qualche secondo.'))
+E        +    where ErroreDominio('Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. Riprova tra qualche secondo.') = <ExceptionInfo ErroreDominio('Non riesco a salvare le impostazioni: il file è bloccato da un altro programma. Riprova tra qualche secondo.') tblen=3>.value
+
+tests/test_giro71.py:23: AssertionError
+__________________ test_g71_02_file_piu_a_monte_del_percorso ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-65246/test_g71_02_file_piu_a_monte_d0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc24d2bc510>
+
+    def test_g71_02_file_piu_a_monte_del_percorso(tmp_path, monkeypatch):
+        (tmp_path / "ostacolo").write_text("file", encoding="utf-8")
+        monkeypatch.setenv("TUTORPROVA_DATI", str(tmp_path / "ostacolo" / "sotto" / "dati"))
+        with pytest.raises(ErroreDominio) as e:
+            config.cartella_dati()
+>       assert "uno degli elementi del percorso è un file" in str(e.value)
+E       assert 'uno degli elementi del percorso è un file' in "Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-65246/test_g71_02_file_piu_a_mo...posto della cartella o della sua sottocartella «documenti» c'è un file. Controlla la cartella e il disco, poi riprova."
+E        +  where "Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-65246/test_g71_02_file_piu_a_mo...posto della cartella o della sua sottocartella «documenti» c'è un file. Controlla la cartella e il disco, poi riprova." = str(ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-65246/test_g71_02...osto della cartella o della sua sottocartella «documenti» c'è un file. Controlla la cartella e il disco, poi riprova."))
+E        +    where ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-65246/test_g71_02...osto della cartella o della sua sottocartella «documenti» c'è un file. Controlla la cartella e il disco, poi riprova.") = <ExceptionInfo ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-65...a cartella o della sua sottocartella «documenti» c'è un file. Controlla la cartella e il disco, poi riprova.") tblen=2>.value
+
+tests/test_giro71.py:31: AssertionError
+_________________ test_g71_03_disco_pieno_nel_file_provvisorio _________________
+
+archivio = <tutorprova.db.Archivio object at 0x7fc24d415e80>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc24d3286b0>
+
+    def test_g71_03_disco_pieno_nel_file_provvisorio(archivio, monkeypatch):
+        originale = Path.write_bytes
+    
+        def rifiuta(self, *a, **k):
+            if "tutorprova_" in str(self.parent):
+                raise OSError(errno.ENOSPC, "No space left on device")
+            return originale(self, *a, **k)
+        monkeypatch.setattr(Path, "write_bytes", rifiuta)
+        with pytest.raises(ErroreDominio) as e:
+>           documenti.carica_da_bytes(archivio, "tutor", "p-inesistente", "altro", "nota.txt", b"testo")
+
+tests/test_giro71.py:52: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/documenti.py:533: in carica_da_bytes
+    provvisorio.write_bytes(contenuto)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = PosixPath('/tmp/tutorprova_vvvbl42h/nota.txt'), a = (b'testo',), k = {}
+
+    def rifiuta(self, *a, **k):
+        if "tutorprova_" in str(self.parent):
+>           raise OSError(errno.ENOSPC, "No space left on device")
+E           OSError: [Errno 28] No space left on device
+
+tests/test_giro71.py:48: OSError
+_________________ test_g71_03_cartella_temporanea_non_creabile _________________
+
+archivio = <tutorprova.db.Archivio object at 0x7fc24d3a96d0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc24d328380>
+
+    def test_g71_03_cartella_temporanea_non_creabile(archivio, monkeypatch):
+        def rifiuta(*a, **k):
+            raise OSError(errno.EACCES, "Permission denied")
+        monkeypatch.setattr(documenti.tempfile, "TemporaryDirectory", rifiuta)
+        with pytest.raises(ErroreDominio) as e:
+>           documenti.carica_da_bytes(archivio, "tutor", "p-inesistente", "altro", "nota.txt", b"testo")
+
+tests/test_giro71.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/documenti.py:531: in carica_da_bytes
+    with tempfile.TemporaryDirectory(prefix="tutorprova_") as tmp:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+a = (), k = {'prefix': 'tutorprova_'}
+
+    def rifiuta(*a, **k):
+>       raise OSError(errno.EACCES, "Permission denied")
+E       PermissionError: [Errno 13] Permission denied
+
+tests/test_giro71.py:58: PermissionError
+_____ test_g71_03_esportazione_con_cartella_temporanea_non_creabile[xlsx] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-65246/test_g71_03_esportazione_con_c0')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-65246/test_g71_03_esportazione_con_c0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc24d32d350>
+formato = 'xlsx'
+
+    @pytest.mark.parametrize("formato", ["xlsx", "ics"])
+    def test_g71_03_esportazione_con_cartella_temporanea_non_creabile(tmp_path, cartella_dati, monkeypatch, formato):
+        app, a = _nuova_app(tmp_path, "x")
+        try:
+            c = app.test_client()
+            pid = _avvia(c, "tutor")
+            from tutorprova import rotte
+    
+            def rifiuta(*args, **kw):
+                raise OSError(errno.ENOSPC, "No space left on device")
+            monkeypatch.setattr(rotte.tempfile, "TemporaryDirectory", rifiuta)
+            r = c.get(f"/api/percorsi/{pid}/esporta/{formato}")
+>           assert r.status_code == 503
+E           assert 500 == 503
+E            +  where 500 = <WrapperTestResponse streamed [500 INTERNAL SERVER ERROR]>.status_code
+
+tests/test_giro71.py:84: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    tutorprova:rotte.py:108 Errore imprevisto in GET /api/percorsi/<pid>/esporta/xlsx: OSError
+______ test_g71_03_esportazione_con_cartella_temporanea_non_creabile[ics] ______
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-65246/test_g71_03_esportazione_con_c1')
+cartella_dati = PosixPath('/tmp/pytest-of-root/pytest-65246/test_g71_03_esportazione_con_c1/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc24b3fa350>
+formato = 'ics'
+
+    @pytest.mark.parametrize("formato", ["xlsx", "ics"])
+    def test_g71_03_esportazione_con_cartella_temporanea_non_creabile(tmp_path, cartella_dati, monkeypatch, formato):
+        app, a = _nuova_app(tmp_path, "x")
+        try:
+            c = app.test_client()
+            pid = _avvia(c, "tutor")
+            from tutorprova import rotte
+    
+            def rifiuta(*args, **kw):
+                raise OSError(errno.ENOSPC, "No space left on device")
+            monkeypatch.setattr(rotte.tempfile, "TemporaryDirectory", rifiuta)
+            r = c.get(f"/api/percorsi/{pid}/esporta/{formato}")
+>           assert r.status_code == 503
+E           assert 500 == 503
+E            +  where 500 = <WrapperTestResponse streamed [500 INTERNAL SERVER ERROR]>.status_code
+
+tests/test_giro71.py:84: AssertionError
+------------------------------ Captured log call -------------------------------
+ERROR    tutorprova:rotte.py:108 Errore imprevisto in GET /api/percorsi/<pid>/esporta/ics: OSError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro71.py::test_g71_02_file_al_posto_di_documenti_resta_spiegato
+FAILED tests/test_giro71.py::test_g71_01_cartella_al_posto_del_file_delle_impostazioni
+FAILED tests/test_giro71.py::test_g71_02_file_piu_a_monte_del_percorso - asse...
+FAILED tests/test_giro71.py::test_g71_03_disco_pieno_nel_file_provvisorio - O...
+FAILED tests/test_giro71.py::test_g71_03_cartella_temporanea_non_creabile - P...
+FAILED tests/test_giro71.py::test_g71_03_esportazione_con_cartella_temporanea_non_creabile[xlsx]
+FAILED tests/test_giro71.py::test_g71_03_esportazione_con_cartella_temporanea_non_creabile[ics]
+========================= 6 failed, 1 passed in 0.59s ==========================
