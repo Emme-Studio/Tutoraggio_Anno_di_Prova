@@ -1416,3 +1416,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   perturbabili coincidenti prima e dopo.
 - **CI rev73 (73122e8):** 1584/1584 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   tutti al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 67 preparato su questo codice.
+- **Audit giro 67 inviato** a ChatGPT il 2026-12-04 alle 09:11 circa, sul commit b98abfa (codice 73122e8 + evidenze CI).
+  Allegati `codice.zip` (2 302 776 byte, sha256 b4301d0f819a39df…) e `CONTESTO.md` (sha256 f834f3d49178c501…).
+  Conversazione https://chatgpt.com/c/6b127587-35f4-83eb-81cd-b2f4a3699c78. Prompt identico al giro 66 tranne il numero.
+  Da questo giro il pulsante di invio si individua per nome («Invia») e non per coordinate.
