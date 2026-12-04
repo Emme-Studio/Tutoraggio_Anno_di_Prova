@@ -1455,3 +1455,11 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 69 inviato** a ChatGPT il 2026-12-04 alle 12:25 circa, sul commit 7d79d8c (codice 4e774c3 + evidenze CI).
   Allegati `codice.zip` (2 320 779 byte, sha256 266a31e865cbec48…) e `CONTESTO.md` (sha256 f4366f4d8dcee8e5…).
   Conversazione https://chatgpt.com/c/6b12a31f-0aec-83ed-8e8b-07a46c236c71. Prompt identico al giro 68 tranne il numero.
+
+## Audit giro 69 (ChatGPT, commit 7d79d8c) — esito, NON ancora rimediato
+
+- Verdetto 8,8/10. **0 Critici, 0 Alti**, 2 Medi (G69-01 stato della chiave con caratteri non ammessi; G69-02
+  preparazione della cartella dei dati fuori dalla gestione degli errori), 1 Basso (G69-03 avviso privacy di Ollama).
+  Rilievi verificati sul codice; controllo E1 fatto. Sintesi e arbitrato: `LAVORI/AUDIT/giro69/RISPOSTA_CHATGPT_SINTESI.md`.
+- **Fine del blocco** iniziato alle 22:58 del 3 dicembre: alle 12:55 un altro ciclo completo non entrava prima delle
+  14:00. Nessun commit o prova lasciati a metà; codice fermo a rev75 (4e774c3).
