@@ -34,6 +34,15 @@ def cartella_dati() -> Path:
         p.mkdir(parents=True, exist_ok=True)
         (p / "documenti").mkdir(exist_ok=True)
     except OSError as e:
+        # G71-02 (CI Windows del giro 71): il codice d'errore per «un file nel percorso» cambia col sistema (EEXIST su
+        # Windows, ENOTDIR altrove): si cerca l'elemento che è un file, e la spiegazione nomina quello
+        ostacolo = _elemento_file(p)
+        if ostacolo is not None:
+            dove = ("al posto della sottocartella «documenti» c'è un file" if ostacolo == p / "documenti"
+                    else "al posto della cartella c'è un file" if ostacolo == p
+                    else f"l'elemento «{ostacolo}» del percorso è un file e non una cartella")
+            raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({p}): {dove}. "
+                                        "Controlla la cartella, poi riprova.", 503) from None
         # G70-01 (audit giro 70): la spiegazione segue la causa; per una causa non riconosciuta, un testo neutro
         causa = {errno.EEXIST: "al posto della cartella o della sua sottocartella «documenti» c'è un file",
                  # G71-02 (audit giro 71): ENOTDIR può venire da una cartella più a monte del percorso
@@ -45,6 +54,18 @@ def cartella_dati() -> Path:
         raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({p}): {causa}. "
                                     "Controlla la cartella e il disco, poi riprova.", 503) from None
     return p
+
+
+def _elemento_file(p: Path) -> Path | None:
+    """Il primo elemento esistente che non è una cartella fra le cartelle del percorso, la cartella dei dati e
+    «documenti»; None se non ce n'è (allora la causa è un'altra: permessi, disco)."""
+    for elemento in [*reversed(p.parents), p, p / "documenti"]:
+        try:
+            if elemento.exists() and not elemento.is_dir():
+                return elemento
+        except OSError:
+            return None
+    return None
 
 
 def percorso_archivio() -> Path:

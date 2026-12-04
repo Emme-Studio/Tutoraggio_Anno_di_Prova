@@ -5513,8 +5513,8 @@
  {
   "id": "G69-02",
   "file": "tutorprova/config.py",
-  "da": "    except OSError as e:\n        # G70-01 (audit giro 70)",
-  "a": "    except ZeroDivisionError as e:\n        # G70-01 (audit giro 70)",
+  "da": "    except OSError as e:\n        # G71-02 (CI Windows del giro 71)",
+  "a": "    except ZeroDivisionError as e:\n        # G71-02 (CI Windows del giro 71)",
   "test": "tests/test_giro69.py::test_g69_02_cartella_documenti_sostituita_da_un_file_e_errore_che_spiega",
   "atteso": "FileExistsError"
  },
@@ -5569,9 +5569,9 @@
  {
   "id": "G71-02",
   "file": "tutorprova/config.py",
-  "da": "errno.ENOTDIR: \"uno degli elementi del percorso è un file e non una cartella\",",
-  "a": "errno.ENOTDIR: \"al posto della cartella o della sua sottocartella «documenti» c'è un file\",",
-  "test": "tests/test_giro71.py::test_g71_02_file_piu_a_monte_del_percorso",
+  "da": "            if elemento.exists() and not elemento.is_dir():\n                return elemento\n",
+  "a": "            if elemento.exists() and not elemento.is_dir():\n                return None\n",
+  "test": "tests/test_giro71.py::test_g71_02_come_su_windows_eexist_per_un_file_nel_percorso",
   "atteso": "assert"
  },
  {
@@ -5604,6 +5604,14 @@
   "da": "                dest = esporta.scadenze_ics(arch(), pid, Path(tmp) / \"scadenze.ics\")\n                dati = dest.read_bytes()\n        except OSError as e:",
   "a": "                dest = esporta.scadenze_ics(arch(), pid, Path(tmp) / \"scadenze.ics\")\n                dati = dest.read_bytes()\n        except ZeroDivisionError as e:",
   "test": "tests/test_giro71.py::test_g71_03_esportazione_con_cartella_temporanea_non_creabile[ics]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G71-02-percorso",
+  "file": "tutorprova/config.py",
+  "da": "            if elemento.exists() and not elemento.is_dir():\n                return elemento\n",
+  "a": "            if elemento.exists() and not elemento.is_dir():\n                return None\n",
+  "test": "tests/test_giro71.py::test_g71_02_file_piu_a_monte_del_percorso",
   "atteso": "assert"
  }
 ]

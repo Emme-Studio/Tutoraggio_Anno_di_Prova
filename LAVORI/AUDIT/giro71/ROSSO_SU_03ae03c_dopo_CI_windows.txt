@@ -1,0 +1,10 @@
+FAILED tests/test_giro71.py::test_g71_01_cartella_al_posto_del_file_delle_impostazioni
+FAILED tests/test_giro71.py::test_g71_02_file_piu_a_monte_del_percorso - asse...
+FAILED tests/test_giro71.py::test_g71_02_file_al_posto_di_documenti_resta_spiegato
+FAILED tests/test_giro71.py::test_g71_03_disco_pieno_nel_file_provvisorio - O...
+FAILED tests/test_giro71.py::test_g71_03_cartella_temporanea_non_creabile - P...
+FAILED tests/test_giro71.py::test_g71_03_esportazione_con_cartella_temporanea_non_creabile[xlsx]
+FAILED tests/test_giro71.py::test_g71_03_esportazione_con_cartella_temporanea_non_creabile[ics]
+FAILED tests/test_giro71.py::test_g71_02_file_al_posto_della_cartella_dei_dati
+FAILED tests/test_giro71.py::test_g71_02_come_su_windows_eexist_per_un_file_nel_percorso
+============================== 9 failed in 0.79s ===============================

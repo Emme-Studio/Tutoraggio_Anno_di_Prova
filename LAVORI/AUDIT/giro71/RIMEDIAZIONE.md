@@ -41,9 +41,26 @@ correggono Medi e Bassi senza altri giri e ci si ferma.
   - la scrittura dello scambio (G15).
 - **`esporta.scadenze_ics`:** scrive nella cartella temporanea passata dalla rotta; l'errore ora è gestito nella rotta.
 
+## Correzione di G71-02 non valida su Windows (CI di rev78), rifatta
+
+- La CI di rev78 (10f06eb) è fallita su Windows: `test_g71_02_file_piu_a_monte_del_percorso`. Su Windows un file in
+  una cartella più a monte dà `EEXIST`, non `ENOTDIR`, quindi il messaggio restava «al posto della cartella o di
+  «documenti» c'è un file». Avevo legato la diagnosi a un codice d'errore che dipende dal sistema.
+- Correzione (rev79): `config._elemento_file` cerca il primo elemento esistente che non è una cartella fra le
+  cartelle del percorso, la cartella dei dati e «documenti». Il messaggio nomina quell'elemento: «documenti», la
+  cartella dei dati, oppure «l'elemento «…» del percorso è un file». Solo se non c'è un file valgono i codici
+  d'errore (permessi, sola lettura, disco pieno).
+- Test aggiunti: `test_g71_02_come_su_windows_eexist_per_un_file_nel_percorso` (simula il codice d'errore di
+  Windows) e `test_g71_02_file_al_posto_della_cartella_dei_dati`. I test G71-02 esistenti ora controllano il testo
+  nuovo. Sul commit congelato 03ae03c falliscono tutti e 9 i test del file
+  (`ROSSO_SU_03ae03c_dopo_CI_windows.txt`). Fallisce anche il test che avevo scritto come protettivo per
+  «documenti», perché il testo è cambiato.
+- Prove: G71-02 riposizionata sulla ricerca dell'elemento, con il test che simula Windows; nuova G71-02-percorso;
+  G69-02 riposizionata.
+
 ## Prove di discriminazione
 
-- Nuove: 6. Totale: 670 prove (664 + 6). Esito completo in `LAVORI/DISCRIMINAZIONE.md`.
+- Nuove: 7 (6 + G71-02-percorso). Totale: 671 prove (664 + 7). Esito completo in `LAVORI/DISCRIMINAZIONE.md`.
 
 ## Non eseguito
 

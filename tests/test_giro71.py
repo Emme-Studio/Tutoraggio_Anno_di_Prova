@@ -28,7 +28,8 @@ def test_g71_02_file_piu_a_monte_del_percorso(tmp_path, monkeypatch):
     monkeypatch.setenv("TUTORPROVA_DATI", str(tmp_path / "ostacolo" / "sotto" / "dati"))
     with pytest.raises(ErroreDominio) as e:
         config.cartella_dati()
-    assert "uno degli elementi del percorso è un file" in str(e.value)
+    # G71-02, CI Windows: il messaggio nomina l'elemento che è un file, su ogni sistema
+    assert "«" + str(tmp_path / "ostacolo") + "» del percorso è un file" in str(e.value)
 
 
 def test_g71_02_file_al_posto_di_documenti_resta_spiegato(_dati_isolati):
@@ -37,7 +38,7 @@ def test_g71_02_file_al_posto_di_documenti_resta_spiegato(_dati_isolati):
     (_dati_isolati / "documenti").write_text("file", encoding="utf-8")
     with pytest.raises(ErroreDominio) as e:
         config.cartella_dati()
-    assert "«documenti» c'è un file" in str(e.value)
+    assert "al posto della sottocartella «documenti» c'è un file" in str(e.value)
 
 
 def test_g71_03_disco_pieno_nel_file_provvisorio(archivio, monkeypatch):
@@ -85,3 +86,26 @@ def test_g71_03_esportazione_con_cartella_temporanea_non_creabile(tmp_path, cart
         assert "il disco è pieno" in r.get_json()["errore"]
     finally:
         a.chiudi()
+
+
+
+def test_g71_02_file_al_posto_della_cartella_dei_dati(tmp_path, monkeypatch):
+    """G71-02, CI Windows: un file al posto della cartella dei dati stessa."""
+    (tmp_path / "dati").write_text("file", encoding="utf-8")
+    monkeypatch.setenv("TUTORPROVA_DATI", str(tmp_path / "dati"))
+    with pytest.raises(ErroreDominio) as e:
+        config.cartella_dati()
+    assert "al posto della cartella c'è un file" in str(e.value)
+
+
+def test_g71_02_come_su_windows_eexist_per_un_file_nel_percorso(tmp_path, monkeypatch):
+    """G71-02, CI Windows: lì un file più a monte dà EEXIST, non ENOTDIR. Si simula quel codice d'errore."""
+    (tmp_path / "ostacolo").write_text("file", encoding="utf-8")
+    monkeypatch.setenv("TUTORPROVA_DATI", str(tmp_path / "ostacolo" / "sotto" / "dati"))
+
+    def come_windows(self, *a, **k):
+        raise FileExistsError(errno.EEXIST, "Cannot create a file when that file already exists")
+    monkeypatch.setattr(Path, "mkdir", come_windows)
+    with pytest.raises(ErroreDominio) as e:
+        config.cartella_dati()
+    assert "«" + str(tmp_path / "ostacolo") + "» del percorso è un file" in str(e.value)

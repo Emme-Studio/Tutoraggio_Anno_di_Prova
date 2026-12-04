@@ -1528,3 +1528,9 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   forma nelle esportazioni Excel e calendario, corretta.
 - Prove di discriminazione: 670/670 (6 nuove), dalle 18:49 alle 19:46; impronte coincidenti. Suite completa a prove finite,
   senza nulla in parallelo: **1615/1615 verdi** (1608 + 7).
+- **CI rev78 (10f06eb): fallita su Windows** (1 test su 1615: `test_g71_02_file_piu_a_monte_del_percorso`). Su
+  Windows il file nel percorso dà `EEXIST`, non `ENOTDIR`: la mia correzione di G71-02 valeva solo su Linux e macOS.
+  Rifatta senza dipendere dal codice d'errore (si cerca l'elemento che è un file), con un test che simula Windows.
+  Prove complete rifatte da capo (dalle 20:02) per rev79. Eseguibili di rev78 verdi (Windows e macOS).
+- Prove di discriminazione: 671/671, dalle 20:02 alle 21:03; impronte coincidenti. Suite completa a prove finite,
+  senza nulla in parallelo: **1617/1617 verdi** (1615 + 2).
