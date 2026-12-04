@@ -1432,3 +1432,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   perturbabili coincidenti prima e dopo.
 - **CI rev74 (2e0ac2e):** 1588/1588 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   tutti al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 68 preparato su questo codice.
+- **Audit giro 68 inviato** a ChatGPT il 2026-12-04 alle 10:39 circa, sul commit 713d0b5 (codice 2e0ac2e + evidenze CI).
+  Allegati `codice.zip` (2 308 980 byte, sha256 aefe232bc5a5268b…) e `CONTESTO.md` (sha256 5fc35f5631b4a4a7…).
+  Conversazione https://chatgpt.com/c/6b128a2f-7430-83eb-b55b-b825c13e7ddb. Prompt identico al giro 67 tranne il numero.
