@@ -1430,3 +1430,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Suite: 1588/1588 verdi su Linux (1584 + 4), su una copia verificata dell'albero.
 - Prove di discriminazione: 648/648 (3 nuove, 1 riposizionata), dalle 09:31 alle 10:26; impronte dei 23 file
   perturbabili coincidenti prima e dopo.
+- **CI rev74 (2e0ac2e):** 1588/1588 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  tutti al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 68 preparato su questo codice.
