@@ -5513,8 +5513,8 @@
  {
   "id": "G69-02",
   "file": "tutorprova/config.py",
-  "da": "    except OSError:\n        raise dominio.ErroreDominio(f\"Non riesco a preparare",
-  "a": "    except ZeroDivisionError:\n        raise dominio.ErroreDominio(f\"Non riesco a preparare",
+  "da": "    except OSError as e:\n        # G70-01 (audit giro 70)",
+  "a": "    except ZeroDivisionError as e:\n        # G70-01 (audit giro 70)",
   "test": "tests/test_giro69.py::test_g69_02_cartella_documenti_sostituita_da_un_file_e_errore_che_spiega",
   "atteso": "FileExistsError"
  },
@@ -5541,5 +5541,21 @@
   "a": "    except OSError:\n        # il registro non deve mai far fallire l'avvio",
   "test": "tests/test_giro69.py::test_g69_02_avvio_con_cartella_rotta_mostra_il_motivo",
   "atteso": "ErroreDominio"
+ },
+ {
+  "id": "G70-01",
+  "file": "tutorprova/config.py",
+  "da": "                 errno.ENOSPC: \"il disco è pieno\"}",
+  "a": "                 errno.ENOSPC: \"al posto della cartella o della sua sottocartella «documenti» c'è un file\"}",
+  "test": "tests/test_giro69.py::test_g70_01_spiegazione_secondo_la_causa[disco_pieno]",
+  "atteso": "assert"
+ },
+ {
+  "id": "G70-02",
+  "file": "tutorprova/static/app.js",
+  "da": "; se scegli un modello «cloud» di Ollama, invece, vengono inviati ai server di Ollama su internet.",
+  "a": ".",
+  "test": "tests/test_ui.py::test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud",
+  "atteso": "to_contain_text"
  }
 ]

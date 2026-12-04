@@ -86,7 +86,7 @@ def test_g69_02_cartella_documenti_sostituita_da_un_file_e_errore_che_spiega(_da
     (_dati_isolati / "documenti").write_text("non sono una cartella", encoding="utf-8")
     with pytest.raises(ErroreDominio) as e:
         config.scrivi_impostazioni({"ai_attiva": False})
-    assert "«documenti»" in str(e.value)
+    assert "«documenti»" in str(e.value) and "c'è un file" in str(e.value)
 
 
 def test_g69_02_cartella_regolare_invariata(_dati_isolati):
@@ -120,3 +120,25 @@ def test_g69_02_avvio_con_cartella_rotta_mostra_il_motivo(_dati_isolati, monkeyp
     assert avvio.principale(["--senza-browser"]) == 1
     assert len(mostrati) == 1 and "«documenti»" in mostrati[0]
     assert "Non è stato possibile scrivere i dettagli" in mostrati[0]
+
+
+# ---------------------------------------------------------------- G70-01 (audit giro 70)
+# La spiegazione dell'errore di preparazione della cartella segue la causa (prima citava sempre «file» o «permessi»).
+# Sul commit congelato 6eb703c il disco pieno era spiegato come file o permessi (LAVORI/AUDIT/giro70/ROSSO_SU_6eb703c.txt).
+
+import errno  # noqa: E402
+from pathlib import Path  # noqa: E402
+
+
+@pytest.mark.parametrize("codice, attesa", [(errno.ENOSPC, "il disco è pieno"),
+                                            (errno.EACCES, "mancano i permessi"),
+                                            (errno.EIO, "il sistema ha risposto")],
+                         ids=["disco_pieno", "permessi", "altra_causa"])
+def test_g70_01_spiegazione_secondo_la_causa(_dati_isolati, monkeypatch, codice, attesa):
+    def rifiuta(self, *a, **k):
+        raise OSError(codice, "simulato")
+    monkeypatch.setattr(Path, "mkdir", rifiuta)
+    with pytest.raises(ErroreDominio) as e:
+        config.cartella_dati()
+    assert attesa in str(e.value)
+    assert "c'è un file" not in str(e.value)

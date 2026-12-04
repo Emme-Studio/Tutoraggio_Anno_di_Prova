@@ -2770,6 +2770,8 @@ def test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud(pagina):
     pagina.get_by_role("button", name="Invia la richiesta all'assistente").click()
     dlg = pagina.get_by_role("dialog")
     expect(dlg).to_contain_text("vengono elaborati sul tuo computer")
+    # G70-02 (audit giro 70): anche l'avvertenza sui modelli «cloud» deve esserci
+    expect(dlg).to_contain_text("se scegli un modello «cloud» di Ollama, invece, vengono inviati ai server di Ollama")
     expect(dlg).not_to_contain_text("un servizio esterno su internet")
 
 

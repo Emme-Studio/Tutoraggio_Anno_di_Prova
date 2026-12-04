@@ -1494,3 +1494,12 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   evidenze CI). Allegati `codice.zip` (2 332 356 byte, sha256 933d8311229a6247…) e `CONTESTO.md` (sha256
   83f49e090704a374…). Conversazione https://chatgpt.com/c/6b12d4c5-a378-83ed-9f60-776b958bb2ca. Prompt identico al giro 69
   tranne il numero.
+
+## Audit giro 70 (conferma; ChatGPT, commit 6eb703c) — esito e chiusura (rev77)
+
+- Verdetto 9,0/10. **0 Critici, 0 Alti, 0 Medi**, 2 Bassi oggettivi (G70-01 spiegazione dell'errore di cartella;
+  G70-02 test della privacy di Ollama debole). Sintesi: `LAVORI/AUDIT/giro70/RISPOSTA_CHATGPT_SINTESI.md`.
+- Chiusi entrambi: D-107, `LAVORI/AUDIT/giro70/RIMEDIAZIONE.md`. Test: 3 nuovi (parametrici) in `tests/test_giro69.py`,
+  due test rafforzati. Prove: 2 nuove, 1 riposizionata, 664 in tutto. Nessun altro giro di audit dopo questa correzione.
+- Prove di discriminazione: 664/664, dalle 16:16 alle 17:17; impronte coincidenti. Suite completa a prove finite,
+  senza nulla in parallelo: **1608/1608 verdi** (1605 + 3).

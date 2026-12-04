@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import errno
 import json
 import os
 import sys
@@ -32,10 +33,16 @@ def cartella_dati() -> Path:
     try:
         p.mkdir(parents=True, exist_ok=True)
         (p / "documenti").mkdir(exist_ok=True)
-    except OSError:
-        raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({p}): al posto della "
-                                    "cartella o della sua sottocartella «documenti» c'è un file, oppure mancano i "
-                                    "permessi. Controlla la cartella, poi riprova.", 503) from None
+    except OSError as e:
+        # G70-01 (audit giro 70): la spiegazione segue la causa; per una causa non riconosciuta, un testo neutro
+        causa = {errno.EEXIST: "al posto della cartella o della sua sottocartella «documenti» c'è un file",
+                 errno.ENOTDIR: "al posto della cartella o della sua sottocartella «documenti» c'è un file",
+                 errno.EACCES: "mancano i permessi per scriverci",
+                 errno.EPERM: "mancano i permessi per scriverci",
+                 errno.EROFS: "il disco è di sola lettura",
+                 errno.ENOSPC: "il disco è pieno"}.get(e.errno, f"il sistema ha risposto: {e.strerror or 'errore'}")
+        raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({p}): {causa}. "
+                                    "Controlla la cartella e il disco, poi riprova.", 503) from None
     return p
 
 

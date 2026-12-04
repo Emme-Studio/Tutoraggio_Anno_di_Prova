@@ -1,0 +1,86 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt70
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 123 items / 119 deselected / 4 selected
+
+tests/test_giro69.py FFF                                                 [ 75%]
+tests/test_ui.py .                                                       [100%]
+
+=================================== FAILURES ===================================
+____________ test_g70_01_spiegazione_secondo_la_causa[disco_pieno] _____________
+
+_dati_isolati = PosixPath('/tmp/pytest-of-root/pytest-63906/test_g70_01_spiegazione_second0/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc032e3e780>
+codice = 28, attesa = 'il disco è pieno'
+
+    @pytest.mark.parametrize("codice, attesa", [(errno.ENOSPC, "il disco è pieno"),
+                                                (errno.EACCES, "mancano i permessi"),
+                                                (errno.EIO, "il sistema ha risposto")],
+                             ids=["disco_pieno", "permessi", "altra_causa"])
+    def test_g70_01_spiegazione_secondo_la_causa(_dati_isolati, monkeypatch, codice, attesa):
+        def rifiuta(self, *a, **k):
+            raise OSError(codice, "simulato")
+        monkeypatch.setattr(Path, "mkdir", rifiuta)
+        with pytest.raises(ErroreDominio) as e:
+            config.cartella_dati()
+>       assert attesa in str(e.value)
+E       assert 'il disco è pieno' in "Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01_spiegazione_s...ella o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova."
+E        +  where "Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01_spiegazione_s...ella o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova." = str(ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01...lla o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova."))
+E        +    where ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01...lla o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova.") = <ExceptionInfo ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63...la sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova.") tblen=2>.value
+
+tests/test_giro69.py:143: AssertionError
+______________ test_g70_01_spiegazione_secondo_la_causa[permessi] ______________
+
+_dati_isolati = PosixPath('/tmp/pytest-of-root/pytest-63906/test_g70_01_spiegazione_second1/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc0336c2fd0>
+codice = 13, attesa = 'mancano i permessi'
+
+    @pytest.mark.parametrize("codice, attesa", [(errno.ENOSPC, "il disco è pieno"),
+                                                (errno.EACCES, "mancano i permessi"),
+                                                (errno.EIO, "il sistema ha risposto")],
+                             ids=["disco_pieno", "permessi", "altra_causa"])
+    def test_g70_01_spiegazione_secondo_la_causa(_dati_isolati, monkeypatch, codice, attesa):
+        def rifiuta(self, *a, **k):
+            raise OSError(codice, "simulato")
+        monkeypatch.setattr(Path, "mkdir", rifiuta)
+        with pytest.raises(ErroreDominio) as e:
+            config.cartella_dati()
+        assert attesa in str(e.value)
+>       assert "c'è un file" not in str(e.value)
+E       assert "c'è un file" not in 'Non riesco ...poi riprova.'
+E         
+E         "c'è un file" is contained here:
+E           ocumenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova.
+E         ?           +++++++++++
+
+tests/test_giro69.py:144: AssertionError
+____________ test_g70_01_spiegazione_secondo_la_causa[altra_causa] _____________
+
+_dati_isolati = PosixPath('/tmp/pytest-of-root/pytest-63906/test_g70_01_spiegazione_second2/dati')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fc032aecb90>
+codice = 5, attesa = 'il sistema ha risposto'
+
+    @pytest.mark.parametrize("codice, attesa", [(errno.ENOSPC, "il disco è pieno"),
+                                                (errno.EACCES, "mancano i permessi"),
+                                                (errno.EIO, "il sistema ha risposto")],
+                             ids=["disco_pieno", "permessi", "altra_causa"])
+    def test_g70_01_spiegazione_secondo_la_causa(_dati_isolati, monkeypatch, codice, attesa):
+        def rifiuta(self, *a, **k):
+            raise OSError(codice, "simulato")
+        monkeypatch.setattr(Path, "mkdir", rifiuta)
+        with pytest.raises(ErroreDominio) as e:
+            config.cartella_dati()
+>       assert attesa in str(e.value)
+E       assert 'il sistema ha risposto' in "Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01_spiegazione_s...ella o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova."
+E        +  where "Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01_spiegazione_s...ella o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova." = str(ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01...lla o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova."))
+E        +    where ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63906/test_g70_01...lla o della sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova.") = <ExceptionInfo ErroreDominio("Non riesco a preparare la cartella dei dati del programma (/tmp/pytest-of-root/pytest-63...la sua sottocartella «documenti» c'è un file, oppure mancano i permessi. Controlla la cartella, poi riprova.") tblen=2>.value
+
+tests/test_giro69.py:143: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_ui.py::test_g69_03_avviso_privacy_di_ollama_distingue_locale_e_cloud
+FAILED tests/test_giro69.py::test_g70_01_spiegazione_secondo_la_causa[disco_pieno]
+FAILED tests/test_giro69.py::test_g70_01_spiegazione_secondo_la_causa[permessi]
+FAILED tests/test_giro69.py::test_g70_01_spiegazione_secondo_la_causa[altra_causa]
+================= 3 failed, 1 passed, 119 deselected in 1.62s ==================
