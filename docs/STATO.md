@@ -1461,5 +1461,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Verdetto 8,8/10. **0 Critici, 0 Alti**, 2 Medi (G69-01 stato della chiave con caratteri non ammessi; G69-02
   preparazione della cartella dei dati fuori dalla gestione degli errori), 1 Basso (G69-03 avviso privacy di Ollama).
   Rilievi verificati sul codice; controllo E1 fatto. Sintesi e arbitrato: `LAVORI/AUDIT/giro69/RISPOSTA_CHATGPT_SINTESI.md`.
-- **Fine del blocco** iniziato alle 22:58 del 3 dicembre: alle 12:55 un altro ciclo completo non entrava prima delle
+- **Fine del blocco** iniziato alle 22:58 del 3 dicembre: alle 12:45 un altro ciclo completo non entrava prima delle
   14:00. Nessun commit o prova lasciati a metà; codice fermo a rev75 (4e774c3).

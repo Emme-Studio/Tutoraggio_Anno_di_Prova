@@ -24,7 +24,7 @@
 
 ## Stato
 
-- **Non rimediato.** Alle 12:55 un ciclo completo (correzione, test sul commit congelato, prove complete di circa
+- **Non rimediato.** Alle 12:45 un ciclo completo (correzione, test sul commit congelato, prove complete di circa
   70–80 minuti, CI) non entrava prima delle 14:00: per la regola «nessun commit o prova a metà» mi sono fermato qui.
 - Criterio di arresto: **zero Critici e zero Alti raggiunto in questo giro**; restano 2 Medi e 1 Basso da chiudere o
   rinviare con un motivo (scelta del committente).
