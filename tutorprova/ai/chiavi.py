@@ -162,7 +162,8 @@ def _cancella_dove_presente(kr, servizio: str) -> None:
     errore = None
     for b in _componenti(kr):
         try:
-            if b.get_password(APP_SLUG, servizio):
+            # G66-01 (audit giro 66): anche una voce vuota è una voce salvata
+            if b.get_password(APP_SLUG, servizio) is not None:
                 b.delete_password(APP_SLUG, servizio)
         except Exception as e:  # noqa: BLE001
             if errore is None:
@@ -197,20 +198,35 @@ def _togli_chiavi_diverse(kr, servizio: str, nuova: str) -> str:
 def _togli_precedente(kr, servizio: str) -> str:
     """Dopo un salvataggio fallito: toglie dal portachiavi la chiave precedente, se c'è. Restituisce "nessuna" (non
     c'era), "tolta", "rimasta" (c'è ancora, accertato) oppure "incerta" (non si è potuto verificare)."""
-    try:
-        if not kr.get_password(APP_SLUG, servizio):
-            return "nessuna"
-    except Exception:  # noqa: BLE001
-        # G61-01 (audit giro 61): un errore di lettura, anche «nessun portachiavi», non prova che non ci sia una chiave
-        return "incerta"
-    try:
-        _cancella_dove_presente(kr, servizio)
-    except Exception:  # noqa: BLE001
-        pass
-    try:
-        return "rimasta" if kr.get_password(APP_SLUG, servizio) else "tolta"
-    except Exception:  # noqa: BLE001
-        return "incerta"
+    # G66-01 (audit giro 66): si decide componente per componente, non sull'aggregato. Un componente che non si legge
+    # non impedisce di togliere la chiave dagli altri, e una voce vuota nel primo non nasconde una chiave nel secondo.
+    # G61-01 (audit giro 61): un errore di lettura, anche «nessun portachiavi», non prova che non ci sia una chiave.
+    componenti = _componenti(kr)
+    trovata = illeggibile = False
+    for b in componenti:
+        try:
+            valore = b.get_password(APP_SLUG, servizio)
+        except Exception:  # noqa: BLE001
+            illeggibile = True
+            continue
+        if valore is not None:
+            trovata = True
+            try:
+                b.delete_password(APP_SLUG, servizio)
+            except Exception:  # noqa: BLE001
+                pass   # la rilettura dirà se è rimasta
+    if not trovata and not illeggibile:
+        return "nessuna"
+    rimasta = False
+    for b in componenti:
+        try:
+            if b.get_password(APP_SLUG, servizio) is not None:
+                rimasta = True
+        except Exception:  # noqa: BLE001
+            illeggibile = True
+    if rimasta:
+        return "rimasta"
+    return "incerta" if illeggibile else "tolta"
 
 
 def stato_chiave(servizio: str) -> dict:

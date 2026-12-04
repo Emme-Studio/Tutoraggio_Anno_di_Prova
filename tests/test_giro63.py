@@ -224,3 +224,56 @@ def test_g65_01_stessa_chiave_in_piu_componenti_non_si_tocca(portachiavi_attivo)
     portachiavi_attivo(_Catena([primo, secondo]))
     assert chiavi.imposta_chiave("openai", "sk-nuova-di-prova") == {"persistente": True, "avviso": ""}
     assert secondo.valore == "sk-nuova-di-prova"
+
+
+# ---------------------------------------------------------------- G66-01 (audit giro 66)
+# Salvataggio fallito in un portachiavi composto: la chiave precedente si toglie componente per componente. Percorso
+# reale. Sul commit congelato 1aabaf8 le uscite anticipate sull'aggregato lo impedivano
+# (LAVORI/AUDIT/giro66/ROSSO_SU_1aabaf8.txt).
+
+
+class _SistemaRotto(_SistemaFinto):
+    """Né lettura né scrittura riescono."""
+
+    def get_password(self, s, u):
+        raise RuntimeError("lettura non riuscita")
+
+    def set_password(self, s, u, p):
+        raise RuntimeError("scrittura non riuscita")
+
+
+_SistemaRotto.__module__ = "keyring.backends.SecretService"
+
+
+def test_g66_01_primo_illeggibile_non_impedisce_di_togliere_dal_secondo(portachiavi_attivo):
+    primo, secondo = _SistemaRotto(), _SistemaFinto("sk-vecchia")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+    assert esito["persistente"] is False and esito.get("precedente_incerta") is True
+    assert secondo.valore is None, "la chiave precedente nel componente leggibile va tolta"
+
+
+def test_g66_01_voce_vuota_nel_primo_non_nasconde_la_precedente(portachiavi_attivo):
+    primo, secondo = _SistemaFinto("", rifiuta_scrittura=True), _SistemaFinto("sk-vecchia")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+    assert esito["persistente"] is False
+    assert secondo.valore is None and primo.valore is None
+    chiavi._SESSIONE.clear()
+    assert chiavi.leggi_chiave("openai") is None, "la chiave precedente non deve poter tornare"
+
+
+def test_g66_01_eliminazione_toglie_anche_la_voce_vuota(portachiavi_attivo):
+    primo, secondo = _SistemaFinto(""), _SistemaFinto("sk-nel-secondo")
+    portachiavi_attivo(_Catena([primo, secondo]))
+    assert chiavi.elimina_chiave("openai") == ""
+    assert primo.valore is None and secondo.valore is None
+
+
+def test_g66_01_nessuna_chiave_resta_nessuna(portachiavi_attivo):
+    """Protettivo: componenti leggibili e vuoti, salvataggio fallito: «nessuna», nessun avviso sulla precedente."""
+    primo, secondo = _SistemaFinto(rifiuta_scrittura=True), _SistemaFinto()
+    portachiavi_attivo(_Catena([primo, secondo]))
+    esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+    assert esito["persistente"] is False
+    assert not esito.get("precedente_incerta") and not esito.get("precedente_rimasta")

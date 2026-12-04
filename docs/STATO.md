@@ -1404,3 +1404,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Nota: la finestra del browser era più bassa e il primo clic non ha inviato; dopo il secondo la scheda è finita per un
   momento sulla pagina «Utilizzo» delle impostazioni di ChatGPT (solo lettura, nulla modificato); tornando alla
   conversazione il messaggio risultava inviato una sola volta, con gli allegati.
+
+## Audit giro 66 (ChatGPT, commit 1aabaf8) — esito e rimediazione (rev73)
+
+- Verdetto 9,0/10. 1 Alto condizionato (salvataggio fallito: uscite anticipate sull'aggregato nel portachiavi
+  composto). Sintesi: `LAVORI/AUDIT/giro66/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-103, `LAVORI/AUDIT/giro66/RIMEDIAZIONE.md`. Test nuovi: 4 in `tests/test_giro63.py` (sezione
+  G66-01, percorso reale); su 1aabaf8 3 rossi per la ragione attesa, 1 protettivo verde.
+- Suite: 1584/1584 verdi su Linux (1580 + 4), su una copia verificata dell'albero.
+- Prove di discriminazione: 645/645 (3 nuove, 4 riposizionate), dalle 08:05 alle 08:59; impronte dei 22 file
+  perturbabili coincidenti prima e dopo.

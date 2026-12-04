@@ -1,0 +1,58 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt66
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 17 items / 13 deselected / 4 selected
+
+tests/test_giro63.py FFF.                                                [100%]
+
+=================================== FAILURES ===================================
+_____ test_g66_01_primo_illeggibile_non_impedisce_di_togliere_dal_secondo ______
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7f10bc9bf880>
+
+    def test_g66_01_primo_illeggibile_non_impedisce_di_togliere_dal_secondo(portachiavi_attivo):
+        primo, secondo = _SistemaRotto(), _SistemaFinto("sk-vecchia")
+        portachiavi_attivo(_Catena([primo, secondo]))
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+        assert esito["persistente"] is False and esito.get("precedente_incerta") is True
+>       assert secondo.valore is None, "la chiave precedente nel componente leggibile va tolta"
+E       AssertionError: la chiave precedente nel componente leggibile va tolta
+E       assert 'sk-vecchia' is None
+E        +  where 'sk-vecchia' = <keyring.backends.SecretService._SistemaFinto object at 0x7f10bcb7bb10>.valore
+
+tests/test_giro63.py:253: AssertionError
+_________ test_g66_01_voce_vuota_nel_primo_non_nasconde_la_precedente __________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7f10bca93740>
+
+    def test_g66_01_voce_vuota_nel_primo_non_nasconde_la_precedente(portachiavi_attivo):
+        primo, secondo = _SistemaFinto("", rifiuta_scrittura=True), _SistemaFinto("sk-vecchia")
+        portachiavi_attivo(_Catena([primo, secondo]))
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+        assert esito["persistente"] is False
+>       assert secondo.valore is None and primo.valore is None
+E       AssertionError: assert ('sk-vecchia' is None)
+E        +  where 'sk-vecchia' = <keyring.backends.SecretService._SistemaFinto object at 0x7f10bc9c4770>.valore
+
+tests/test_giro63.py:261: AssertionError
+_____________ test_g66_01_eliminazione_toglie_anche_la_voce_vuota ______________
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7f10bca93a60>
+
+    def test_g66_01_eliminazione_toglie_anche_la_voce_vuota(portachiavi_attivo):
+        primo, secondo = _SistemaFinto(""), _SistemaFinto("sk-nel-secondo")
+        portachiavi_attivo(_Catena([primo, secondo]))
+        assert chiavi.elimina_chiave("openai") == ""
+>       assert primo.valore is None and secondo.valore is None
+E       AssertionError: assert ('' is None)
+E        +  where '' = <keyring.backends.SecretService._SistemaFinto object at 0x7f10bc9c4640>.valore
+
+tests/test_giro63.py:270: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro63.py::test_g66_01_nessuna_chiave_resta_nessuna
+FAILED tests/test_giro63.py::test_g66_01_primo_illeggibile_non_impedisce_di_togliere_dal_secondo
+FAILED tests/test_giro63.py::test_g66_01_voce_vuota_nel_primo_non_nasconde_la_precedente
+FAILED tests/test_giro63.py::test_g66_01_eliminazione_toglie_anche_la_voce_vuota
+================== 3 failed, 1 passed, 13 deselected in 0.22s ==================

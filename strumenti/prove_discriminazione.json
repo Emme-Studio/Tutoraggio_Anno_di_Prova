@@ -5129,8 +5129,8 @@
  {
   "id": "G59-03",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "non prova che non ci sia una chiave\n        return \"incerta\"\n",
-  "a": "non prova che non ci sia una chiave\n        return \"rimasta\"\n",
+  "da": "    return \"incerta\" if illeggibile else \"tolta\"\n",
+  "a": "    return \"rimasta\" if illeggibile else \"tolta\"\n",
   "test": "tests/test_giro59.py::test_g59_03_precedente_non_verificabile_non_dichiarata_rimasta",
   "atteso": "assert"
  },
@@ -5201,8 +5201,8 @@
  {
   "id": "G61-01",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "non prova che non ci sia una chiave\n        return \"incerta\"\n",
-  "a": "non prova che non ci sia una chiave\n        return \"nessuna\"\n",
+  "da": "    if not trovata and not illeggibile:\n        return \"nessuna\"\n",
+  "a": "    if not trovata:\n        return \"nessuna\"\n",
   "test": "tests/test_giro61.py::test_g61_01_nessun_portachiavi_durante_il_salvataggio_non_e_nessuna_precedente",
   "atteso": "assert"
  },
@@ -5313,8 +5313,8 @@
  {
   "id": "G63-01-precedente",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "        _cancella_dove_presente(kr, servizio)\n    except Exception:  # noqa: BLE001\n        pass\n",
-  "a": "        kr.delete_password(APP_SLUG, servizio)\n    except Exception:  # noqa: BLE001\n        pass\n",
+  "da": "                b.delete_password(APP_SLUG, servizio)\n            except Exception:  # noqa: BLE001\n                pass   # la rilettura dirà se è rimasta\n",
+  "a": "                kr.delete_password(APP_SLUG, servizio)\n            except Exception:  # noqa: BLE001\n                pass   # la rilettura dirà se è rimasta\n",
   "test": "tests/test_giro63.py::test_g63_01_salvataggio_fallito_toglie_la_precedente_dal_secondo_componente",
   "atteso": "assert"
  },
@@ -5361,8 +5361,8 @@
  {
   "id": "G65-01-rimasta",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "                rimasta = True\n",
-  "a": "                rimasta = False\n",
+  "da": "                rimasta = True\n        except Exception:  # noqa: BLE001\n            incerta = True\n",
+  "a": "                rimasta = False\n        except Exception:  # noqa: BLE001\n            incerta = True\n",
   "test": "tests/test_giro63.py::test_g65_01_precedente_che_non_si_toglie_e_dichiarata",
   "atteso": "assert"
  },
@@ -5380,6 +5380,30 @@
   "da": "            if valore is not None and valore != nuova:\n                b.delete_password(APP_SLUG, servizio)\n",
   "a": "            if valore is not None:\n                b.delete_password(APP_SLUG, servizio)\n",
   "test": "tests/test_giro63.py::test_g65_01_stessa_chiave_in_piu_componenti_non_si_tocca",
+  "atteso": "assert"
+ },
+ {
+  "id": "G66-01-illeggibile",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            illeggibile = True\n            continue\n",
+  "a": "            return \"incerta\"\n",
+  "test": "tests/test_giro63.py::test_g66_01_primo_illeggibile_non_impedisce_di_togliere_dal_secondo",
+  "atteso": "sk-vecchia"
+ },
+ {
+  "id": "G66-01-vuota",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        if valore is not None:\n            trovata = True\n",
+  "a": "        if valore:\n            trovata = True\n",
+  "test": "tests/test_giro63.py::test_g66_01_voce_vuota_nel_primo_non_nasconde_la_precedente",
+  "atteso": "sk-vecchia"
+ },
+ {
+  "id": "G66-01-elimina-vuota",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            if b.get_password(APP_SLUG, servizio) is not None:\n                b.delete_password(APP_SLUG, servizio)\n",
+  "a": "            if b.get_password(APP_SLUG, servizio):\n                b.delete_password(APP_SLUG, servizio)\n",
+  "test": "tests/test_giro63.py::test_g66_01_eliminazione_toglie_anche_la_voce_vuota",
   "atteso": "assert"
  }
 ]
