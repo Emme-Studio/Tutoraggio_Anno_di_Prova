@@ -120,6 +120,37 @@ def imposta_chiave(servizio: str, chiave: str) -> dict:
                       "vale solo finché il programma resta aperto e andrà reinserita al prossimo avvio." + coda}
 
 
+def _componenti(kr) -> list:
+    """G63-01 (audit giro 63): i portachiavi semplici di un portachiavi composto (ChainerBackend); altrimenti [kr]."""
+    try:
+        from keyring.backends.chainer import ChainerBackend
+    except Exception:  # noqa: BLE001
+        return [kr]
+    if isinstance(kr, ChainerBackend):
+        foglie = []
+        for figlio in kr.backends:
+            foglie.extend(_componenti(figlio))
+        return foglie
+    return [kr]
+
+
+def _cancella_dove_presente(kr, servizio: str) -> None:
+    """G63-01 (audit giro 63): in un portachiavi composto `get_password` cerca in tutti i componenti, ma
+    `delete_password` agisce solo sul primo (che può non avere la chiave e rispondere con un errore). Si cancella
+    quindi in ogni componente che ha la chiave. Se un componente fallisce si prosegue con gli altri e alla fine si
+    rilancia il primo errore: chi chiama verifica comunque sull'aggregato."""
+    errore = None
+    for b in _componenti(kr):
+        try:
+            if b.get_password(APP_SLUG, servizio):
+                b.delete_password(APP_SLUG, servizio)
+        except Exception as e:  # noqa: BLE001
+            if errore is None:
+                errore = e
+    if errore is not None:
+        raise errore
+
+
 def _togli_precedente(kr, servizio: str) -> str:
     """Dopo un salvataggio fallito: toglie dal portachiavi la chiave precedente, se c'è. Restituisce "nessuna" (non
     c'era), "tolta", "rimasta" (c'è ancora, accertato) oppure "incerta" (non si è potuto verificare)."""
@@ -130,7 +161,7 @@ def _togli_precedente(kr, servizio: str) -> str:
         # G61-01 (audit giro 61): un errore di lettura, anche «nessun portachiavi», non prova che non ci sia una chiave
         return "incerta"
     try:
-        kr.delete_password(APP_SLUG, servizio)
+        _cancella_dove_presente(kr, servizio)
     except Exception:  # noqa: BLE001
         pass
     try:
@@ -201,8 +232,7 @@ def _elimina(servizio: str) -> str:
         # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza
         return AVVISO_PRECEDENTE_NON_VERIFICABILE
     try:
-        if kr.get_password(APP_SLUG, servizio):
-            kr.delete_password(APP_SLUG, servizio)
+        _cancella_dove_presente(kr, servizio)
         ancora = kr.get_password(APP_SLUG, servizio)
     except Exception as e:  # noqa: BLE001
         if _senza_portachiavi(e):

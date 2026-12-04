@@ -1352,3 +1352,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Audit giro 63 inviato** a ChatGPT il 2026-12-04 alle 03:07 circa, sul commit 369d47b (codice 633756b + evidenze CI).
   Allegati `codice.zip` (2 279 159 byte, sha256 9edc087c7ee3e630…) e `CONTESTO.md` (sha256 59398aa734740fbe…).
   Conversazione https://chatgpt.com/c/6b122027-5e38-83ed-b604-79258643f6d7. Prompt identico al giro 62 tranne il numero.
+
+## Audit giro 63 (ChatGPT, commit 369d47b) — esito e rimediazione (rev70)
+
+- Verdetto 9,0/10 (giro 62: 8,5). 1 Alto condizionato (eliminazione da un portachiavi composto). Sintesi:
+  `LAVORI/AUDIT/giro63/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-100, `LAVORI/AUDIT/giro63/RIMEDIAZIONE.md`. Test nuovi: 5 in `tests/test_giro63.py`; su 369d47b
+  4 rossi per la ragione attesa, 1 protettivo verde.
+- Suite: 1572/1572 verdi su Linux (1567 + 5), su una copia verificata dell'albero.
+- Prove di discriminazione: 635/635 (4 nuove), dalle 03:26 alle 04:08; impronte dei 22 file perturbabili coincidenti
+  prima e dopo.

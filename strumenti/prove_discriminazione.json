@@ -5293,5 +5293,37 @@
   "a": "  if (false) { mostraVista(); return; }\n  avvisa(\"L'operazione non è riuscita",
   "test": "tests/test_ui.py::test_g62_01_eliminazione_fallita_rilegge_lo_stato",
   "atteso": "to_be_visible"
+ },
+ {
+  "id": "G63-01-componenti",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "    if isinstance(kr, ChainerBackend):\n        foglie = []\n",
+  "a": "    if False:\n        foglie = []\n",
+  "test": "tests/test_giro63.py::test_g63_01_eliminazione_dal_secondo_componente",
+  "atteso": "Error"
+ },
+ {
+  "id": "G63-01-prosegue",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "            if errore is None:\n                errore = e\n    if errore is not None:\n        raise errore\n",
+  "a": "            raise\n",
+  "test": "tests/test_giro63.py::test_g63_01_un_componente_che_rifiuta_non_ferma_gli_altri",
+  "atteso": "sk-nel-secondo"
+ },
+ {
+  "id": "G63-01-precedente",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        _cancella_dove_presente(kr, servizio)\n    except Exception:  # noqa: BLE001\n        pass\n",
+  "a": "        kr.delete_password(APP_SLUG, servizio)\n    except Exception:  # noqa: BLE001\n        pass\n",
+  "test": "tests/test_giro63.py::test_g63_01_salvataggio_fallito_toglie_la_precedente_dal_secondo_componente",
+  "atteso": "assert"
+ },
+ {
+  "id": "G63-01-elimina",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        _cancella_dove_presente(kr, servizio)\n        ancora = ",
+  "a": "        if kr.get_password(APP_SLUG, servizio):\n            kr.delete_password(APP_SLUG, servizio)\n        ancora = ",
+  "test": "tests/test_giro63.py::test_g63_01_eliminazione_dal_secondo_componente",
+  "atteso": "Error"
  }
 ]

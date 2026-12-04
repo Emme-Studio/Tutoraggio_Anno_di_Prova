@@ -1,0 +1,158 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt63
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 5 items
+
+tests/test_giro63.py FFFF.                                               [100%]
+
+=================================== FAILURES ===================================
+_______________ test_g63_01_eliminazione_dal_secondo_componente ________________
+
+self = <test_giro63._Semplice object at 0x7faee028a900>, s = 'TutorProva'
+u = 'openai'
+
+    def delete_password(self, s, u):
+        if self.rifiuta_cancellazione:
+            raise RuntimeError("cancellazione rifiutata")
+        if self.valore is None:
+>           raise PasswordDeleteError("No such password!")
+E           keyring.errors.PasswordDeleteError: No such password!
+
+tests/test_giro63.py:38: PasswordDeleteError
+
+During handling of the above exception, another exception occurred:
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faee0188640>
+
+    def test_g63_01_eliminazione_dal_secondo_componente(monkeypatch):
+        primo, secondo = _Semplice(), _Semplice("sk-nel-secondo")
+        catena = _Catena([primo, secondo])
+        monkeypatch.setattr(chiavi, "_kr", lambda: catena)
+>       assert chiavi.elimina_chiave("openai") == ""
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_giro63.py:62: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/ai/chiavi.py:190: in elimina_chiave
+    return _elimina(servizio)
+           ^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+servizio = 'openai'
+
+    def _elimina(servizio: str) -> str:
+        # G62-01 (audit giro 62): la chiave della sessione si toglie solo quando l'esito è riuscito o con l'avviso del
+        # portachiavi non raggiungibile; se la cancellazione dal portachiavi fallisce resta in uso, altrimenti la chiave
+        # salvata in precedenza diventerebbe subito quella usata, mentre l'operazione risulta fallita
+        kr = _kr()
+        if kr is None:
+            _SESSIONE.pop(servizio, None)
+            # G60-01 (audit giro 60): la chiave della sessione è tolta, ma il portachiavi non è raggiungibile: non si
+            # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza
+            return AVVISO_PRECEDENTE_NON_VERIFICABILE
+        try:
+            if kr.get_password(APP_SLUG, servizio):
+                kr.delete_password(APP_SLUG, servizio)
+            ancora = kr.get_password(APP_SLUG, servizio)
+        except Exception as e:  # noqa: BLE001
+            if _senza_portachiavi(e):
+                _SESSIONE.pop(servizio, None)
+                return AVVISO_PRECEDENTE_NON_VERIFICABILE  # G60-01: stessa forma
+>           raise ErroreDominio("Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema "
+                                f"({type(e).__name__}). La chiave potrebbe essere ancora salvata: riprova o "
+                                "rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."
+                                + _nota_sessione(servizio), 503)
+E           tutorprova.dominio.ErroreDominio: Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema (PasswordDeleteError). La chiave potrebbe essere ancora salvata: riprova o rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac).
+
+tutorprova/ai/chiavi.py:211: ErroreDominio
+______________ test_g63_01_eliminazione_da_entrambi_i_componenti _______________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faee02469e0>
+
+    def test_g63_01_eliminazione_da_entrambi_i_componenti(monkeypatch):
+        primo, secondo = _Semplice("sk-nel-primo"), _Semplice("sk-nel-secondo")
+        catena = _Catena([primo, secondo])
+        monkeypatch.setattr(chiavi, "_kr", lambda: catena)
+>       assert chiavi.elimina_chiave("openai") == ""
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_giro63.py:70: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tutorprova/ai/chiavi.py:190: in elimina_chiave
+    return _elimina(servizio)
+           ^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+servizio = 'openai'
+
+    def _elimina(servizio: str) -> str:
+        # G62-01 (audit giro 62): la chiave della sessione si toglie solo quando l'esito è riuscito o con l'avviso del
+        # portachiavi non raggiungibile; se la cancellazione dal portachiavi fallisce resta in uso, altrimenti la chiave
+        # salvata in precedenza diventerebbe subito quella usata, mentre l'operazione risulta fallita
+        kr = _kr()
+        if kr is None:
+            _SESSIONE.pop(servizio, None)
+            # G60-01 (audit giro 60): la chiave della sessione è tolta, ma il portachiavi non è raggiungibile: non si
+            # dichiara verificata l'eliminazione di una chiave che vi fosse stata salvata in precedenza
+            return AVVISO_PRECEDENTE_NON_VERIFICABILE
+        try:
+            if kr.get_password(APP_SLUG, servizio):
+                kr.delete_password(APP_SLUG, servizio)
+            ancora = kr.get_password(APP_SLUG, servizio)
+        except Exception as e:  # noqa: BLE001
+            if _senza_portachiavi(e):
+                _SESSIONE.pop(servizio, None)
+                return AVVISO_PRECEDENTE_NON_VERIFICABILE  # G60-01: stessa forma
+            raise ErroreDominio("Non riesco a confermare l'eliminazione della chiave dal portachiavi del sistema "
+                                f"({type(e).__name__}). La chiave potrebbe essere ancora salvata: riprova o "
+                                "rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac)."
+                                + _nota_sessione(servizio), 503)
+        if ancora:
+>           raise ErroreDominio("La chiave risulta ancora nel portachiavi del sistema dopo l'eliminazione: rimuovila da "
+                                "Gestione credenziali (Windows) o Accesso Portachiavi (Mac)." + _nota_sessione(servizio),
+                                503)
+E           tutorprova.dominio.ErroreDominio: La chiave risulta ancora nel portachiavi del sistema dopo l'eliminazione: rimuovila da Gestione credenziali (Windows) o Accesso Portachiavi (Mac).
+
+tutorprova/ai/chiavi.py:216: ErroreDominio
+_ test_g63_01_salvataggio_fallito_toglie_la_precedente_dal_secondo_componente __
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faee0195130>
+
+    def test_g63_01_salvataggio_fallito_toglie_la_precedente_dal_secondo_componente(monkeypatch):
+        primo, secondo = _Semplice(rifiuta_scrittura=True), _Semplice("sk-vecchia")
+        catena = _Catena([primo, secondo])
+        monkeypatch.setattr(chiavi, "_kr", lambda: catena)
+        esito = chiavi.imposta_chiave("openai", "sk-nuova-di-prova")
+        assert esito["persistente"] is False
+>       assert not esito.get("precedente_rimasta") and not esito.get("precedente_incerta")
+E       AssertionError: assert (not True)
+E        +  where True = <built-in method get of dict object at 0x7faee0105d40>('precedente_rimasta')
+E        +    where <built-in method get of dict object at 0x7faee0105d40> = {'persistente': False, 'precedente_rimasta': True, 'avviso': 'Il portachiavi di sistema non ha accettato la nuova chia... da Gestione credenziali (Windows) o Accesso Portachiavi (Mac), oppure reinserisci la nuova chiave al prossimo avvio.'}.get
+
+tests/test_giro63.py:80: AssertionError
+__________ test_g63_01_un_componente_che_rifiuta_non_ferma_gli_altri ___________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7faee01b1150>
+
+    def test_g63_01_un_componente_che_rifiuta_non_ferma_gli_altri(monkeypatch):
+        """Un componente rifiuta la cancellazione: gli altri si puliscono comunque, e l'esito è un errore (la chiave nel
+        componente che rifiuta resta, e lo si dice)."""
+        primo, secondo = _Semplice("sk-nel-primo", rifiuta_cancellazione=True), _Semplice("sk-nel-secondo")
+        catena = _Catena([primo, secondo])
+        monkeypatch.setattr(chiavi, "_kr", lambda: catena)
+        with pytest.raises(chiavi.ErroreDominio):
+            chiavi.elimina_chiave("openai")
+>       assert secondo.valore is None and primo.valore == "sk-nel-primo"
+E       AssertionError: assert ('sk-nel-secondo' is None)
+E        +  where 'sk-nel-secondo' = <test_giro63._Semplice object at 0x7faee01b1260>.valore
+
+tests/test_giro63.py:92: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro63.py::test_g63_01_portachiavi_semplice_invariato
+FAILED tests/test_giro63.py::test_g63_01_eliminazione_dal_secondo_componente
+FAILED tests/test_giro63.py::test_g63_01_eliminazione_da_entrambi_i_componenti
+FAILED tests/test_giro63.py::test_g63_01_salvataggio_fallito_toglie_la_precedente_dal_secondo_componente
+FAILED tests/test_giro63.py::test_g63_01_un_componente_che_rifiuta_non_ferma_gli_altri
+========================= 4 failed, 1 passed in 0.08s ==========================
