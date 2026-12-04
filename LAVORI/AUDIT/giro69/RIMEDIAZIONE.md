@@ -51,7 +51,7 @@
 
 ## Prove di discriminazione
 
-- Nuove: 7. Riposizionate: 2 (G60-02-api, per la riga di `stato_chiave` allungata; G58-03-ritorno, per l'`except`
+- Nuove: 7. Riposizionate: 3 (G61-02-sessione, vedi sotto; G60-02-api, per la riga di `stato_chiave` allungata; G58-03-ritorno, per l'`except`
   del registro cambiato).
 - Totale: 662 prove (655 + 7).
 - **Nell'esecuzione completa G61-02-sessione non ha discriminato:** la sua ancora, dopo la correzione di G69-01,
