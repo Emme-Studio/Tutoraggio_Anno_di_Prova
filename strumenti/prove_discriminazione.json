@@ -5321,8 +5321,8 @@
  {
   "id": "G63-01-elimina",
   "file": "tutorprova/ai/chiavi.py",
-  "da": "        _cancella_dove_presente(kr, servizio)\n        ancora = ",
-  "a": "        if kr.get_password(APP_SLUG, servizio):\n            kr.delete_password(APP_SLUG, servizio)\n        ancora = ",
+  "da": "        _cancella_dove_presente(kr, servizio)\n        # G67-01 (audit giro 67)",
+  "a": "        if kr.get_password(APP_SLUG, servizio):\n            kr.delete_password(APP_SLUG, servizio)\n        # G67-01 (audit giro 67)",
   "test": "tests/test_giro63.py::test_g63_01_eliminazione_dal_secondo_componente",
   "atteso": "Error"
  },
@@ -5404,6 +5404,30 @@
   "da": "            if b.get_password(APP_SLUG, servizio) is not None:\n                b.delete_password(APP_SLUG, servizio)\n",
   "a": "            if b.get_password(APP_SLUG, servizio):\n                b.delete_password(APP_SLUG, servizio)\n",
   "test": "tests/test_giro63.py::test_g66_01_eliminazione_toglie_anche_la_voce_vuota",
+  "atteso": "assert"
+ },
+ {
+  "id": "G67-01",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "        ancora = any(b.get_password(APP_SLUG, servizio) is not None for b in _componenti(kr))\n",
+  "a": "        ancora = kr.get_password(APP_SLUG, servizio)\n",
+  "test": "tests/test_giro67.py::test_g67_01_voce_vuota_rimasta_non_nasconde_la_chiave_nel_secondo",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G67-01-vuota",
+  "file": "tutorprova/ai/chiavi.py",
+  "da": "ancora = any(b.get_password(APP_SLUG, servizio) is not None for b",
+  "a": "ancora = any(b.get_password(APP_SLUG, servizio) for b",
+  "test": "tests/test_giro67.py::test_g67_01_voce_vuota_rimasta_da_sola_non_e_eliminazione_riuscita",
+  "atteso": "DID NOT RAISE"
+ },
+ {
+  "id": "G67-02",
+  "file": "docs/COLLAUDO_LIVELLO_C.md",
+  "da": "Un'attività fuori dall'anno non si può più registrare a mano",
+  "a": "Un'attività fuori dall'anno si registra a mano",
+  "test": "tests/test_giro67.py::test_g67_02_collaudo_coerente_con_d054_d058_d078",
   "atteso": "assert"
  }
 ]

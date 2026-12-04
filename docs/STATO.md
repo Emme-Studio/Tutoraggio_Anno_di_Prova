@@ -1420,3 +1420,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Allegati `codice.zip` (2 302 776 byte, sha256 b4301d0f819a39df…) e `CONTESTO.md` (sha256 f834f3d49178c501…).
   Conversazione https://chatgpt.com/c/6b127587-35f4-83eb-81cd-b2f4a3699c78. Prompt identico al giro 66 tranne il numero.
   Da questo giro il pulsante di invio si individua per nome («Invia») e non per coordinate.
+
+## Audit giro 67 (ChatGPT, commit b98abfa) — esito e rimediazione (rev74)
+
+- Verdetto 8,5/10. 1 Alto condizionato (verifica finale dell'eliminazione sull'aggregato) e 1 Medio (due prove del
+  collaudo di livello C contro D-054/D-058/D-078). Sintesi: `LAVORI/AUDIT/giro67/RISPOSTA_CHATGPT_SINTESI.md`.
+- Rimediazione: D-104, `LAVORI/AUDIT/giro67/RIMEDIAZIONE.md`. Test nuovi: 4 in `tests/test_giro67.py`; su b98abfa 3
+  rossi per la ragione attesa, 1 protettivo verde.
+- Suite: 1588/1588 verdi su Linux (1584 + 4), su una copia verificata dell'albero.
+- Prove di discriminazione: 648/648 (3 nuove, 1 riposizionata), dalle 09:31 alle 10:26; impronte dei 23 file
+  perturbabili coincidenti prima e dopo.

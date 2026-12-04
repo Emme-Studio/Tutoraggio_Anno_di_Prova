@@ -292,7 +292,9 @@ def _elimina(servizio: str) -> str:
         return AVVISO_PRECEDENTE_NON_VERIFICABILE
     try:
         _cancella_dove_presente(kr, servizio)
-        ancora = kr.get_password(APP_SLUG, servizio)
+        # G67-01 (audit giro 67): la verifica è per componente e considera anche una voce vuota: la lettura
+        # dell'aggregato restituisce la prima voce trovata (anche "") e nasconderebbe una chiave in un altro componente
+        ancora = any(b.get_password(APP_SLUG, servizio) is not None for b in _componenti(kr))
     except Exception as e:  # noqa: BLE001
         if _senza_portachiavi(e):
             _SESSIONE.pop(servizio, None)

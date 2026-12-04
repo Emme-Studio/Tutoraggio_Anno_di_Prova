@@ -1,0 +1,50 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.18, pytest-9.1.1, pluggy-1.6.0
+rootdir: /tmp/wt67
+plugins: platformdirs-4.13.5, anyio-4.15.1
+collected 4 items
+
+tests/test_giro67.py FF.F                                                [100%]
+
+=================================== FAILURES ===================================
+______ test_g67_01_voce_vuota_rimasta_non_nasconde_la_chiave_nel_secondo _______
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fdfd338d580>
+
+    def test_g67_01_voce_vuota_rimasta_non_nasconde_la_chiave_nel_secondo(portachiavi_attivo):
+        portachiavi_attivo(_Catena([_Sistema("", cancella=False), _Sistema("sk-vecchia", cancella=False)]))
+>       with pytest.raises(ErroreDominio):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro67.py:72: Failed
+______ test_g67_01_voce_vuota_rimasta_da_sola_non_e_eliminazione_riuscita ______
+
+portachiavi_attivo = <function portachiavi_attivo.<locals>.usa at 0x7fdfd323a020>
+
+    def test_g67_01_voce_vuota_rimasta_da_sola_non_e_eliminazione_riuscita(portachiavi_attivo):
+        portachiavi_attivo(_Catena([_Sistema("", cancella=False), _Sistema()]))
+>       with pytest.raises(ErroreDominio):
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE ErroreDominio
+
+tests/test_giro67.py:78: Failed
+_______________ test_g67_02_collaudo_coerente_con_d054_d058_d078 _______________
+
+    def test_g67_02_collaudo_coerente_con_d054_d058_d078():
+        testo = (RADICE / "docs" / "COLLAUDO_LIVELLO_C.md").read_text(encoding="utf-8")
+        c4 = next(r for r in testo.splitlines() if r.startswith("| C4 |"))
+>       assert "citazione verificata" not in c4.replace("nessuna citazione viene dichiarata verificata", "")
+E       AssertionError: assert 'citazione verificata' not in '| C4 | (cor...ghe G) | | |'
+E         
+E         'citazione verificata' is contained here:
+E           tente con citazione verificata: righe G) | | |
+
+tests/test_giro67.py:93: AssertionError
+==================================== PASSES ====================================
+=========================== short test summary info ============================
+PASSED tests/test_giro67.py::test_g67_01_eliminazione_effettiva_resta_riuscita
+FAILED tests/test_giro67.py::test_g67_01_voce_vuota_rimasta_non_nasconde_la_chiave_nel_secondo
+FAILED tests/test_giro67.py::test_g67_01_voce_vuota_rimasta_da_sola_non_e_eliminazione_riuscita
+FAILED tests/test_giro67.py::test_g67_02_collaudo_coerente_con_d054_d058_d078
+========================= 3 failed, 1 passed in 0.16s ==========================
