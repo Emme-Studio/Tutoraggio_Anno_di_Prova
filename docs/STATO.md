@@ -1534,3 +1534,8 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Prove complete rifatte da capo (dalle 20:02) per rev79. Eseguibili di rev78 verdi (Windows e macOS).
 - Prove di discriminazione: 671/671, dalle 20:02 alle 21:03; impronte coincidenti. Suite completa a prove finite,
   senza nulla in parallelo: **1617/1617 verdi** (1615 + 2).
+- **CI rev79 (2f0d828):** 1617/1617 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
+  tutti al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`.
+- **Fine dei giri (regola delle 18:27).** Criterio di arresto: zero Critici e zero Alti nei giri 69, 70 e 71; tutti i
+  Medi e i Bassi dei tre giri chiusi. Nessun audit dopo la correzione del giro 71. Prossimo passo: collaudo di livello C
+  (Massimo, 5 dicembre).
