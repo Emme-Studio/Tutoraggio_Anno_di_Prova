@@ -1398,3 +1398,9 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   perturbabili coincidenti prima e dopo.
 - **CI rev72 (57f2998):** 1580/1580 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   tutti al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 66 preparato su questo codice.
+- **Audit giro 66 inviato** a ChatGPT il 2026-12-04 alle 07:45 circa, sul commit 1aabaf8 (codice 57f2998 + evidenze CI).
+  Allegati `codice.zip` (2 297 981 byte, sha256 1a05817c8f72fde4…) e `CONTESTO.md` (sha256 9a00c53f61eb3c13…).
+  Conversazione https://chatgpt.com/c/6b12612d-d154-83eb-969d-610f73fafc68. Prompt identico al giro 65 tranne il numero.
+  Nota: la finestra del browser era più bassa e il primo clic non ha inviato; dopo il secondo la scheda è finita per un
+  momento sulla pagina «Utilizzo» delle impostazioni di ChatGPT (solo lettura, nulla modificato); tornando alla
+  conversazione il messaggio risultava inviato una sola volta, con gli allegati.
