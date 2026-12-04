@@ -1490,3 +1490,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **CI rev76 (eb8595e):** 1605/1605 su ubuntu, macOS e windows al primo tentativo; eseguibili con `AUTOTEST OK 0.1.0`
   (macOS al secondo tentativo: job annullato senza runner, rilanciato). Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit
   giro 70 (conferma) preparato su questo codice.
+- **Audit giro 70 (conferma) inviato** a ChatGPT il 2026-12-04 alle 15:57 circa, sul commit 6eb703c (codice eb8595e +
+  evidenze CI). Allegati `codice.zip` (2 332 356 byte, sha256 933d8311229a6247…) e `CONTESTO.md` (sha256
+  83f49e090704a374…). Conversazione https://chatgpt.com/c/6b12d4c5-a378-83ed-9f60-776b958bb2ca. Prompt identico al giro 69
+  tranne il numero.
