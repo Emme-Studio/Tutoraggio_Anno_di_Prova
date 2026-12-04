@@ -1364,3 +1364,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   prima e dopo.
 - **CI rev70 (0092699):** 1572/1572 su ubuntu, macOS e windows; eseguibili con `AUTOTEST OK 0.1.0` su Windows e macOS,
   tutti al primo tentativo. Evidenze in `LAVORI/CI_EVIDENZE.md`. Audit giro 64 preparato su questo codice.
+- **Audit giro 64 inviato** a ChatGPT il 2026-12-04 alle 04:27 circa, sul commit 87697b7 (codice 0092699 + evidenze CI).
+  Allegati `codice.zip` (2 286 645 byte, sha256 c35d6a309d8e7f8a…) e `CONTESTO.md` (sha256 f4c86d92fd31b8d4…).
+  Conversazione https://chatgpt.com/c/6b1232ef-83ac-83ea-aafd-f3e079113b61. Prompt identico al giro 63 tranne il numero.
