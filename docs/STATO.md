@@ -1515,3 +1515,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   un giro 71 di conferma su rev77. Se non trova Critici né Alti: correggo eventuali Medi e Bassi, nessun altro giro,
   stop (collaudo di livello C domani). Se trova un Alto: correzione e un solo giro 72. Limite: entro le 8:00 del
   5 dicembre, senza lasciare nulla a metà.
+- **Audit giro 71 inviato** a ChatGPT il 2026-12-04 alle 18:29 circa, sul commit 03ae03c (codice aa9b4f4 + evidenze CI).
+  Allegati `codice.zip` (2 337 460 byte, sha256 974ea63b558359e6…) e `CONTESTO.md` (sha256 01ca04e8050de55e…).
+  Conversazione https://chatgpt.com/c/6b12f853-1f4c-83ed-8f64-3b7a99ac71ba. Prompt identico al giro 70 tranne il numero.
