@@ -2809,3 +2809,39 @@ def test_g69_01_sessione_con_voce_salvata_inutilizzabile_non_tornera(pagina):
     finally:
         keyring.set_keyring(originale)
         chiavi._SESSIONE.clear()
+
+
+def test_collaudo_g7_indirizzo_di_ollama_dall_interfaccia(pagina):
+    """Collaudo B, riga G7 (5/12/2026; D-109): l'indirizzo di Ollama non era impostabile dall'interfaccia (solo API).
+    Ora c'è il campo, con la regola del server: un indirizzo di rete è rifiutato con il motivo, uno locale è salvato."""
+    pagina.rifiuti_attesi = True   # il rifiuto dell'indirizzo di rete è una risposta 400 attesa
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ollama"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    campo = pagina.get_by_label("Indirizzo di Ollama")
+    expect(campo).to_have_value("http://127.0.0.1:11434")
+
+    def url_salvato():
+        return pagina.request.get(pagina.url_base + "/api/stato").json()["impostazioni"]["ollama_url"]
+
+    campo.fill("http://192.168.1.10:11434")
+    pagina.get_by_role("button", name="Salva la scelta").click()
+    expect(pagina.get_by_text("indica un indirizzo sul tuo computer").first).to_be_visible()
+    assert url_salvato() == "http://127.0.0.1:11434"
+
+    pagina.get_by_label("Indirizzo di Ollama").fill("http://127.0.0.1:11500")
+    pagina.get_by_role("button", name="Salva la scelta").click()
+    expect(pagina.get_by_text("Scelta salvata.").first).to_be_visible()
+    assert url_salvato() == "http://127.0.0.1:11500"
+    expect(pagina.get_by_label("Indirizzo di Ollama")).to_have_value("http://127.0.0.1:11500")
+
+
+def test_collaudo_g7_campo_indirizzo_solo_per_ollama(pagina):
+    """Collaudo B, riga G7: il campo dell'indirizzo compare solo quando il servizio salvato è Ollama."""
+    prepara(pagina, "tutor")
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "openai"})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    expect(pagina.get_by_role("heading", name="Chiave API di OpenAI")).to_be_visible()
+    expect(pagina.get_by_label("Indirizzo di Ollama")).to_have_count(0)

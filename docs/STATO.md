@@ -1550,3 +1550,11 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   sezione K del protocollo (K1–K6: portachiavi reale, portachiavi bloccato su Mac, avviso Ollama, cartella
   `documenti` sostituita da un file, chiave con spazio). **Il collaudo non è ancora stato eseguito**: né la
   parte B né la parte C.
+
+## Collaudo B — 5/12/2026, pomeriggio
+
+- Codex ha eseguito 47 righe su 69 (A1–H16) sull'eseguibile del run 47513198121 (commit 73a22d2, SHA-256 coincidente),
+  poi si è fermato per il limite del suo piano. Riprende da H17 dopo le 17:16.
+- Arbitrato delle righe dubbie: `LAVORI/COLLAUDO_B_CODEX/ARBITRATO_PARZIALE.md`. Nessun difetto con rischio per i dati;
+  una lacuna funzionale (G7), corretta con D-109; sei righe del protocollo da aggiornare, in attesa di decisione.
+- Dopo D-109 vanno ripetute G7 e K4 sul nuovo eseguibile.

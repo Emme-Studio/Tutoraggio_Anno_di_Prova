@@ -1263,18 +1263,22 @@ async function vistaAssistente() {
   const info = S.stato.servizi.find(s => s.id === servizio);
   const selServ = selezione(S.stato.servizi.map(s => [s.id, s.nome]), servizio);
   const modello = h("input", { type: "text", value: (imp.ai_modello || {})[servizio] || "" });
+  // C-G7 (collaudo B, 5/12/2026; D-109): l'indirizzo di Ollama si imposta dall'interfaccia, con la regola del server
+  // (solo indirizzi del computer stesso). Prima era impostabile solo dall'API.
+  const indirizzoOllama = h("input", { type: "text", id: "indirizzo-ollama", value: imp.ollama_url || "" });
   const msgImp = h("p", { "aria-live": "polite" });
   radice.append(h("div", { class: "scheda" },
     h("div", { class: "barra" }, h("strong", {}, "L'assistente è acceso."),
       legato("impostazioni-ai", h("button", { class: "secondario", onclick: ev => carica(async () => { const c = contestoScrittura(); await bloccaDurante([ev.currentTarget], async () => { await api("POST", "/api/impostazioni", { ai_attiva: false }); dimenticaMessaggiPonte(); await ricarica(); }, TESTO_BLOCCO, "impostazioni-ai"); aggiornaDopoScrittura(c); }) }, "Spegni l'assistente"))),
     campo("Servizio", legato("impostazioni-ai", selServ)),
     servizio !== "ponte" ? campo("Modello (puoi cambiarlo se il fornitore lo rinomina)", legato("impostazioni-ai", modello)) : h("p", { class: "piccolo" }, "Con il ponte non serve nessuna chiave: il programma prepara un messaggio che copi nella chat che usi di solito, poi incolli qui la risposta."),
+    servizio === "ollama" ? campo("Indirizzo di Ollama", legato("impostazioni-ai", indirizzoOllama), "Lascia http://127.0.0.1:11434 se non hai cambiato le impostazioni di Ollama. Sono ammessi solo indirizzi del tuo computer (127.0.0.1, localhost o ::1).") : null,
     // G32-02 (audit giro 32): le scritture delle impostazioni dell'assistente (servizio, modello, accensione) sono
     // una sola operazione per volta, fino alla rilettura: due salvataggi non possono arrivare in ordine inverso
     legato("impostazioni-ai", h("button", { onclick: ev => carica(async () => {
       const c = contestoScrittura(selServ.closest(".scheda"));  // G27-03
       await bloccaDurante([ev.currentTarget], async () => {
-        await api("POST", "/api/impostazioni", { ai_servizio: selServ.value, ...(selServ.value !== "ponte" && selServ.value === servizio ? { ai_modello: { [servizio]: modello.value } } : {}) });
+        await api("POST", "/api/impostazioni", { ai_servizio: selServ.value, ...(selServ.value !== "ponte" && selServ.value === servizio ? { ai_modello: { [servizio]: modello.value } } : {}), ...(selServ.value === "ollama" && servizio === "ollama" ? { ollama_url: indirizzoOllama.value.trim() } : {}) });
         await ricarica(); avvisa("Scelta salvata.");
       }, TESTO_BLOCCO, "impostazioni-ai");
       aggiornaDopoScrittura(c);

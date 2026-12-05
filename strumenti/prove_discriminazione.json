@@ -5613,5 +5613,29 @@
   "a": "            if elemento.exists() and not elemento.is_dir():\n                return None\n",
   "test": "tests/test_giro71.py::test_g71_02_file_piu_a_monte_del_percorso",
   "atteso": "assert"
+ },
+ {
+  "id": "CG7-campo",
+  "file": "tutorprova/static/app.js",
+  "da": "    servizio === \"ollama\" ? campo(\"Indirizzo di Ollama\"",
+  "a": "    servizio === \"nessuno\" ? campo(\"Indirizzo di Ollama\"",
+  "test": "tests/test_ui.py::test_collaudo_g7_indirizzo_di_ollama_dall_interfaccia",
+  "atteso": "Indirizzo di Ollama"
+ },
+ {
+  "id": "CG7-invio",
+  "file": "tutorprova/static/app.js",
+  "da": "...(selServ.value === \"ollama\" && servizio === \"ollama\" ? { ollama_url: indirizzoOllama.value.trim() } : {})",
+  "a": "...({})",
+  "test": "tests/test_ui.py::test_collaudo_g7_indirizzo_di_ollama_dall_interfaccia",
+  "atteso": "indica un indirizzo sul tuo computer"
+ },
+ {
+  "id": "CG7-solo-ollama",
+  "file": "tutorprova/static/app.js",
+  "da": "    servizio === \"ollama\" ? campo(\"Indirizzo di Ollama\"",
+  "a": "    servizio !== \"ponte\" ? campo(\"Indirizzo di Ollama\"",
+  "test": "tests/test_ui.py::test_collaudo_g7_campo_indirizzo_solo_per_ollama",
+  "atteso": "Indirizzo di Ollama"
  }
 ]
