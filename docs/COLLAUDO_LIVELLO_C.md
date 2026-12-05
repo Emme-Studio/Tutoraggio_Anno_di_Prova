@@ -114,4 +114,18 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H33 | (audit giro 41; corretto al giro 67, G67-02) Un'attività fuori dall'anno non si può più registrare a mano (D-078, prova H34): può arrivare dallo scambio, da un backup o da un cambio d'anno del percorso (corretto al giro 68, G68-04). Preparazione, non eseguita dall'autore nell'interfaccia: registra 2 ore di laboratorio con una data dell'anno del percorso; «Scarica il backup»; apri il file con un editor di testo e, nella tabella `attivita_oraria`, porta la `data` di quella riga al 1° settembre dell'anno scolastico precedente; in una cartella dei dati nuova (archivio vuoto) usa «Oppure: ripristina un backup». Poi, come neoassunto, apri la sezione Ore ed esporta lo scadenzario in Excel | le 2 ore non entrano nel totale; la riga è segnata «Fuori dall'anno scolastico: non conteggiata.» e sopra le barre c'è l'avviso; nel foglio «Ore» compare la riga «ATTENZIONE» con lo stesso avviso | | |
 | H34 | (D-078) Neoassunto, sezione Ore: prova a registrare un'attività con la data del 31 agosto precedente all'anno del percorso; poi con il 1° settembre dell'anno del percorso | la prima è rifiutata con il motivo («La data dell'attività deve essere nell'anno scolastico …»); la seconda è registrata e conteggiata | | |
 
+## K. Portachiavi reale, avvisi e messaggi d'errore (giri 58–71)
+
+Righe aggiunte il 5/12/2026: le correzioni dei giri 58–71 sono state provate solo con portachiavi simulati e
+cartelle di prova; qui si provano sul sistema vero.
+
+| N. | Azione | Esito atteso | Win | Mac |
+|---|---|---|---|---|
+| K1 | Assistente → OpenAI: salvare una chiave di prova (`sk-collaudo-0000000000000000`), chiudere e riaprire il programma; poi cercare la voce `TutorProva` in Gestione credenziali (Windows) / Accesso Portachiavi (Mac) | dopo la riapertura «Una chiave è salvata (non viene mai mostrata).»; nel portachiavi del sistema c'è la voce per `openai` | | |
+| K2 | «Elimina la chiave», poi ricontrollare il portachiavi del sistema e riaprire il programma | nessun avviso d'errore; la voce non c'è più nel portachiavi; riaprendo: «Nessuna chiave salvata.» | | |
+| K3 | Solo Mac: bloccare il portachiavi di login (`security lock-keychain`), aprire l'Assistente | «Non è possibile verificare se una chiave è salvata…», l'avviso sulla chiave precedente e il pulsante «Elimina la chiave» (G61-02) | — | |
+| K4 | Assistente → servizio Ollama → scrivere una domanda e premere «Invia la richiesta all'assistente» (senza aver mai dato il consenso) | l'avviso dice che con Ollama i dati sono elaborati sul computer e che i modelli «cloud» li inviano ai server di Ollama; non dice «un servizio esterno su internet» (G69-03) | | |
+| K5 | A programma chiuso, sostituire la cartella `documenti` della cartella dei dati con un file omonimo; avviare | messaggio d'avvio che dice «al posto della sottocartella «documenti» c'è un file»; nessun errore tecnico grezzo (G69-02, G71-02) | | |
+| K6 | Impostazioni dell'assistente: incollare una chiave con uno spazio in mezzo e salvarla; poi provare a usare l'assistente | rifiutata al salvataggio con «caratteri non ammessi»; nessuna chiave salvata (H16, G69-01) | | |
+
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________

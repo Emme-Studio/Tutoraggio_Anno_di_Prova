@@ -1539,3 +1539,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - **Fine dei giri (regola delle 18:27).** Criterio di arresto: zero Critici e zero Alti nei giri 69, 70 e 71; tutti i
   Medi e i Bassi dei tre giri chiusi. Nessun audit dopo la correzione del giro 71. Prossimo passo: collaudo di livello C
   (Massimo, 5 dicembre).
+
+## Decisione del committente — 2026-12-05, 12:05
+
+- Massimo sceglie l'opzione A per il collaudo: dividere la lista. Le righe meccaniche le esegue Codex sul suo PC
+  Windows come **livello B** (esito registrato, non vale come occhio umano); le righe di giudizio restano a lui
+  (**livello C**). Classificazione e mandato per Codex preparati da me.
+- Preparati: `docs/COLLAUDO_RIPARTIZIONE.md` (69 righe a Codex su Windows, 8 righe + un giudizio a Massimo,
+  colonna macOS a Massimo o aperta), `LAVORI/COLLAUDO_B_CODEX/INCARICO.md` (mandato autosufficiente) e la
+  sezione K del protocollo (K1–K6: portachiavi reale, portachiavi bloccato su Mac, avviso Ollama, cartella
+  `documenti` sostituita da un file, chiave con spazio). **Il collaudo non è ancora stato eseguito**: né la
+  parte B né la parte C.
