@@ -91,9 +91,10 @@ Il primo avvio del tutor segue B1–B2 e B4 (B3 non è tua: al passo della carte
 Indicazioni per le righe che non sono ovvie:
 
 - **A3** — avvia una seconda volta lo stesso eseguibile con la stessa `--dati`, **senza**
-  `--senza-browser`: l'esito atteso è che non parta un secondo server (verifica con `tasklist` che ci sia
-  un solo processo `TutorProva.exe` per quella cartella e che la porta nel file del blocco non cambi).
-  Chiudi la scheda del browser che si apre.
+  `--senza-browser`: l'esito atteso è che non parta un secondo server. Verifica che porta e PID nel file
+  del blocco non cambino e che `tasklist` mostri gli stessi processi prima e dopo. (Corretto il 5/12: un
+  eseguibile PyInstaller a file unico compare sempre come **due** processi, lanciatore e programma.) La
+  scheda si apre nel browser **predefinito** di Windows, non nel profilo di Playwright: controllala lì.
 - **B5** — calcola lo SHA-256 e la data di modifica di `file_prova\PTOF.pdf` prima di B4 e dopo; devono coincidere.
 - **D5** — copia il file `.tpx.json` del tutor in `_quarantena\` prima di alterarlo; altera una lettera
   in una copia, non nell'unico esemplare.
