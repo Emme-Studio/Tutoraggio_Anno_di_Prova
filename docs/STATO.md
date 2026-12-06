@@ -1583,3 +1583,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - 6/12, 13:30 — H9, C5, H27 ripetute **dai sorgenti** (codice identico a 752b7c3): tutte conformi. Non provati
   l'eseguibile compilato (bloccato perché non firmato) e il cambio d'anno dall'interfaccia. Collaudo B: nessuna riga
   aperta per difetti del programma. Restano la parte C di Massimo, la colonna macOS e la decisione sulla firma del codice.
+- 6–7/12 — Collaudo C di Massimo su Windows, eseguibile 2222aec (differisce da 752b7c3 solo per il nome del filtro),
+  nell'installazione normale (`%APPDATA%\TutorProva`, da mettere in quarantena prima dell'uso reale). Superate B3 (cartella
+  Google Drive), F1, F2, H19; giudizio d'insieme: testi chiari. L'eseguibile 2222aec si avvia, il 752b7c3 no: Windows decide
+  file per file. Restano da fare G2, G4, G5, A3-scheda, K5 (A2 rinviata alla versione distribuita).

@@ -23,7 +23,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 |---|---|---|---|---|
 | B1 | Scegliere ruolo Tutor, nome | si passa al passo successivo | | |
 | B2 | Nuovo percorso: anno `2026/27`, tipo posto comune, presa di servizio `01/09/2026` | accettato; un anno scritto `2026/28` viene rifiutato con un messaggio chiaro | | |
-| B3 | Cartella di scambio: incollare il percorso di una cartella Drive/OneDrive sincronizzata → Verifica | "Cartella scrivibile" | | |
+| B3 | Cartella di scambio: incollare il percorso di una cartella Drive/OneDrive sincronizzata → Verifica | "Cartella scrivibile" | ✓ Massimo, 6/12, eseguibile 2222aec | |
 | B4 | Documenti: caricare il PTOF (PDF), il decreto, segnare un modulo come "Non disponibile" scrivendo "segreteria" nel campo | il PDF risulta caricato con "testo estratto da N pagine su M" (un Word: "documento Word senza numeri di pagina: testo letto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina; note e commenti esclusi" — corretto al giro 8, G8-01); "Concludi" resta disabilitato e dice cosa manca finché tutte le voci obbligatorie non sono risolte | | |
 | B4-bis | Premere "Non pertinente" su un documento obbligatorio con il campo vuoto, poi scrivere un motivo e ripremere | prima: messaggio "scrivi nel campo il motivo", voce non risolta; poi: "Segnato come non pertinente: <motivo>" | | |
 | B5 | Verificare che il file originale del PTOF sulla propria cartella non sia stato modificato (data di modifica invariata) | invariato | | |
@@ -63,8 +63,8 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 
 | N. | Azione | Esito atteso | Win | Mac |
 |---|---|---|---|---|
-| F1 | Esporta Excel e aprirlo | si apre in Excel/Numbers; colonne e colori per "Chi" come nel programma | | |
-| F2 | Esporta calendario e importarlo in Google Calendar o Outlook | un evento per ogni compito con data; nessuno per i compiti senza data | | |
+| F1 | Esporta Excel e aprirlo | si apre in Excel/Numbers; colonne e colori per "Chi" come nel programma | ✓ Massimo, 6/12, eseguibile 2222aec | |
+| F2 | Esporta calendario e importarlo in Google Calendar o Outlook | un evento per ogni compito con data; nessuno per i compiti senza data | ✓ Massimo, 6/12, eseguibile 2222aec | |
 | F3 | Backup; nuova installazione con `--dati` su cartella vuota; Ripristina | stessi dati | | |
 
 ## G. Assistente AI
@@ -97,7 +97,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H16 | (audit giro 7) Impostazioni dell'assistente: incollare una chiave con uno spazio o un a capo in mezzo e salvare | messaggio «La chiave API contiene caratteri non ammessi…»; nessuna chiave salvata; in registro.log nessuna traccia della chiave | | |
 | H17 | (audit giro 7) Ponte: incollare una risposta in cui una citazione è fatta solo di trattini («----------») e approvare la proposta | «Citazione NON riscontrata nel testo che il programma ha letto…»; il compito approvato ha nella fonte «[citazione non verificata]» *(esito atteso aggiornato il 6/12/2026 dopo il collaudo B, D-112)* | | |
 | H18 | (audit giro 8) Caricare un Word con un commento; Assistente → Ponte → Prepara messaggio | la copertura del Word dice «testo letto da corpo, tabelle, … note e commenti esclusi», mai «incluso per intero»; la stessa frase in Documenti | | |
-| H19 | (audit giro 8) Esportare l'Excel con un compito intitolato «#N/A» | in Excel la cella mostra il testo «#N/A» (allineato a sinistra come testo), non un errore | | |
+| H19 | (audit giro 8) Esportare l'Excel con un compito intitolato «#N/A» | in Excel la cella mostra il testo «#N/A» (allineato a sinistra come testo), non un errore | ✓ Massimo, 6/12, eseguibile 2222aec | |
 | H20 | (audit giro 8) Ponte: bloccare gli appunti (per esempio browser con permesso negato) e premere «Copia» | messaggio rosso «Copia automatica non riuscita: il testo è selezionato…»; il testo nel riquadro è selezionato | | |
 | H21 | (D-058) Ponte: approvare una proposta la cui citazione compare nel documento | la proposta dice «Riferimento indicato dall'assistente…, controllalo sull'originale»; il compito ha nella fonte «[riferimento indicato dall'assistente, da controllare sull'originale]» | | |
 | H22 | (audit giro 27) Con due punti aperti: scrivere la risposta al primo senza chiuderlo, poi aggiungere un nuovo punto | il nuovo punto risulta aggiunto (messaggio «Salvataggio completato…»), il modulo si svuota, la risposta al primo punto è ancora scritta | | |

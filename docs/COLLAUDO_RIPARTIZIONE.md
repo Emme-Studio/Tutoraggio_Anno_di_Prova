@@ -29,7 +29,7 @@
 | G4 | Chiave API vera: solo Massimo la inserisce (Codex fa K1 con una chiave finta) |
 | G5 | Il piano del Coordinatore richiede una chiave vera e una risposta vera del servizio |
 | H19 | Come appare «#N/A» in Excel: giudizio visivo (il tipo della cella è già verificato dai test automatici) |
-| C-0 | Giudizio d'insieme: i testi del programma sono chiari per un docente che non l'ha mai visto? |
+| C-0 | Giudizio d'insieme: i testi del programma sono chiari per un docente che non l'ha mai visto?  **Esito (Massimo, 6–7/12, eseguibile 2222aec): testi chiari.** |
 
 ### Righe aggiunte dopo il collaudo B (decisione del 6/12/2026, quesito 4)
 
