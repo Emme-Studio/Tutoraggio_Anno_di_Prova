@@ -32,11 +32,11 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 
 | N. | Azione | Esito atteso | Win | Mac |
 |---|---|---|---|---|
-| C1 | Aprire lo Scadenzario (percorso con presa di servizio 01/09/2026) | 24 compiti del modello nazionale; con data solo tre: N06 "Bilancio iniziale delle competenze" e N07 "Collaborare al bilancio iniziale del neoassunto" al 31/10/2026, natura "stimata"; N24 "Provvedimento del dirigente sull'esito del percorso" al 31/08/2027, natura "norma"; gli altri 21 senza data | | |
+| C1 | Aprire lo Scadenzario (percorso con presa di servizio 01/09/2026) | 24 compiti del modello nazionale; con data solo tre: N06 "Bilancio iniziale delle competenze" e N07 "Collaborare al bilancio iniziale del neoassunto" al 31/10/2026, natura "stimata"; N24 "Provvedimento del dirigente sull'esito del percorso" al 31/08/2027, natura «dalla norma»; gli altri 21 senza data *(esito atteso aggiornato il 6/12/2026 dopo il collaudo B, D-112)* | | |
 | C2 | Cambiare lo stato di "Primo incontro di accoglienza" (entrambi) | il cambio si vede subito; il compito resta "in corso" finché anche il neoassunto non lo segna fatto | | |
 | C3 | Provare a cambiare lo stato di "Bilancio iniziale" (del neoassunto) | il selettore è disabilitato e accanto si legge perché | | |
 | C4 | (corretto al giro 6, G6-08) Aggiungere a mano un compito con la scadenza letta nel decreto (es. 14/12/2026, fonte "Decreto p. 4") | compare con colore e giorni mancanti corretti, natura «inserita a mano». (Corretto al giro 67, G67-02: anche un compito proposto dall'assistente e approvato ha natura «inserita a mano», D-054, e nessuna citazione viene dichiarata verificata, D-058: righe G) | | |
-| C5 | Filtri "Solo quelli che aggiorno io" (prima «Solo i miei», D-111), "Da fare" | la tabella si riduce come atteso | | |
+| C5 | Filtri "Solo quelli che aggiorno io" (prima «Solo i miei», D-111), "Da fare" | tutor: «Solo quelli che aggiorno io» mostra 11 compiti su 25 (Tutor, Entrambi e Scuola, non quelli del neoassunto); aggiungendo «Da fare» restano solo quelli non ancora fatti *(esito atteso aggiornato il 6/12/2026 dopo il collaudo B, D-112)* | | |
 
 ## D. Condivisione (serve l'installazione "neoassunto")
 
@@ -46,7 +46,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | D2 | Il neoassunto segna "Bilancio iniziale" fatto e sincronizza; il tutor sincronizza | il tutor vede il bilancio fatto | | |
 | D3 | Entrambi segnano fatto "Primo incontro" e sincronizzano due volte | risulta "fatto" su entrambe le installazioni | | |
 | D4 | Il neoassunto prova a modificare il titolo di un compito creato dal tutor | rifiutato con spiegazione | | |
-| D5 | Modificare a mano il file `.tpx.json` del tutor nella cartella (cambiare una lettera) e sincronizzare dal neoassunto | errore "file di scambio alterato o incompleto"; nessun dato cambiato | | |
+| D5 | Modificare a mano il file `.tpx.json` del tutor nella cartella (cambiare una lettera) e sincronizzare dal neoassunto | messaggio che dice che il file «è stato alterato o copiato a metà» e «Nessuna modifica applicata»; nessun dato cambiato *(esito atteso aggiornato il 6/12/2026 dopo il collaudo B, D-112)* | | |
 
 ## E. Ore, giorni, punti aperti
 
@@ -56,7 +56,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | E1-bis | Neoassunto: registrare 7 ore di "Incontri propedeutici e di restituzione finale" | la scheda dice "di norma fino a 6" e "Oltre il limite ordinario di 6 ore" (non "mancano ore") | | |
 | E2 | Tutor: provare a registrare ore "online" | categoria non selezionabile, con spiegazione | | |
 | E3 | Neoassunto: giorni di settembre 26 servizio / 20 didattici | riepilogo 26/180 e 20/120 | | |
-| E3-bis | Neoassunto: provare a inserire giorni per un mese fuori dall'anno scolastico (es. settembre dell'anno dopo) | rifiutato: "non appartiene all'anno scolastico" | | |
+| E3-bis | Neoassunto: provare a inserire giorni per un mese fuori dall'anno scolastico (es. settembre dell'anno dopo) | il menu dei mesi offre solo settembre 2026 – agosto 2027: un mese fuori anno non si può scegliere (il rifiuto con «non appartiene all'anno scolastico» resta provato dai test automatici) *(esito atteso aggiornato il 6/12/2026 dopo il collaudo B, D-112)* | | |
 | E4 | Aprire un punto aperto e chiuderlo con una risposta | stato "chiuso", visibile all'altro dopo la sincronizzazione | | |
 
 ## F. Esportazioni
@@ -90,12 +90,12 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H9 | (audit giro 4; riscritta il 6/12/2026, D-110: lo scenario originale non è più possibile perché i mesi li registra il neoassunto e l'anno lo cambia il tutor) Installazione del tutor, percorso 2026/27, due schede del browser aperte sulla sezione Ore dello stesso percorso. Nella prima: cambiare l'anno scolastico in 2027/28. Nella seconda, **senza ricaricarla**: registrare un'attività peer to peer con data 15/10/2026, poi una con data 15/10/2027 | la prima attività è rifiutata con «La data dell'attività deve essere nell'anno scolastico 2027/28 del percorso…»; la seconda è registrata; nessun dato incoerente (backup scaricato e ripristinato su un'installazione vuota senza errori) | | |
 | H10 | (audit giro 5) Come H8, ma dal lato del tutor: il neoassunto registra settembre e sincronizza; il tutor cambia l'anno e preme «Sincronizza ora» in Condivisione | messaggio giallo «Sincronizzazione parziale: 1 aggiornamento del collega è in sospeso…», non «Sincronizzato»; sotto, l'avviso «Giorni di servizio di 2026-09 in sospeso…» | | |
 | H11 | (audit giro 5) Caricare come documento della scuola un PDF senza pagine (per esempio esportato vuoto da un programma) e poi un Word con una tabella che ha due celle vicine con lo stesso testo | il PDF è rifiutato con «Il PDF non contiene pagine…»; nel Word, nel testo mostrato all'assistente (Prepara messaggio), le due celle compaiono entrambe | | |
-| H12 | (audit giro 6) Caricare un Word con intestazione, piè di pagina, una tabella dentro una cella e una casella di testo; in Assistente → Prepara messaggio scegliere quel documento | la copertura dice «testo estratto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina … note e commenti esclusi»; nel messaggio preparato compaiono anche il testo dell'intestazione, del piè di pagina, della tabella interna e della casella | | |
+| H12 | (audit giro 6) Caricare un Word con intestazione, piè di pagina, una tabella dentro una cella e una casella di testo; in Assistente → Prepara messaggio scegliere quel documento | la copertura dice «testo letto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina; note e commenti esclusi»; nel messaggio preparato compaiono anche il testo dell'intestazione, del piè di pagina, della tabella interna e della casella *(esito atteso aggiornato il 6/12/2026 dopo il collaudo B, D-112)* | | |
 | H13 | (audit giro 6) Caricare dal browser un file chiamato «Circolare n. 12 – attività.txt» | in Documenti il nome mostrato è esattamente «Circolare n. 12 – attività.txt» | | |
 | H14 | (audit giro 6) Condivisione senza il file del collega: «Sincronizza ora» | «Esito dell'ultima sincronizzazione: in attesa del file del collega…», mai «riuscita»; esportando l'Excel con meno di 50 ore, nel foglio Ore la riga TOTALE ha esito «sotto la soglia» | | |
 | H15 | (audit giro 7) Caricare un PDF scansionato (senza testo) e un Word; Assistente → Ponte → sceglierli → Prepara messaggio | sotto il messaggio: per il PDF «nessun testo disponibile … NON è stato fornito» (in giallo), per il Word «<nome>: testo unico (documento senza numeri di pagina); testo letto da corpo, tabelle, caselle di testo, intestazioni e piè di pagina; note e commenti esclusi» (nessuna dichiarazione di testo completo); nel messaggio la stessa frase | | |
 | H16 | (audit giro 7) Impostazioni dell'assistente: incollare una chiave con uno spazio o un a capo in mezzo e salvare | messaggio «La chiave API contiene caratteri non ammessi…»; nessuna chiave salvata; in registro.log nessuna traccia della chiave | | |
-| H17 | (audit giro 7) Ponte: incollare una risposta in cui una citazione è fatta solo di trattini («----------») e approvare la proposta | «Citazione NON trovata»; il compito approvato ha nella fonte «[citazione non verificata]» | | |
+| H17 | (audit giro 7) Ponte: incollare una risposta in cui una citazione è fatta solo di trattini («----------») e approvare la proposta | «Citazione NON riscontrata nel testo che il programma ha letto…»; il compito approvato ha nella fonte «[citazione non verificata]» *(esito atteso aggiornato il 6/12/2026 dopo il collaudo B, D-112)* | | |
 | H18 | (audit giro 8) Caricare un Word con un commento; Assistente → Ponte → Prepara messaggio | la copertura del Word dice «testo letto da corpo, tabelle, … note e commenti esclusi», mai «incluso per intero»; la stessa frase in Documenti | | |
 | H19 | (audit giro 8) Esportare l'Excel con un compito intitolato «#N/A» | in Excel la cella mostra il testo «#N/A» (allineato a sinistra come testo), non un errore | | |
 | H20 | (audit giro 8) Ponte: bloccare gli appunti (per esempio browser con permesso negato) e premere «Copia» | messaggio rosso «Copia automatica non riuscita: il testo è selezionato…»; il testo nel riquadro è selezionato | | |
