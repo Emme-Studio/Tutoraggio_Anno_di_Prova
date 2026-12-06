@@ -5637,5 +5637,13 @@
   "a": "    servizio !== \"ponte\" ? campo(\"Indirizzo di Ollama\"",
   "test": "tests/test_ui.py::test_collaudo_g7_campo_indirizzo_solo_per_ollama",
   "atteso": "Indirizzo di Ollama"
+ },
+ {
+  "id": "CH9-anno-attuale",
+  "file": "tutorprova/dominio.py",
+  "da": "    if not data_nell_anno(d, p[\"anno_scolastico\"]):\n        inizio = int(p[\"anno_scolastico\"][:4])",
+  "a": "    if not data_nell_anno(d, \"2026/27\"):\n        inizio = int(p[\"anno_scolastico\"][:4])",
+  "test": "tests/test_api.py::test_collaudo_h9_attivita_da_una_scheda_ferma_dopo_il_cambio_d_anno",
+  "atteso": "assert 201 == 400"
  }
 ]

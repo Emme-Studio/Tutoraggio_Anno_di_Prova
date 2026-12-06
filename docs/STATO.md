@@ -1569,3 +1569,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   messaggio), H10 (causa del primo esito diverso).
 - In attesa di Massimo: 4 quesiti (H9; etichetta di C5; testi attesi del protocollo; A3 e K5 nella sua lista) e la parte C
   (8 righe più il giudizio d'insieme, sull'eseguibile 2222aec). Colonna macOS aperta.
+- 6/12, 11:36 — Quesito 1 (H9): Massimo sceglie di riscriverla (D-110). Nuova riga nel protocollo, test di livello A
+  `test_collaudo_h9_…` con prova di discriminazione CH9-anno-attuale (discrimina); suite 1620 passed. **La nuova H9 non è
+  ancora stata eseguita** sul programma vero.

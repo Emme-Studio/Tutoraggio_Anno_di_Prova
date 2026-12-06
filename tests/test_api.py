@@ -708,3 +708,17 @@ def test_g3_08_consenso_scritto_come_testo_non_vale_per_il_ponte(ctx):
     config.percorso_impostazioni().write_text(json.dumps(imp), encoding="utf-8")
     r = c.post(f"/api/percorsi/{pid}/ai/ponte/prepara", json={"subagente": "pianificatore"}, headers=H)
     assert r.status_code == 409 and "privacy" in r.get_json()["errore"]
+
+
+def test_collaudo_h9_attivita_da_una_scheda_ferma_dopo_il_cambio_d_anno(ctx):
+    """Collaudo, riga H9 riscritta (D-110): una seconda scheda non ricaricata dopo il cambio d'anno non può registrare
+    un'attività con una data del vecchio anno; il controllo è sul server, contro l'anno attuale del percorso."""
+    c, _, _ = ctx
+    pid = _avvia(c, "tutor")
+    r = c.patch(f"/api/percorsi/{pid}", json={"anno_scolastico": "2027/28"}, headers=H)
+    assert r.status_code == 200 and r.get_json()["anno_scolastico"] == "2027/28"
+    r = c.post(f"/api/percorsi/{pid}/ore", json={"categoria": "peer_to_peer", "data": "2026-10-15", "ore": 1}, headers=H)
+    assert r.status_code == 400
+    assert "deve essere nell'anno scolastico 2027/28" in r.get_json()["errore"]
+    r = c.post(f"/api/percorsi/{pid}/ore", json={"categoria": "peer_to_peer", "data": "2027-10-15", "ore": 1}, headers=H)
+    assert r.status_code == 201
