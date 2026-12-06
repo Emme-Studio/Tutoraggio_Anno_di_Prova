@@ -1572,3 +1572,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - 6/12, 11:36 — Quesito 1 (H9): Massimo sceglie di riscriverla (D-110). Nuova riga nel protocollo, test di livello A
   `test_collaudo_h9_…` con prova di discriminazione CH9-anno-attuale (discrimina); suite 1620 passed. **La nuova H9 non è
   ancora stata eseguita** sul programma vero.
+- 6/12, 11:51 — Quesito 2 (C5): filtro rinominato «Solo quelli che aggiorno io» (D-111). Test nuovo e 3 test allineati,
+  prove CC5-etichetta e CC5-scuola (discriminano), suite 1621 passed. Da ripetere sul nuovo eseguibile: C5, H27, H9.

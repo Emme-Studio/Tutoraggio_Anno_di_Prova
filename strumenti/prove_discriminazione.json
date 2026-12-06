@@ -5645,5 +5645,21 @@
   "a": "    if not data_nell_anno(d, \"2026/27\"):\n        inizio = int(p[\"anno_scolastico\"][:4])",
   "test": "tests/test_api.py::test_collaudo_h9_attivita_da_una_scheda_ferma_dopo_il_cambio_d_anno",
   "atteso": "assert 201 == 400"
+ },
+ {
+  "id": "CC5-etichetta",
+  "file": "tutorprova/static/app.js",
+  "da": "\"Solo quelli che aggiorno io\" /* D-111",
+  "a": "\"Solo i miei\" /* D-111",
+  "test": "tests/test_ui.py::test_collaudo_c5_filtro_quelli_che_aggiorno_io",
+  "atteso": "Solo"
+ },
+ {
+  "id": "CC5-scuola",
+  "file": "tutorprova/static/app.js",
+  "da": "      if (S.filtri.miei && !c.puo_cambiare_stato) return false;",
+  "a": "      if (S.filtri.miei && (!c.puo_cambiare_stato || c.proprietario === \"scuola\")) return false;",
+  "test": "tests/test_ui.py::test_collaudo_c5_filtro_quelli_che_aggiorno_io",
+  "atteso": "scuola"
  }
 ]

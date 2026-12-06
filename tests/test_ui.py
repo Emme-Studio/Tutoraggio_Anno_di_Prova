@@ -353,9 +353,9 @@ def test_filtri_scadenzario_e_modifica(pagina):
     altrui = next(c for c in lista if c["proprietario"] == "neoassunto")
     pagina.goto(pagina.url_base + "/")
     expect(riga(pagina, altrui["id"])).to_be_visible()
-    pagina.get_by_label("Solo i miei").check()
+    pagina.get_by_label("Solo quelli che aggiorno io").check()
     expect(riga(pagina, altrui["id"])).to_have_count(0)
-    pagina.get_by_label("Solo i miei").uncheck()
+    pagina.get_by_label("Solo quelli che aggiorno io").uncheck()
     pagina.get_by_label("Fase", exact=False).select_option("avvio")
     for c in lista:
         assert (riga(pagina, c["id"]).count() == 1) == (c["fase"] == "avvio")
@@ -1748,7 +1748,7 @@ def test_g32_01_filtro_non_sblocca_il_cambio_di_stato(pagina):
     _trattieni_scritture(pagina, f"/api/compiti/{mio['id']}/stato")
     pagina.get_by_label(f"Stato di «{mio['titolo']}»").select_option("in_corso")
     pagina.wait_for_function("() => window.__sospese.length === 1")
-    pagina.get_by_label("Solo i miei").check()
+    pagina.get_by_label("Solo quelli che aggiorno io").check()
     selettore = pagina.get_by_label(f"Stato di «{mio['titolo']}»")
     try:
         selettore.select_option("fatto", timeout=1500)
@@ -2845,3 +2845,17 @@ def test_collaudo_g7_campo_indirizzo_solo_per_ollama(pagina):
     pagina.get_by_role("button", name="Assistente AI").click()
     expect(pagina.get_by_role("heading", name="Chiave API di OpenAI")).to_be_visible()
     expect(pagina.get_by_label("Indirizzo di Ollama")).to_have_count(0)
+
+
+def test_collaudo_c5_filtro_quelli_che_aggiorno_io(pagina):
+    """Collaudo C5 (D-111): il filtro si chiama «Solo quelli che aggiorno io» e, per il tutor, mostra i compiti di cui
+    può cambiare lo stato: Tutor, Entrambi e Scuola; non quelli del neoassunto. Il vecchio nome non c'è più."""
+    pid = prepara(pagina, "tutor")
+    lista = compiti(pagina, pid)
+    pagina.goto(pagina.url_base + "/")
+    expect(pagina.get_by_label("Solo i miei")).to_have_count(0)
+    pagina.get_by_label("Solo quelli che aggiorno io").check()
+    for c in lista:
+        atteso = c["proprietario"] in ("tutor", "entrambi", "scuola")
+        assert (riga(pagina, c["id"]).count() == 1) == atteso, (c["titolo"], c["proprietario"])
+    assert any(c["proprietario"] == "scuola" for c in lista), "il modello nazionale deve avere compiti della Scuola"

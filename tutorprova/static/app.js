@@ -949,7 +949,7 @@ async function vistaScadenzario() {
     info.textContent = `${fil.length} compiti mostrati su ${compiti.length}.`;
   };
   const filtri = h("div", { class: "barra", role: "group", "aria-label": "Filtri", "data-non-bozza": "1" },
-    h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.miei, onchange: e => { S.filtri.miei = e.target.checked; aggiornaTabella(); } }), "Solo i miei"),
+    h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.miei, onchange: e => { S.filtri.miei = e.target.checked; aggiornaTabella(); } }), "Solo quelli che aggiorno io" /* D-111 (collaudo C5): per il tutor comprende i compiti della Scuola */),
     h("label", { class: "in-linea" }, h("input", { type: "checkbox", checked: S.filtri.dafare, onchange: e => { S.filtri.dafare = e.target.checked; aggiornaTabella(); } }), "Da fare"),
     h("label", { class: "in-linea" }, "Fase ", selezione([["", "Tutte le fasi"], ...Object.entries(S.stato.fasi)], S.filtri.fase, { onchange: e => { S.filtri.fase = e.target.value; aggiornaTabella(); } })),
     h("button", { onclick: () => dialogoCompito(null, aggiornaDopoScrittura) }, "Nuovo compito"));

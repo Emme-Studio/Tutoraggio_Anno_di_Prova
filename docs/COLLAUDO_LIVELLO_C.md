@@ -36,7 +36,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | C2 | Cambiare lo stato di "Primo incontro di accoglienza" (entrambi) | il cambio si vede subito; il compito resta "in corso" finché anche il neoassunto non lo segna fatto | | |
 | C3 | Provare a cambiare lo stato di "Bilancio iniziale" (del neoassunto) | il selettore è disabilitato e accanto si legge perché | | |
 | C4 | (corretto al giro 6, G6-08) Aggiungere a mano un compito con la scadenza letta nel decreto (es. 14/12/2026, fonte "Decreto p. 4") | compare con colore e giorni mancanti corretti, natura «inserita a mano». (Corretto al giro 67, G67-02: anche un compito proposto dall'assistente e approvato ha natura «inserita a mano», D-054, e nessuna citazione viene dichiarata verificata, D-058: righe G) | | |
-| C5 | Filtri "Solo i miei", "Da fare" | la tabella si riduce come atteso | | |
+| C5 | Filtri "Solo quelli che aggiorno io" (prima «Solo i miei», D-111), "Da fare" | la tabella si riduce come atteso | | |
 
 ## D. Condivisione (serve l'installazione "neoassunto")
 
@@ -105,7 +105,7 @@ Esecutore: ______________   Data: ____________   Versione (Impostazioni → Info
 | H24 | (audit giro 29) Procedura guidata, passo 3: compilare, premere «Avanti» e osservare i campi | i campi restano grigi con la scritta «Salvataggio in corso: i campi si riattivano appena è finito.» finché non compare il passo 4 | | |
 | H25 | (audit giro 30) Passo 4: verificare una cartella, premere «Avanti» e subito provare «Salta» | durante il salvataggio «Salta», «Verifica» e «Indietro» sono grigi; si arriva al passo 5 con la cartella salvata, senza il messaggio «La condivisione resta spenta» | | |
 | H26 | (audit giro 31) Assistente con chiave salvata: scrivere una nuova chiave, premere «Salva la chiave» e subito «Elimina la chiave» | durante il salvataggio «Elimina la chiave» è grigio; dopo, la chiave risulta salvata | | |
-| H27 | (audit giro 32) Scadenzario: cambiare lo stato di un proprio compito e subito spuntare «Solo i miei» | finché il cambio non è salvato il selettore di quel compito resta grigio, anche nella tabella filtrata, con «Salvataggio dello stato in corso…» | | |
+| H27 | (audit giro 32) Scadenzario: cambiare lo stato di un proprio compito e subito spuntare «Solo quelli che aggiorno io» | finché il cambio non è salvato il selettore di quel compito resta grigio, anche nella tabella filtrata, con «Salvataggio dello stato in corso…» | | |
 | H28 | (audit giro 35) Assistente con servizio in rete mai usato: «Invia la richiesta», poi nell'avviso «Ho capito, continua» e subito «Annulla» o Esc | durante il salvataggio «Annulla» è grigio ed Esc non chiude; la richiesta parte solo dopo la conferma | | |
 | H29 | (audit giro 37) Assistente: invia una richiesta (o, con il ponte, «Importa la risposta»), passa subito allo Scadenzario e torna all'Assistente prima della risposta | la scheda della richiesta è grigia con il motivo «… in corso»; alla risposta i comandi tornano attivi e la proposta creata compare in «Proposte dell'assistente» | | |
 | H30 | (audit giro 38) Primo avvio, passo 5, checklist completa: «Segna non disponibile» su una voce facoltativa e subito «Concludi» | finché la conclusione è in corso «Concludi», «Indietro» e le voci restano grigi con il motivo; si arriva allo Scadenzario una volta sola | | |

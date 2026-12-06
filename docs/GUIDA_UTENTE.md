@@ -85,7 +85,8 @@ dirigente; li aggiorna il tutor).
   segnati fatti entrambi.
 - **Nuovo compito**: per aggiungere una scadenza letta nel decreto della tua scuola; scrivi nella
   fonte da dove viene (es. «Decreto p. 4»). Un compito lo modifica solo chi l'ha creato.
-- Filtri: **Solo i miei**, **Da fare**, per fase.
+- Filtri: **Solo quelli che aggiorno io** (i compiti di cui puoi cambiare lo stato: per il tutor anche quelli
+  della Scuola, che segue lui; per il neoassunto i suoi e quelli di tutti e due), **Da fare**, per fase.
 
 ## 4. Ore, giorni, punti aperti
 
