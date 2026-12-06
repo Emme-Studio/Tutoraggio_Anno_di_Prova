@@ -1577,3 +1577,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - 6/12, 12:22 — Quesito 3: aggiornati gli esiti attesi di C1, C5, D5, E3-bis, H12 e H17, ciascuno con una nota (D-112).
 - 6/12, 12:24 — Quesito 4: A3 (scheda del browser) e K5 (finestra di errore) passano alla lista di livello C di Massimo,
   con i passi scritti in `docs/COLLAUDO_RIPARTIZIONE.md`.
+- 6/12, 12:39 — Ripetizioni H9, C5, H27 sull'eseguibile 752b7c3: **non eseguite**. Windows ha bloccato l'eseguibile non
+  firmato (WinError 4551, CodeIntegrity 3033/3077; probabilmente Smart App Control). Le versioni precedenti erano partite.
+  Emerge un tema di firma del codice per la distribuzione su Windows, da decidere.

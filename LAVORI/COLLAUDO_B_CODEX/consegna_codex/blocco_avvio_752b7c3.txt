@@ -1,0 +1,5 @@
+Run 47641097067, commit 752b7c3e04795d0d28222ac50ed3a57f8d60be6b
+Comando: "C:\Users\utente\CollaudoTutorProva\bin\run47641097067\TutorProva-0.1.0-752b7c3-windows\TutorProva.exe" --dati "C:\Users\utente\CollaudoTutorProva\dati_H9_752b7c3" --senza-browser
+CreateProcess: [WinError 4551] Un criterio di controllo dell'applicazione ha bloccato il file
+Cartella dati vuota dopo il tentativo. Server e schermata TutorProva assenti.
+Get-AuthenticodeSignature: NotSigned. Registro Microsoft-Windows-CodeIntegrity/Operational: eventi 3033 e 3077 per questo eseguibile; livello di firma Enterprise non soddisfatto. Policy ID {0283ac0f-fff1-49ae-ada1-8a933130cad6}.

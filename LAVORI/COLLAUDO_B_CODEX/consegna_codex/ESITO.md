@@ -238,3 +238,21 @@ PDF testuali generati con ReportLab. Vuoto con `pypdf.PdfWriter` senza pagine. S
 ## Evidenze e decisioni
 
 [Registro JSONL](evidenze/risultati.jsonl) · [Limiti e bivi](BLOCCHI.md)
+
+## Ripetizioni del 6/12 sul run 47641097067
+
+L’istanza precedente in `dati_tutor` è stata chiusa da Impostazioni. Il registro conferma «Arresto regolare» e la porta rifiuta la connessione. Il protocollo è stato riletto sul ramo `sviluppo` aggiornato al commit `943409f20f18840471dc3e019f47dfd402877f6b`. [Evidenza chiusura](evidenze/chiusura_dati_tutor_752b7c3.txt)
+
+L’artefatto Windows del commit `752b7c3e04795d0d28222ac50ed3a57f8d60be6b` è in `bin/run47641097067/`. Lo SHA-256 atteso e quello calcolato con certutil coincidono: `255830f0f6c17c3f6673744e999b13a7350fa5ea1efc247fb348e4bf40c88709`. [Verifica dell’artefatto](evidenze/artefatto_752b7c3.txt)
+
+| Riga | Esito | Osservato | Evidenza |
+|---|---|---|---|
+| H9 (752b7c3) | NON ESEGUITA | [WinError 4551] Un criterio di controllo dell'applicazione ha bloccato il file | [H9_752b7c3.txt](evidenze/H9_752b7c3.txt) |
+| C5 (752b7c3) | NON ESEGUITA | [WinError 4551] Un criterio di controllo dell'applicazione ha bloccato il file | [C5_752b7c3.txt](evidenze/C5_752b7c3.txt) |
+| H27 (752b7c3) | NON ESEGUITA | [WinError 4551] Un criterio di controllo dell'applicazione ha bloccato il file | [H27_752b7c3.txt](evidenze/H27_752b7c3.txt) |
+
+### Che cosa NON è stato provato
+
+Il criterio Windows Code Integrity ha bloccato l’avvio dell’eseguibile prima della comparsa dell’interfaccia. Gli eventi 3033 e 3077 indicano il mancato rispetto del livello di firma Enterprise e Get-AuthenticodeSignature ha restituito `NotSigned`. Le tre cartelle dati sono rimaste vuote. Per H9 restano senza verifica il cambio d’anno fra due schede, le due registrazioni e il ripristino del backup. Per C5 e H27 restano senza verifica i filtri e lo stato del selettore durante il salvataggio. L’errore di avvio è documentato come testo per ciascuna riga.
+
+Controllo finale del portachiavi TutorProva `{'openai': False, 'anthropic': False, 'gemini': False}`. Righe TutorProva da `cmdkey /list`: `[]`. [Output](evidenze/portachiavi_finale_752b7c3.txt)

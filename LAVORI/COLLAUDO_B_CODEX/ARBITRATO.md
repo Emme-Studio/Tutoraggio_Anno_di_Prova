@@ -54,3 +54,17 @@ Il resto delle evidenze (schermate e testi) è sul PC di Massimo, in `C:\Users\u
 2. C5: lasciare l'etichetta «Solo i miei», che comprende i compiti della scuola, oppure renderla esplicita.
 3. Testi attesi da aggiornare: C1, D5, E3-bis, H12, H17, più i numeri di C5.
 4. Spostare A3 (scheda del browser) e K5 (finestra del messaggio) nella sua lista di livello C.
+
+## Ripetizioni del 6/12 sul run 47641097067 (commit 752b7c3) — 12:39
+
+- H9, C5 e H27 sono tutte e tre **NON ESEGUITE**. L'eseguibile (SHA-256 coincidente) è stato bloccato da Windows prima
+  dell'avvio: `CreateProcess: [WinError 4551] Un criterio di controllo dell'applicazione ha bloccato il file`.
+  Il registro CodeIntegrity riporta gli eventi 3033 e 3077 (livello di firma richiesto non soddisfatto), con policy
+  `{0283ac0f-fff1-49ae-ada1-8a933130cad6}`; `Get-AuthenticodeSignature` dà `NotSigned`. Evidenza: `consegna_codex/blocco_avvio_752b7c3.txt`.
+- **Verdetto:** non è un difetto del codice. L'eseguibile non è firmato e un criterio di Windows lo blocca. Probabilmente
+  si tratta di Smart App Control (da confermare in Sicurezza di Windows). Gli eseguibili 73a22d2 e 2222aec erano partiti
+  sullo stesso PC fra il 5/12 e la notte del 6/12. Non è stato verificato se il cambiamento dipende dal file nuovo o da un
+  cambio di stato del criterio.
+- **Conseguenza per la distribuzione:** un docente con lo stesso criterio attivo non potrebbe avviare il programma, e
+  per Smart App Control non esiste un «Esegui comunque» per il singolo file. È un tema di firma del codice,
+  da decidere (quesito a Massimo).
