@@ -1580,3 +1580,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - 6/12, 12:39 — Ripetizioni H9, C5, H27 sull'eseguibile 752b7c3: **non eseguite**. Windows ha bloccato l'eseguibile non
   firmato (WinError 4551, CodeIntegrity 3033/3077; probabilmente Smart App Control). Le versioni precedenti erano partite.
   Emerge un tema di firma del codice per la distribuzione su Windows, da decidere.
+- 6/12, 13:30 — H9, C5, H27 ripetute **dai sorgenti** (codice identico a 752b7c3): tutte conformi. Non provati
+  l'eseguibile compilato (bloccato perché non firmato) e il cambio d'anno dall'interfaccia. Collaudo B: nessuna riga
+  aperta per difetti del programma. Restano la parte C di Massimo, la colonna macOS e la decisione sulla firma del codice.

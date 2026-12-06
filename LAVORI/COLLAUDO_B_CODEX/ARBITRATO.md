@@ -68,3 +68,15 @@ Il resto delle evidenze (schermate e testi) è sul PC di Massimo, in `C:\Users\u
 - **Conseguenza per la distribuzione:** un docente con lo stesso criterio attivo non potrebbe avviare il programma, e
   per Smart App Control non esiste un «Esegui comunque» per il singolo file. È un tema di firma del codice,
   da decidere (quesito a Massimo).
+
+## Ripetizioni dai sorgenti del 6/12 (commit 752b7c3, codice identico in HEAD 71261c6) — arbitrato delle 13:30
+
+| Riga | Esito di Codex | Verdetto | Motivo |
+|---|---|---|---|
+| H9 (sorgenti) | SUPERATA | **conforme**, con una riserva | Seconda scheda non ricaricata: attività del 2026 rifiutata con il testo atteso, attività del 2027/28 registrata, backup ripristinato in un archivio vuoto con l'attività presente. Riserva: il cambio d'anno nella prima scheda è stato fatto con l'API dalla pagina, non con la finestra del percorso (lo stesso era successo in H10). Il cambio d'anno **dall'interfaccia** resta non provato a livello B |
+| C5 (sorgenti) | SUPERATA | **conforme** | 25 compiti; «Solo quelli che aggiorno io» ne mostra 11 (Tutor 4, Entrambi 3, Scuola 4); con «Da fare» 10, dopo aver segnato fatto un compito, che esce dall'elenco |
+| H27 (sorgenti) | SUPERATA | **conforme** | Con il filtro rinominato, durante il salvataggio il selettore è grigio e compare «Salvataggio dello stato in corso…»; dopo si riattiva con il valore salvato |
+
+**Non provato:**
+- l'eseguibile compilato del commit 752b7c3, bloccato da Windows perché non firmato;
+- il cambio d'anno fatto dalla finestra del percorso.

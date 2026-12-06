@@ -256,3 +256,21 @@ L’artefatto Windows del commit `752b7c3e04795d0d28222ac50ed3a57f8d60be6b` è i
 Il criterio Windows Code Integrity ha bloccato l’avvio dell’eseguibile prima della comparsa dell’interfaccia. Gli eventi 3033 e 3077 indicano il mancato rispetto del livello di firma Enterprise e Get-AuthenticodeSignature ha restituito `NotSigned`. Le tre cartelle dati sono rimaste vuote. Per H9 restano senza verifica il cambio d’anno fra due schede, le due registrazioni e il ripristino del backup. Per C5 e H27 restano senza verifica i filtri e lo stato del selettore durante il salvataggio. L’errore di avvio è documentato come testo per ciascuna riga.
 
 Controllo finale del portachiavi TutorProva `{'openai': False, 'anthropic': False, 'gemini': False}`. Righe TutorProva da `cmdkey /list`: `[]`. [Output](evidenze/portachiavi_finale_752b7c3.txt)
+
+## Ripetizioni dai sorgenti del 6/12
+
+Il ramo `sviluppo` è stato aggiornato a `71261c6decc4b155b905ecdeed7cdce5fc2949de`. Il comando `git diff --stat 752b7c3 HEAD -- tutorprova` ha restituito un output vuoto prima e dopo le prove. Anche lo stato della cartella `tutorprova` risultava pulito. [Verifica sorgenti](evidenze/sorgenti_752b7c3.txt)
+
+Le dipendenze di `requirements.txt` sono state installate nel venv di collaudo con `python -m pip`. Ogni avvio è stato eseguito dalla copia locale del repository con `venv\Scripts\python.exe -m tutorprova --dati <cartella nuova> --senza-browser`. Per H9 è stata usata un’ulteriore cartella vuota per il ripristino. [Output installazione](evidenze/dipendenze_sorgenti.txt)
+
+| Riga | Esito | Osservato | Evidenza |
+|---|---|---|---|
+| H9 (sorgenti 752b7c3) | SUPERATA | Anno cambiato nella prima scheda tramite API documentata (HTTP 200). Seconda scheda senza ricarica. Rifiuto: ["La data dell'attività deve essere nell'anno scolastico 2027/28 del percorso (dal 1° settembre 2027 al 31 agosto 2028)."]. Backup ripristinato in archivio vuoto, attività presenti: [('2027-10-15', 'H9 ore in anno')]. | [H9_due_schede_sorgenti.png](evidenze/H9_due_schede_sorgenti.png) · [H9_due_schede_sorgenti.txt](evidenze/H9_due_schede_sorgenti.txt) · [H9_rifiuto_sorgenti.png](evidenze/H9_rifiuto_sorgenti.png) · [H9_rifiuto_sorgenti.txt](evidenze/H9_rifiuto_sorgenti.txt) · [H9_registrazione_sorgenti.png](evidenze/H9_registrazione_sorgenti.png) · [H9_registrazione_sorgenti.txt](evidenze/H9_registrazione_sorgenti.txt) · [H9_sorgenti.png](evidenze/H9_sorgenti.png) · [H9_sorgenti.txt](evidenze/H9_sorgenti.txt) · [H9_sorgenti_avvio.txt](evidenze/H9_sorgenti_avvio.txt) · [H9_ripristino_sorgenti_avvio.txt](evidenze/H9_ripristino_sorgenti_avvio.txt) |
+| C5 (sorgenti 752b7c3) | SUPERATA | Totale 25. «Solo quelli che aggiorno io»: 11, ruoli {'Scuola': 4, 'Entrambi': 3, 'Tutor': 4}. Aggiungendo «Da fare»: 10, attesi 10. Compito marcato Fatto escluso: True. | [C5_solo_miei_sorgenti.png](evidenze/C5_solo_miei_sorgenti.png) · [C5_solo_miei_sorgenti.txt](evidenze/C5_solo_miei_sorgenti.txt) · [C5_sorgenti.png](evidenze/C5_sorgenti.png) · [C5_sorgenti.txt](evidenze/C5_sorgenti.txt) · [C5_sorgenti_avvio.txt](evidenze/C5_sorgenti_avvio.txt) |
+| H27 (sorgenti 752b7c3) | SUPERATA | Filtro «Solo quelli che aggiorno io» attivo durante il salvataggio. Richiesta trattenuta True, selettore disabilitato True, messaggio «Salvataggio dello stato in corso…» presente: True. Selettore riabilitato, valore in_corso. | [H27_sorgenti.png](evidenze/H27_sorgenti.png) · [H27_sorgenti.txt](evidenze/H27_sorgenti.txt) · [H27_salvato_sorgenti.png](evidenze/H27_salvato_sorgenti.png) · [H27_salvato_sorgenti.txt](evidenze/H27_salvato_sorgenti.txt) · [H27_sorgenti_avvio.txt](evidenze/H27_sorgenti_avvio.txt) |
+
+### Che cosa NON è stato provato
+
+L’eseguibile Windows compilato del commit `752b7c3` non è stato provato. Queste tre ripetizioni riguardano il programma avviato dai sorgenti. In H9 il cambio dell’anno è stato eseguito dalla prima scheda tramite l’API documentata. In H27 Playwright ha trattenuto brevemente la richiesta locale di salvataggio per documentare lo stato del selettore. Edge è stato eseguito in modalità headless.
+
+Controllo finale del portachiavi TutorProva `{'openai': False, 'anthropic': False, 'gemini': False}`. Righe TutorProva da `cmdkey /list`: `[]`. [Output](evidenze/portachiavi_finale_sorgenti.txt)
