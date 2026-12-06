@@ -1558,3 +1558,14 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Arbitrato delle righe dubbie: `LAVORI/COLLAUDO_B_CODEX/ARBITRATO_PARZIALE.md`. Nessun difetto con rischio per i dati;
   una lacuna funzionale (G7), corretta con D-109; sei righe del protocollo da aggiornare, in attesa di decisione.
 - Dopo D-109 vanno ripetute G7 e K4 sul nuovo eseguibile.
+
+## Collaudo B — chiuso il 6/12/2026 (controllo delle 03:00)
+
+- Codex ha finito alle 01:14: 69/69 righe eseguite più G7 e K4 ripetute su 2222aec. Esito di Codex: 55 superate,
+  9 non superate, 5 parziali; ripetizioni 2/2. Consegna copiata in `LAVORI/COLLAUDO_B_CODEX/consegna_codex/`.
+- Arbitrato finale in `LAVORI/COLLAUDO_B_CODEX/ARBITRATO.md`: **nessun difetto del programma** oltre a G7, già corretto
+  con D-109. Le altre righe fallite dipendono da esiti attesi non aggiornati nel protocollo o da limiti del collaudo.
+- **Non verificate a livello B:** A3 (scheda del browser), H30 (stato intermedio, solo livello A), K5 (finestra del
+  messaggio), H10 (causa del primo esito diverso).
+- In attesa di Massimo: 4 quesiti (H9; etichetta di C5; testi attesi del protocollo; A3 e K5 nella sua lista) e la parte C
+  (8 righe più il giudizio d'insieme, sull'eseguibile 2222aec). Colonna macOS aperta.
