@@ -31,7 +31,17 @@
 | H19 | Come appare «#N/A» in Excel: giudizio visivo (il tipo della cella è già verificato dai test automatici) |
 | C-0 | Giudizio d'insieme: i testi del programma sono chiari per un docente che non l'ha mai visto? |
 
-Tempo stimato per Massimo: 30–45 minuti per Windows, altrettanti per Mac.
+### Righe aggiunte dopo il collaudo B (decisione del 6/12/2026, quesito 4)
+
+Il collaudo di Codex non ha potuto vedere queste due cose. Le controlla Massimo a vista, sull'eseguibile del run
+47641097067 (commit 752b7c3) o successivo.
+
+| Riga | Passi | Esito atteso |
+|---|---|---|
+| A3-scheda | Con il programma già aperto (doppio clic su `TutorProva.exe`), fare di nuovo doppio clic | si apre **un'altra scheda** del browser predefinito sullo stesso indirizzo; non parte un secondo programma. In Gestione attività è normale vedere **due** processi `TutorProva.exe`: sono il lanciatore e il programma |
+| K5 | In PowerShell: `& "<cartella>\TutorProva.exe" --dati "$env:USERPROFILE\CollaudoTutorProva\dati_K5_massimo"`. Al primo avvio basta scegliere il ruolo, poi chiudere da Impostazioni → «Chiudi il programma». In `dati_K5_massimo` rinominare la cartella `documenti` in `documenti_vera` e creare al suo posto un file vuoto chiamato `documenti`. Rilanciare lo stesso comando | compare una **finestra di errore intitolata «Tutor & Prova»** che dice «al posto della sottocartella «documenti» c'è un file», senza testo tecnico grezzo; il programma non parte. Dopo: cancellare il file vuoto, rinominare `documenti_vera` in `documenti`, rilanciare e verificare che il programma riparta |
+
+Tempo stimato per Massimo: 35–50 minuti per Windows (8 righe + 2 aggiunte + giudizio), altrettanti per Mac.
 
 ## Righe a Codex (livello B) — 69 righe su Windows
 

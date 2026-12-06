@@ -1575,3 +1575,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - 6/12, 11:51 — Quesito 2 (C5): filtro rinominato «Solo quelli che aggiorno io» (D-111). Test nuovo e 3 test allineati,
   prove CC5-etichetta e CC5-scuola (discriminano), suite 1621 passed. Da ripetere sul nuovo eseguibile: C5, H27, H9.
 - 6/12, 12:22 — Quesito 3: aggiornati gli esiti attesi di C1, C5, D5, E3-bis, H12 e H17, ciascuno con una nota (D-112).
+- 6/12, 12:24 — Quesito 4: A3 (scheda del browser) e K5 (finestra di errore) passano alla lista di livello C di Massimo,
+  con i passi scritti in `docs/COLLAUDO_RIPARTIZIONE.md`.
