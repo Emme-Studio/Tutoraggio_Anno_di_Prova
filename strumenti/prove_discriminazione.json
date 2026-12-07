@@ -5661,5 +5661,45 @@
   "a": "      if (S.filtri.miei && (!c.puo_cambiare_stato || c.proprietario === \"scuola\")) return false;",
   "test": "tests/test_ui.py::test_collaudo_c5_filtro_quelli_che_aggiorno_io",
   "atteso": "scuola"
+ },
+ {
+  "id": "CG2-regola",
+  "file": "tutorprova/static/app.js",
+  "da": "  return !(iso >= `${a}-09-01` && iso <= `${a + 1}-08-31`);",
+  "a": "  return !(iso >= `${a - 1}-09-01` && iso <= `${a + 1}-08-31`);",
+  "test": "tests/test_ui.py::test_collaudo_g2_proposta_con_scadenza_fuori_anno_segnalata",
+  "atteso": "avviso-fuori-anno"
+ },
+ {
+  "id": "CG2-proposta",
+  "file": "tutorprova/static/app.js",
+  "da": "campo(\"Scadenza\", campi.scadenza), avvisoDataFuoriAnno(campi.scadenza),",
+  "a": "campo(\"Scadenza\", campi.scadenza),",
+  "test": "tests/test_ui.py::test_collaudo_g2_proposta_con_scadenza_fuori_anno_segnalata",
+  "atteso": "avviso-fuori-anno"
+ },
+ {
+  "id": "CG2-riga",
+  "file": "tutorprova/static/app.js",
+  "da": "c.scadenza && fuoriAnnoScolastico(c.scadenza) ? h(\"div\"",
+  "a": "false && fuoriAnnoScolastico(c.scadenza) ? h(\"div\"",
+  "test": "tests/test_ui.py::test_collaudo_g2_proposta_con_scadenza_fuori_anno_segnalata",
+  "atteso": "Fuori dall'anno"
+ },
+ {
+  "id": "CG2-a-mano",
+  "file": "tutorprova/static/app.js",
+  "da": "«inserita a mano».\"), avvisoDataFuoriAnno(f.scad),",
+  "a": "«inserita a mano».\"),",
+  "test": "tests/test_ui.py::test_collaudo_g2_compito_a_mano_con_data_fuori_anno_segnalato",
+  "atteso": "avviso-fuori-anno"
+ },
+ {
+  "id": "CG2-segue-la-data",
+  "file": "tutorprova/static/app.js",
+  "da": "  input.addEventListener(\"input\", aggiorna);\n  aggiorna();",
+  "a": "  aggiorna();",
+  "test": "tests/test_ui.py::test_collaudo_g2_compito_a_mano_con_data_fuori_anno_segnalato",
+  "atteso": "to_be_visible"
  }
 ]

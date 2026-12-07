@@ -2859,3 +2859,60 @@ def test_collaudo_c5_filtro_quelli_che_aggiorno_io(pagina):
         atteso = c["proprietario"] in ("tutor", "entrambi", "scuola")
         assert (riga(pagina, c["id"]).count() == 1) == atteso, (c["titolo"], c["proprietario"])
     assert any(c["proprietario"] == "scuola" for c in lista), "il modello nazionale deve avere compiti della Scuola"
+
+
+def _proposta_con_scadenza(pagina, pid, scadenza, titolo="Illustrare in plenaria il processo di valutazione"):
+    post(pagina, "/api/impostazioni", {"ai_attiva": True, "ai_servizio": "ponte"})
+    risposta = {"compiti": [{"titolo": titolo, "descrizione": "", "proprietario": "scuola", "fase": "avvio",
+                             "scadenza": scadenza, "consegna_a": "", "citazione": None}],
+                "non_trovato": [], "pagine_lette": []}
+    post(pagina, f"/api/percorsi/{pid}/ai/ponte/importa", {"subagente": "estrattore_scadenze", "testo": json.dumps(risposta)})
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Assistente AI").click()
+    return pagina.locator(".proposta")
+
+
+def test_collaudo_g2_proposta_con_scadenza_fuori_anno_segnalata(pagina):
+    """Collaudo C, riga G2 (7/12/2026; D-113): un modulo dell'anno prima porta una data del 2025 in un percorso 2026/27.
+    La proposta lo segnala accanto alla scadenza (senza bloccare), l'avviso segue la data corretta a mano, e dopo
+    l'approvazione la riga dello Scadenzario lo ripete; un compito con data nell'anno non ha l'avviso."""
+    pid = prepara(pagina, "tutor")
+    prop = _proposta_con_scadenza(pagina, pid, "2025-12-22")
+    avviso = prop.locator(".avviso-fuori-anno")
+    expect(avviso).to_be_visible()
+    expect(avviso).to_contain_text("fuori dall'anno scolastico 2026/27 del percorso")
+    prop.get_by_label("Scadenza").fill("15/03/2027")
+    expect(avviso).to_be_hidden()
+    prop.get_by_label("Scadenza").fill("22/12/2025")
+    expect(avviso).to_be_visible()
+    prop.get_by_role("button", name="Approva").click()
+    for _ in range(50):   # l'approvazione è asincrona: si attende che il compito sia nei dati
+        lista = compiti(pagina, pid)
+        nuovo = next((c for c in lista if c["titolo"].startswith("Illustrare in plenaria")), None)
+        if nuovo:
+            break
+        pagina.wait_for_timeout(100)
+    assert nuovo, "la proposta approvata non è diventata un compito"
+    assert nuovo["scadenza"] == "2025-12-22"   # non bloccata: solo segnalata
+    pagina.get_by_role("button", name="Scadenzario").click()
+    expect(riga(pagina, nuovo["id"]).locator(".avviso-fuori-anno")).to_contain_text("Fuori dall'anno scolastico")
+    dentro = next(c for c in lista if c["scadenza"] == "2027-08-31")
+    expect(riga(pagina, dentro["id"])).to_be_visible()
+    expect(riga(pagina, dentro["id"]).locator(".avviso-fuori-anno")).to_have_count(0)
+
+
+def test_collaudo_g2_compito_a_mano_con_data_fuori_anno_segnalato(pagina):
+    """D-113, stessa regola per il compito inserito a mano: avviso mentre si scrive la data, nessun blocco."""
+    prepara(pagina, "tutor")
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Nuovo compito").click()
+    dlg = pagina.get_by_role("dialog")
+    scad = dlg.get_by_label("Scadenza (lascia vuoto se non è indicata)")
+    avviso = dlg.locator(".avviso-fuori-anno")
+    expect(avviso).to_be_hidden()
+    scad.fill("10/09/2027")
+    expect(avviso).to_be_visible()
+    scad.fill("10/09/2026")
+    expect(avviso).to_be_hidden()
+    scad.fill("31/08/2027")
+    expect(avviso).to_be_hidden()

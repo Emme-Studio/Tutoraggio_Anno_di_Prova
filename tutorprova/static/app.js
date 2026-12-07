@@ -192,6 +192,31 @@ function campoData(iso) {
   return el;
 }
 
+// D-113 (collaudo C, riga G2, 7/12/2026): una scadenza fuori dall'anno scolastico del percorso (1° settembre – 31 agosto,
+// stessa regola di dominio.data_nell_anno) si segnala senza bloccarla: un modulo dell'anno prima riusato dalla scuola
+// porta date dell'anno sbagliato, e senza avviso entravano in silenzio.
+function fuoriAnnoScolastico(iso) {
+  const p = percorso();
+  if (!p || !iso) return false;
+  const a = Number(String(p.anno_scolastico).slice(0, 4));
+  return !(iso >= `${a}-09-01` && iso <= `${a + 1}-08-31`);
+}
+function testoFuoriAnno() {
+  return `Data fuori dall'anno scolastico ${percorso().anno_scolastico} del percorso: controlla che il documento sia di quest'anno.`;
+}
+function avvisoDataFuoriAnno(input) {
+  const el = h("span", { class: "avviso piccolo avviso-fuori-anno", role: "status" });
+  const aggiorna = () => {
+    let iso = null;
+    try { iso = input.iso; } catch (_) { iso = null; }  // data incompleta o non valida: nessun avviso finché non è valida
+    el.textContent = iso && fuoriAnnoScolastico(iso) ? testoFuoriAnno() : "";
+    el.hidden = !el.textContent;
+  };
+  input.addEventListener("input", aggiorna);
+  aggiorna();
+  return el;
+}
+
 function campo(etichetta, input, nota) {
   return h("label", {}, etichetta, input, nota ? h("span", { class: "piccolo" }, nota) : null);
 }
@@ -998,7 +1023,7 @@ function rigaCompito(c, n, aggiornaTabella, ricaricaCompiti) {
     h("td", {}, n), h("td", {}, S.stato.fasi[c.fase] || c.fase),
     h("td", {}, h("strong", {}, c.titolo), c.descrizione ? h("div", { class: "piccolo" }, c.descrizione) : null),
     h("td", { class: "chi chi-" + c.proprietario }, NOME_RUOLO[c.proprietario]),
-    h("td", {}, c.scadenza ? fmtData(c.scadenza) : "—"), h("td", {}, naturaEl),
+    h("td", {}, c.scadenza ? fmtData(c.scadenza) : "—", c.scadenza && fuoriAnnoScolastico(c.scadenza) ? h("div", { class: "avviso piccolo avviso-fuori-anno" }, "Fuori dall'anno scolastico del percorso: controlla la data.") : null), h("td", {}, naturaEl),
     h("td", {}, c.giorni_mancanti === null ? "" : String(c.giorni_mancanti), etichetta ? h("span", { class: "etichetta-giorni" }, etichetta) : null),
     h("td", {}, legato(`stato:${c.id}`, sel),
       h("span", { class: "piccolo stato-complessivo" }, `Complessivo: ${NOME_STATO[c.stato_complessivo]}`),
@@ -1042,7 +1067,7 @@ function dialogoCompito(c, fatto) {
     } },
       h("h2", { id: "titolo-dialogo" }, nuovo ? "Nuovo compito" : "Modifica compito"),
       campo("Titolo", f.titolo), campo("Fase", f.fase), campo("Chi lo deve fare", f.prop), campo("Descrizione", f.descr),
-      campo("Scadenza (lascia vuoto se non è indicata)", f.scad, "Se inserisci una data, il programma la segna «inserita a mano»."),
+      campo("Scadenza (lascia vuoto se non è indicata)", f.scad, "Se inserisci una data, il programma la segna «inserita a mano»."), avvisoDataFuoriAnno(f.scad),
       campo("Modulo da usare", f.modulo), campo("Ore formative associate", f.ore), campo("Consegna a", f.consegna), campo("Note", f.note),
       campo(nuovo ? "Fonte (facoltativa: altrimenti «inserito a mano»)" : "Fonte", f.fonte),
       errore,
@@ -1504,7 +1529,7 @@ async function vistaProposte(aggiorna) {
     campi.scadenza = campoData(c.scadenza || "");
     campi.consegna_a = h("input", { type: "text", value: c.consegna_a || "" });
     editor = [campo("Titolo", campi.titolo), campo("Descrizione", campi.descrizione), campo("Chi lo deve fare", campi.proprietario), campo("Fase", campi.fase),
-      campo("Scadenza", campi.scadenza), campo("Consegna a", campi.consegna_a)];
+      campo("Scadenza", campi.scadenza), avvisoDataFuoriAnno(campi.scadenza), campo("Consegna a", campi.consegna_a)];
     if (c.scadenza) {
       // D-054: una data proposta dall'assistente si registra sempre come inserita da te
       editor.push(h("p", { class: "piccolo" }, "Approvando, la data si registra come inserita da te (natura «utente»): la citazione resta nella fonte come riferimento, da controllare sul documento originale."));

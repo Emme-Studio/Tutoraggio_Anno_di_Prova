@@ -1587,3 +1587,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   nell'installazione normale (`%APPDATA%\TutorProva`, da mettere in quarantena prima dell'uso reale). Superate B3 (cartella
   Google Drive), F1, F2, H19; giudizio d'insieme: testi chiari. L'eseguibile 2222aec si avvia, il 752b7c3 no: Windows decide
   file per file. Restano da fare G2, G4, G5, A3-scheda, K5 (A2 rinviata alla versione distribuita).
+- 7/12, 01:12 — Collaudo C: G2 superata. Nel collaudo è emerso che una scadenza fuori dall'anno scolastico (modulo del
+  2025/26 riusato dalla scuola) entrava senza segnali. Corretto con D-113: avviso, non blocco, in proposta, modulo e
+  Scadenzario. 2 test, 5 prove (CG2-*, tutte discriminano), suite 1623 passed. Nuova riga K7 nel protocollo, da eseguire
+  sul nuovo eseguibile o dai sorgenti.

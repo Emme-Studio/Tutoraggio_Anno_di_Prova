@@ -128,4 +128,6 @@ cartelle di prova; qui si provano sul sistema vero.
 | K5 | A programma chiuso, sostituire la cartella `documenti` della cartella dei dati con un file omonimo; avviare | messaggio d'avvio che dice «al posto della sottocartella «documenti» c'è un file»; nessun errore tecnico grezzo (G69-02, G71-02) | | |
 | K6 | Impostazioni dell'assistente: incollare una chiave con uno spazio in mezzo e salvarla; poi provare a usare l'assistente | rifiutata al salvataggio con «caratteri non ammessi»; nessuna chiave salvata (H16, G69-01) | | |
 
+| K7 | (collaudo C, 7/12/2026, D-113) Ponte: importare una risposta con un compito che ha scadenza 22/12/2025 (percorso 2026/27); correggere la data in 15/03/2027 e poi rimettere 22/12/2025; approvare e aprire lo Scadenzario | accanto alla scadenza della proposta: «Data fuori dall'anno scolastico 2026/27 del percorso: controlla che il documento sia di quest'anno.», che sparisce con 15/03/2027 e ricompare; la proposta si approva; nella riga dello Scadenzario «Fuori dall'anno scolastico del percorso: controlla la data.» | | |
+
 Esito complessivo: ☐ superato ☐ non superato — righe non superate: ____________________
