@@ -1642,3 +1642,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 6. Ollama ricarica il modello a ogni cambio di finestra (circa 3,5 s per richiesta).
 7. Riferimenti al Mattei: verificato il repository; da verificare l'eseguibile compilato.
 8. Firma del codice o Microsoft Store per Windows (quesito già aperto).
+- 8/12, 18:51 — Quesito 1 (distribuzione Windows): Microsoft Store con prova di fattibilità prima (D-115). Preparato
+  `LAVORI/FATTIBILITA_MSIX/INCARICO.md` per Claude Code sul PC di Massimo. **Non ancora eseguito.**
