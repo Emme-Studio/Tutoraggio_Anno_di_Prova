@@ -1612,3 +1612,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   Massimo non ha ricaricato la pagina (testo ancora presente nel riquadro del ponte; stessa protezione delle bozze di H22).
 - 8/12 — A3-scheda superata (Massimo: seconda scheda, nessun secondo programma). Si procede con K5; poi G5, K7 e le
   ripetizioni dai sorgenti passano a Claude Code sul PC di Massimo (decisione dell'8/12, opzione A).
+- Osservazione di Massimo (8/12, 11:06): **non si possono caricare più documenti insieme**. Confermato nel codice:
+  il campo file dei documenti (app.js, sezione Documenti, `file-${tipo}`) non ha l'attributo `multiple`, quindi un
+  file per volta. Da valutare a fine collaudo (miglioria, non difetto: il comportamento è coerente, ma scomodo).
