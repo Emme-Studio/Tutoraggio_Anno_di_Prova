@@ -1596,7 +1596,7 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 
 1. **Nessun riferimento al Mattei nella versione generale del programma.** Primo controllo (8/12): `grep` di «mattei»,
    «rosignano», «tramontani» su tutto il repository (codice, pacchetto, guida, test, documenti): l'unica occorrenza
-   è in `docs/DECISIONI.md`, alla riga di D-113 che racconta il collaudo, quindi non nel programma. **Non controllato:**
+   è in `docs/DECISIONI.md`, riga D-006 («Programma generico senza dati del Mattei»), quindi non nel programma. **Non controllato:**
    l'eseguibile compilato, i testi generati a runtime e i dati che restano nell'installazione usata per il collaudo
    (il Patto e il decreto caricati, da mettere in quarantena).
 2. **Riaprire dopo aver chiuso il browser senza ricominciare da capo.** Da chiarire con Massimo: browser del programma
