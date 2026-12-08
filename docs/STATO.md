@@ -1644,3 +1644,20 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 8. Firma del codice o Microsoft Store per Windows (quesito già aperto).
 - 8/12, 18:51 — Quesito 1 (distribuzione Windows): Microsoft Store con prova di fattibilità prima (D-115). Preparato
   `LAVORI/FATTIBILITA_MSIX/INCARICO.md` per Claude Code sul PC di Massimo. **Non ancora eseguito.**
+
+## Prova di fattibilità MSIX (D-115) — 8/12/2026, 19:00–20:10, Claude Code presidiato
+
+- Esito copiato in `LAVORI/FATTIBILITA_MSIX/consegna/` (ESITO.md, AppxManifest.xml di prova, SHA256SUMS.txt).
+- **Il programma funziona dentro un pacchetto MSIX desktop a fiducia piena: M1–M9 superate** (avvio, riapertura,
+  secondo avvio, portachiavi reale di Windows, esportazioni, PDF, cartella di scambio, messaggio d'errore). WACK:
+  WARNING (un test facoltativo «Eseguibili bloccati» dovuto probabilmente a PyInstaller a file unico; DPI non
+  dichiarato).
+- Dati: nel pacchetto `%APPDATA%` è reindirizzato in `%LOCALAPPDATA%\Packages\<famiglia>\LocalCache\Roaming\…`; i file
+  già esistenti in AppData verrebbero invece modificati sul posto, con il rischio di dati divisi. Non provato senza `--dati`.
+- **Non provato:** Smart App Control con un pacchetto firmato dallo Store; la pubblicazione; un `.msix` vero; il
+  comportamento senza `--dati`; l'assistente nel pacchetto.
+- Sistema di Massimo riportato com'era (pacchetto disinstallato, Modalità sviluppatore spenta, nessun certificato);
+  restano installati, per sua scelta, Windows App Certification Kit e Application Verifier.
+- Da decidere o fare per il pacchetto dello Store: cartella dei dati e migrazione per chi ha la versione non
+  impacchettata (quesito); mostrare dove stanno i dati, con il percorso reale, anche nei messaggi; dichiarazione DPI;
+  valutare PyInstaller «a cartella»; identità, editore e loghi da Partner Center (registrazione: azione di Massimo).

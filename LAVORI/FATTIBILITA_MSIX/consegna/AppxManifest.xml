@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Prova di fattibilità MSIX (D-115), 8/12/2026. Identità ed editore PROVVISORI: nello Store vanno sostituiti con
+     quelli assegnati da Partner Center (Identity Name, Publisher, PublisherDisplayName). -->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
+  IgnorableNamespaces="uap rescap uap10">
+
+  <Identity Name="MassimoMengozzi.TutorProva"
+            Publisher="CN=Massimo Mengozzi"
+            Version="0.1.0.0"
+            ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Tutor &amp; Prova</DisplayName>
+    <PublisherDisplayName>Massimo Mengozzi</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="it-IT" />
+  </Resources>
+
+  <Applications>
+    <!-- SOLO PER LA PROVA (decisione di Massimo, 8/12, soluzione A): il pacchetto parte con una cartella dei dati
+         NUOVA sotto AppData\Roaming, per non aprire l'archivio reale %APPDATA%\TutorProva (i file già esistenti in
+         AppData sono modificati sul posto anche da un'app MSIX). Nel pacchetto per lo Store va tolto. -->
+    <Application Id="TutorProva" Executable="TutorProva.exe" EntryPoint="Windows.FullTrustApplication"
+                 uap10:Parameters="--dati C:\Users\utente\AppData\Roaming\TutorProvaMSIX">
+      <uap:VisualElements
+        DisplayName="Tutor &amp; Prova"
+        Description="Tutoraggio dell'anno di formazione e prova"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>
