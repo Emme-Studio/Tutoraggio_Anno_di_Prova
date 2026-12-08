@@ -1591,3 +1591,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   2025/26 riusato dalla scuola) entrava senza segnali. Corretto con D-113: avviso, non blocco, in proposta, modulo e
   Scadenzario. 2 test, 5 prove (CG2-*, tutte discriminano), suite 1623 passed. Nuova riga K7 nel protocollo, da eseguire
   sul nuovo eseguibile o dai sorgenti.
+
+## Osservazioni di Massimo da controllare (8/12/2026, 09:29)
+
+1. **Nessun riferimento al Mattei nella versione generale del programma.** Primo controllo (8/12): `grep` di «mattei»,
+   «rosignano», «tramontani» su tutto il repository (codice, pacchetto, guida, test, documenti): l'unica occorrenza
+   è in `docs/DECISIONI.md`, alla riga di D-113 che racconta il collaudo, quindi non nel programma. **Non controllato:**
+   l'eseguibile compilato, i testi generati a runtime e i dati che restano nell'installazione usata per il collaudo
+   (il Patto e il decreto caricati, da mettere in quarantena).
+2. **Riaprire dopo aver chiuso il browser senza ricominciare da capo.** Da chiarire con Massimo: browser del programma
+   oppure sessione di sviluppo. Non ancora controllato.
