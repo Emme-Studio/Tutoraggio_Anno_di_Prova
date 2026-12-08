@@ -1615,3 +1615,6 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Osservazione di Massimo (8/12, 11:06): **non si possono caricare più documenti insieme**. Confermato nel codice:
   il campo file dei documenti (app.js, sezione Documenti, `file-${tipo}`) non ha l'attributo `multiple`, quindi un
   file per volta. Da valutare a fine collaudo (miglioria, non difetto: il comportamento è coerente, ma scomodo).
+- 8/12, 11:13 — K5 superata; installazione di prova ripristinata e programma ripartito. Preparato
+  `LAVORI/COLLAUDO_SORGENTI_CLAUDE_CODE/INCARICO.md` per G5 (Ollama, dopo D-114) e K7 (D-113), dai sorgenti, con Claude
+  Code sul PC di Massimo. **Non ancora eseguito.**
