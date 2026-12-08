@@ -1610,3 +1610,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   sui sorgenti o sul nuovo eseguibile: l'eseguibile 2222aec non contiene la correzione.
 - Osservazione da valutare a fine collaudo: dopo «Salva la scelta» del servizio la sezione non si è ridisegnata finché
   Massimo non ha ricaricato la pagina (testo ancora presente nel riquadro del ponte; stessa protezione delle bozze di H22).
+- 8/12 — A3-scheda superata (Massimo: seconda scheda, nessun secondo programma). Si procede con K5; poi G5, K7 e le
+  ripetizioni dai sorgenti passano a Claude Code sul PC di Massimo (decisione dell'8/12, opzione A).
