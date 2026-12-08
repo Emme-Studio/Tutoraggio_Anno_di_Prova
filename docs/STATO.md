@@ -1618,3 +1618,27 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - 8/12, 11:13 — K5 superata; installazione di prova ripristinata e programma ripartito. Preparato
   `LAVORI/COLLAUDO_SORGENTI_CLAUDE_CODE/INCARICO.md` per G5 (Ollama, dopo D-114) e K7 (D-113), dai sorgenti, con Claude
   Code sul PC di Massimo. **Non ancora eseguito.**
+
+## Collaudo C dai sorgenti con Claude Code — 8/12/2026, 18:10–18:35
+
+- Esito copiato in `LAVORI/COLLAUDO_SORGENTI_CLAUDE_CODE/consegna/` (con `SHA256SUMS.txt`). Commit collaudato: 4f48cd0.
+- **G5 superata** con Ollama `llama3.1`. Verificato sul registro di Ollama: dopo D-114 nessun «truncating input prompt»,
+  finestre 5120–11264 chieste per messaggio, il messaggio da 4330 token entra intero, chiamate da 10 a 27 s. Un passo
+  scartato per schema: limite del modello, non difetto.
+- **K7 superata** (D-113 a vista: proposta, correzione della data, Scadenzario).
+- Osservazione «Salva la scelta»: caratterizzata come protezione delle bozze (H22), non un difetto del ridisegno.
+- **Stato del collaudo C su Windows:** superate B3, F1, F2, H19, G2, A4, A3, K5, G5 (sorgenti), K7 (sorgenti), giudizio
+  d'insieme; G4 coperta da K1/K2; A2 rinviata alla versione distribuita. Colonna macOS aperta.
+- **Non provato:** l'eseguibile compilato con D-113 e D-114 (Windows lo blocca perché non firmato); i servizi a chiave;
+  il rifiuto di un messaggio troppo lungo per Ollama; l'attesa di 300 s al primo caricamento; l'avviso di D-113 nel
+  modulo del compito a mano a vista.
+
+### Osservazioni raccolte per le migliorie (da sottoporre a Massimo una per volta)
+1. Un documento per volta nel caricamento (Massimo, 8/12).
+2. Nel primo avvio non si può eliminare un documento caricato per sbaglio (Massimo, 8/12).
+3. Le proposte dell'assistente si vedono una per volta, la più vecchia per prima (Massimo, 8/12).
+4. Dopo «Salva la scelta» con testo non salvato, la sezione resta sul servizio vecchio; il messaggio dura 5 s.
+5. «Chiudi il programma» senza conferma e senza messaggio di chiusura avvenuta (Massimo, 8/12).
+6. Ollama ricarica il modello a ogni cambio di finestra (circa 3,5 s per richiesta).
+7. Riferimenti al Mattei: verificato il repository; da verificare l'eseguibile compilato.
+8. Firma del codice o Microsoft Store per Windows (quesito già aperto).
