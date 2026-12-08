@@ -281,7 +281,7 @@ def test_provider_non_raggiungibile(accesa, monkeypatch):
 
 
 def test_provider_timeout(accesa, monkeypatch):
-    monkeypatch.setattr(servizi, "TIMEOUT", 0.3)
+    monkeypatch.setattr(servizi, "TIMEOUT_OLLAMA", 0.3)   # D-114: Ollama ha un tempo d'attesa suo
     accesa.fissa = (200, {"message": {"content": "tardi"}, "done": True, "done_reason": "stop"}, 1.5)
     with pytest.raises(ErroreDominio, match="tempo scaduto"):
         servizi.chiama("ollama", "s", "u", "m", None)

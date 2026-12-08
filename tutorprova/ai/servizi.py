@@ -30,6 +30,28 @@ URL_BASE: dict[str, str | None] = {
     "ollama": None,
 }
 TIMEOUT = 120
+# Collaudo C, riga G5 (8/12/2026; D-114). Ollama lavora di serie con una finestra di 4096 token e, se il messaggio è
+# più lungo, ne taglia l'INIZIO in silenzio (registro di Ollama: «truncating input prompt … prompt=4802 … new=2050»):
+# sparivano istruzioni e schema, e il modello leggeva metà del documento mentre il programma dichiarava la copertura
+# intera. Ora la finestra si chiede per ogni messaggio, stimata per eccesso; un messaggio che non ci starebbe non parte.
+# Il primo uso carica il modello dal disco nella scheda video: il tempo d'attesa di Ollama è più lungo.
+TIMEOUT_OLLAMA = 300
+OLLAMA_FINESTRA_MIN = 4096
+OLLAMA_FINESTRA_MAX = 32768
+OLLAMA_RISERVA_RISPOSTA = 4096   # token lasciati alla risposta, dentro la stessa finestra
+
+
+def finestra_ollama(sistema: str, utente: str) -> int:
+    """Token di finestra da chiedere a Ollama: messaggio stimato per eccesso (almeno 2 caratteri per token; in
+    italiano e nel JSON sono di solito 3–4) più la riserva per la risposta, a multipli di 1024. Se non basta neppure il
+    massimo, il messaggio non si invia: tagliarlo in silenzio è proprio il difetto da evitare."""
+    stima = (len(sistema) + len(utente) + 1) // 2
+    serve = -(-(stima + OLLAMA_RISERVA_RISPOSTA) // 1024) * 1024
+    if serve > OLLAMA_FINESTRA_MAX:
+        raise ErroreDominio(f"Ollama: il messaggio è troppo lungo per un modello sul tuo computer (circa {stima} token "
+                            f"stimati, al massimo {OLLAMA_FINESTRA_MAX - OLLAMA_RISERVA_RISPOSTA}). Scegli meno documenti "
+                            "o documenti più brevi e riprova.", 400)
+    return max(OLLAMA_FINESTRA_MIN, serve)
 ANTHROPIC_VERSION = "2023-06-01"
 MAX_TOKEN_RISPOSTA = 8192
 
@@ -142,7 +164,7 @@ def chiave_ammessa(chiave: str) -> bool:
     return isinstance(chiave, str) and all(ch.isascii() and ch.isprintable() and not ch.isspace() for ch in chiave)
 
 
-def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str | None) -> dict:
+def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str | None, timeout: float | None = None) -> dict:
     nome = ETICHETTE[servizio]
     if chiave is not None and not chiave_ammessa(chiave):
         # G7-03 (audit giro 7): una chiave salvata prima del controllo, con caratteri non ammessi, non parte
@@ -152,7 +174,7 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
     testata.update(intestazioni)
     try:
         req = urllib.request.Request(url, data=json.dumps(corpo).encode("utf-8"), headers=testata, method="POST")
-        with _apri(req, TIMEOUT) as r:
+        with _apri(req, timeout or TIMEOUT) as r:
             grezzo = r.read()
     except (ValueError, UnicodeError):
         # G7-03: la libreria HTTP mette nel testo dell'errore il valore dell'intestazione (cioè la chiave): non si
@@ -186,10 +208,10 @@ def _post(servizio: str, url: str, intestazioni: dict, corpo: dict, chiave: str 
                                 f"Controlla il nome del modello nelle impostazioni.{extra}", 502)
         raise ErroreDominio(f"{nome}: il servizio ha risposto con errore {e.code}.{extra}", 502)
     except (TimeoutError, socket.timeout):
-        raise ErroreDominio(f"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.", 504)
+        raise ErroreDominio(f"{nome}: tempo scaduto ({timeout or TIMEOUT} secondi) senza risposta. Riprova.", 504)
     except urllib.error.URLError as e:
         if isinstance(e.reason, (TimeoutError, socket.timeout)):
-            raise ErroreDominio(f"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.", 504)
+            raise ErroreDominio(f"{nome}: tempo scaduto ({timeout or TIMEOUT} secondi) senza risposta. Riprova.", 504)
         _non_raggiungibile(servizio, url)
     except http.client.HTTPException:
         # G51-02 (audit giro 51): risposta interrotta o malformata a livello HTTP (IncompleteRead, BadStatusLine):
@@ -340,9 +362,11 @@ def _gemini(sistema, utente, modello, chiave):
 
 
 def _ollama(sistema, utente, modello, chiave):
+    finestra = finestra_ollama(sistema, utente)  # D-114: prima di qualunque rete
     dati = _post("ollama", _base("ollama") + "/api/chat", {},
-                 {"model": modello, "stream": False, "format": "json",
-                  "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": utente}]}, None)
+                 {"model": modello, "stream": False, "format": "json", "options": {"num_ctx": finestra},
+                  "messages": [{"role": "system", "content": sistema}, {"role": "user", "content": utente}]}, None,
+                 timeout=TIMEOUT_OLLAMA)
     if not isinstance(dati, dict) or dati.get("done") is not True:  # G47-02: con stream=False arriva una risposta finita
         _inatteso("ollama", "risposta non conclusa (done diverso da true)")
     _richiedi_conclusione("ollama", dati.get("done_reason"), chiave)  # G47-02

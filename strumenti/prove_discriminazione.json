@@ -5701,5 +5701,45 @@
   "a": "  aggiorna();",
   "test": "tests/test_ui.py::test_collaudo_g2_compito_a_mano_con_data_fuori_anno_segnalato",
   "atteso": "to_be_visible"
+ },
+ {
+  "id": "CG5-finestra",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "\"format\": \"json\", \"options\": {\"num_ctx\": finestra},",
+  "a": "\"format\": \"json\",",
+  "test": "tests/test_collaudo_ollama.py::test_ollama_chiede_una_finestra_che_contiene_il_messaggio_e_la_risposta",
+  "atteso": "options"
+ },
+ {
+  "id": "CG5-stima",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    stima = (len(sistema) + len(utente) + 1) // 2\n",
+  "a": "    stima = (len(sistema) + len(utente) + 1) // 6\n",
+  "test": "tests/test_collaudo_ollama.py::test_ollama_chiede_una_finestra_che_contiene_il_messaggio_e_la_risposta",
+  "atteso": "assert"
+ },
+ {
+  "id": "CG5-troppo-lungo",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "    if serve > OLLAMA_FINESTRA_MAX:\n",
+  "a": "    if False and serve > OLLAMA_FINESTRA_MAX:\n",
+  "test": "tests/test_collaudo_ollama.py::test_ollama_messaggio_troppo_lungo_non_parte",
+  "atteso": "troppo lungo"
+ },
+ {
+  "id": "CG5-attesa",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "                 timeout=TIMEOUT_OLLAMA)",
+  "a": "                 timeout=None)",
+  "test": "tests/test_collaudo_ollama.py::test_ollama_tempo_d_attesa_piu_lungo_e_dichiarato",
+  "atteso": "assert"
+ },
+ {
+  "id": "CG5-messaggio-attesa",
+  "file": "tutorprova/ai/servizi.py",
+  "da": "        raise ErroreDominio(f\"{nome}: tempo scaduto ({timeout or TIMEOUT} secondi) senza risposta. Riprova.\", 504)\n    except urllib.error.URLError as e:",
+  "a": "        raise ErroreDominio(f\"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.\", 504)\n    except urllib.error.URLError as e:",
+  "test": "tests/test_collaudo_ollama.py::test_ollama_tempo_d_attesa_piu_lungo_e_dichiarato",
+  "atteso": "tempo scaduto"
  }
 ]

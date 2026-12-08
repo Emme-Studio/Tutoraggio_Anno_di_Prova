@@ -1603,3 +1603,10 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
    oppure sessione di sviluppo. Non ancora controllato.
 - 8/12 — Collaudo C: A4 superata (osservazione 2 di Massimo: si riapre senza ricominciare). G4 non eseguita a vista
   per mancanza di chiavi API, coperta da K1/K2 (livello B); G5 si fa con Ollama locale (decisione di Massimo, 8/12).
+- 8/12, 10:45 — Collaudo C, G5 con Ollama (llama3.1, 100% GPU, ~60 token/s): primo invio scaduto a 120 s (caricamento
+  del modello); secondo invio: 0 proposte, tre passi scartati per schema. Registro di Ollama: messaggi di 4333 e 4802
+  token **tagliati a 2050** (finestra di serie 4096). Difetto corretto con D-114 (finestra per messaggio, rifiuto se
+  troppo lungo, attesa 300 s). 5 test, 5 prove (CG5-*, tutte discriminano), suite 1628 passed. **G5 resta da ripetere**
+  sui sorgenti o sul nuovo eseguibile: l'eseguibile 2222aec non contiene la correzione.
+- Osservazione da valutare a fine collaudo: dopo «Salva la scelta» del servizio la sezione non si è ridisegnata finché
+  Massimo non ha ricaricato la pagina (testo ancora presente nel riquadro del ponte; stessa protezione delle bozze di H22).
