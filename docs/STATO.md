@@ -1601,3 +1601,5 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
    (il Patto e il decreto caricati, da mettere in quarantena).
 2. **Riaprire dopo aver chiuso il browser senza ricominciare da capo.** Da chiarire con Massimo: browser del programma
    oppure sessione di sviluppo. Non ancora controllato.
+- 8/12 — Collaudo C: A4 superata (osservazione 2 di Massimo: si riapre senza ricominciare). G4 non eseguita a vista
+  per mancanza di chiavi API, coperta da K1/K2 (livello B); G5 si fa con Ollama locale (decisione di Massimo, 8/12).
