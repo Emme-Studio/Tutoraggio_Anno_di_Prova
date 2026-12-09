@@ -1661,3 +1661,12 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
 - Da decidere o fare per il pacchetto dello Store: cartella dei dati e migrazione per chi ha la versione non
   impacchettata (quesito); mostrare dove stanno i dati, con il percorso reale, anche nei messaggi; dichiarazione DPI;
   valutare PyInstaller «a cartella»; identità, editore e loghi da Partner Center (registrazione: azione di Massimo).
+- 9/12, 04:43 — Quesito sul passaggio alla versione dello Store: opzione A (D-116). Implementato: cartella dati
+  `TutorProvaStore` nel pacchetto (rilevato con GetCurrentPackageFamilyName), percorso reale in Impostazioni →
+  Informazioni e nei messaggi d'errore, guida aggiornata. 7 test, 5 prove (D116-*, tutte discriminano), suite 1635
+  passed. **Non provato in un pacchetto vero**: lo sarà al prossimo pacchetto (rilevamento del pacchetto e percorso reale
+  dipendono da Windows; nei test sono simulati).
+- Massimo (9/12): l'unico utente è lui; **Pierotti ha un Mac e farà il collaudo della versione per macOS** (colonna
+  macOS del protocollo).
+- Restano per il pacchetto dello Store: dichiarazione DPI, compilazione PyInstaller «a cartella», nuovo WACK, identità
+  e loghi da Partner Center (registrazione: azione di Massimo).

@@ -191,7 +191,12 @@ originale. Il programma non presenta mai una data come «letta nel documento» s
 
 ## 8. Dove sono i dati
 
+- Il percorso esatto è indicato in **Impostazioni → Informazioni → Cartella dei dati**.
 - Windows: `%APPDATA%\TutorProva` · Mac: `~/Library/Application Support/TutorProva`.
+- Versione installata dal **Microsoft Store**: la cartella è privata del pacchetto, sotto
+  `%LOCALAPPDATA%\Packages\…\LocalCache\Roaming\TutorProvaStore`, ed è separata da quella della versione normale.
+  Per portare i dati dalla versione normale a quella dello Store: nella versione normale **Impostazioni → Scarica il
+  backup**; poi, al primo avvio della versione dello Store, **«Oppure: ripristina un backup»**.
 - `registro.log` nella stessa cartella contiene gli eventuali errori: è utile allegarlo quando si
   chiede assistenza.
 

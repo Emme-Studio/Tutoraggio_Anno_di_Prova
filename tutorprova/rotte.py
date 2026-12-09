@@ -112,7 +112,9 @@ def registra(app) -> None:
         except Exception:  # noqa: BLE001 - il registro non deve mai peggiorare la risposta
             pass
         # G58-03 (audit giro 58): si dice che i dettagli sono nel registro solo se la scrittura è riuscita
-        dove = ("I dettagli sono stati scritti nel registro (registro.log nella cartella dei dati)." if scritto is True
+        # D-116: si dice dove trovare la cartella dei dati (nel pacchetto dello Store è una cartella nascosta)
+        dove = ("I dettagli sono stati scritti nel registro (registro.log nella cartella dei dati, indicata in "
+                "Impostazioni → Informazioni)." if scritto is True
                 else "Non è stato possibile scrivere i dettagli nel registro (registro.log nella cartella dei dati).")
         return jsonify(errore="Si è verificato un errore imprevisto del programma. " + dove), 500
 
@@ -135,6 +137,7 @@ def registra(app) -> None:
         r = prof["ruolo"] if prof else None
         return jsonify(
             app=APP_NAME, versione=APP_VERSION, editore=EDITORE, licenza=LICENZA,
+            cartella_dati=str(config.percorso_reale(config.cartella_dati())),  # D-116: il percorso reale, anche nel pacchetto
             profilo=prof, percorsi=[percorso_json(p, r) for p in dominio.elenco_percorsi(a)],
             impostazioni=impostazioni_pubbliche(), servizi=SERVIZI_AI,
             subagenti=[{"nome": n, "descrizione": s["descrizione"], "usa_documenti": s["usa_documenti"]}

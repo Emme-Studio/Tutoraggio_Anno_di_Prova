@@ -2916,3 +2916,15 @@ def test_collaudo_g2_compito_a_mano_con_data_fuori_anno_segnalato(pagina):
     expect(avviso).to_be_hidden()
     scad.fill("31/08/2027")
     expect(avviso).to_be_hidden()
+
+
+def test_d116_informazioni_mostrano_la_cartella_dei_dati(pagina):
+    """D-116 (prova MSIX): Impostazioni → Informazioni dice dove stanno i dati (nel pacchetto dello Store è una
+    cartella nascosta che l'utente non troverebbe da solo)."""
+    prepara(pagina, "tutor")
+    attesa = pagina.request.get(pagina.url_base + "/api/stato").json()["cartella_dati"]
+    pagina.goto(pagina.url_base + "/")
+    pagina.get_by_role("button", name="Impostazioni").click()
+    expect(pagina.get_by_text("Cartella dei dati")).to_be_visible()
+    expect(pagina.locator(".percorso-dati")).to_have_text(attesa)
+    assert attesa

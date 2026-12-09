@@ -5741,5 +5741,45 @@
   "a": "        raise ErroreDominio(f\"{nome}: tempo scaduto ({TIMEOUT} secondi) senza risposta. Riprova.\", 504)\n    except urllib.error.URLError as e:",
   "test": "tests/test_collaudo_ollama.py::test_ollama_tempo_d_attesa_piu_lungo_e_dichiarato",
   "atteso": "tempo scaduto"
+ },
+ {
+  "id": "D116-nome",
+  "file": "tutorprova/config.py",
+  "da": "        p = Path(base) / (APP_SLUG_PACCHETTO if pacchetto_windows() else APP_SLUG)",
+  "a": "        p = Path(base) / APP_SLUG",
+  "test": "tests/test_pacchetto_store.py::test_nel_pacchetto_la_cartella_ha_un_nome_suo",
+  "atteso": "assert"
+ },
+ {
+  "id": "D116-reale",
+  "file": "tutorprova/config.py",
+  "da": "    return Path(locale) / \"Packages\" / famiglia / \"LocalCache\" / \"Roaming\" / relativo",
+  "a": "    return p",
+  "test": "tests/test_pacchetto_store.py::test_percorso_reale_nel_pacchetto",
+  "atteso": "assert"
+ },
+ {
+  "id": "D116-messaggio",
+  "file": "tutorprova/config.py",
+  "da": "({percorso_reale(p)}): {dove}.",
+  "a": "({p}): {dove}.",
+  "test": "tests/test_pacchetto_store.py::test_il_messaggio_d_errore_cita_il_percorso_reale",
+  "atteso": "assert"
+ },
+ {
+  "id": "D116-stato",
+  "file": "tutorprova/rotte.py",
+  "da": "            cartella_dati=str(config.percorso_reale(config.cartella_dati())),",
+  "a": "",
+  "test": "tests/test_pacchetto_store.py::test_lo_stato_espone_la_cartella_dei_dati",
+  "atteso": "cartella_dati"
+ },
+ {
+  "id": "D116-informazioni",
+  "file": "tutorprova/static/app.js",
+  "da": "h(\"dt\", {}, \"Cartella dei dati\"), h(\"dd\", { class: \"percorso-dati\" }, s.cartella_dati || \"—\")",
+  "a": "null",
+  "test": "tests/test_ui.py::test_d116_informazioni_mostrano_la_cartella_dei_dati",
+  "atteso": "Cartella dei dati"
  }
 ]

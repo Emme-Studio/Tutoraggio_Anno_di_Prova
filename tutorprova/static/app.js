@@ -1594,7 +1594,9 @@ async function vistaImpostazioni() {
       } }, "Chiudi il programma"), esci),
     h("div", { class: "scheda" }, h("h3", {}, "Informazioni"),
       h("dl", {}, h("dt", {}, "Programma"), h("dd", {}, s.app), h("dt", {}, "Versione"), h("dd", {}, s.versione),
-        h("dt", {}, "Editore"), h("dd", {}, s.editore), h("dt", {}, "Licenza"), h("dd", {}, s.licenza))));
+        h("dt", {}, "Editore"), h("dd", {}, s.editore), h("dt", {}, "Licenza"), h("dd", {}, s.licenza),
+        // D-116: dove stanno davvero i dati (nel pacchetto dello Store è una cartella nascosta del pacchetto)
+        h("dt", {}, "Cartella dei dati"), h("dd", { class: "percorso-dati" }, s.cartella_dati || "—"))));
 }
 
 inizio();

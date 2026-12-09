@@ -15,6 +15,49 @@ from . import APP_SLUG
 from . import dominio
 
 
+# D-116 (prova di fattibilità MSIX, 8/12/2026). Dentro un pacchetto del Microsoft Store Windows reindirizza in una
+# cartella privata del pacchetto i file NUOVI di %APPDATA%, ma modifica sul posto quelli che esistono già: con lo stesso
+# nome della versione non impacchettata i dati finirebbero divisi fra due posti. Il pacchetto usa quindi una cartella
+# con un nome suo (parte vuota; chi passa dalla versione normale usa backup e ripristino), e il programma mostra il
+# percorso REALE, perché quello che vede (…\AppData\Roaming\…) sul disco non esiste.
+APP_SLUG_PACCHETTO = APP_SLUG + "Store"
+_ERRORE_BUFFER_INSUFFICIENTE = 122  # ERROR_INSUFFICIENT_BUFFER: c'è un pacchetto (15700 = nessun pacchetto)
+
+
+def pacchetto_windows() -> str | None:
+    """Nome di famiglia del pacchetto MSIX in cui gira il programma, oppure None (programma non impacchettato o
+    sistema diverso da Windows). Qualunque errore vale «nessun pacchetto»: la cartella resta quella normale."""
+    if sys.platform != "win32":
+        return None
+    try:
+        import ctypes
+        k = ctypes.windll.kernel32
+        n = ctypes.c_uint32(0)
+        if k.GetCurrentPackageFamilyName(ctypes.byref(n), None) != _ERRORE_BUFFER_INSUFFICIENTE:
+            return None
+        buf = ctypes.create_unicode_buffer(n.value)
+        if k.GetCurrentPackageFamilyName(ctypes.byref(n), buf) != 0:
+            return None
+        return buf.value or None
+    except Exception:  # noqa: BLE001 - in dubbio, programma non impacchettato
+        return None
+
+
+def percorso_reale(p: Path) -> Path:
+    """Dove sta davvero sul disco la cartella `p`: fuori dal pacchetto è `p`; dentro, se `p` è sotto %APPDATA%, è la
+    cartella privata del pacchetto (%LOCALAPPDATA%/Packages/<famiglia>/LocalCache/Roaming/…). Vale per cartelle
+    create dal pacchetto, come quella con il nome suo (D-116)."""
+    famiglia = pacchetto_windows()
+    appdata, locale = os.environ.get("APPDATA"), os.environ.get("LOCALAPPDATA")
+    if not famiglia or not appdata or not locale:
+        return p
+    try:
+        relativo = Path(p).relative_to(appdata)
+    except ValueError:
+        return p
+    return Path(locale) / "Packages" / famiglia / "LocalCache" / "Roaming" / relativo
+
+
 def cartella_dati() -> Path:
     """Cartella dei dati del programma. Sovrascrivibile con TUTORPROVA_DATI (test)."""
     forzata = os.environ.get("TUTORPROVA_DATI")
@@ -22,7 +65,7 @@ def cartella_dati() -> Path:
         p = Path(forzata)
     elif sys.platform == "win32":
         base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-        p = Path(base) / APP_SLUG
+        p = Path(base) / (APP_SLUG_PACCHETTO if pacchetto_windows() else APP_SLUG)
     elif sys.platform == "darwin":
         p = Path.home() / "Library" / "Application Support" / APP_SLUG
     else:
@@ -41,7 +84,7 @@ def cartella_dati() -> Path:
             dove = ("al posto della sottocartella «documenti» c'è un file" if ostacolo == p / "documenti"
                     else "al posto della cartella c'è un file" if ostacolo == p
                     else f"l'elemento «{ostacolo}» del percorso è un file e non una cartella")
-            raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({p}): {dove}. "
+            raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({percorso_reale(p)}): {dove}. "
                                         "Controlla la cartella, poi riprova.", 503) from None
         # G70-01 (audit giro 70): la spiegazione segue la causa; per una causa non riconosciuta, un testo neutro
         causa = {errno.EEXIST: "al posto della cartella o della sua sottocartella «documenti» c'è un file",
@@ -51,7 +94,7 @@ def cartella_dati() -> Path:
                  errno.EPERM: "mancano i permessi per scriverci",
                  errno.EROFS: "il disco è di sola lettura",
                  errno.ENOSPC: "il disco è pieno"}.get(e.errno, f"il sistema ha risposto: {e.strerror or 'errore'}")
-        raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({p}): {causa}. "
+        raise dominio.ErroreDominio(f"Non riesco a preparare la cartella dei dati del programma ({percorso_reale(p)}): {causa}. "
                                     "Controlla la cartella e il disco, poi riprova.", 503) from None
     return p
 
