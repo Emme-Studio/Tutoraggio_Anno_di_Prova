@@ -1670,3 +1670,13 @@ Versionamento: modo = ibrido ; eventi automatici = commit alla generazione (rev0
   macOS del protocollo).
 - Restano per il pacchetto dello Store: dichiarazione DPI, compilazione PyInstaller «a cartella», nuovo WACK, identità
   e loghi da Partner Center (registrazione: azione di Massimo).
+
+## Collaudo su Mac con Pierotti e collaudo Windows di una seconda tutor (decisione del 9/12, 05:25)
+
+- Piano in `LAVORI/COLLAUDO_MAC_PIEROTTI/PIANO.md`: 59 righe in tre parti; 20 righe escluse con il motivo. Parte 1 (20
+  righe in 17 prove): file Word pronti in `LAVORI/COLLAUDO_MAC_PIEROTTI/parte1/`, generati da `strumenti/genera.js`.
+  Pierotti compila la scheda, Massimo la porta qui, si fa il debug. **Parte 1 non ancora eseguita.**
+- Dopo il collaudo su Mac: collaudo su Windows di un'altra collega, tutor in un'altra scuola, con lo stesso metodo
+  (istruzioni e scheda di riscontro). Da preparare.
+- CI: il commit c7d2c32 ha il job dei test su macOS **annullato** (runner), non fallito; i commit successivi sono verdi.
+  La CI di 3bb597c è verde: test e eseguibili.
